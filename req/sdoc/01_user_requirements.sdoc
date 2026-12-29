@@ -149,3 +149,23 @@ Aussage: Der Nutzer muss den Stand des Projekts sehen können: Anforderungen, Te
 
 Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
 <<<
+
+[REQUIREMENT]
+MID: 6d4033b3503c453d8f65a46572450aaa
+UID: UR-007
+STATUS: Agreed
+STAGE: Base
+TITLE: Adapt to repository and people
+STATEMENT: >>>
+The user must be able to adapt the service to a repository, to the people who contribute to it and to the language models that are available.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] An Repository und Personen anpassen
+
+Aussage: Der Nutzer muss den Dienst an ein Repository, an die beteiligten Personen und an die verfügbaren Sprachmodelle anpassen können.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<

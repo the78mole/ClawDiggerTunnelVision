@@ -90,3 +90,187 @@ Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-003
+
+[REQUIREMENT]
+MID: 0e681153c7004e07b354ed2e6905433a
+UID: PROP-004
+STATUS: Proposed
+STAGE: Base
+TITLE: Clean code never blocks
+STATEMENT: >>>
+Clean code remarks should be a category of their own, apply only to changed code, never block the merge and be possible to switch off for each repository.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Clean Code blockiert nie
+
+Aussage: Clean-Code-Hinweise sollen eine eigene Kategorie sein, nur für geänderten Code gelten, nie den Merge blockieren und je Repository abschaltbar sein.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-002
+
+[REQUIREMENT]
+MID: ab5a56764fdc47edbc37de085cbebe63
+UID: PROP-005
+STATUS: Proposed
+STAGE: Base
+TITLE: The file can only narrow protection
+STATEMENT: >>>
+The configuration file in the repository should not be able to extend limits, authorised people, the list of allowed models or approval, only to narrow them.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Die Datei kann Schutz nur enger fassen
+
+Aussage: Die Konfigurationsdatei im Repository soll Limits, berechtigte Personen, die Liste erlaubter Modelle und die Freigabe nicht erweitern, sondern nur enger fassen können.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: 26f91b76a94b4ebea830a08e8e415b7b
+UID: PROP-006
+STATUS: Proposed
+STAGE: Base
+TITLE: No review with a faulty file
+STATEMENT: >>>
+If the configuration file is faulty, the service should not start a review and should name the faulty line in the check run.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Kein Review bei fehlerhafter Datei
+
+Aussage: Ist die Konfigurationsdatei fehlerhaft, soll der Dienst kein Review starten und die fehlerhafte Zeile im Check-Run nennen.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: c09e0682f9404288ab1e41c9fe537288
+UID: PROP-007
+STATUS: Proposed
+STAGE: Base
+TITLE: Groups by repository role
+STATEMENT: >>>
+The service should assign people to groups by their role in the repository as reported by GitHub, and only maintainers should be authorised by default.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Gruppen nach Rolle im Repository
+
+Aussage: Der Dienst soll Personen nach ihrer von GitHub gemeldeten Rolle im Repository in Gruppen einteilen, und als Vorgabe sollen nur Maintainer berechtigt sein.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: d71f4b71f3424ba0b2e1dba5057c8ea5
+UID: PROP-008
+STATUS: Proposed
+STAGE: Base
+TITLE: No silent change of the provider
+STATEMENT: >>>
+If a provider is not reachable, the review should wait. The service should not switch to another provider without being told to.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Kein stiller Anbieterwechsel
+
+Aussage: Ist ein Anbieter nicht erreichbar, soll das Review warten. Der Dienst soll nicht ohne Auftrag zu einem anderen Anbieter wechseln.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003
+
+[REQUIREMENT]
+MID: 3879449c5b96464f821bd882ba6de261
+UID: PROP-009
+STATUS: Proposed
+STAGE: Base
+TITLE: Preliminary check without a verdict
+STATEMENT: >>>
+The preliminary check should be marked as such, publish an overview without a verdict and never lead to an approval.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Vorprüfung ohne Urteil
+
+Aussage: Die Vorprüfung soll als solche gekennzeichnet sein, eine Übersicht ohne Urteil veröffentlichen und nie zu einer Freigabe führen.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-002
+
+[REQUIREMENT]
+MID: 74b4c0cece204003b640368b9702d6cc
+UID: PROP-010
+STATUS: Proposed
+STAGE: Base
+TITLE: Limit for outside contributors
+STATEMENT: >>>
+The number of preliminary checks should be limited for each outside contributor and in total.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Mengengrenze für Externe
+
+Aussage: Die Zahl der Vorprüfungen soll je externer Person und insgesamt begrenzt sein.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: 2390ac4f13764c36980c8a4b2b24a8e4
+UID: PROP-011
+STATUS: Proposed
+STAGE: Base
+TITLE: Show the static checkers
+STATEMENT: >>>
+Every review should list which static checkers ran, how many messages they had on changed lines and which of them were confirmed as findings.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Statische Prüfer sichtbar machen
+
+Aussage: Jedes Review soll nennen, welche statischen Prüfer liefen, wie viele Meldungen sie auf geänderten Zeilen hatten und welche davon als Befund bestätigt wurden.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001

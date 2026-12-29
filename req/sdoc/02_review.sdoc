@@ -642,3 +642,164 @@ Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-003
+
+[REQUIREMENT]
+MID: 49ead9cd23f7430e9624b7246b587a33
+UID: REV-028
+STATUS: Agreed
+STAGE: Base
+TITLE: Own basic rules
+STATEMENT: >>>
+The service must come with its own review rules, written anew from public sources, and use them by default.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Eigene Grundregeln
+
+Aussage: Der Dienst muss eigene Prüfregeln mitbringen, die aus öffentlichen Quellen neu geschrieben sind, und sie als Vorgabe verwenden.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: 9f9f5b9e86ee40698eea3ea3526000a0
+UID: REV-029
+STATUS: Agreed
+STAGE: Base
+TITLE: Clean code rules
+STATEMENT: >>>
+The service must also review changes by the clean code rules.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Clean-Code-Regeln
+
+Aussage: Der Dienst muss Änderungen auch nach den Clean-Code-Regeln prüfen.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 34bde47787a14c7d959806735a1e025f
+UID: REV-030
+STATUS: Agreed
+STAGE: Base
+TITLE: Configuration file in the repository
+STATEMENT: >>>
+A configuration file in the reviewed repository must be able to change the default configuration of the service.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Konfigurationsdatei im Repository
+
+Aussage: Eine Konfigurationsdatei im geprüften Repository muss die Vorgaben des Dienstes ändern können.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+
+[REQUIREMENT]
+MID: 4e3367779de448f5b4de8681b508393d
+UID: REV-031
+STATUS: Agreed
+STAGE: Base
+TITLE: Whose pull requests are reviewed
+STATEMENT: >>>
+The user must be able to choose for which contributors a review takes place: maintainers, collaborators, outside contributors or individual developers.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Wessen Pull Requests geprüft werden
+
+Aussage: Der Nutzer muss wählen können, für welche Beitragenden ein Review stattfindet: Maintainer, Collaborators, Externe oder einzelne Entwickler.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+
+[REQUIREMENT]
+MID: f7e89abc6c80405e84a07f07b5820eb1
+UID: REV-032
+STATUS: Agreed
+STAGE: Base
+TITLE: Who may start deep reviews
+STATEMENT: >>>
+The user must be able to choose who may start a deep review.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Wer tiefe Reviews starten darf
+
+Aussage: Der Nutzer muss wählen können, wer ein tiefes Review starten darf.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+
+[REQUIREMENT]
+MID: 6b394a76fd4a482abd37177d0ea79194
+UID: REV-033
+STATUS: Agreed
+STAGE: Base
+TITLE: Other providers of models
+STATEMENT: >>>
+The service must also be able to use language models of other providers than Anthropic, for example a self-hosted vLLM server.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Andere Modellanbieter
+
+Aussage: Der Dienst muss auch Sprachmodelle anderer Anbieter als Anthropic verwenden können, zum Beispiel einen selbst gehosteten vLLM-Server.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+
+[REQUIREMENT]
+MID: ed32857bae31441691667f425a85c7b1
+UID: REV-034
+STATUS: Agreed
+STAGE: Base
+TITLE: Preliminary check of outside pull requests
+STATEMENT: >>>
+The user must be able to have pull requests from outside contributors checked in advance with a model chosen for this purpose, as a help for the later reviewer.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Vorprüfung fremder Pull Requests
+
+Aussage: Der Nutzer muss Pull Requests von Externen mit einem dafür gewählten Modell vorprüfen lassen können, als Hilfe für den späteren Reviewer.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007

@@ -20,23 +20,50 @@ install. What it is meant to do is described in the
 
 ## What it is meant to do
 
+- **Real analysers and a language model together:** the service brings open
+  source static analysers and picks them by the language of the changed files.
+  The model checks every message in the code before it becomes a finding.
 - **Few false alarms:** a second pass tries to refute every finding before it
   is published. Rejections with a reason are remembered.
+- **Open rules:** the [review rules](clawdigger/rules) are part of the
+  repository, every one with its source. They also cover clean code.
 - **Controlled cost:** limits for 5 hours and for a week. A review that has
   started is always finished. Every comment names the cost, the tokens and the
   number of reviewed lines.
 - **Your choice of models:** one model each for the reviewer's guide, the
-  review and the deep review.
+  review and the deep review, from Anthropic or from a server of your own, for
+  example vLLM.
+- **Your rules for people and repositories:** you decide whose pull requests are
+  reviewed and who may start a deep review. A file in the repository changes the
+  defaults. Pull requests from strangers can get a preliminary check with a
+  cheap model.
 - **Safe with code from strangers:** code from pull requests is never
   executed, and the model gets no keys.
 - **Self-hosted:** Docker Compose on arm64 and amd64, one SQLite file, with a
   webhook or without an open port.
+
+### Planned static analysers
+
+| Language or file | Analysers |
+| --- | --- |
+| Python | ruff, opengrep |
+| TypeScript, JavaScript | oxlint, opengrep |
+| Rust, Go | opengrep |
+| C, C++ | cppcheck, opengrep |
+| Shell | shellcheck |
+| GitHub workflows | zizmor, actionlint |
+| Dockerfile | hadolint |
+| Secrets in all files | gitleaks |
+
+They only read the code. Tools that execute code from the repository, such as
+clippy or ESLint with its plugins, are not started.
 
 ## Layout
 
 | Path | Content |
 | --- | --- |
 | [`clawdigger`](clawdigger) | The service in Python, so far only the scaffold |
+| [`clawdigger/rules`](clawdigger/rules) | The review rules with their sources |
 | [`tools/build_site.py`](tools/build_site.py) | Builds the overview page for GitHub Pages |
 | [`tools/check_licenses.py`](tools/check_licenses.py) | Checks the licenses of all dependencies |
 | [`req`](req) | Requirements as StrictDoc documents |
