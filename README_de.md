@@ -20,24 +20,50 @@ installieren. Was er können soll, beschreiben die
 
 ## Was er können soll
 
+- **Echte Prüfer und Sprachmodell zusammen:** Der Dienst bringt statische
+  Open-Source-Prüfer mit und wählt sie nach der Sprache der geänderten Dateien.
+  Das Modell prüft jede Meldung im Code, bevor daraus ein Befund wird.
 - **Wenige Fehlalarme:** Ein zweiter Durchlauf versucht, jeden Befund zu
   widerlegen, bevor er veröffentlicht wird. Begründete Ablehnungen merkt sich
   der Dienst.
+- **Offene Regeln:** Die [Prüfregeln](clawdigger/rules) liegen im Repository,
+  jede mit Quelle. Sie umfassen auch Clean Code.
 - **Kontrollierte Kosten:** Limits für 5 Stunden und für eine Woche. Ein begonnenes
   Review wird immer zu Ende geführt. Jeder Kommentar nennt Kosten, Tokens und
   Anzahl der geprüften Zeilen.
 - **Modelle nach Wahl:** je ein Modell für Reviewer's Guide, Review und tiefes
-  Review.
+  Review, von Anthropic oder von einem eigenen Server, zum Beispiel vLLM.
+- **Eigene Regeln für Personen und Repositories:** Du legst fest, wessen Pull
+  Requests geprüft werden und wer ein tiefes Review starten darf. Eine Datei im
+  Repository ändert die Vorgaben. Fremde Pull Requests können eine Vorprüfung
+  mit einem günstigen Modell bekommen.
 - **Sicher bei fremdem Code:** Code aus Pull Requests wird nie ausgeführt, und
   das Modell bekommt keine Schlüssel.
 - **Selbst gehostet:** Docker Compose auf arm64 und amd64, eine SQLite-Datei,
   mit Webhook oder ohne offenen Port.
+
+### Geplante statische Prüfer
+
+| Sprache oder Datei | Prüfer |
+| --- | --- |
+| Python | ruff, opengrep |
+| TypeScript, JavaScript | oxlint, opengrep |
+| Rust, Go | opengrep |
+| C, C++ | cppcheck, opengrep |
+| Shell | shellcheck |
+| GitHub-Workflows | zizmor, actionlint |
+| Dockerfile | hadolint |
+| Geheimnisse in allen Dateien | gitleaks |
+
+Sie lesen den Code nur. Werkzeuge, die Code aus dem Repository ausführen, etwa
+clippy oder ESLint mit Plugins, startet der Dienst nicht.
 
 ## Aufbau
 
 | Pfad | Inhalt |
 | --- | --- |
 | [`clawdigger`](clawdigger) | Der Dienst in Python, bisher nur das Gerüst |
+| [`clawdigger/rules`](clawdigger/rules) | Die Prüfregeln mit ihren Quellen (englisch) |
 | [`tools/build_site.py`](tools/build_site.py) | Baut die Übersichtsseite für GitHub Pages |
 | [`tools/check_licenses.py`](tools/check_licenses.py) | Prüft die Lizenzen aller Abhängigkeiten |
 | [`req`](req) | Anforderungen als StrictDoc-Dokumente |
