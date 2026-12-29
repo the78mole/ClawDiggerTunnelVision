@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "clawdigger"
+description = "Self-hosted reviewer for GitHub pull requests, using the Claude API and open source static analysis"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = []
+dynamic = ["version"]
+
+[project.urls]
+Repository = "https://github.com/the78mole/ClawDiggerTunnelVision"
+
+[project.scripts]
+clawdigger = "clawdigger.cli:main"
+
+[tool.hatch.version]
+# The workflow "Build" computes the version and passes it in CLAWDIGGER_VERSION.
+source = "code"
+path = "tools/package_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["clawdigger"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

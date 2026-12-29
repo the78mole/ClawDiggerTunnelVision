@@ -1,0 +1,47 @@
+name: Fehler melden (Deutsch)
+description: Etwas funktioniert nicht oder nicht wie beschrieben.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Was ist passiert?
+      description: Was hast du getan, was hast du erwartet, was ist stattdessen geschehen?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Schritte zum Nachstellen
+      description: >-
+        Issues und Anhänge sind öffentlich. Hänge keine API-Schlüssel, privaten Schlüssel oder Code aus privaten Repositorys an.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version von ClawDiggerTunnelVision
+      description: Der Befehl clawdigger --version zeigt sie an.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System, auf dem der Dienst läuft
+      options:
+        - Linux (x86_64)
+        - Linux (aarch64)
+        - Anderes
+    validations:
+      required: true
+  - type: input
+    id: pull_request
+    attributes:
+      label: Betroffener Pull Request
+      description: Link, falls das Problem das Review eines öffentlichen Pull Requests betrifft.
+  - type: textarea
+    id: messages
+    attributes:
+      label: Meldungen
+      description: Protokoll des Dienstes. Entferne vorher Schlüssel und Tokens.
+      render: text

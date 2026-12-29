@@ -1,0 +1,103 @@
+# ClawDiggerTunnelVision
+
+> 🇬🇧 English version: [README.md](README.md)
+
+[![Build](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/the78mole/ClawDiggerTunnelVision?label=release)](https://github.com/the78mole/ClawDiggerTunnelVision/releases/latest)
+[![GitHub Pages](https://img.shields.io/github/deployments/the78mole/ClawDiggerTunnelVision/github-pages?label=pages)](https://the78mole.github.io/ClawDiggerTunnelVision/)
+[![License: MIT](https://img.shields.io/github/license/the78mole/ClawDiggerTunnelVision)](LICENSE)
+[![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen.svg)](https://renovatebot.com)
+
+Selbst gehosteter Dienst, der GitHub-Pull-Requests mit der Claude API und
+statischer Open-Source-Code-Analyse reviewt. Er schreibt einen Reviewer's
+Guide, Inline-Kommentare und einen Check-Run mit Urteil. Jeder kann ihn selbst
+betreiben, mit eigener GitHub App und eigenem API-Schlüssel.
+
+**Stand:** In Vorbereitung. Das Repository enthält bisher die Anforderungen und
+den Build. Den Dienst selbst gibt es noch nicht, es lässt sich also noch nichts
+installieren. Was er können soll, beschreiben die
+[Anforderungen](https://the78mole.github.io/ClawDiggerTunnelVision/requirements/).
+
+## Was er können soll
+
+- **Wenige Fehlalarme:** Ein zweiter Durchlauf versucht, jeden Befund zu
+  widerlegen, bevor er veröffentlicht wird. Begründete Ablehnungen merkt sich
+  der Dienst.
+- **Kontrollierte Kosten:** Limits für 5 Stunden und für eine Woche. Ein begonnenes
+  Review wird immer zu Ende geführt. Jeder Kommentar nennt Kosten, Tokens und
+  Anzahl der geprüften Zeilen.
+- **Modelle nach Wahl:** je ein Modell für Reviewer's Guide, Review und tiefes
+  Review.
+- **Sicher bei fremdem Code:** Code aus Pull Requests wird nie ausgeführt, und
+  das Modell bekommt keine Schlüssel.
+- **Selbst gehostet:** Docker Compose auf arm64 und amd64, eine SQLite-Datei,
+  mit Webhook oder ohne offenen Port.
+
+## Aufbau
+
+| Pfad | Inhalt |
+| --- | --- |
+| [`clawdigger`](clawdigger) | Der Dienst in Python, bisher nur das Gerüst |
+| [`tools/build_site.py`](tools/build_site.py) | Baut die Übersichtsseite für GitHub Pages |
+| [`tools/check_licenses.py`](tools/check_licenses.py) | Prüft die Lizenzen aller Abhängigkeiten |
+| [`req`](req) | Anforderungen als StrictDoc-Dokumente |
+| [`tests`](tests) | Tests |
+
+## Lokal bauen
+
+Du brauchst Python 3.12 oder neuer.
+
+```sh
+pip install -r requirements-dev.txt -e .
+pytest
+clawdigger --version
+```
+
+## Versionen und Releases
+
+Jeder Push auf `main` ergibt eine neue Version. Der Workflow
+[`Build`](.github/workflows/build.yml) berechnet sie mit
+[`paulhatch/semantic-version`](https://github.com/PaulHatch/semantic-version)
+aus den Commit-Nachrichten seit dem letzten Tag:
+
+| Commit-Nachricht | Wirkung | Beispiel |
+| --- | --- | --- |
+| enthält `!:` oder `BREAKING CHANGE:` | erste Stelle | aus 1.4.2 wird 2.0.0 |
+| enthält `feat:` oder `feat(bereich):` | mittlere Stelle | aus 1.4.2 wird 1.5.0 |
+| alles andere | letzte Stelle | aus 1.4.2 wird 1.4.3 |
+
+Der Workflow setzt den Tag `v<version>`, erstellt ein Release und
+veröffentlicht GitHub Pages neu:
+
+- **Release:** das Python-Paket `clawdigger-<version>-py3-none-any.whl` und
+  `ClawDiggerTunnelVision-Requirements-v<version>.html` (Anforderungen in einer Datei).
+- **GitHub Pages:** die [Übersichtsseite](https://the78mole.github.io/ClawDiggerTunnelVision/)
+  mit Anforderungen, Testbericht und Coverage.
+
+Bei einem Pull Request baut der Workflow alles, veröffentlicht aber nichts.
+Die Übersichtsseite hängt als Artefakt `site` am Lauf.
+
+### Übersichtsseite
+
+Die Startseite auf GitHub Pages zeigt Kennzahlen auf Kacheln: Stand der
+Umsetzung der Anforderungen, Verknüpfung mit dem Code, Tests und
+Testabdeckung. Jede Kachel führt zu den
+Details. Die Kennzahlen gibt es auch in `/metrics.json`.
+
+## Anforderungen
+
+Die Anforderungen stehen als StrictDoc-Dokumente in [`req/sdoc`](req/sdoc).
+[`req/README_de.md`](req/README_de.md) beschreibt den Export und das Ändern im
+Browser. Der aktuelle Stand von `main` steht unter
+<https://the78mole.github.io/ClawDiggerTunnelVision/requirements/>.
+
+## Mitmachen
+
+Fehlerberichte, Wünsche und Pull Requests sind willkommen.
+[CONTRIBUTING_de.md](CONTRIBUTING_de.md) beschreibt den Ablauf, die
+Entwicklungsumgebung und die Checkliste für Pull Requests. Melde
+Sicherheitslücken bitte wie in [SECURITY_de.md](SECURITY_de.md) beschrieben.
+
+## Lizenz
+
+ClawDiggerTunnelVision steht unter der [MIT-Lizenz](LICENSE).

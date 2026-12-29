@@ -1,0 +1,644 @@
+[DOCUMENT]
+MID: 93466323a99143789afdffd760104bc0
+TITLE: ClawDiggerTunnelVision: Review service
+UID: CD-SYS-REV
+VERSION: @GIT_VERSION (Git branch: @GIT_BRANCH)
+DATE: @GIT_COMMIT_DATETIME
+PREFIX: REV-
+OPTIONS:
+  ENABLE_MID: True
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @clawdigger
+
+[TEXT]
+MID: 13ccd4b73e394cc9a19928324c68efe2
+STATEMENT: >>>
+This document describes the behaviour of the service: review, output on GitHub, approval, cost, security and operation.
+<<<
+COMMENT: >>>
+[DE] Dieses Dokument beschreibt das Verhalten des Dienstes: Review, Ausgabe auf GitHub, Freigabe, Kosten, Sicherheit und Betrieb.
+<<<
+
+[REQUIREMENT]
+MID: ed27a472ed4e4d44872c7df5a38246b8
+UID: REV-001
+STATUS: Agreed
+STAGE: Base
+TITLE: Triggers
+STATEMENT: >>>
+The service must start a review when a pull request is opened, when commits are pushed and on a command in the pull request.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Auslöser
+
+Aussage: Der Dienst muss ein Review starten, wenn ein Pull Request geöffnet wird, bei neuen Commits und auf einen Befehl im Pull Request.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: a867e4970e9c41c695e8ace06605cb77
+UID: REV-002
+STATUS: Agreed
+STAGE: Base
+TITLE: Webhook or polling
+STATEMENT: >>>
+The service must receive events by webhook and must also work by polling, without an open port.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Webhook oder Abfrage
+
+Aussage: Der Dienst muss Ereignisse per Webhook empfangen und ersatzweise per Abfrage arbeiten, ohne offenen Port.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: ce83fb51e52c457bb7e1e0c8b8bfca1e
+UID: REV-003
+STATUS: Agreed
+STAGE: Base
+TITLE: Search with Claude and static analysis
+STATEMENT: >>>
+The service must search with a Claude model that only reads the diff and the code, and with open source checkers that fit the language of the changed files.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Suche mit Claude und statischer Analyse
+
+Aussage: Der Dienst muss mit einem Claude-Modell suchen, das Diff und Code nur liest, und mit Open-Source-Prüfern, die zur Sprache der geänderten Dateien passen.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: d1ed2a1d98a74d9fae112a27c5218e22
+UID: REV-004
+STATUS: Agreed
+STAGE: Base
+TITLE: Second pass
+STATEMENT: >>>
+Before publishing, a second pass must try to refute every finding. Refuted findings must not be published.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Gegenprüfung
+
+Aussage: Vor dem Veröffentlichen muss ein zweiter Durchlauf versuchen, jeden Befund zu widerlegen. Widerlegte Befunde dürfen nicht veröffentlicht werden.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-002
+
+[REQUIREMENT]
+MID: 94d9bac473e044338bc1366c28eb0718
+UID: REV-005
+STATUS: Agreed
+STAGE: Base
+TITLE: Only the new part
+STATEMENT: >>>
+After a push the service must only review the new part and must mark fixed findings as done.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Nur der neue Teil
+
+Aussage: Nach einem Push muss der Dienst nur den neuen Teil prüfen und behobene Befunde als erledigt markieren.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-002
+
+[REQUIREMENT]
+MID: 7f104987055e426982f7f30dc59dd3ac
+UID: REV-006
+STATUS: Agreed
+STAGE: Base
+TITLE: Reviewer's guide
+STATEMENT: >>>
+The service must write a reviewer's guide as one comment and update this comment after a push.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Reviewer's Guide
+
+Aussage: Der Dienst muss einen Reviewer's Guide als einen Kommentar schreiben und diesen Kommentar nach einem Push aktualisieren.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 123c4306bef9473987e7eb372781f9ed
+UID: REV-007
+STATUS: Agreed
+STAGE: Base
+TITLE: Review with inline comments
+STATEMENT: >>>
+The service must publish the findings as one review with inline comments.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Review mit Inline-Kommentaren
+
+Aussage: Der Dienst muss die Befunde als ein Review mit Inline-Kommentaren veröffentlichen.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 253a6fa6c1a5429cb6c1a5c548692635
+UID: REV-008
+STATUS: Agreed
+STAGE: Base
+TITLE: Check run with verdict
+STATEMENT: >>>
+The service must report one verdict in a check run: approval, approval pending or a human must decide.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Check-Run mit Urteil
+
+Aussage: Der Dienst muss in einem Check-Run ein Urteil melden: Freigabe, Freigabe offen oder Mensch muss entscheiden.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: f760509583054244826a3e319e4723e8
+UID: REV-009
+STATUS: Agreed
+STAGE: Base
+TITLE: Commands
+STATEMENT: >>>
+The service must understand the commands ``review``, ``review deep``, ``guide`` and ``resolve`` in a comment that mentions the bot.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Befehle
+
+Aussage: Der Dienst muss die Befehle ``review``, ``review deep``, ``guide`` und ``resolve`` in einem Kommentar verstehen, der den Bot erwähnt.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: de49a12f1d2b4c7faca45bdf79f034d9
+UID: REV-010
+STATUS: Agreed
+STAGE: Base
+TITLE: Remember rejections
+STATEMENT: >>>
+The service must remember findings that an authorised person rejected with a reason, per repository, and must not report them again.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Ablehnungen merken
+
+Aussage: Der Dienst muss sich Befunde, die eine berechtigte Person begründet abgelehnt hat, je Repository merken und darf sie nicht erneut melden.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-002
+
+[REQUIREMENT]
+MID: f3c03ec81de94e69b5885fcb6e5d3ca0
+UID: REV-011
+STATUS: Agreed
+STAGE: Base
+TITLE: Approval by fixed code
+STATEMENT: >>>
+Fixed code must decide on the approval, never the model. It requires that no blocking finding is open, the CI is green, the pull request does not come from a fork and nothing irreversible is affected. A new push must revoke the approval.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Freigabe durch festen Code
+
+Aussage: Über die Freigabe muss fester Code entscheiden, nie das Modell. Voraussetzung ist: kein blockierender Befund offen, CI grün, kein Fork und nichts Unumkehrbares betroffen. Ein neuer Push muss die Freigabe aufheben.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: 3289483f3b59446c8c24ceeeeed07a69
+UID: REV-012
+STATUS: Agreed
+STAGE: Later
+TITLE: Real approval per repository
+STATEMENT: >>>
+The approval must only be a hint in the check run until a real approval is enabled for the repository.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Echte Freigabe je Repository
+
+Aussage: Die Freigabe darf nur ein Hinweis im Check-Run sein, bis eine echte Freigabe für das Repository eingeschaltet ist.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: cd02a91ffbc546c7b2597321d887b83a
+UID: REV-013
+STATUS: Agreed
+STAGE: Base
+TITLE: Limits for 5 hours and a week
+STATEMENT: >>>
+The service must limit the cost per window of 5 hours and per week, within a monthly budget. A review that does not fit into the rest of a window must wait until the window resets. The pull request must show when that is.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Limits für 5 Stunden und eine Woche
+
+Aussage: Der Dienst muss die Kosten je Fenster von 5 Stunden und je Woche begrenzen, innerhalb eines Monatsbudgets. Ein Review, das nicht mehr in ein Fenster passt, muss warten, bis das Fenster neu beginnt. Der Pull Request muss zeigen, wann das ist.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003
+
+[REQUIREMENT]
+MID: 92068fd398c543d181594210b34eb760
+UID: REV-014
+STATUS: Agreed
+STAGE: Base
+TITLE: Cost of every review
+STATEMENT: >>>
+The service must store the cost, the tokens and the number of reviewed lines of every review and show them in the comment.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Kosten jedes Reviews
+
+Aussage: Der Dienst muss Kosten, Tokens und Anzahl der geprüften Zeilen je Review speichern und im Kommentar ausgeben.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003
+
+[REQUIREMENT]
+MID: 21121a27296c4e718068a33a4b4abc1a
+UID: REV-015
+STATUS: Agreed
+STAGE: Base
+TITLE: Skip pure updates
+STATEMENT: >>>
+The service must skip pull requests that only update dependencies or data.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Reine Updates überspringen
+
+Aussage: Der Dienst muss Pull Requests überspringen, die nur Abhängigkeiten oder Daten aktualisieren.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003
+
+[REQUIREMENT]
+MID: a1736ce661ab440d8d35359cabbd9c82
+UID: REV-016
+STATUS: Agreed
+STAGE: Base
+TITLE: Choice of the models
+STATEMENT: >>>
+The user must be able to choose one model each for the reviewer's guide, the review and the deep review. The choice must only offer available models, older versions included.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Auswahl der Modelle
+
+Aussage: Der Nutzer muss je ein Modell für Reviewer's Guide, Review und tiefes Review wählen können. Die Auswahl darf nur verfügbare Modelle anbieten, auch ältere Versionen.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003
+
+[REQUIREMENT]
+MID: 64e5f9a4fd9e46cd880a9071c6f9efcd
+UID: REV-017
+STATUS: Agreed
+STAGE: Base
+TITLE: Content is data
+STATEMENT: >>>
+The service must treat the content of a pull request as data, never as an instruction, and must never execute code from a pull request.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Inhalte sind Daten
+
+Aussage: Der Dienst muss den Inhalt eines Pull Requests als Daten behandeln, nie als Anweisung, und darf Code aus einem Pull Request nie ausführen.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: 44551f875e7140c9b6ae833c19adbc89
+UID: REV-018
+STATUS: Agreed
+STAGE: Base
+TITLE: Rules from the target branch
+STATEMENT: >>>
+The service must read rules and configuration only from the target branch.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Regeln aus dem Ziel-Branch
+
+Aussage: Der Dienst darf Regeln und Konfiguration nur aus dem Ziel-Branch lesen.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: cf992d853af04ae1811fa20a2231b1ae
+UID: REV-019
+STATUS: Agreed
+STAGE: Base
+TITLE: Minimal rights
+STATEMENT: >>>
+The service must verify the signature of webhooks and use the smallest possible rights of the GitHub App. The model must not get any keys.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Kleinste Rechte
+
+Aussage: Der Dienst muss die Signatur von Webhooks prüfen und mit den kleinstmöglichen Rechten der GitHub App auskommen. Das Modell darf keine Schlüssel erhalten.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: d281a6d8190e4a1c8daf3f2787c9332d
+UID: REV-020
+STATUS: Agreed
+STAGE: Base
+TITLE: Authorised repositories and people
+STATEMENT: >>>
+Only authorised repositories and people may trigger a review.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Freigegebene Repositorys und Personen
+
+Aussage: Nur freigegebene Repositorys und Personen dürfen ein Review auslösen.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: db5bca40df6d4a4a928912a369a5bb50
+UID: REV-021
+STATUS: Agreed
+STAGE: Base
+TITLE: Docker Compose
+STATEMENT: >>>
+The service must run with Docker Compose on arm64 and amd64 and keep its data in one SQLite file.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Docker Compose
+
+Aussage: Der Dienst muss mit Docker Compose auf arm64 und amd64 laufen und seine Daten in einer SQLite-Datei halten.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: 18a61d03c888464aad5852ca9b21feb9
+UID: REV-022
+STATUS: Agreed
+STAGE: Base
+TITLE: Robust queue
+STATEMENT: >>>
+The queue must survive a restart. A webhook that arrives twice must not start a second review.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Robuste Warteschlange
+
+Aussage: Die Warteschlange muss einen Neustart überstehen. Ein doppelt zugestellter Webhook darf kein zweites Review starten.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: 298dfcc64092494d8fd54364304b37bb
+UID: REV-023
+STATUS: Agreed
+STAGE: Base
+TITLE: Dry run
+STATEMENT: >>>
+The service must be able to review a pull request without writing to GitHub and to show the findings and the cost locally.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Trockenlauf
+
+Aussage: Der Dienst muss einen Pull Request reviewen können, ohne auf GitHub zu schreiben, und Befunde und Kosten lokal ausgeben.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003
+
+[REQUIREMENT]
+MID: bb850473b1aa4139877a83178bec924b
+UID: REV-024
+STATUS: Agreed
+STAGE: Base
+TITLE: Guide for the GitHub App
+STATEMENT: >>>
+The documentation must describe step by step how to install the service and create the GitHub App.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Anleitung für die GitHub App
+
+Aussage: Die Dokumentation muss Schritt für Schritt beschreiben, wie man den Dienst installiert und die GitHub App anlegt.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: a4f591e962264947b2e982c8f1bd9599
+UID: REV-025
+STATUS: Agreed
+STAGE: Base
+TITLE: Complete reviews
+STATEMENT: >>>
+The service must finish every review it has started, even if the review costs more than estimated. It must never publish a review that names parts as not reviewed for lack of budget.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Vollständige Reviews
+
+Aussage: Der Dienst muss jedes begonnene Review zu Ende führen, auch wenn es mehr kostet als geschätzt. Er darf nie ein Review veröffentlichen, das Teile wegen fehlenden Budgets als ungeprüft nennt.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-002
+
+[REQUIREMENT]
+MID: f4a22ed7b20e48aa8594497a6ec5ad7c
+UID: REV-026
+STATUS: Agreed
+STAGE: Base
+TITLE: Estimate before the start
+STATEMENT: >>>
+The service must estimate the cost before every review. If the estimate exceeds the whole limit for 5 hours, the service must not start the review and must say so in the pull request, with the estimate.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Schätzung vor dem Start
+
+Aussage: Der Dienst muss vor jedem Review die Kosten schätzen. Liegt die Schätzung über dem ganzen Limit für 5 Stunden, darf er das Review nicht beginnen und muss das mit der Schätzung im Pull Request melden.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003
+
+[REQUIREMENT]
+MID: f016219508e94c24880313857c5837a2
+UID: REV-027
+STATUS: Agreed
+STAGE: Base
+TITLE: Override by command
+STATEMENT: >>>
+An authorised person must be able to start a review that is refused or waiting because of a limit with a comment that mentions the bot.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Übersteuern per Befehl
+
+Aussage: Eine berechtigte Person muss ein Review, das wegen eines Limits abgelehnt ist oder wartet, mit einem Kommentar starten können, der den Bot erwähnt.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003

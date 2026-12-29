@@ -1,0 +1,92 @@
+[DOCUMENT]
+MID: 8abea4bfde924e76a62608cfd26defcd
+TITLE: ClawDiggerTunnelVision: Proposals
+UID: CD-SYS-PROP
+VERSION: @GIT_VERSION (Git branch: @GIT_BRANCH)
+DATE: @GIT_COMMIT_DATETIME
+PREFIX: PROP-
+OPTIONS:
+  ENABLE_MID: True
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @clawdigger
+
+[TEXT]
+MID: fd54b29b5ca84f2aa0a1253a043b8f6b
+STATEMENT: >>>
+This document collects proposals that are not confirmed yet. A confirmed proposal moves to the document of its topic with a new UID.
+<<<
+COMMENT: >>>
+[DE] Dieses Dokument sammelt Vorschläge, die noch nicht bestätigt sind. Ein bestätigter Vorschlag wandert mit neuer UID in das Dokument seines Themengebiets.
+<<<
+
+[REQUIREMENT]
+MID: 9e9fac770d6a4ccdbc66efef3319f19e
+UID: PROP-001
+STATUS: Proposed
+STAGE: Base
+TITLE: Separate container for checkers
+STATEMENT: >>>
+The static checkers should run in a container without keys and without network access.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Eigener Container für Prüfer
+
+Aussage: Die statischen Prüfer sollen in einem Container ohne Schlüssel und ohne Netzwerkzugriff laufen.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: 4e8a2e6133994e4f959ae68b00d65a0c
+UID: PROP-002
+STATUS: Proposed
+STAGE: Base
+TITLE: Settings page
+STATEMENT: >>>
+The user should choose the models on a settings page of the service that is protected by a password.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Einstellungsseite
+
+Aussage: Der Nutzer soll die Modelle auf einer Einstellungsseite des Dienstes wählen, die mit einem Passwort geschützt ist.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003
+
+[REQUIREMENT]
+MID: e9fbf173057f480890a47f3c825b14ac
+UID: PROP-003
+STATUS: Proposed
+STAGE: Base
+TITLE: Only models with a known price
+STATEMENT: >>>
+A model should only be selectable if the service knows its price, because otherwise the budget has no effect.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Nur Modelle mit bekanntem Preis
+
+Aussage: Ein Modell soll nur wählbar sein, wenn der Dienst seinen Preis kennt, weil das Budget sonst nicht greift.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003

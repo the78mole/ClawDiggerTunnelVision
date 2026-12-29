@@ -1,0 +1,47 @@
+name: Report a bug
+description: Something does not work or not as described.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: >-
+        Issues and attachments are public: do not attach API keys, private keys or code from private repositories.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ClawDiggerTunnelVision version
+      description: The command clawdigger --version shows it.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System that runs the service
+      options:
+        - Linux (x86_64)
+        - Linux (aarch64)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: pull_request
+    attributes:
+      label: Pull request involved
+      description: Link, if the problem concerns the review of a public pull request.
+  - type: textarea
+    id: messages
+    attributes:
+      label: Messages
+      description: Log of the service. Remove keys and tokens first.
+      render: text

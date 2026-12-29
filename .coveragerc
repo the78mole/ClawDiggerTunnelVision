@@ -1,0 +1,8 @@
+# Coverage of the Python tests, see README.md.
+[run]
+source =
+    clawdigger
+    tools
+
+[html]
+title = ClawDiggerTunnelVision: Test coverage

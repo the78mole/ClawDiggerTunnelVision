@@ -1,0 +1,207 @@
+[DOCUMENT]
+MID: c9944337bc1d43d2ab00394e0014e01b
+TITLE: ClawDiggerTunnelVision: Delivery and project page
+UID: CD-SYS-DEL
+VERSION: @GIT_VERSION (Git branch: @GIT_BRANCH)
+DATE: @GIT_COMMIT_DATETIME
+PREFIX: DEL-
+OPTIONS:
+  ENABLE_MID: True
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @clawdigger
+
+[TEXT]
+MID: 24cc842510264785bf622e0b1d7c68f7
+STATEMENT: >>>
+This document describes how the service reaches the user and what the project page on GitHub Pages shows. The tools for this live in ``tools/`` and run in the ``Build`` workflow.
+<<<
+COMMENT: >>>
+[DE] Dieses Dokument beschreibt, wie der Dienst zum Nutzer kommt und was die Projektseite auf GitHub Pages zeigt. Die Werkzeuge dazu liegen in ``tools/`` und laufen im Workflow ``Build``.
+<<<
+
+[REQUIREMENT]
+MID: 1230ee9b3ca44beab6961aaea444eae7
+UID: DEL-001
+STATUS: Implemented
+STAGE: Base
+TITLE: Package in the release
+STATEMENT: >>>
+Every release must contain the service as a Python package.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DenLab when the repository was set up, as requested by the78mole on 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Paket im Release
+
+Aussage: Jedes Release muss den Dienst als Python-Paket enthalten.
+
+Kommentar: [Claude] Beim Anlegen des Repositorys aus DenLab übernommen, von the78mole am 29.12.2026 beauftragt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: 1324ba9006124ce6886193b97767f728
+UID: DEL-002
+STATUS: Implemented
+STAGE: Base
+TITLE: New version for every state
+STATEMENT: >>>
+Every state on ``main`` must result in a new version, computed from the commit messages. The program must report this version.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DenLab when the repository was set up, as requested by the78mole on 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Neue Version für jeden Stand
+
+Aussage: Jeder Stand auf ``main`` muss eine neue Version ergeben, die aus den Commit-Nachrichten berechnet wird. Das Programm muss diese Version melden.
+
+Kommentar: [Claude] Beim Anlegen des Repositorys aus DenLab übernommen, von the78mole am 29.12.2026 beauftragt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: 07c245d78f384d21a1fa704b9abfd1f5
+UID: DEL-003
+STATUS: Implemented
+STAGE: Base
+TITLE: Licenses of the dependencies
+STATEMENT: >>>
+The build must fail if a dependency has a license that is not allowed.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DenLab when the repository was set up, as requested by the78mole on 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Lizenzen der Abhängigkeiten
+
+Aussage: Der Build muss fehlschlagen, wenn eine Abhängigkeit eine nicht erlaubte Lizenz hat.
+
+Kommentar: [Claude] Beim Anlegen des Repositorys aus DenLab übernommen, von the78mole am 29.12.2026 beauftragt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: d14b8e656364429ba51f2981e389f8b1
+UID: DEL-004
+STATUS: Agreed
+STAGE: Later
+TITLE: Container image
+STATEMENT: >>>
+Every release must provide a container image for arm64 and amd64.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DenLab when the repository was set up, as requested by the78mole on 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Container-Image
+
+Aussage: Jedes Release muss ein Container-Image für arm64 und amd64 bereitstellen.
+
+Kommentar: [Claude] Beim Anlegen des Repositorys aus DenLab übernommen, von the78mole am 29.12.2026 beauftragt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: ef1b36d6bed94381a9adc25670bca0f3
+UID: DEL-010
+STATUS: Verified
+STAGE: Base
+TITLE: Overview page with key figures
+STATEMENT: >>>
+The project page must show the key figures of the project on tiles. Every tile must lead to the details.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DenLab when the repository was set up, as requested by the78mole on 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Übersichtsseite mit Kennzahlen
+
+Aussage: Die Projektseite muss die Kennzahlen des Projekts auf Kacheln zeigen. Jede Kachel muss zu den Details führen.
+
+Kommentar: [Claude] Beim Anlegen des Repositorys aus DenLab übernommen, von the78mole am 29.12.2026 beauftragt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-006
+
+[REQUIREMENT]
+MID: 48458ebbe3aa46928d6f353900e9476c
+UID: DEL-011
+STATUS: Verified
+STAGE: Base
+TITLE: Key figures on the requirements
+STATEMENT: >>>
+The project page must show how many requirements are implemented and how many of them are referenced by code or tests.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DenLab when the repository was set up, as requested by the78mole on 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Kennzahlen zu den Anforderungen
+
+Aussage: Die Projektseite muss zeigen, wie viele Anforderungen umgesetzt sind und auf wie viele davon Code oder Tests verweisen.
+
+Kommentar: [Claude] Beim Anlegen des Repositorys aus DenLab übernommen, von the78mole am 29.12.2026 beauftragt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-006
+
+[REQUIREMENT]
+MID: 3e8f358b65f043a182e04f45e85a5fef
+UID: DEL-012
+STATUS: Verified
+STAGE: Base
+TITLE: Test report
+STATEMENT: >>>
+The project page must show the result of every test.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DenLab when the repository was set up, as requested by the78mole on 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Testbericht
+
+Aussage: Die Projektseite muss das Ergebnis jedes Tests zeigen.
+
+Kommentar: [Claude] Beim Anlegen des Repositorys aus DenLab übernommen, von the78mole am 29.12.2026 beauftragt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-006
+
+[REQUIREMENT]
+MID: 416bc2034ac54c7bb9f4437b11e118cb
+UID: DEL-013
+STATUS: Verified
+STAGE: Base
+TITLE: Missing inputs
+STATEMENT: >>>
+If a test report or a coverage is missing, the project page must show this instead of omitting it. A failed build of the page must leave an existing page unchanged.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DenLab when the repository was set up, as requested by the78mole on 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Fehlende Eingaben
+
+Aussage: Fehlt ein Testbericht oder eine Coverage, muss die Projektseite das zeigen, statt es wegzulassen. Ein abgebrochener Bau der Seite muss eine vorhandene Seite unverändert lassen.
+
+Kommentar: [Claude] Beim Anlegen des Repositorys aus DenLab übernommen, von the78mole am 29.12.2026 beauftragt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-006

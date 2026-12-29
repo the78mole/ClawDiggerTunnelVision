@@ -1,0 +1,151 @@
+[DOCUMENT]
+MID: 0d58f13a71e8468b8e33cc44db9359e9
+TITLE: ClawDiggerTunnelVision: User requirements
+UID: CD-USER
+VERSION: @GIT_VERSION (Git branch: @GIT_BRANCH)
+DATE: @GIT_COMMIT_DATETIME
+PREFIX: UR-
+OPTIONS:
+  ENABLE_MID: True
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @clawdigger
+
+[TEXT]
+MID: c57866aa84a24b8e9b9a407e00653f28
+STATEMENT: >>>
+ClawDiggerTunnelVision is a self-hosted service that reviews GitHub pull requests with the Claude API and open source static analysis.
+
+This document describes what the user wants to achieve. The system requirements derive the behaviour of the service from it:
+
+- [LINK: CD-SYS-REV]
+- [LINK: CD-SYS-PROP]
+- [LINK: CD-SYS-DEL]
+<<<
+COMMENT: >>>
+[DE] ClawDiggerTunnelVision ist ein selbst gehosteter Dienst, der GitHub-Pull-Requests mit der Claude API und statischer Open-Source-Code-Analyse reviewt.
+
+Dieses Dokument beschreibt, was der Nutzer erreichen will. Die Systemanforderungen leiten daraus das Verhalten des Dienstes ab.
+<<<
+
+[REQUIREMENT]
+MID: 95301ca2ee9141d4936efb3bbb5aac92
+UID: UR-001
+STATUS: Agreed
+STAGE: Base
+TITLE: Review on GitHub
+STATEMENT: >>>
+The user must get reviews of pull requests directly on GitHub, from a bot of their own.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Review auf GitHub
+
+Aussage: Der Nutzer muss Reviews von Pull Requests direkt auf GitHub erhalten, von einem eigenen Bot.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+
+[REQUIREMENT]
+MID: 5cf07f4869c94c8d945fe6516e0c6651
+UID: UR-002
+STATUS: Agreed
+STAGE: Base
+TITLE: Few false alarms
+STATEMENT: >>>
+The user must be able to rely on the findings. Fewer false alarms are more important than more findings.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Wenige Fehlalarme
+
+Aussage: Der Nutzer muss sich auf die Befunde verlassen können. Weniger Fehlalarme sind wichtiger als mehr Befunde.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+
+[REQUIREMENT]
+MID: 3d9c948a3e854be5b7d10b846a4d90b4
+UID: UR-003
+STATUS: Agreed
+STAGE: Base
+TITLE: Controlled cost
+STATEMENT: >>>
+The user must be able to limit the cost of the reviews and to see the cost of each review.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Kontrollierte Kosten
+
+Aussage: Der Nutzer muss die Kosten der Reviews begrenzen und die Kosten jedes Reviews sehen können.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+
+[REQUIREMENT]
+MID: 6deba7f0b1c24841bfc7dc443c256608
+UID: UR-004
+STATUS: Agreed
+STAGE: Base
+TITLE: Safe with code from strangers
+STATEMENT: >>>
+The user must be able to have pull requests from strangers reviewed without risk for keys, computers and repositories.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Sicher bei fremdem Code
+
+Aussage: Der Nutzer muss fremde Pull Requests reviewen lassen können, ohne Schlüssel, Rechner und Repositorys zu gefährden.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+
+[REQUIREMENT]
+MID: 078149f9c44b435f9b86b9c5e1efc8a9
+UID: UR-005
+STATUS: Agreed
+STAGE: Base
+TITLE: Install it yourself
+STATEMENT: >>>
+Everyone must be able to install the service and run it themselves, with their own GitHub App and their own API key.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Selbst installieren
+
+Aussage: Jeder muss den Dienst selbst installieren und betreiben können, mit eigener GitHub App und eigenem API-Schlüssel.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+
+[REQUIREMENT]
+MID: 2fd21efb6e9a49eebb6802f09b6a6eb2
+UID: UR-006
+STATUS: Agreed
+STAGE: Base
+TITLE: Visible state of the project
+STATEMENT: >>>
+The user must be able to see the state of the project: requirements, tests and coverage.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Sichtbarer Projektstand
+
+Aussage: Der Nutzer muss den Stand des Projekts sehen können: Anforderungen, Tests und Testabdeckung.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
