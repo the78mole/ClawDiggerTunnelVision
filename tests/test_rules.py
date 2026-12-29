@@ -35,7 +35,4 @@ def test_sources_match_the_rules() -> None:
     for name in FILES:
         for key in KEY.findall(read(name)):
             used.setdefault(key, set()).add(name)
-    used.pop("OWN")
-    listed = sources()
-    listed.pop("OWN", None)
-    assert listed == used
+    assert sources() == used

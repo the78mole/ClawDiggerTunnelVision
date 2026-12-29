@@ -44,7 +44,7 @@ A small, provable defect. It should be fixed, but the merge need not wait.
 - Unneeded work that nobody notices at the real size.
 - An unlikely edge case with harmless effect.
 
-Remarks without a defect get no level. Leave them out.
+Remarks without a defect get no level. Leave them out, except for remarks that meet the conditions in `clean-code.md`.
 
 ## How to word a finding
 
