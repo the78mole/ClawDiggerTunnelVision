@@ -2,6 +2,8 @@
 
 > 🇬🇧 English version: [README.md](README.md)
 
+<p align="center"><img src="docs/logo.png" alt="Logo von ClawDiggerTunnelVision: ein Maulwurf mit runder dunkler Brille schaut durch eine Lupe, auf deren Rand Käfer krabbeln" width="320"></p>
+
 [![Build](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/the78mole/ClawDiggerTunnelVision?label=release)](https://github.com/the78mole/ClawDiggerTunnelVision/releases/latest)
 [![GitHub Pages](https://img.shields.io/github/deployments/the78mole/ClawDiggerTunnelVision/github-pages?label=pages)](https://the78mole.github.io/ClawDiggerTunnelVision/)
