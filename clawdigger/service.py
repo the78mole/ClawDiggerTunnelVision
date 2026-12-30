@@ -90,6 +90,8 @@ CLOSED = "the pull request is closed"
 
 #: Reason of a job that ended because its repository is paused.
 PAUSED = "the repository is paused"
+NOT_CARRIED_OUT = ("ClawDigger is paused for this repository and has not carried out the command. "
+                   "Write it again when the pause ends.")
 
 
 class NotReviewed(Exception):  # no error, but the reason why there is no review
@@ -207,7 +209,7 @@ class Service:
         for pull in pulls:
             latest = self._store.latest_job(repository, pull.number)
             # A review that runs is finished first. The next look then finds the push.
-            again = [CLOSED] if paused or pull.draft else [CLOSED, PAUSED]
+            again = [CLOSED] if paused or pull.draft or (latest and latest.requested) else [CLOSED, PAUSED]
             if latest and latest.head == pull.head and latest.state == "skipped" and latest.reason in again:
                 self._store.postpone(latest, now + 60 * self._settings.quiet_minutes, "")  # opened again, or no pause
                 continue
@@ -303,8 +305,7 @@ class Service:
         except PlatformError as error:  # only a sign, the command does not depend on it
             log.warning("%s: no reaction to the comment: %s", name, error)
         if self._control.paused_since(repository) is not None:
-            return t("ClawDigger is paused for this repository and has not carried out the command. "
-                     "Write it again when the pause ends."), False
+            return t(NOT_CARRIED_OUT), False
         if command.deep and group not in self._settings.deep:
             return t("You may not start a deep review here."), False
         try:
@@ -361,7 +362,9 @@ class Service:
         """@relation(REV-049, scope=function)"""
         job = self._store.job(number)
         assert job is not None
-        self._tell(job, "ClawDigger is paused for this repository. The review starts by itself when the pause ends.")
+        # Only automatic reviews are made up for. The others can belong to a closed pull request.
+        self._tell(job, NOT_CARRIED_OUT if job.requested else
+                   "ClawDigger is paused for this repository. When the pause ends, it looks at this pull request by itself.")
 
     def _show_checks(self, repository: str) -> None:
         """Brings the entries among the checks of the commits up to date with the queue.

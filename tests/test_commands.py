@@ -327,7 +327,8 @@ def test_paused_repository(world: World, talk: Talk, control: Control) -> None:
     world.push(1, {"b.py": "a = 2\n"})
     world.round()
     assert world.states() == [(1, "skipped"), (2, "skipped"), (1, "skipped")]
-    assert talk.answers == ["ClawDigger is paused for this repository. The review starts by itself when the pause ends."]
+    assert talk.answers == ["ClawDigger is paused for this repository. When the pause ends, it looks at "
+                            "this pull request by itself."]
     talk.say(COMMENT)
     talk.say(COMMENT, author=9)
     world.round()
@@ -349,10 +350,25 @@ def test_pause_while_reviews_wait(world: World, talk: Talk, control: Control) ->
     world.push(2, {"c.py": "a = 1\n"})
     world.service.poll()
     control.pause("a/b")
+    world.push(1, {"b.py": "a = 2\n"})  # must not replace the one that has begun
     world.answers = [NONE, NONE, GUIDE]
     world.round()
-    assert world.states() == [(1, "done"), (2, "skipped")]
-    assert len(talk.answers) == 1
+    assert world.states() == [(1, "done"), (2, "skipped"), (1, "skipped")]
+    assert len(talk.answers) == 2
+
+
+def test_review_on_command_is_not_made_up_for(world: World, talk: Talk, control: Control) -> None:
+    """@relation(REV-049, PROP-016, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"})
+    world.service.request("a/b", 1, force=False)
+    control.pause("a/b")
+    world.round()
+    world.round()
+    (answer,) = talk.answers
+    assert "Write it again when the pause ends" in answer
+    control.end_pause("a/b")
+    world.round()
+    assert world.states() == [(1, "skipped")]
 
 
 def test_who_caused_what(world: World, talk: Talk) -> None:
@@ -366,7 +382,7 @@ def test_who_caused_what(world: World, talk: Talk) -> None:
     world.round()
     talk.say("@digger help")
     world.round()
-    runs = {(row["command"], row["author"], row["model"]): row["dollars"] for row in world.store.runs("a/b")}
+    runs = {(run.command, run.author, run.model): run.dollars for run in world.store.runs("a/b")}
     assert set(runs) == {
         ("", "", "claude-sonnet-5-6"), ("", "", "claude-haiku-5-5"),
         ("review deep", "user1", "claude-opus-5-6"), ("review deep", "user1", "claude-haiku-5-5"),

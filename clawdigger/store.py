@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from clawdigger.commands import Command
 from clawdigger.provider import Answer, Usage
 
 #: One entry per version of the database. An older file gets the missing ones.
@@ -158,6 +159,17 @@ class Job:
     comment: int | None  # comment with the command that asked for it, the cost counts for that command
 
 
+@dataclass(frozen=True)
+class Run:
+    """What one command or automatic review cost with one model."""
+
+    command: str
+    author: str
+    number: int  # of the comment, or of the job if there is none
+    model: str | None
+    dollars: float
+
+
 class StoreError(Exception):
     """The database cannot be used."""
 
@@ -294,6 +306,8 @@ class Store:
     ) -> int | None:
         """Adds a job and replaces waiting ones of the same pull request.
 
+        One that is skipped replaces no review that has begun and only waits for its next attempt.
+
         Returns ``None`` if this commit already has a job that nobody asked to repeat.
         """
         with self._transaction():
@@ -303,7 +317,8 @@ class Store:
                 return None
             self._db.execute(
                 "UPDATE jobs SET state = 'superseded', reason = 'a newer job replaced it' "
-                "WHERE repository = ? AND number = ? AND state = 'waiting'", (repository, number))
+                "WHERE repository = ? AND number = ? AND state = 'waiting' "
+                "AND (? != 'skipped' OR NOT EXISTS (SELECT 1 FROM answers WHERE job = jobs.id))", (repository, number, state))
             return self._db.execute(
                 "INSERT INTO jobs (repository, number, head, target, title, description, requested, force, state, "
                 "reason, created, ready_at, author_group, deep, comment) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -462,23 +477,24 @@ class Store:
             "AS cost ON cost.job = jobs.id GROUP BY repository", (since,))
         return {row["repository"]: row for row in rows}
 
-    def runs(self, repository: str) -> list[sqlite3.Row]:
+    def runs(self, repository: str) -> list[Run]:
         """What ran in a repository, one row per run and model, which is ``None`` if it needed none.
 
         ``command`` is empty for automatic reviews. ``author`` is empty for them, and if nobody is recorded.
 
         @relation(REV-048, scope=function)
         """
-        return self._db.execute(
-            "SELECT command, author, commands.comment AS run, model, TOTAL(dollars) AS dollars "
+        rows = self._db.execute(
+            "SELECT command, author, commands.comment AS run, 0 AS asked, 0 AS deep, 0 AS force, model, TOTAL(dollars) AS dollars "
             "FROM commands LEFT JOIN spending ON spending.comment = commands.comment "
             "WHERE repository = :name AND command != '' GROUP BY commands.comment, model "
             # A review in batches always began by itself, also if a person has asked for it since then.
-            "UNION ALL SELECT IIF(requested AND batch_since IS NULL, "
-            "'review' || IIF(deep, ' deep', '') || IIF(force, ' force', ''), ''), '', jobs.id, spending.model, "
+            "UNION ALL SELECT '', '', jobs.id, requested AND batch_since IS NULL, deep, force, spending.model, "
             "TOTAL(dollars) FROM spending JOIN jobs ON jobs.id = job "
             "WHERE repository = :name AND spending.comment IS NULL GROUP BY jobs.id, spending.model",
-            {"name": repository}).fetchall()
+            {"name": repository})
+        return [Run(str(Command("review", bool(row["deep"]), bool(row["force"]))) if row["asked"] else row["command"],
+                    row["author"], row["run"], row["model"], row["dollars"]) for row in rows]
 
     def keep_review(self, job: Job, model: str, lines: int, dollars: float, data: dict[str, Any], text: str,
                     now: float, publish: bool = False) -> None:

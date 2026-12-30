@@ -231,8 +231,8 @@ the internet. The page runs in a container of its own without keys, which can on
 database.
 
 *Repositories* lists the repositories of `clawdigger.yml`. *Details* shows which commands ran
-how often, who started them, with which models and at what cost. Commands from before this was
-recorded stand there as *not recorded*. There you can also **pause** a repository:
+how often, who started them, with which models and at what cost. Reviews that were
+ordered before this was recorded stand there as *not recorded*. There you can also **pause** a repository:
 
 - Nothing new is reviewed. A review that has begun is still finished and written.
 - A new pull request gets a comment that says so once, and so does every command.

@@ -237,7 +237,8 @@ Datenbank nur lesen kann.
 
 *Repositories* zeigt die Repositories aus `clawdigger.yml`. Unter *Details* steht, welche
 Befehle wie oft liefen, wer sie ausgelöst hat, mit welchen Modellen und zu welchen Kosten.
-Befehle aus der Zeit, bevor das festgehalten wurde, stehen dort als *nicht festgehalten*.
+Reviews, die angefordert wurden, bevor das festgehalten wurde, stehen dort als *nicht
+festgehalten*.
 Dort kannst du ein Repository auch **pausieren**:
 
 - Neues wird nicht geprüft. Ein begonnenes Review läuft noch zu Ende und wird geschrieben.

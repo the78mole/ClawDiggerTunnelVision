@@ -7,6 +7,7 @@ A folder of its own with small files, so the web page needs no write access to t
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from urllib.parse import quote
 
@@ -17,8 +18,8 @@ class Control:
 
     @property
     def possible(self) -> bool:
-        """Installations from before this folder existed do not have it. There nothing is set."""
-        return self._folder.is_dir()
+        """Whether the page can write here. Without the volume, the folder is missing or belongs to the read-only image."""
+        return self._folder.is_dir() and os.access(self._folder, os.W_OK)
 
     # Pauses: one empty file per paused repository --------------------------
 

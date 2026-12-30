@@ -250,7 +250,7 @@ def test_repositories_and_what_ran_there(site: Site) -> None:
     site.store.spend(asked, "claude-opus-5-6", Usage(output=100_000), NOW)
     site.store.spend(asked, "claude-haiku-5-5", Usage(output=1000), NOW)
     site.store.spend(site.job(4, requested=True), "claude-sonnet-5-6", Usage(output=1000), NOW)
-    runs = {(row["command"], row["author"], row["run"], row["model"]) for row in site.store.runs("a/b")}
+    runs = {(run.command, run.author, run.number, run.model) for run in site.store.runs("a/b")}
     assert runs == {("", "", 1, "claude-sonnet-5-6"), ("", "", 2, "claude-sonnet-5-6"),
                     ("review deep", "mole", 70, "claude-opus-5-6"), ("review deep", "mole", 70, "claude-haiku-5-5"),
                     ("review deep", EVIL, 71, None), ("help", "mole", 72, None), ("review", "", 4, "claude-sonnet-5-6")}
@@ -294,3 +294,8 @@ def test_page_without_the_folder_for_pauses(site: Site) -> None:
     assert "<button" not in page
     assert "Pausing is not possible" in page
     assert site.send("action=pause") == 500
+
+
+def test_folder_of_the_image_without_the_volume(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(os, "access", lambda *_: False)  # as on a disk that is read-only
+    assert "Pausing is not possible" in site.get("/repositories/a/b")[1]

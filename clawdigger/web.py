@@ -15,7 +15,7 @@ import json
 import logging
 import re
 import time
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from html import escape
 from http import HTTPStatus
@@ -221,28 +221,25 @@ class Page:
     def repositories(self) -> str:
         """@relation(REV-048, scope=function)"""
         totals = self._store.totals(self._first_day())
-        rows = []
-        for name in self._settings.repositories:
-            row = totals.get(name)
-            rows.append([
-                f'{_e(name)}<br><a href="{_address(name)}" aria-label="{self._t("Details")}: {_e(name)}">'
-                f'{self._t("Details")}</a>', self._state(name), self._number(row["reviews"] if row else 0),
-                self._number(row["pulls"] if row else 0), self._dollars(row["recent"] if row else 0),
-                self._dollars(row["dollars"] if row else 0)])
+        rows = [[f'{_e(name)}<br><a href="{_address(name)}" aria-label="{self._t("Details")}: {_e(name)}">'
+                 f'{self._t("Details")}</a>', self._state(name), *(value for _, value in self._figures(totals.get(name)))]
+                for name in self._settings.repositories]
         title = self._t("Repositories")
-        heads = ("Repository", "State", "Reviews", "Pull requests", self._t("Cost, last {} days", DAYS), "Cost in total")
+        heads = ("Repository", "State", *(head for head, _ in self._figures(None)))
         return self.html(title, f"<h1>{title}</h1>" + self._table(heads, rows, right=(2, 3, 4, 5)))
+
+    def _figures(self, row: Mapping[str, Any] | None) -> list[tuple[str, str]]:
+        """Name and value of what ``Store.totals`` knows about a repository."""
+        reviews, pulls, recent, dollars = (row[key] if row else 0 for key in ("reviews", "pulls", "recent", "dollars"))
+        return [("Reviews", self._number(reviews)), ("Pull requests", self._number(pulls)),
+                (self._t("Cost, last {} days", DAYS), self._dollars(recent)), ("Cost in total", self._dollars(dollars))]
 
     def repository(self, name: str, before: int | None) -> str:
         """@relation(REV-048, REV-049, scope=function)"""
         parts = [f'<h1>{_e(name)}</h1><p><a href="{_e(self._settings.url)}/{quote(name)}">GitHub</a></p>']
         if before is None:
-            row = self._store.totals(self._first_day()).get(name)
-            parts += [self._switch(name), self._facts([
-                ("Reviews", self._number(row["reviews"] if row else 0)),
-                ("Pull requests", self._number(row["pulls"] if row else 0)),
-                (self._t("Cost, last {} days", DAYS), self._dollars(row["recent"] if row else 0)),
-                ("Cost in total", self._dollars(row["dollars"] if row else 0))]),
+            figures = self._figures(self._store.totals(self._first_day()).get(name))
+            parts += [self._switch(name), self._facts(figures),
                 f"<h2>{self._t('Commands')}</h2>", self._commands(name)]
         parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before, _address(name), name)]
         return self.html(_e(name), "".join(parts))
@@ -261,12 +258,12 @@ class Page:
 
     def _commands(self, name: str) -> str:
         groups: dict[tuple[str, str], tuple[set[int], dict[str, tuple[int, float]]]] = {}
-        for row in self._store.runs(name):
-            runs, models = groups.setdefault((row["command"], row["author"]), (set(), {}))
-            runs.add(row["run"])
-            if row["model"]:
-                count, dollars = models.get(row["model"], (0, 0.0))
-                models[row["model"]] = count + 1, dollars + row["dollars"]
+        for run in self._store.runs(name):
+            runs, models = groups.setdefault((run.command, run.author), (set(), {}))
+            runs.add(run.number)
+            if run.model:
+                count, dollars = models.get(run.model, (0, 0.0))
+                models[run.model] = count + 1, dollars + run.dollars
         if not groups:
             return f'<p class="quiet">{self._t("Nothing has run yet.")}</p>'
         rows = []
