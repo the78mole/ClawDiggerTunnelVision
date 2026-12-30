@@ -506,7 +506,8 @@ def test_small_model_costs_more_for_long_prompts_and_gets_no_choice_of_tools() -
 
 class Server:
     def __init__(self, may_write: bool = True, may_close: bool = True, may_react: bool = True,
-                 may_check: bool = True) -> None:
+                 may_check: bool = True, needs_issues: bool = False) -> None:
+        self.needs_issues = needs_issues
         self.may_check = may_check
         self.may_react = may_react
         self.may_close = may_close
@@ -530,6 +531,8 @@ class Server:
             if (write and not self.may_write) or (closes and not self.may_close):
                 raise PlatformError("The permissions requested are not granted", 422)
             return {"token": "closes" if closes else "writes" if write else "reads", "expires_at": "2099-01-01T00:00:00Z"}
+        if path.endswith("/reactions") and self.needs_issues and headers["Authorization"] != "Bearer reacts":
+            raise PlatformError("Resource not accessible by integration", 403)
         if path == "/graphql" and "mutation" in sent["query"]:
             return {"errors": [{"type": "FORBIDDEN"}]} if sent["variables"]["id"] == "T9" else {"data": {}}
         if path == "/graphql":
@@ -604,16 +607,26 @@ def test_conversations(key: str) -> None:
             "id": 1, "token": "x", "expires_at": "2099-01-01T00:00:00Z"}).conversations("a/b", 3)
 
 
-def test_reaction_has_its_own_token(key: str) -> None:
+def test_reaction_needs_the_right_for_pull_requests(key: str) -> None:
     """@relation(REV-019, REV-043, scope=function)"""
     server = Server()
+    GitHub("https://github.com", 7, key, server).mark_seen("a/b", 9)
+    sent = "/repos/a/b/issues/comments/9/reactions"
+    assert [call[1:] for call in server.calls if call[1] == sent] == [(sent, "Bearer writes", {"content": "eyes"})]
+    assert not any("issues" in (body or {}).get("permissions", {}) for *_, body in server.calls)
+
+
+def test_reaction_also_tries_the_right_for_issues(key: str) -> None:
+    """@relation(REV-019, REV-043, scope=function)"""
+    server = Server(needs_issues=True)
     github = GitHub("https://github.com", 7, key, server)
     github.mark_seen("a/b", 9)
     github.write_comment("a/b", 3, "x", None)
-    assert [call[1:] for call in server.calls if call[2] == "Bearer reacts"] == [
-        ("/repos/a/b/issues/comments/9/reactions", "Bearer reacts", {"content": "eyes"})]
+    assert [call[1] for call in server.calls if call[2] == "Bearer reacts"] == ["/repos/a/b/issues/comments/9/reactions"]
+    assert {"issues": "write", "metadata": "read", "pull_requests": "write"} in [
+        body["permissions"] for _, path, _, body in server.calls if path.endswith("/access_tokens")]
     with pytest.raises(PlatformError, match="Issues: Read and write"):
-        GitHub("https://github.com", 7, key, Server(may_react=False)).mark_seen("a/b", 9)
+        GitHub("https://github.com", 7, key, Server(may_react=False, needs_issues=True)).mark_seen("a/b", 9)
 
 
 def test_missing_right_is_named(key: str) -> None:

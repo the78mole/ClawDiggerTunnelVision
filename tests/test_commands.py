@@ -225,6 +225,32 @@ def test_waiting_for_a_limit_is_told_once(tmp_path: Path) -> None:
     assert answer.startswith("The review waits about 5 h: ")
 
 
+def test_next_push_does_not_repeat_the_limit(tmp_path: Path) -> None:
+    """@relation(REV-027, REV-048, scope=function)"""
+    world = World(tmp_path, "publish: [a/b]\nlimits: {five_hours: 1.3}\n")
+    talk = Talk(world)
+    found(world)  # costs 0.40 $ and the guide
+    long = "\n".join(f"a{n} = 1" for n in range(900))
+    for name in ("c.py", "c.py"):
+        world.push(2, {name: long})
+        long += "\n"
+        world.round()
+    assert world.states()[-2:] == [(2, "superseded"), (2, "waiting")]
+    assert len(talk.answers) == 1
+    world.service.request("a/b", 2, force=False)  # who asks gets an answer
+    world.round()
+    assert len(talk.answers) == 2
+    world.service.request("a/b", 2, force=True)
+    world.answers = [NONE, NONE, NONE, GUIDE]
+    world.round()
+    assert world.states()[-1] == (2, "done")
+    assert len(talk.answers) == 2
+    world.push(2, {"f.py": long})  # after a review it is news again
+    world.round()
+    assert world.states()[-1] == (2, "waiting")
+    assert len(talk.answers) == 3
+
+
 def test_answer_is_written_later_and_errors_are_named(world: World, talk: Talk) -> None:
     write = talk.write_comment
     github: Any = world.github

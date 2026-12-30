@@ -1102,3 +1102,26 @@ Kommentar: [Claude] Von the78mole am 30.12.2026 entschieden. Dass ein kleines Mo
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-001
+
+[REQUIREMENT]
+MID: 8925c8e01aa34f5b908453154c056636
+UID: REV-048
+STATUS: Verified
+STAGE: Base
+TITLE: Note about a limit only once
+STATEMENT: >>>
+The service must write only once between two reviews of a pull request that an automatic review waits because of a limit, and only once that it is refused because of a limit, also if there are further pushes.
+<<<
+COMMENT: >>>
+[Claude] Derived from a report by the78mole of 30.12.2026 about a second note in the same pull request. That a requested review always gets its answer is a proposal by Claude.
+<<<
+COMMENT: >>>
+[DE] Hinweis auf ein Limit nur einmal
+
+Aussage: Der Dienst muss zwischen zwei Reviews eines Pull Requests nur einmal schreiben, dass ein automatisches Review wegen eines Limits wartet, und nur einmal, dass es wegen eines Limits abgelehnt ist, auch wenn weitere Pushes folgen.
+
+Kommentar: [Claude] Aus einer Meldung von the78mole vom 30.12.2026 über einen zweiten Hinweis im selben Pull Request abgeleitet. Dass ein angefordertes Review immer seine Antwort bekommt, ist ein Vorschlag von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003

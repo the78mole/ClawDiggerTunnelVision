@@ -25,7 +25,7 @@ web address.
    | --- | --- |
    | Contents | Read-only |
    | Pull requests | Read and write (Read-only is enough as long as nothing is published) |
-   | Issues | Read and write (optional, only for the 👀 on [commands](#commands-in-a-pull-request)) |
+   | Issues | Read and write (optional, only if GitHub refuses the 👀 on [commands](#commands-in-a-pull-request) without it) |
    | Checks | Read and write (optional, shows the [state of a review](#state-among-the-checks)) |
    | Metadata | Read-only (set by GitHub) |
 
@@ -200,9 +200,10 @@ beginning of a line in the conversation of the pull request:
   `collaborators` and `outside`. Everybody in these groups can spend your money, `force`
   included. Commands of all others are ignored without an answer.
 - **Seen:** a command that the service carries out gets a 👀 first, also while another review
-  still runs. For GitHub, a reaction to a comment belongs to the issues. So the app needs
-  *Issues: Read and write* for it. If you add the permission later, accept it for the
-  installation. Without it, commands work all the same, only without the 👀.
+  still runs. If GitHub refuses it, the log says so. Then the app may need *Issues: Read and
+  write*, too. Commands work all the same without the 👀.
+- **Limits:** if a limit holds up an automatic review, the service says so once and not again
+  after every push, until the next review is done. Who asks for a review always gets an answer.
 - **When:** the service looks once a minute and answers with a comment. Reviews on command do not
   wait for batches and also take drafts and pull requests of people who are not reviewed otherwise.
 - **Where:** comments on a line of code and texts of reviews are not read, nor are commands

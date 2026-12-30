@@ -26,7 +26,7 @@ Web-Adresse.
    | --- | --- |
    | Contents | Read-only |
    | Pull requests | Read and write (Read-only reicht, solange nichts gepostet wird) |
-   | Issues | Read and write (freiwillig, nur für das 👀 an [Befehlen](#befehle-im-pull-request)) |
+   | Issues | Read and write (freiwillig, nur falls GitHub das 👀 an [Befehlen](#befehle-im-pull-request) sonst ablehnt) |
    | Checks | Read and write (freiwillig, zeigt den [Zustand eines Reviews](#zustand-bei-den-checks)) |
    | Metadata | Read-only (setzt GitHub selbst) |
 
@@ -204,9 +204,11 @@ den Anfang einer Zeile in die Unterhaltung des Pull Requests:
   `collaborators` und `outside`. Alle in diesen Gruppen können dein Geld ausgeben, auch mit
   `force`. Befehle von anderen übergeht der Dienst ohne Antwort.
 - **Gesehen:** Ein Befehl, den der Dienst ausführt, bekommt zuerst ein 👀, auch während noch ein
-  anderes Review läuft. Eine Reaktion auf einen Kommentar gehört für GitHub zu den Issues. Die App
-  braucht dafür *Issues: Read and write*. Ergänzt du das Recht später, bestätige es für die
-  Installation. Ohne das Recht funktionieren die Befehle genauso, nur ohne das 👀.
+  anderes Review läuft. Lehnt GitHub es ab, steht das im Log. Dann braucht die App vielleicht auch
+  *Issues: Read and write*. Ohne das 👀 funktionieren die Befehle genauso.
+- **Limits:** Hält ein Limit ein automatisches Review auf, schreibt der Dienst das einmal und nicht
+  nach jedem Push wieder, bis das nächste Review fertig ist. Wer ein Review anfordert, bekommt immer
+  eine Antwort.
 - **Wann:** Der Dienst sieht einmal je Minute nach und antwortet mit einem Kommentar. Reviews auf
   Befehl warten nicht auf Batches und prüfen auch Entwürfe und Pull Requests von Personen, die
   sonst nicht geprüft werden.

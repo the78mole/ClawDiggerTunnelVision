@@ -114,6 +114,14 @@ CREATE TABLE texts (
     translation TEXT NOT NULL,
     PRIMARY KEY (language, text)
 ) STRICT;
+""", """
+-- Pull requests that know since their last review that a limit holds the next one up. "kind" is the kind of note.
+CREATE TABLE told (
+    repository TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    PRIMARY KEY (repository, number, kind)
+) STRICT;
 """)
 VERSION = len(_SCHEMAS)
 
@@ -256,6 +264,11 @@ class Store:
     def add_note(self, repository: str, number: int, text: str, now: float) -> None:
         self._db.execute("INSERT INTO notes (repository, number, text, ready_at) VALUES (?, ?, ?, ?)",
                          (repository, number, text, now))
+
+    def first_time(self, job: Job, kind: str) -> bool:
+        """Whether the pull request gets this kind of note for the first time since its last review."""
+        return self._db.execute("INSERT OR IGNORE INTO told VALUES (?, ?, ?)",
+                                (job.repository, job.number, kind)).rowcount > 0
 
     def next_note(self, now: float) -> sqlite3.Row | None:
         return self._db.execute("SELECT * FROM notes WHERE ready_at <= ? ORDER BY id LIMIT 1", (now,)).fetchone()
@@ -447,6 +460,7 @@ class Store:
                 job.id, now, model, lines, dollars, json.dumps(data), text.encode("utf-8", "backslashreplace").decode()))
             self._db.execute("UPDATE jobs SET state = 'done', reason = '' WHERE id = ?", (job.id,))
             self._db.execute("DELETE FROM answers WHERE job = ?", (job.id,))
+            self._db.execute("DELETE FROM told WHERE repository = ? AND number = ?", (job.repository, job.number))
 
     def review(self, job: int) -> sqlite3.Row | None:
         return self._db.execute("SELECT * FROM reviews WHERE job = ?", (job,)).fetchone()

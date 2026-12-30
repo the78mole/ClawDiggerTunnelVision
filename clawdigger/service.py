@@ -330,8 +330,16 @@ class Service:
         return t("Closed conversations: {}.", count)
 
     def _tell(self, job: Job, text: str, *values: object, force: bool = False) -> None:
-        """Writes into the pull request why there is no review, or not yet."""
+        """Writes into the pull request why there is no review, or not yet.
+
+        ``force`` is for limits. The review of the next push meets the same limit, which is not told again.
+        Who asks for a review always gets the answer.
+
+        @relation(REV-048, scope=function)
+        """
         if job.repository not in self._settings.publish:
+            return
+        if force and not self._store.first_time(job, text) and not job.requested:
             return
         t = self._texts(self._language(job.repository))
         answer = t(text, *values)
