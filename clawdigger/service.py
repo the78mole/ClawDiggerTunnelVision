@@ -339,8 +339,10 @@ class Service:
         """
         if job.repository not in self._settings.publish:
             return
-        if force and not self._store.first_time(job, text) and not job.requested:
-            return
+        if force:
+            new = self._store.mark_told(job, text)  # also for a requested review, or the next push would repeat it
+            if not (new or job.requested):
+                return
         t = self._texts(self._language(job.repository))
         answer = t(text, *values)
         if force:
@@ -393,6 +395,7 @@ class Service:
             if note["attempts"] < len(RETRIES):
                 self._store.postpone_note(note["id"], self._clock() + RETRIES[note["attempts"]])
                 return True
+            self._store.forget_told(note["repository"], note["number"])  # nobody has read it
         self._store.remove_note(note["id"])
         return True
 

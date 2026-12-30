@@ -251,6 +251,28 @@ def test_next_push_does_not_repeat_the_limit(tmp_path: Path) -> None:
     assert len(talk.answers) == 3
 
 
+def test_limit_that_could_not_be_written_is_told_again(tmp_path: Path) -> None:
+    """@relation(REV-051, scope=function)"""
+    world = World(tmp_path, "publish: [a/b]\nlimits: {five_hours: 0.1}\n")
+    talk = Talk(world)
+    github: Any = world.github
+    write = github.write_comment
+
+    def failing(*_: Any) -> None:
+        raise PlatformError("down", 502)
+
+    github.write_comment = failing
+    world.push(1, {"b.py": "a = 1\n"})
+    for _ in range(6):
+        world.round(minutes=400)
+    github.write_comment = write
+    world.round(minutes=400)
+    assert talk.answers == []  # given up
+    world.push(1, {"b.py": "a = 2\n"})
+    world.round()
+    assert len(talk.answers) == 1
+
+
 def test_answer_is_written_later_and_errors_are_named(world: World, talk: Talk) -> None:
     write = talk.write_comment
     github: Any = world.github
