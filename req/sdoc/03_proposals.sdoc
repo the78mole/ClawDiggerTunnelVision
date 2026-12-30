@@ -368,6 +368,29 @@ RELATIONS:
   VALUE: REV-019
 
 [REQUIREMENT]
+MID: e13416aff2384f41b0589e9bdf4d2e4a
+UID: PROP-016
+STATUS: Proposed
+STAGE: Base
+TITLE: What happens around a pause
+STATEMENT: >>>
+A review that has begun before the pause should be finished. When the pause ends, the reviews that were left out in open pull requests should start by themselves, but commands should not be made up for. Several pushes to a pull request during a pause should lead to one comment only.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Was rund um eine Pause geschieht
+
+Aussage: Ein vor der Pause begonnenes Review soll zu Ende laufen. Endet die Pause, sollen die ausgelassenen Reviews offener Pull Requests von selbst starten, Befehle aber nicht nachgeholt werden. Mehrere Pushes zu einem Pull Request während einer Pause sollen nur zu einem Kommentar führen.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-049
+
+[REQUIREMENT]
 MID: 782186ccc30749dd8d61ebbaae302df5
 UID: PROP-030
 STATUS: Proposed

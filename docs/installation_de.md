@@ -220,7 +220,7 @@ Request und nennt den Befehl, der es trotzdem startet.
 ### Webseite
 
 Eine Seite in deinem Netz zeigt die Reviews mit ihren Befunden, die Warteschlange, die
-Limits und den Verbrauch je Tag. Sie zeigt nur an und ändert nichts. Als Vorgabe ist sie
+Limits, den Verbrauch je Tag und die Repositories mit ihren Kosten. Als Vorgabe ist sie
 aus. Trage die Adresse des Rechners in die Datei `.env` neben `compose.yml` ein:
 
 ```sh
@@ -232,8 +232,24 @@ CLAWDIGGER_WEB_PORT=8080
 Nach `docker compose up -d` steht die Seite unter `http://192.168.1.20:8080`.
 
 **Es gibt keine Anmeldung:** Wer diese Adresse erreicht, liest die Befunde, auch die aus
-privaten Repositories. Trage nie eine Adresse ein, die im Internet offen ist. Die Seite
-läuft in einem eigenen Container ohne Schlüssel, der die Datenbank nur lesen kann.
+privaten Repositories, und kann Repositories pausieren. Trage nie eine Adresse ein, die im
+Internet offen ist. Die Seite läuft in einem eigenen Container ohne Schlüssel, der die
+Datenbank nur lesen kann.
+
+*Repositories* zeigt die Repositories aus `clawdigger.yml`. Unter *Details* steht, welche
+Befehle wie oft liefen, wer sie ausgelöst hat, mit welchen Modellen und zu welchen Kosten.
+Reviews, die angefordert wurden, bevor das festgehalten wurde, stehen dort als *nicht
+festgehalten*.
+Dort kannst du ein Repository auch **pausieren**:
+
+- Neues wird nicht geprüft. Ein begonnenes Review läuft noch zu Ende und wird geschrieben.
+- Ein neuer Pull Request bekommt einmal einen Kommentar, der das sagt, ebenso jeder Befehl.
+- Beendest du die Pause, starten die ausgelassenen Reviews offener Pull Requests von selbst,
+  im Rahmen der Limits. Befehle müssen noch einmal geschrieben werden.
+
+Die Kommentare erscheinen nur in Repositories aus der Liste `publish`. Hast du ClawDigger
+installiert, bevor die Seite pausieren konnte, übernimm `compose.yml` noch einmal: Das Volume
+`control` ist neu.
 
 Für einen Namen wie `clawdigger.lan` statt der IP-Adresse ergänze in `clawdigger.yml`:
 `web: {names: [clawdigger.lan]}`.
