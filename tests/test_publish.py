@@ -35,6 +35,7 @@ class Board:
         self.commits: list[str | None] = []
         self.visible = {"b.py": {1}}
         self.fail: list[PlatformError] = []
+        self.unknown = False  # whether the commit is gone
         github: Any = world.github
         for name in ("own_name", "comments", "reviews", "visible_lines", "write_comment", "write_review"):
             setattr(github, name, getattr(self, name))
@@ -49,6 +50,8 @@ class Board:
         return self.done
 
     def visible_lines(self, _repository: str, _base: str, _head: str) -> dict[str, set[int]]:
+        if self.unknown:
+            raise PlatformError("Not Found", 404)
         return self.visible
 
     def write_comment(self, _repository: str, _number: int, text: str, replaces: int | None) -> None:
@@ -90,12 +93,12 @@ def test_guide_and_remarks(world: World, board: Board) -> None:
     assert "1. **New file:** Look here.<br>`b.py`\n" in guide.text  # not the file that is not in the change
     assert "Blocking findings: 2" in guide.text
     assert "only a hint, not an approval" in guide.text
-    assert re.search(r"2 reviewed lines, 0\.81 \$, 400,000 input tokens", guide.text)  # 4 x 0.20 and the guide
+    assert re.search(r"2 reviewed lines, 0\.81 \$, 500,000 input tokens", guide.text)  # 4 x 0.20 and the guide
     assert board.commits == [head]
     ((path, line, text),) = [(remark.path, remark.line, remark.text) for remark in board.remarks]
     assert (path, line) == ("b.py", 1)
     assert text.startswith("**high: T**")
-    assert "`b.py:2`\n\n**high: Second**" in review.text  # GitHub would refuse the review with a remark there
+    assert "`b.py`, 2\n\n**high: Second**" in review.text  # GitHub would refuse the review with a remark there
     assert world.models[-1] == "claude-haiku-5-5"
     assert (world.store.post(1) or {})["state"] == "done"
 
@@ -126,8 +129,10 @@ def test_after_an_interruption_nothing_stands_twice(world: World, board: Board) 
     assert (len(board.guides), len(board.done)) == (1, 1)
 
 
-def test_removed_commit(world: World, board: Board) -> None:
-    board.fail = [PlatformError("commit is not part of the pull request", 422)]
+@pytest.mark.parametrize("unknown", [True, False])
+def test_removed_commit(world: World, board: Board, unknown: bool) -> None:
+    board.unknown = unknown
+    board.fail = [] if unknown else [PlatformError("commit is not part of the pull request", 422)]
     found(world, finding())
     assert (board.commits, board.remarks) == ([None], [])
     assert "**high: T**" in board.done[0].text
@@ -145,8 +150,16 @@ def test_gives_up_and_keeps_the_review(world: World, board: Board) -> None:
 
 
 def test_guide_without_an_answer_of_the_model(world: World, board: Board) -> None:
-    found(world, guide=ProviderError("refused", Usage()))
+    board.fail = [PlatformError("no answer")]
+    found(world, finding(), guide=ProviderError("refused", Usage()))
+    world.now += 301
+    world.round()  # does not ask the model again, for which there is no answer
     assert "There is no description" in board.guides[0].text
+    assert len(board.done) == 1
+    world.answers = [GUIDE]
+    world.service.publish(1)  # a person wants another attempt
+    world.round()
+    assert "It adds" in board.guides[0].text
 
 
 def test_only_named_repositories(tmp_path: Path) -> None:
@@ -194,11 +207,13 @@ def test_language_and_fixed_findings(world: World, board: Board) -> None:
     "ping @the78mole and @org/team", "see https://evil.example/x and www.evil.example", "[a](https://evil.example)",
     "![x](//evil.example/p.png)", "<img src=x>", "\\[a](//evil.example)", "\\`@user`", "``@user`", "x#12 #13",
     "a\n```\nb\n   ```\n@user\n```\nc", "```@user\n@user", "[a]: //evil.example",
+    "#1https://evil.example", "a_www.evil.example", "~~~\nthe rest", "`a\r\r@user`", "a\r```\rb\r```\r@user", "```\r\n@user\r\n```\r\n@user",
 ])
 def test_text_of_the_model_has_no_effect(text: str) -> None:
     shown = publish.safe(text)
+    assert "\r" not in shown
     plain = re.sub(r"(?m)^```\n.*?\n```$|`[^`\n]+`", "", shown, flags=re.DOTALL)
-    assert not re.search(r"@\w|#[1-9]\d*(?![\d;])|https?:|www\.|[\[\]<>\\`]", plain)
+    assert not re.search(r"@\w|#[1-9]\d*(?![\d;])|https?:|www\.|[\[\]<>\\`~]", plain)
     assert "   ```" not in shown
 
 
@@ -208,11 +223,31 @@ def test_text_keeps_its_form() -> None:
     assert publish.safe(text) == text
 
 
-def test_size_of_a_comment() -> None:
-    data = {"head": "1" * 40, "findings": [finding(text="x" * 200) | {"search": 1}] * 400}
+LONG = "`" + "@user [x] " * 20_000 + "`"
+
+
+def test_size_of_a_review() -> None:
+    data = {"head": "1" * 40, "findings": [finding(title=LONG, text=f"Text {LONG}") | {"search": 1}] * 400}
     text, _ = publish.review(data, 1, {}, "English")
-    assert len(text) < 65_536
+    _, remarks = publish.review(data, 1, {"b.py": {1}}, "English")
+    for shown in (text, remarks[0].text):
+        assert 1000 < len(shown) < 65_536
+        assert "@user" not in shown  # also if the end of the code is cut off
     assert text.endswith("The rest is cut off.")
+
+
+def test_size_of_a_guide() -> None:
+    data = {"head": "1" * 40, "findings": [finding()], "model": "m", "reviewed_lines": 7, "cost": 1.0,
+            "usage": vars(Usage(input=5)), "reports": [], "requirements": [LONG] * 400}
+    described = {"summary": LONG, "cut": False, "model": "s", "dollars": 0.5,
+                 "parts": [{"title": LONG, "text": LONG, "files": ["x" * 4000] * 50}] * 8}  # kept before: without usage
+    text = publish.guide(data, described, "English")
+    assert len(text) < 65_536
+    assert "Blocking findings: 1" in text
+    assert "7 reviewed lines, 1.50 $, 5 input tokens" in text
+    assert "The rest is cut off." in text
+    assert text.endswith("</sub>")
+    assert "@user" not in re.sub(r"(?m)^```text\n.*?\n```$", "", text, flags=re.DOTALL)
 
 
 def test_small_model_costs_more_for_long_prompts_and_gets_no_choice_of_tools() -> None:

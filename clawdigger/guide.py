@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any
 
 from clawdigger.provider import Provider
@@ -53,4 +54,4 @@ def ask(provider: Provider, snapshot: Snapshot, description: str, language: str,
     parts = [part | {"files": [path for path in part["files"] if path in known]}
              for part in answer.data["parts"][:MAX_PARTS]]
     return {"summary": answer.data["summary"], "parts": parts, "cut": cut, "model": provider.model,
-            "dollars": answer.usage.cost(provider.model)}
+            "dollars": answer.usage.cost(provider.model), "usage": asdict(answer.usage)}

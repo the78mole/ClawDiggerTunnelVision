@@ -285,14 +285,15 @@ class Service:
         if not data["findings"] or any(post.author == own and post.text.startswith(mark)
                                        for post in self._platform.reviews(job.repository, job.number)):
             return
-        visible = self._platform.visible_lines(job.repository, job.target, job.head)
-        text, remarks = publish.review(data, job.id, visible, settings.language)
         try:
+            visible = self._platform.visible_lines(job.repository, job.target, job.head)
+            text, remarks = publish.review(data, job.id, visible, settings.language)
             self._platform.write_review(job.repository, job.number, job.head, text, remarks)
         except PlatformError as error:
-            if error.status != 422:
+            if error.status not in (404, 422):
                 raise
-            # GitHub refuses a commit that a forced push has removed. Then everything goes into the text.
+            # GitHub does not know or refuses a commit that a forced push has removed. Then everything goes
+            # into the text.
             log.warning("%s: %s, the remarks go into the text", name, error)
             text, _ = publish.review(data, job.id, {}, settings.language)
             self._platform.write_review(job.repository, job.number, None, text, [])
@@ -309,7 +310,7 @@ class Service:
                               f"{job.title}\n\n{job.description}", settings.language, secrets.token_hex(8))
         except ProviderError as error:
             log.warning("%s: no description of the change: %s", name, error)
-            return None
+            found = None
         self._store.keep_guide(job, found)
         return found
 

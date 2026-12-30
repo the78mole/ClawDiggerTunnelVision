@@ -311,10 +311,11 @@ class Store:
     # Writing to the platform ----------------------------------------------
 
     def add_post(self, job: int, now: float) -> None:
-        """Also for a second attempt. The guide that the model wrote is kept."""
+        """Also for a second attempt. If the model has given a guide, it is kept."""
         self._db.execute(
             "INSERT INTO posts (job, ready_at) VALUES (?, ?) ON CONFLICT (job) DO UPDATE "
-            "SET state = 'waiting', reason = '', attempts = 0, ready_at = excluded.ready_at", (job, now))
+            "SET state = 'waiting', reason = '', attempts = 0, ready_at = excluded.ready_at, "
+            "guide = NULLIF(guide, 'null')", (job, now))
 
     def next_post(self, now: float) -> sqlite3.Row | None:
         """It stays the next one until it is finished or postponed, also after a restart."""
@@ -329,7 +330,8 @@ class Store:
             "SELECT 1 FROM posts JOIN jobs ON jobs.id = job WHERE repository = ? AND number = ? AND jobs.id > ?",
             (job.repository, job.number, job.id)).fetchone() is not None
 
-    def keep_guide(self, job: Job, guide: dict[str, Any]) -> None:
+    def keep_guide(self, job: Job, guide: dict[str, Any] | None) -> None:
+        """``None``: the model gave no answer, and the next attempts do not ask it again."""
         self._db.execute("UPDATE posts SET guide = ? WHERE job = ?", (json.dumps(guide), job.id))
 
     def finish_post(self, job: int, state: str, reason: str = "") -> None:
