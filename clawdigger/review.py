@@ -496,6 +496,8 @@ def _decide(
         if decision["decision"] == "drop":
             result.dropped.append(Dropped(finding, decision["reason"]))
             continue
+        # Either of the two is enough. An answer from before an update does not have it.
+        finding = replace(finding, security=finding.security or decision.get("security", False))
         if decision["decision"] == "correct":
             corrected = replace(finding, **{
                 key: decision[key] for key in ("severity", "path", "line", "title", "text")

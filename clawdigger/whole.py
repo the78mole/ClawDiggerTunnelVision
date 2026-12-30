@@ -9,7 +9,7 @@ the model reads as a whole, and it can look up everything else.
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from clawdigger import analysers, output, review
@@ -70,7 +70,7 @@ def combine(done: Iterable[dict[str, Any]], shown: Snapshot, settings: ReviewSet
     parts = list(done)
     result = Review(parts[0]["model"], shown.base, shown.head, 0, [])
     reports: dict[str, analysers.Report] = {}
-    seen: dict[tuple[str, str, int, str], int] = {}
+    seen: dict[tuple[str, str, int, str], tuple[int, int]] = {}  # number of the part and place in the result
     for number, data in enumerate(parts):
         result.reviewed_lines += data["reviewed_lines"]
         result.cost += data["cost"]
@@ -84,9 +84,13 @@ def combine(done: Iterable[dict[str, Any]], shown: Snapshot, settings: ReviewSet
         for item in data["findings"]:
             finding = Finding.stored(item)
             # A defect between two files can be found from both sides, that is in two parts.
-            if seen.setdefault((finding.kind, finding.path, finding.line, finding.rule), number) == number:
+            first, place = seen.setdefault((finding.kind, finding.path, finding.line, finding.rule),
+                                           (number, len(result.findings)))
+            if first == number:
                 result.findings.append(finding)
             else:
+                kept = result.findings[place]
+                result.findings[place] = replace(kept, security=kept.security or finding.security)
                 result.dropped.append(Dropped(finding, "another part has already reported this place"))
         result.dropped += [Dropped(Finding.stored(item["finding"]), item["reason"]) for item in data["dropped"]]
     result.reports = list(reports.values())

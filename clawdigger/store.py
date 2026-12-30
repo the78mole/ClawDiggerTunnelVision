@@ -488,7 +488,8 @@ class Store:
     def skip_parts(self, job: Job, now: float, reason: str, begun: bool = False) -> None:
         """Nothing more is begun. A part that has begun is still finished, except with ``begun``."""
         with self._transaction():
-            part = None if begun or self.answer(job, 1) is None else self.next_part(job)
+            runs = job.state == "running" or self.answer(job, 1) is not None
+            part = self.next_part(job) if runs and not begun else None
             self._db.execute("UPDATE parts SET skipped = 1 WHERE job = ? AND data IS NULL AND number IS NOT ?",
                              (job.id, part and part["number"]))
             self._db.execute("UPDATE whole_reviews SET ended = ? WHERE job = ?", (reason, job.id))

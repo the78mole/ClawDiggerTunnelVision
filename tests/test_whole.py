@@ -259,6 +259,30 @@ def test_stop_still_finishes_a_part_that_waits_for_its_next_attempt(world: Whole
     assert (world.job().state, world.data()["parts"]) == ("done", {"done": 1, "total": 2})
 
 
+def test_stop_during_the_first_call_of_a_part_still_finishes_it(world: Whole) -> None:
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    world.store.next_job(world.now)
+    assert world.job().state == "running"
+    world.order(f"stop {world.job().id}")
+    part = world.store.next_part(world.job())
+    assert part is not None
+    world.store.keep_part(world.job(), part["number"], {}, world.now)
+    assert world.store.next_part(world.job()) is None
+
+
+def test_counter_check_can_add_the_mark_for_a_hole(world: Whole) -> None:
+    """@relation(REV-053, scope=function)"""
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    marks = {"decisions": [decision(1, "keep", security=True), decision(2, "keep", security=False)]}
+    world.answers = [{"findings": [finding(path="a.py", title="Lücke", security=False),
+                                   finding(path="a.py", title="Weitere", security=True)]}, NONE, NONE, marks, NONE, NONE, NONE]
+    world.work()
+    assert [found["security"] for found in world.data()["findings"]] == [True, True]
+    assert "Lücke" not in world.issues[0][1]
+
+
 def test_orders_wait_if_they_cannot_be_removed(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
     """Otherwise every look would make a new estimate."""
     monkeypatch.setattr(Control, "possible", False)
@@ -274,11 +298,11 @@ def test_only_other_parts_can_repeat_a_finding(tmp_path: Path) -> None:
     shown = whole.snapshot(tmp_path, head, ReviewSettings())
 
     def part(*titles: str) -> dict[str, Any]:
-        found = [Finding(**finding(path="a.py", title=title)) for title in titles]
+        found = [Finding(**finding(path="a.py", title=title), security=title == "Three") for title in titles]
         return output.data(Review("m", shown.base, head, 1, findings=found, reports=[]))
 
     result = whole.combine([part("One", "Two"), part("Three")], shown, ReviewSettings(), Texts("English"))
-    assert [found.title for found in result.findings] == ["One", "Two"]
+    assert [(found.title, found.security) for found in result.findings] == [("One", True), ("Two", False)]
     assert [dropped.finding.title for dropped in result.dropped] == ["Three"]
 
 
