@@ -69,7 +69,18 @@ jobs:
           python-version: "3.15"
       - name: Install tools
         run: pip install -r requirements-dev.txt -e .
+      - name: Install the analysers of the image
+        # The same versions as in the Dockerfile. Node.js is part of the runner.
+        run: |
+          pip install -r deploy/analysers/requirements.txt
+          npm ci --prefix deploy/analysers --ignore-scripts --no-audit --no-fund
+          echo "${PWD}/deploy/analysers/node_modules/.bin" >> "$GITHUB_PATH"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends zsh
       - name: Tests
+        env:
+          # A missing analyser is a failure here and not a skipped test.
+          CLAWDIGGER_TEST_ALL_ANALYSERS: "1"
         run: |
           mkdir -p reports
           coverage run -m pytest --junitxml=reports/python.xml

@@ -121,6 +121,10 @@ pytest
 clawdigger --version
 ```
 
+Tests zu nicht installierten Prüfern werden übersprungen. Sollen auch sie laufen,
+installiere `deploy/analysers/requirements.txt` mit pip, `deploy/analysers` mit
+`npm ci` (`node_modules/.bin` daraus muss im `PATH` stehen) und zsh, wie im Workflow.
+
 ## Versionen und Releases
 
 Jeder Push auf `main` ergibt eine neue Version. Der Workflow

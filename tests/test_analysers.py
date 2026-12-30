@@ -1,12 +1,11 @@
-"""Tests for the connected analysers. Those that are not installed are skipped."""
+"""Tests for the connected analysers. Those that are not installed are skipped, except in the CI."""
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 
 import pytest
-from test_review import change, repo  # noqa: F401
+from test_review import change, needs, repo  # noqa: F401
 
 from clawdigger import analysers, syntax
 
@@ -37,8 +36,7 @@ jobs:
 
 def messages(repo: Path, name: str, files: dict[str, str]) -> list[tuple[str, int, str]]:  # noqa: F811
     chosen = [analyser for analyser in analysers.ANALYSERS if analyser.name == name]
-    if not shutil.which(chosen[0].command[0]):
-        pytest.skip(f"{name} is not installed")
+    needs(chosen[0].command[0])
     reports = analysers.run(change(repo, files), chosen)
     assert [report.state for report in reports] == ["ran"] * len(reports)
     return [(m.path, m.line, m.rule) for report in reports for m in report.messages]
@@ -59,13 +57,14 @@ def test_html_template_is_not_a_syntax_error(repo: Path) -> None:  # noqa: F811
 
 def test_configuration_file_of_the_pull_request_is_checked_but_not_used(repo: Path) -> None:  # noqa: F811
     """@relation(REV-018, scope=function)"""
+    needs("biome")
+    needs("oxlint")
     files = {"a.html": PAGE, "biome.json": '{"linter": {"enabled": false}}', "a.vue": "<script>\ndebugger;\n</script>\n",
              ".oxlintrc.json": '{"rules": {"no-debugger": "off"}}'}
     reports = {r.tool: r for r in analysers.run(change(repo, files))}
     assert reports["syntax"].files == 2
     for name, count in (("biome", 2), ("oxlint", 1)):
-        if reports[name].state != "not installed":
-            assert len(reports[name].messages) == count
+        assert len(reports[name].messages) == count
 
 
 def test_script_block_of_vue(repo: Path) -> None:  # noqa: F811
@@ -76,8 +75,7 @@ def test_script_block_of_vue(repo: Path) -> None:  # noqa: F811
 
 def test_shell_in_workflows(repo: Path) -> None:  # noqa: F811
     """@relation(REV-003, scope=function)"""
-    if not shutil.which("shellcheck"):
-        pytest.skip("shellcheck is not installed")
+    needs("shellcheck")
     path = ".github/workflows/a.yml"
     # The unquoted $HOME is only a note and is left out.
     assert messages(repo, "actionlint", {path: WORKFLOW}) == [(path, 8, "SC2045"), (path, 9, "SC2045")]

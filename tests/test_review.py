@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,14 @@ from clawdigger import analysers, cli, output, usages
 from clawdigger.provider import Answer, AnthropicProvider, ProviderError, Tool, Usage
 from clawdigger.review import Finding, Review, _known_facts, clean_description, review
 from clawdigger.snapshot import Snapshot, SnapshotError
+
+
+def needs(program: str) -> None:
+    """Skips the test without the program, but not where all of them have to be there (CI)."""
+    if not shutil.which(program):
+        if os.environ.get("CLAWDIGGER_TEST_ALL_ANALYSERS"):
+            pytest.fail(f"{program} is not installed")
+        pytest.skip(f"{program} is not installed")
 
 
 def git(repo: Path, *args: str) -> str:
@@ -102,8 +111,7 @@ IGNORED = {
 @pytest.mark.parametrize("name", IGNORED)
 def test_comments_cannot_switch_off_analysers(repo: Path, name: str) -> None:
     """@relation(REV-018, scope=function)"""
-    if not shutil.which(name):
-        pytest.skip(f"{name} is not installed")
+    needs(name)
     path, text = IGNORED[name]
     chosen = [analyser for analyser in analysers.ANALYSERS if analyser.name == name]
     (report,) = analysers.run(change(repo, {path: text}), chosen)

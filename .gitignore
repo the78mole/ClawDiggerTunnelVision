@@ -8,6 +8,9 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 
+# Analysers from npm
+node_modules/
+
 # Local configuration and data of the service
 .env
 *.pem
