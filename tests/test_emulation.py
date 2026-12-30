@@ -71,6 +71,17 @@ def test_variables_of_the_workflow() -> None:
     assert lines(job("ubuntu-24.04-arm", steps, matrix)) == []
 
 
+def test_variable_as_input_of_an_action() -> None:
+    env = "    env: {PLATFORMS: 'linux/amd64,linux/arm64'}\n"
+    assert lines(job("ubuntu-latest", QEMU + IMAGE.format("${{ env.PLATFORMS }}"), env)) == [10]
+
+
+@pytest.mark.parametrize("sign", ["&&", "||", ";", "|"])
+def test_target_of_the_next_command(sign: str) -> None:
+    run = f"      - run: cross test --target x86_64-unknown-linux-gnu {sign} cross build --target aarch64-unknown-linux-gnu\n"
+    assert lines(job("ubuntu-latest", run)) == []
+
+
 def test_other_actions() -> None:
     arch = "      - uses: uraimo/run-on-arch-action@v3\n        with:\n          arch: {}\n"
     assert lines(job("ubuntu-latest", arch.format("aarch64"))) == [8]

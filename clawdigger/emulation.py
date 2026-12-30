@@ -32,7 +32,7 @@ _COMMENT = re.compile(r"(?m)^[ \t]*#.*$")
 _QEMU = re.compile(r"tonistiigi/binfmt|multiarch/qemu-user-static|\bqemu-user(?:-static|-binfmt)?\b")
 _DOCKER = re.compile(r"--platform[= ]\s*[\"']?[\w/,]*linux/(?:arm64|aarch64)\b")
 # "cross build" only compiles. The other commands start the program, which needs QEMU.
-_CROSS = re.compile(r"\bcross\s+(?:\+\S+\s+)?(?:test|run|bench)\b(?:[^\\\n]|\\.|\\\n)*?--target[= ]\s*[\"']?aarch64-\S*linux")
+_CROSS = re.compile(r"\bcross\s+(?:\+\S+\s+)?(?:test|run|bench)\b(?:[^\\\n;&|]|\\.|\\\n)*?--target[= ]\s*[\"']?aarch64-\S*linux")
 
 
 def _get(node: yaml.Node | None, *keys: str) -> yaml.Node | None:
@@ -94,15 +94,19 @@ def _x86(job: yaml.Node, row: dict[str, str]) -> bool:
     return _X86.fullmatch(_text(runner, row).strip()) is not None
 
 
-def _script(step: yaml.Node, around: list[yaml.Node], row: dict[str, str]) -> str:
-    """The commands of a step without comments, with the variables that the workflow sets."""
+def _filled(text: str, step: yaml.Node, around: list[yaml.Node], row: dict[str, str]) -> str:
+    """The text with the variables that the workflow sets."""
     env: dict[str, str] = {}
     for place in (*reversed(around), step):  # the nearest one wins
         given = _get(place, "env")
         for name, value in given.value if isinstance(given, yaml.MappingNode) else ():
             env[name.value] = _text(value, row)
-    return _VARIABLE.sub(lambda match: env.get(match[1] or match[2] or match[3], match[0]),
-                         _COMMENT.sub("", _text(_get(step, "run"), row)))
+    return _VARIABLE.sub(lambda match: env.get(match[1] or match[2] or match[3], match[0]), text)
+
+
+def _script(step: yaml.Node, around: list[yaml.Node], row: dict[str, str]) -> str:
+    """The commands of a step without comments."""
+    return _filled(_COMMENT.sub("", _text(_get(step, "run"), row)), step, around, row)
 
 
 def _runs(step: yaml.Node, row: dict[str, str]) -> bool:
@@ -127,7 +131,7 @@ def _uses(step: yaml.Node, action: str) -> bool:
 
 def _brings_qemu(step: yaml.Node, around: list[yaml.Node], row: dict[str, str]) -> bool:
     if _uses(step, "docker/setup-qemu-action"):
-        platforms = _text(_get(step, "with", "platforms"), row)
+        platforms = _filled(_text(_get(step, "with", "platforms"), row), step, around, row)
         return not platforms or "all" in platforms or _ARM.search(platforms) is not None
     return _QEMU.search(_script(step, around, row)) is not None
 
@@ -159,10 +163,12 @@ def _places(step: yaml.Node, around: list[yaml.Node], row: dict[str, str], qemu:
             source: list[str]) -> Iterator[tuple[int, str]]:
     """Line and what runs there."""
     platforms = _get(step, "with", "platforms")
-    if qemu and platforms and _uses(step, "docker/build-push-action") and _ARM.search(_text(platforms, row)):
+    if qemu and platforms and _uses(step, "docker/build-push-action") and _ARM.search(
+            _filled(_text(platforms, row), step, around, row)):
         yield _line(platforms), "this image for arm64 is built"
     arch = _get(step, "with", "arch")
-    if arch and _uses(step, "uraimo/run-on-arch-action") and _ARM.search(_text(arch, row)):
+    if arch and _uses(step, "uraimo/run-on-arch-action") and _ARM.search(
+            _filled(_text(arch, row), step, around, row)):
         yield _line(arch), "these commands for arm64 run"
     if wheels := _wheels(step, around, row):
         yield _line(wheels), "these wheels for arm64 are built and tested"
