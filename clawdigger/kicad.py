@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import PurePosixPath
@@ -73,7 +73,7 @@ class Node(list):
 
     def on(self, name: str, default: bool = False) -> bool:
         """A flag, written as "(dnp yes)", "(dnp)" or as the word alone."""
-        if node := self.get(name):
+        if self.get(name):
             return self.text(name, "yes") in ("yes", "true")
         return name in self[1:] or default
 
