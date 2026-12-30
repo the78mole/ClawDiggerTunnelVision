@@ -148,19 +148,23 @@ def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, t: Tex
         if len(tree) > MAX_TREE:
             shown.append(t("{} more lines", len(tree) - MAX_TREE))
         blocks.append(_details(t("Requirements"), "\n".join(["```text", *shown, "```"])))
+    end = _footer(review, described, t)
+    room = MAX_BODY - sum(len(line) + 1 for line in (*lines, *end))
+    return "\n".join([*lines, *_fitting(blocks, room, t), *end])
+
+
+def _footer(review: Mapping[str, Any], described: Mapping[str, Any] | None, t: Texts) -> list[str]:
     usage = Counter(review["usage"])
     if described:
         usage.update(described.get("usage", {}))
     models = ", ".join(dict.fromkeys(_code(name) for name in (review["model"], *([described["model"]] if described else []))))
     dollars = review["cost"] + (described["dollars"] if described else 0.0)
-    end = ["", "---", "<sub>" + t(
+    return ["", "---", "<sub>" + t(
         "Commit {}, {} reviewed lines, {} $, {} input tokens ({} from the cache), {} output tokens, model {}.",
         review["head"][:12], t.number(review["reviewed_lines"]), t.number(dollars, 2),
         t.number(usage["input"] + usage["cache_write"] + usage["cache_read"]), t.number(usage["cache_read"]),
         t.number(usage["output"]), models),
         t("Written by [ClawDigger]({}) with a language model, which can be wrong.", _HOME) + "</sub>"]
-    room = MAX_BODY - sum(len(line) + 1 for line in (*lines, *end))
-    return "\n".join([*lines, *_fitting(blocks, room, t), *end])
 
 
 def t_state(state: str, t: Texts) -> str:
@@ -442,3 +446,95 @@ def _html(text: str) -> str:
     parts = re.split(r"`([^`]+)`", _short(text))
     return "".join(f"<code>{html.escape(part)}</code>" if number % 2 else _harmless(part)
                    for number, part in enumerate(parts))
+
+
+# Whole repositories --------------------------------------------------------
+
+#: Rules about security: those of this service, those of ruff, and what zizmor reports.
+_SECURITY_RULE = re.compile(r"(SEC|CI)-|S\d|zizmor|CWE|CVE", re.IGNORECASE)
+#: Words that hint at a security hole behind another rule.
+_SECURITY_WORD = re.compile(
+    r"vulnerab|exploit|attack|malicious|untrusted|inject|travers|credential|password|passphrase|secret|"
+    r"(api|private|access)[ _-]?(key|token)|CWE-|CVE-|\b(XSS|CSRF|SSRF|RCE)\b", re.IGNORECASE)
+
+
+def confidential(found: Mapping[str, Any]) -> bool:
+    """Whether a finding could be a security hole. Fixed code decides, and in doubt it is one.
+
+    @relation(REV-053, scope=function)
+    """
+    return found["kind"] == "defect" and bool(
+        found["severity"] == "critical" or found["analyser"] == "zizmor" or _SECURITY_RULE.match(found["rule"])
+        or _SECURITY_WORD.search(f"{found['title']} {found['text']}"))
+
+
+def whole_mark(job: int) -> str:
+    return f"<!-- clawdigger:whole:{job} -->"
+
+
+def whole_title(data: Mapping[str, Any], t: Texts) -> str:
+    return f"ClawDigger: {t('review of the whole repository, commit {}', data['head'][:12])}"
+
+
+def whole_issue(data: Mapping[str, Any], job: int, advisory: str, repository: str, t: Texts) -> str:
+    """Text of the issue with the findings of a whole repository. ``repository`` is its address.
+
+    Of the confidential ones it only says that they exist, not even how many. ``advisory``: where they stand,
+    empty if only on the web page.
+
+    @relation(REV-053, scope=function)
+    """
+    shown = [found for found in data["findings"] if not confidential(found)]
+    lines = [whole_mark(job)]
+    if len(shown) < len(data["findings"]):
+        note = (t("There are also findings that could be security holes. They stand in a [private draft of a "
+                  "security advisory]({}).", advisory) if advisory else
+                t("There are also findings that could be security holes. They only stand on the web page of ClawDigger."))
+        lines += [f"> [!IMPORTANT]\n> {note}", ""]
+    defects, remarks = _by_level(shown)
+    lines += [f"{t('Findings')}: {len(defects)}. {t('Clean code remarks')}: {len(remarks)}. "
+              + t("This is only a hint, not an approval.")]
+    if data["parts"]["done"] < data["parts"]["total"]:
+        lines += ["", t("Only {} of {} parts were reviewed.", data["parts"]["done"], data["parts"]["total"])]
+    if data["left_out"]:
+        paths = ", ".join(_code(_readable(path)) for path in data["left_out"][:MAX_FILES])
+        more = f", {t('{} more', len(data['left_out']) - MAX_FILES)}" if len(data["left_out"]) > MAX_FILES else ""
+        lines += ["", f"{t('Not reviewed, too large')}: {paths}{more}"]
+    blocks = [block for title, chosen in ((t("Findings"), defects), (t("Clean code"), remarks)) if chosen
+              for block in (f"\n### {title}\n", *(_placed(found, data["head"], repository, t) for found in chosen))]
+    return _filled(lines, blocks, _footer(data, None, t), t)
+
+
+def whole_advisory(data: Mapping[str, Any], job: int, repository: str, t: Texts) -> tuple[str, str]:
+    """Text and severity of the private draft with the confidential findings.
+
+    @relation(REV-053, scope=function)
+    """
+    found, _ = _by_level(found for found in data["findings"] if confidential(found))
+    lines = [whole_mark(job), t("A language model has found this. Check each finding before you publish anything."), ""]
+    return (_filled(lines, [_placed(item, data["head"], repository, t) for item in found], _footer(data, None, t), t),
+            found[0]["severity"])
+
+
+def _by_level(findings: Iterable[Mapping[str, Any]]) -> tuple[list[Mapping[str, Any]], list[Mapping[str, Any]]]:
+    """Defects, the worst first, and the remarks about clean code."""
+    findings = list(findings)
+    levels = ("critical", "high", "medium", "low")
+    return (sorted((found for found in findings if found["kind"] == "defect"), key=lambda found: levels.index(found["severity"])),
+            [found for found in findings if found["kind"] != "defect"])
+
+
+def _placed(found: Mapping[str, Any], head: str, repository: str, t: Texts) -> str:
+    path = quote(found["path"].encode("utf-8", "surrogateescape"))
+    place = f"{_code(_readable(found['path']))}, {t('line {}', found['line'])}"
+    return f"[{place}]({repository}/blob/{head}/{path}#L{found['line']})\n\n{_folded(found, t)}\n"
+
+
+def _readable(path: str) -> str:
+    """A name that is not UTF-8 would make GitHub refuse the whole text."""
+    return path.encode("utf-8", "surrogateescape").decode(errors="replace")
+
+
+def _filled(lines: list[str], blocks: list[str], end: list[str], t: Texts) -> str:
+    room = MAX_BODY - sum(len(line) + 1 for line in (*lines, *end))
+    return "\n".join([*lines, *_fitting(blocks, room, t), *end])

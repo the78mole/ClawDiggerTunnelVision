@@ -63,6 +63,9 @@ class FakeGitHub:
     def newest_commit(self, _repository: str, branch: str) -> str:
         return git(self.origin, "rev-parse", branch)
 
+    def default_commit(self, _repository: str) -> str:
+        return git(self.origin, "rev-parse", "main")
+
     def spoken(self, _repository: str, _since: str) -> list[Spoken]:
         return []
 

@@ -163,6 +163,15 @@ The diff only shows what came after the earlier review, at commit {since}. Repor
 also in unchanged places. Everything else was already reviewed. Lines that came from the target branch are not part \
 of the change.
 """
+_WHOLE = """
+There is no pull request this time. The whole repository is reviewed as it is, in parts, and the diff shows the files \
+of this part as if all of their lines were new. This changes the rules:
+
+- "The change" means these files. A defect counts however old it is, and REF-08 does not apply.
+- Read the other files of the repository where these depend on them, but report only what has its cause in the files \
+of this part. The other parts have a review of their own.
+- There is no title and no description to compare with. That something is new, large or not explained is no finding.
+"""
 _STANDING = """Look at the findings of earlier reviews: are they fixed at the reviewed commit?
 
 - Give exactly one entry in "earlier" for every number in the section "findings of earlier reviews".
@@ -300,6 +309,8 @@ def review(
     language = settings.language
     reports = run_analysers(snapshot)
     checked = requirements.check(snapshot, settings.need_parent)
+    if snapshot.only:  # the errors belong to no part, see add_facts
+        checked.problems = []
     # The errors in the requirements cost nothing. So they always cover the whole pull request.
     problems = (requirements.check(replace(snapshot, since=""), settings.need_parent) if snapshot.since else checked).problems
     earlier = list(earlier)
@@ -324,7 +335,7 @@ def review(
     def listing(found: list[Finding]) -> str:
         return f"\n--- {marker} findings\n{_numbered(found)}\n--- {marker} end"
 
-    again = (_AGAIN if standing else "") + (_NEW_PART.format(since=snapshot.since[:12]) if snapshot.since else "")
+    again = (_WHOLE if snapshot.is_whole else "") + (_AGAIN if standing else "") + (_NEW_PART.format(since=snapshot.since[:12]) if snapshot.since else "")
     def wanted(finding: Finding) -> bool:
         return settings.clean_code and not (left_out and finding.rule.startswith(left_out))
 
@@ -348,7 +359,8 @@ def review(
         found = []
         if snapshot.touched_files:
             found = one_search() if snapshot.since and result.reviewed_lines <= SMALL_PUSH else searches()
-        tasks = [_VERIFY.format(rules=rules("verify.md"), language=language) + listing(found)] if found else []
+        tasks = [_VERIFY.format(rules=rules("verify.md"), language=language) + (_WHOLE if snapshot.is_whole else "")
+                 + listing(found)] if found else []
         if standing and look_again:
             tasks.append(_STANDING.format(language=language))
         data = ask("\n\n".join(tasks)) if tasks else {}
@@ -369,6 +381,14 @@ def review(
     _sort(result)
     result.cost = result.usage.cost(provider.model)
     return result
+
+
+def add_facts(snapshot: Snapshot, settings: ReviewSettings, texts: Texts, result: Review) -> None:
+    """The errors in the requirements of a whole repository, for a review that was made in parts."""
+    facts = _facts(requirements.check(snapshot, settings.need_parent).problems, settings, texts)
+    result.findings += facts[:MAX_FACTS]
+    result.dropped += [Dropped(fact, f"more than {MAX_FACTS} errors in the requirements") for fact in facts[MAX_FACTS:]]
+    _sort(result)
 
 
 def _facts(problems: list[requirements.Problem], settings: ReviewSettings, t: Texts) -> list[Finding]:

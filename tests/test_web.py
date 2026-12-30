@@ -1,6 +1,6 @@
-"""The web page: what it shows, and that it changes nothing but pauses.
+"""The web page: what it shows, and that it changes nothing but pauses and orders.
 
-@relation(REV-040, REV-048, REV-049, PROP-014, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-052, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
@@ -299,3 +299,72 @@ def test_page_without_the_folder_for_pauses(site: Site) -> None:
 def test_folder_of_the_image_without_the_volume(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(os, "access", lambda *_: False)  # as on a disk that is read-only
     assert "Pausing is not possible" in site.get("/repositories/a/b")[1]
+
+
+# Whole repositories ------------------------------------------------------------
+
+
+def test_whole_repository_is_ordered_and_confirmed(site: Site) -> None:
+    address = "/repositories/a/b"
+    _, page = site.get(address)
+    assert 'value="standard">Standard<' in page
+    assert 'value="deep">Deep<' in page
+    assert site.send("action=deep") == 303
+    assert (site.control / "order-a%2Fb").read_text() == "deep"
+    _, page = site.get(address)
+    assert 'content="5"' in page
+    assert "The estimate appears here in a moment" in page
+    assert 'value="deep"' not in page
+    (site.control / "order-a%2Fb").unlink()
+    number = site.store.offer("a/b", "c" * 40, "Whole repository", True, [(5, ("a.py",)), (7, ("b.py",))], ["big"], 12.5, NOW)
+    _, page = site.get(address)
+    assert "About 12.50 $" in page
+    assert "12 lines in 2 parts, commit cccccccccccc, Deep" in page
+    assert "0.00 $ of 6.00 $" in page
+    assert f'value="start-{number}">Start<' in page
+    assert "whole repository" not in site.get("/")[1]
+    assert site.send(f"action=start-{number}") == 303
+    assert (site.control / "order-a%2Fb").read_text() == f"start {number}"
+    (site.control / "order-a%2Fb").unlink()
+    job = site.store.job(number)
+    assert job
+    site.store.postpone(job, NOW + 60, "the limit")
+    site.store.keep_part(job, 1, {}, NOW)
+    _, page = site.get(address)
+    assert "1 of 2 parts are finished, 0.00 $ of about 12.50 $" in page
+    assert f'value="stop-{number}">Stop<' in page
+    assert "a/b, whole repository" in site.get("/")[1]
+
+
+def test_result_of_a_whole_repository(site: Site) -> None:
+    number = site.store.offer("a/b", "c" * 40, "Whole repository", False, [(5, ("a.py",))], [], 1, NOW)
+    job = site.store.job(number)
+    assert job
+    site.store.keep_review(job, "claude-sonnet-5-6", 5, 1, {
+        "verdict": "open", "usage": vars(Usage()), "findings": [finding(path="a.py")], "dropped": [], "requirements": [],
+        "fixed": [], "reports": [], "parts": {"done": 1, "total": 3}, "left_out": [EVIL]}, "", NOW)
+    _, page = site.get(f"/jobs/{number}")
+    assert "1 of 3" in page
+    assert "Not reviewed, too large" in page
+    assert "<script" not in page
+    assert "/pull/0" not in page
+    assert f"/blob/{'c' * 40}/a.py#L1" in page
+    assert f'Last time: <a href="/jobs/{number}">' in site.get("/repositories/a/b")[1]
+    assert "On GitHub" not in page
+    site.store.add_post(number, NOW)
+    assert "On GitHub: is being written" in site.get(f"/jobs/{number}")[1]
+    site.store.keep_issue(job, 12)
+    site.store.keep_advisory(job, "", EVIL)
+    site.store.finish_post(number, "done")
+    _, page = site.get(f"/jobs/{number}")
+    assert '<a href="https://github.com/a/b/issues/12">Issue 12</a>' in page
+    assert "Confidential findings only stand here: " in page
+    assert "<script" not in page
+    site.store.keep_advisory(job, "https://github.com/a/b/security/advisories/GHSA-1", "")
+    assert '/advisories/GHSA-1">Draft of a security advisory</a>' in site.get(f"/jobs/{number}")[1]
+
+
+@pytest.mark.parametrize("body", ["action=start-", "action=start-x", "action=start 1", "action=pause&x=1", "action=deep\n"])
+def test_orders_that_are_refused(site: Site, body: str) -> None:
+    assert site.send(body) == 400
+    assert os.listdir(site.control) == []

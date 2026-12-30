@@ -1,11 +1,11 @@
 """Web page that shows reviews, queue, repositories, consumption and limits.
 
 It runs in a process of its own that has neither keys nor write access to the
-database. The only thing it can change is whether a repository is paused. Titles
-and findings contain text of strangers, so everything goes through ``_e`` and
-the page allows no scripts.
+database. It can only pause a repository and order a review of all of it, which
+the service then carries out. Titles and findings contain text of strangers, so
+everything goes through ``_e`` and the page allows no scripts.
 
-@relation(REV-040, REV-048, REV-049, PROP-014, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-052, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
@@ -26,8 +26,9 @@ from urllib.parse import parse_qs, quote, urlsplit
 
 from clawdigger import limits
 from clawdigger.control import Control
+from clawdigger.publish import confidential
 from clawdigger.settings import Settings
-from clawdigger.store import Store, StoreError
+from clawdigger.store import Job, Store, StoreError
 
 log = logging.getLogger("clawdigger")
 
@@ -79,6 +80,37 @@ _GERMAN = {
     "Commands": "Befehle", "Command": "Befehl", "Started by": "Ausgelöst von", "Times": "Anzahl", "Models": "Modelle",
     "automatic review": "automatisches Review", "ClawDigger": "ClawDigger", "not recorded": "nicht festgehalten",
     "Nothing has run yet.": "Noch ist nichts gelaufen.", "none": "keins",
+    "Whole repository": "Ganzes Repository", "{}, whole repository": "{}, ganzes Repository", "web page": "Webseite",
+    "whole repository": "ganzes Repository", "whole repository, deep": "ganzes Repository, deep",
+    "Standard": "Standard", "Deep": "Deep", "Start": "Starten", "Do not start": "Nicht starten", "Stop": "Beenden",
+    "offered": "nicht bestätigt", "Parts": "Teile", "Not reviewed, too large": "Nicht geprüft, zu groß",
+    "Reviews all files as they are now. First you see what it will probably cost, and it only starts when you confirm "
+    "that.":
+        "Prüft alle Dateien so, wie sie jetzt sind. Zuerst siehst du, was es voraussichtlich kostet, und es startet erst, "
+        "wenn du das bestätigst.",
+    "The result only stands here, because the repository is not in the setting publish.":
+        "Das Ergebnis steht nur hier, weil das Repository nicht in der Einstellung publish steht.",
+    "The result also becomes an issue on GitHub. What could be a security hole is not in it, but in a private draft of a "
+    "security advisory, or only here if GitHub does not allow one.":
+        "Das Ergebnis kommt auch als Issue auf GitHub. Was eine Sicherheitslücke sein könnte, steht nicht darin, sondern "
+        "in einem privaten Entwurf einer Security Advisory, oder nur hier, wenn GitHub keinen zulässt.",
+    "Issue {}": "Issue {}", "Draft of a security advisory": "Entwurf einer Security Advisory", "On GitHub": "Auf GitHub",
+    "is being written": "wird geschrieben", "could not be written": "ließ sich nicht schreiben",
+    "Confidential findings only stand here: {}": "Vertrauliche Befunde stehen nur hier: {}",
+    "confidential": "vertraulich",
+    "The service counts the files. The estimate appears here in a moment.":
+        "Der Dienst zählt die Dateien. Gleich erscheint hier die Schätzung.",
+    "The service has not taken the order yet.": "Der Dienst hat den Auftrag noch nicht übernommen.",
+    "About {}": "Rund {}", "{} lines in {} parts, commit {}, {}": "{} Zeilen in {} Teilen, Commit {}, {}",
+    "It uses the same limits as the reviews of pull requests. If they are used up, it waits between two parts and goes "
+    "on by itself. Reviews of pull requests come first, but then also have to wait for the limits.":
+        "Es zählt zu denselben Limits wie die Reviews von Pull Requests. Sind sie verbraucht, wartet es zwischen zwei "
+        "Teilen und läuft von selbst weiter. Reviews von Pull Requests kommen zuerst dran, müssen dann aber auch auf die "
+        "Limits warten.",
+    "{} of {} parts are finished, {} of about {}.": "{} von {} Teilen sind fertig, {} von rund {}.",
+    "If you stop it, a part that has begun is still finished. What is finished becomes the result.":
+        "Beendest du es, läuft ein begonnener Teil noch fertig. Was fertig ist, wird zum Ergebnis.",
+    "Last time:": "Zuletzt:",
     "Repository": "Repository", "Total": "Summe", "Day": "Tag", "This page does not exist.": "Diese Seite gibt es nicht.",
 }
 
@@ -109,8 +141,9 @@ class Page:
             return f"{shown:%H:%M}"
         return f"{shown:%d.%m.%Y %H:%M}" if self.language == "de" else f"{shown:%Y-%m-%d %H:%M}"
 
-    def html(self, title: str, body: str, refresh: bool = False) -> str:
-        again = '<meta http-equiv="refresh" content="60">' if refresh else ""
+    def html(self, title: str, body: str, refresh: int = 0) -> str:
+        """``refresh``: seconds until the browser loads the page again, 0: never."""
+        again = f'<meta http-equiv="refresh" content="{refresh}">' if refresh else ""
         return (
             f'<!DOCTYPE html><html lang="{self.language}"><head><meta charset="utf-8">{again}'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -131,7 +164,7 @@ class Page:
             parts += [self._life(), self._paused(), f"<h2>{self._t('Limits')}</h2>", self._limits(),
                       f"<h2>{self._t('Queue')}</h2>", self._queue()]
         parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before, "/")]
-        return self.html(self._t("Overview"), "".join(parts), refresh=before is None)
+        return self.html(self._t("Overview"), "".join(parts), refresh=60 if before is None else 0)
 
     def _life(self) -> str:
         last = self._store.last_sign_of_life("poll")
@@ -194,6 +227,8 @@ class Page:
         return f'<span class="bad">✗ {self._t("Blocking findings are open")}</span>'
 
     def _pull(self, job: int, repository: str, number: int, title: str) -> str:
+        if not number:
+            return f'<a href="/jobs/{job}">{self._t("{}, whole repository", repository)}</a>'
         return f'<a href="/jobs/{job}">{_e(repository)}#{number}</a><br>{_e(title)}'
 
     def _table(self, heads: Sequence[str], rows: Iterable[Sequence[str]], right: tuple[int, ...] = ()) -> str:
@@ -240,9 +275,59 @@ class Page:
         if before is None:
             figures = self._figures(self._store.totals(self._first_day()).get(name))
             parts += [self._switch(name), self._facts(figures),
+                f"<h2>{self._t('Whole repository')}</h2>", self._whole(name),
                 f"<h2>{self._t('Commands')}</h2>", self._commands(name)]
         parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before, _address(name), name)]
-        return self.html(_e(name), "".join(parts))
+        # Without scripts, only loading it again can show what the service has done.
+        busy = before is None and (self._store.open_whole(name) or self._control.order(name))
+        return self.html(_e(name), "".join(parts), refresh=5 if self._control.order(name) else 60 if busy else 0)
+
+    def _button(self, value: str, text: str) -> str:
+        return f'<button name="action" value="{value}">{self._t(text)}</button>'
+
+    def _whole(self, name: str) -> str:
+        """@relation(REV-052, PROP-017, scope=function)"""
+        if not self._control.possible:
+            return f'<p class="quiet">{self._t("None.")}</p>'
+        if order := self._control.order(name):
+            return "<p>" + self._t("The service counts the files. The estimate appears here in a moment."
+                                   if order in ("standard", "deep") else "The service has not taken the order yet.") + "</p>"
+        form = f'<form class="switch" method="post" action="{_address(name)}">{{}}</form>'
+        job = self._store.open_whole(name)
+        if job is None:
+            text = self._t("Reviews all files as they are now. First you see what it will probably cost, and it only "
+                           "starts when you confirm that.") + " " + self._t(
+                "The result also becomes an issue on GitHub. What could be a security hole is not in it, but in a private "
+                "draft of a security advisory, or only here if GitHub does not allow one."
+                if name in self._settings.publish else
+                "The result only stands here, because the repository is not in the setting publish.")
+            return (f'<p class="quiet">{text}</p>'
+                    + form.format(self._button("standard", "Standard") + self._button("deep", "Deep")) + self._last(name))
+        count = self._store.parts(job)
+        if job.state == "offered":
+            facts = self._t("{} lines in {} parts, commit {}, {}", self._number(count["lines"] or 0), count["total"],
+                            job.head[:12], "Deep" if job.deep else "Standard")
+            text = self._t("It uses the same limits as the reviews of pull requests. If they are used up, it waits "
+                           "between two parts and goes on by itself. Reviews of pull requests come first, but then also "
+                           "have to wait for the limits.")
+            return (f'<p class="number">{self._t("About {}", self._dollars(job.estimate))}</p><p>{facts}</p>'
+                    + form.format(self._button(f"start-{job.id}", "Start") + self._button(f"stop-{job.id}", "Do not start"))
+                    + f'<p class="quiet">{text}</p>{self._limits()}')
+        when = f" {self._t('from {}', self._time(job.ready_at))}" if job.state == "waiting" else ""
+        reason = f": {_e(job.reason)}" if job.reason else ""
+        so_far = self._t("{} of {} parts are finished, {} of about {}.", count["done"], count["total"],
+                         self._dollars(self._store.cost(job)), self._dollars(job.estimate))
+        stop = form.format(self._button(f"stop-{job.id}", "Stop")) if count["open"] else ""
+        text = self._t("If you stop it, a part that has begun is still finished. What is finished becomes the result.")
+        return f'<p>{self._t(job.state)}{when}{reason}</p><p>{so_far}</p>{stop}<p class="quiet">{text}</p>'
+
+    def _last(self, name: str) -> str:
+        job: Job | None = self._store.latest_job(name, 0)
+        if job is None:
+            return ""
+        reason = f": {_e(job.reason)}" if job.reason else ""
+        return (f'<p>{self._t("Last time:")} <a href="/jobs/{job.id}">{self._time(job.created)}</a>, '
+                f'{self._t(job.state)}{reason}</p>')
 
     def _switch(self, name: str) -> str:
         if not self._control.possible:
@@ -252,8 +337,7 @@ class Page:
         text = self._t("Nothing new is reviewed here. New pull requests and commands get a comment that says so. When "
                        "the pause ends, the reviews that were left out in open pull requests start by themselves.")
         return (f'<form class="switch" method="post" action="{_address(name)}"><span>{self._state(name)}</span>'
-                f'<button name="action" value="{"end" if paused else "pause"}">'
-                f'{self._t("End the pause" if paused else "Pause")}</button></form>'
+                f'{self._button("end", "End the pause") if paused else self._button("pause", "Pause")}</form>'
                 + (f'<p class="quiet">{text}</p>' if paused else ""))
 
     def _commands(self, name: str) -> str:
@@ -266,13 +350,15 @@ class Page:
                 models[run.model] = count + 1, dollars + run.dollars
         if not groups:
             return f'<p class="quiet">{self._t("Nothing has run yet.")}</p>'
+        known = {"": self._t("automatic review"), "whole": self._t("whole repository"),
+                 "whole deep": self._t("whole repository, deep")}
         rows = []
         for (command, author), (runs, models) in sorted(
                 groups.items(), key=lambda group: (-sum(cost for _, cost in group[1][1].values()), group[0])):
-            who = _e(author) if author else self._t("not recorded" if command else "ClawDigger")
+            who = _e(author) or self._t("ClawDigger" if not command else "web page" if command in known else "not recorded")
             used = [f'<span class="line">{_e(model)}: {self._number(count)} ×, {self._dollars(cost)}</span>'
                     for model, (count, cost) in sorted(models.items(), key=lambda item: -item[1][1])]
-            rows.append([f"<code>{_e(command)}</code>" if command else self._t("automatic review"), who,
+            rows.append([known.get(command) or f"<code>{_e(command)}</code>", who,
                          self._number(len(runs)), "<br>".join(used) or self._t("none"),
                          self._dollars(sum(cost for _, cost in models.values()))])
         return self._table(("Command", "Started by", "Times", "Models", "Cost"), rows, right=(2, 4))
@@ -283,14 +369,18 @@ class Page:
         job = self._store.job(number)
         if job is None:
             return None
-        name = f"{_e(job.repository)}#{job.number}"
         where = f"{self._settings.url}/{quote(job.repository)}"
-        parts = [f'<h1>{_e(job.title)}</h1><p><a href="{_e(where)}/pull/{job.number}">{name}</a></p>']
+        if job.number:
+            name = f"{_e(job.repository)}#{job.number}"
+            parts = [f'<h1>{_e(job.title)}</h1><p><a href="{_e(where)}/pull/{job.number}">{name}</a></p>']
+        else:
+            name = self._t("{}, whole repository", job.repository)
+            parts = [f'<h1>{name}</h1><p><a href="{_address(job.repository)}">{_e(job.repository)}</a></p>']
         review = self._store.review(number)
         if review is None:
             reason = f": {_e(job.reason)}" if job.reason else ""
             parts.append(f"<p>{self._t(job.state)}{reason}</p>")
-            return self.html(name, "".join(parts), refresh=job.state in ("waiting", "running", "batch"))
+            return self.html(name, "".join(parts), refresh=60 if job.state in ("waiting", "running", "batch") else 0)
         data = json.loads(review["data"])
         usage = data["usage"]
         parts += [
@@ -300,11 +390,14 @@ class Page:
                 ("Input tokens", self._number(usage["input"] + usage["cache_write"] + usage["cache_read"])),
                 ("of them from the cache", self._number(usage["cache_read"])),
                 ("Output tokens", self._number(usage["output"])), ("Model", _e(review["model"])),
-                ("Commit", f"<code>{_e(job.head[:12])}</code>"), ("Date", self._time(review["at"]))]),
+                ("Commit", f"<code>{_e(job.head[:12])}</code>"), ("Date", self._time(review["at"])),
+                *([("Parts", self._t("{} of {}", *data["parts"].values()))] if "parts" in data else [])]),
         ]
+        if not job.number:
+            parts.append(self._on_github(job, where))
         blob = f"{where}/blob/{quote(job.head)}"
         for title, kind in (("Findings", "defect"), ("Clean code", "clean_code")):
-            chosen = [self._finding(found, blob) for found in data["findings"] if found["kind"] == kind]
+            chosen = [self._finding(found, blob, not job.number and confidential(found)) for found in data["findings"] if found["kind"] == kind]
             none = f'<p class="quiet">{self._t("None.")}</p>'
             parts.append(f"<h2>{self._t(title)}</h2>" + ("".join(chosen) or none))
         if data.get("fixed"):
@@ -318,8 +411,29 @@ class Page:
             rows = [[f"{_e(item['finding']['title'])}<br>{self._place(item['finding'], blob)}", _text(item["reason"])]
                     for item in data["dropped"]]
             parts.append(f"<h2>{self._t('Left out')}</h2>" + self._table(("Finding", "Reason"), rows))
+        if data.get("left_out"):
+            paths = _e("\n".join(data["left_out"]))
+            parts.append(f'<h2>{self._t("Not reviewed, too large")}</h2><div class="wide"><pre>{paths}</pre></div>')
         parts.append(f"<h2>{self._t('Static analysers')}</h2>" + self._analysers(data["reports"], blob))
         return self.html(name, "".join(parts))
+
+    def _on_github(self, job: Job, where: str) -> str:
+        """Where the findings of a whole repository stand. @relation(REV-053, scope=function)"""
+        post = self._store.post(job.id)
+        if post is None:
+            return ""
+        stands = self._store.whole_result(job)
+        links = []
+        if stands["issue"]:
+            links.append(f'<a href="{_e(where)}/issues/{stands["issue"]}">{self._t("Issue {}", stands["issue"])}</a>')
+        if stands["advisory"].startswith("https://"):
+            links.append(f'<a href="{_e(stands["advisory"])}">{self._t("Draft of a security advisory")}</a>')
+        if post["state"] == "waiting":
+            links.append(self._t("is being written") + (f": {_e(post['reason'])}" if post["reason"] else ""))
+        elif post["state"] != "done":
+            links.append(f"{self._t('could not be written')}: {_e(post['reason'])}")
+        refused = f"<p>{self._t('Confidential findings only stand here: {}', stands['refused'])}</p>" if stands["refused"] else ""
+        return f"<p>{self._t('On GitHub')}: {', '.join(links)}</p>{refused}"
 
     def _facts(self, facts: Iterable[tuple[str, str]]) -> str:
         return ('<div class="wide"><table><tbody>'
@@ -331,9 +445,11 @@ class Page:
         return (f'<a href="{_e(blob)}/{quote(path)}#L{int(found["line"])}">'
                 f'{_e(found["path"])}:{int(found["line"])}</a>')
 
-    def _finding(self, found: dict[str, Any], blob: str) -> str:
+    def _finding(self, found: dict[str, Any], blob: str, secret: bool = False) -> str:
         level = f"{self._t(found['severity'])}: " if found["kind"] == "defect" else ""
         rule = f' <span class="quiet">{_e(found["rule"])}</span>' if found["rule"] else ""
+        if secret:
+            rule += f' <span class="quiet">({self._t("confidential")})</span>'
         source = (f'<p class="quiet">{self._t("First reported by {}.", found["analyser"])}</p>'
                   if found["analyser"] else "")
         if found.get("origin"):
@@ -488,9 +604,9 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             return known
 
         def do_POST(self) -> None:
-            """Pauses a repository or ends the pause.
+            """Pauses a repository, ends the pause, or orders something for the review of all of it.
 
-            @relation(REV-049, scope=function)
+            @relation(REV-049, REV-052, scope=function)
             """
             if not self._is_known():
                 return None
@@ -502,16 +618,21 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                 return self._send(HTTPStatus.NOT_FOUND, "This page does not exist.", "text/plain")
             length = self.headers.get("Content-Length", "")
             body = self.rfile.read(int(length)) if re.fullmatch(r"[0-9]{1,3}", length) else b""
-            change = {b"action=pause": control.pause, b"action=end": control.end_pause}.get(body)
-            if change is None:
+            action = re.fullmatch(rb"action=(pause|end|standard|deep|(start|stop)-([0-9]{1,15}))", body)
+            if action is None:
                 return self._send(HTTPStatus.BAD_REQUEST, "Unknown action.", "text/plain")
             try:
-                change(name)
+                if body == b"action=pause":
+                    control.pause(name)
+                elif body == b"action=end":
+                    control.end_pause(name)
+                else:
+                    control.give_order(name, action[1].decode().replace("-", " "))
             except OSError as error:
                 log.error("%s: %s", name, error)
-                return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "The pause could not be changed. See the log.",
+                return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "This could not be saved. See the log.",
                                   "text/plain")
-            log.info("%s: %s", name, "paused" if change == control.pause else "the pause has ended")
+            log.info("%s: %s", name, action[1].decode())
             return self._send(HTTPStatus.SEE_OTHER, "", "text/plain", {"Location": self.path})
 
         def do_GET(self) -> None:

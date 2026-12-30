@@ -389,3 +389,49 @@ Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-049
+
+[REQUIREMENT]
+MID: dfcb2d3dc9a74978873bcae15bce5328
+UID: PROP-017
+STATUS: Proposed
+STAGE: Base
+TITLE: A whole repository in parts
+STATEMENT: >>>
+A review of a whole repository should be split into parts of about 2000 lines. The limits should be checked before each part, and reviews of pull requests should come first between two parts. If somebody stops the review, the finished parts should become the result. Data, generated files, drawings and very large files should be left out.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Ein ganzes Repository in Teilen
+
+Aussage: Ein Review eines ganzen Repositorys soll in Teile von rund 2000 Zeilen zerlegt werden. Die Limits sollen vor jedem Teil geprüft werden, und Reviews von Pull Requests sollen zwischen zwei Teilen zuerst drankommen. Beendet jemand das Review, sollen die fertigen Teile das Ergebnis sein. Daten, erzeugte Dateien, Zeichnungen und sehr große Dateien sollen ausgelassen werden.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-052
+
+[REQUIREMENT]
+MID: 17e2274af97e4db1913c154f22888589
+UID: PROP-018
+STATUS: Proposed
+STAGE: Base
+TITLE: An issue, and a draft of a security advisory
+STATEMENT: >>>
+The result of a whole repository should become one issue. The confidential findings should become one private draft of a repository security advisory, and not a secret gist, because everybody who has its address can read a gist. Findings should count as confidential if they are critical, if their rule is about security, or if their text hints at it.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet. GitHub offers such drafts only in public repositories.
+<<<
+COMMENT: >>>
+[DE] Ein Issue und ein Entwurf einer Security Advisory
+
+Aussage: Das Ergebnis eines ganzen Repositorys soll ein Issue werden. Die vertraulichen Befunde sollen ein privater Entwurf einer Repository Security Advisory werden und kein geheimer Gist, weil einen Gist jeder lesen kann, der seine Adresse hat. Vertraulich sollen Befunde sein, die kritisch sind, deren Regel die Sicherheit betrifft oder deren Text darauf hindeutet.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt. GitHub bietet solche Entwürfe nur in öffentlichen Repositories an.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-053
