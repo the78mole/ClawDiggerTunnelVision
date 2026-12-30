@@ -18,7 +18,7 @@ class Control:
 
     @property
     def possible(self) -> bool:
-        """Whether the page can write here. Without the volume, the folder is missing or belongs to the read-only image."""
+        """Whether this process can write here. Without the volume, the folder is missing or belongs to the read-only image."""
         return self._folder.is_dir() and os.access(self._folder, os.W_OK)
 
     # Pauses: one empty file per paused repository --------------------------

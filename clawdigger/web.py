@@ -391,7 +391,8 @@ class Page:
                 ("of them from the cache", self._number(usage["cache_read"])),
                 ("Output tokens", self._number(usage["output"])), ("Model", _e(review["model"])),
                 ("Commit", f"<code>{_e(job.head[:12])}</code>"), ("Date", self._time(review["at"])),
-                *([("Parts", self._t("{} of {}", *data["parts"].values()))] if "parts" in data else [])]),
+                *([("Parts", self._t("{} of {}", *data["parts"].values())
+                   + (f" ({_e(data['ended'])})" if data.get("ended") else ""))] if "parts" in data else [])]),
         ]
         if not job.number:
             parts.append(self._on_github(job, where))

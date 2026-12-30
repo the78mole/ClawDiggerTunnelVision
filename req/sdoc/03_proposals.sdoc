@@ -420,7 +420,7 @@ STATUS: Proposed
 STAGE: Base
 TITLE: An issue, and a draft of a security advisory
 STATEMENT: >>>
-The result of a whole repository should become one issue. The confidential findings should become one private draft of a repository security advisory, and not a secret gist, because everybody who has its address can read a gist. Findings should count as confidential if they are critical, if their rule is about security, or if their text hints at it.
+The result of a whole repository should become one issue. The confidential findings should become one private draft of a repository security advisory, and not a secret gist, because everybody who has its address can read a gist. Findings should count as confidential if the model takes them for a security hole, if they are critical, if their rule is about security, or if their text hints at it.
 <<<
 COMMENT: >>>
 [Claude] Proposal by Claude, not confirmed yet. GitHub offers such drafts only in public repositories.
@@ -428,7 +428,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Ein Issue und ein Entwurf einer Security Advisory
 
-Aussage: Das Ergebnis eines ganzen Repositorys soll ein Issue werden. Die vertraulichen Befunde sollen ein privater Entwurf einer Repository Security Advisory werden und kein geheimer Gist, weil einen Gist jeder lesen kann, der seine Adresse hat. Vertraulich sollen Befunde sein, die kritisch sind, deren Regel die Sicherheit betrifft oder deren Text darauf hindeutet.
+Aussage: Das Ergebnis eines ganzen Repositorys soll ein Issue werden. Die vertraulichen Befunde sollen ein privater Entwurf einer Repository Security Advisory werden und kein geheimer Gist, weil einen Gist jeder lesen kann, der seine Adresse hat. Vertraulich sollen Befunde sein, die das Modell für eine Sicherheitslücke hält, die kritisch sind, deren Regel die Sicherheit betrifft oder deren Text darauf hindeutet.
 
 Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt. GitHub bietet solche Entwürfe nur in öffentlichen Repositories an.
 <<<

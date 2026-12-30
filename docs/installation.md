@@ -242,7 +242,8 @@ ordered before this was recorded stand there as *not recorded*. There you can al
   themselves, within the limits. Commands have to be written again.
 
 The comments only appear in repositories in the list `publish`. If you installed ClawDigger
-before the page could pause, take over `compose.yml` once more: the volume `control` is new.
+before the page could pause or review whole repositories, take over `compose.yml` once more:
+the web page and the service both write to the volume `control`.
 
 For a name such as `clawdigger.lan` instead of the IP address, add it to
 `clawdigger.yml`: `web: {names: [clawdigger.lan]}`.

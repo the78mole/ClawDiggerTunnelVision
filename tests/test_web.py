@@ -188,6 +188,7 @@ def test_compose_gives_the_page_no_keys() -> None:
     assert page["ports"][0].startswith("${CLAWDIGGER_WEB_ADDRESS:-127.0.0.1}:")
     assert [mount for mount in page["volumes"] if not mount.endswith(":ro")] == ["control:/control"]
     assert not any("secrets" in mount for mount in page["volumes"])
+    assert "control:/control" in compose["services"]["service"]["volumes"]  # it removes finished orders
 
 
 @pytest.mark.parametrize(("header", "german"), [
@@ -342,9 +343,9 @@ def test_result_of_a_whole_repository(site: Site) -> None:
     assert job
     site.store.keep_review(job, "claude-sonnet-5-6", 5, 1, {
         "verdict": "open", "usage": vars(Usage()), "findings": [finding(path="a.py")], "dropped": [], "requirements": [],
-        "fixed": [], "reports": [], "parts": {"done": 1, "total": 3}, "left_out": [EVIL]}, "", NOW)
+        "fixed": [], "reports": [], "parts": {"done": 1, "total": 3}, "ended": "stopped", "left_out": [EVIL]}, "", NOW)
     _, page = site.get(f"/jobs/{number}")
-    assert "1 of 3" in page
+    assert "1 of 3 (stopped)" in page
     assert "Not reviewed, too large" in page
     assert "<script" not in page
     assert "/pull/0" not in page

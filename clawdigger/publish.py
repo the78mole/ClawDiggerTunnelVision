@@ -451,32 +451,32 @@ def _html(text: str) -> str:
 # Whole repositories --------------------------------------------------------
 
 #: Rules about security: those of this service, those of ruff, and what zizmor reports.
-_SECURITY_RULE = re.compile(r"(SEC|CI)-|S\d|zizmor|CWE|CVE", re.IGNORECASE)
-#: Words that hint at a security hole behind another rule.
+_SECURITY_RULE = re.compile(r"(SEC|CI)-|ERR-05|S\d|zizmor|CWE|CVE", re.IGNORECASE)
+#: Words that hint at a security hole behind another rule, only as a net below the answer of the model.
 _SECURITY_WORD = re.compile(
-    r"vulnerab|exploit|attack|malicious|untrusted|inject|travers|credential|password|passphrase|secret|"
+    r"vulnerab|exploit|attack|bypass|unauthori[sz]|signed[ -]in|malicious|untrusted|inject|travers|credential|password|passphrase|secret|"
     r"(api|private|access)[ _-]?(key|token)|CWE-|CVE-|\b(XSS|CSRF|SSRF|RCE)\b", re.IGNORECASE)
 
 
 def confidential(found: Mapping[str, Any]) -> bool:
-    """Whether a finding could be a security hole. Fixed code decides, and in doubt it is one.
+    """Whether a finding could be a security hole. One hint is enough, and the model cannot take one back.
 
     @relation(REV-053, scope=function)
     """
     return found["kind"] == "defect" and bool(
-        found["severity"] == "critical" or found["analyser"] == "zizmor" or _SECURITY_RULE.match(found["rule"])
+        found.get("security") or found["severity"] == "critical" or found["analyser"] == "zizmor" or _SECURITY_RULE.match(found["rule"])
         or _SECURITY_WORD.search(f"{found['title']} {found['text']}"))
 
 
-def whole_mark(job: int) -> str:
-    return f"<!-- clawdigger:whole:{job} -->"
+def whole_mark(name: str) -> str:
+    return f"<!-- clawdigger:whole:{name} -->"
 
 
 def whole_title(data: Mapping[str, Any], t: Texts) -> str:
     return f"ClawDigger: {t('review of the whole repository, commit {}', data['head'][:12])}"
 
 
-def whole_issue(data: Mapping[str, Any], job: int, advisory: str, repository: str, t: Texts) -> str:
+def whole_issue(data: Mapping[str, Any], mark: str, advisory: str, repository: str, t: Texts) -> str:
     """Text of the issue with the findings of a whole repository. ``repository`` is its address.
 
     Of the confidential ones it only says that they exist, not even how many. ``advisory``: where they stand,
@@ -485,7 +485,7 @@ def whole_issue(data: Mapping[str, Any], job: int, advisory: str, repository: st
     @relation(REV-053, scope=function)
     """
     shown = [found for found in data["findings"] if not confidential(found)]
-    lines = [whole_mark(job)]
+    lines = [mark]
     if len(shown) < len(data["findings"]):
         note = (t("There are also findings that could be security holes. They stand in a [private draft of a "
                   "security advisory]({}).", advisory) if advisory else
@@ -505,13 +505,13 @@ def whole_issue(data: Mapping[str, Any], job: int, advisory: str, repository: st
     return _filled(lines, blocks, _footer(data, None, t), t)
 
 
-def whole_advisory(data: Mapping[str, Any], job: int, repository: str, t: Texts) -> tuple[str, str]:
+def whole_advisory(data: Mapping[str, Any], mark: str, repository: str, t: Texts) -> tuple[str, str]:
     """Text and severity of the private draft with the confidential findings.
 
     @relation(REV-053, scope=function)
     """
     found, _ = _by_level(found for found in data["findings"] if confidential(found))
-    lines = [whole_mark(job), t("A language model has found this. Check each finding before you publish anything."), ""]
+    lines = [mark, t("A language model has found this. Check each finding before you publish anything."), ""]
     return (_filled(lines, [_placed(item, data["head"], repository, t) for item in found], _footer(data, None, t), t),
             found[0]["severity"])
 
@@ -519,8 +519,8 @@ def whole_advisory(data: Mapping[str, Any], job: int, repository: str, t: Texts)
 def _by_level(findings: Iterable[Mapping[str, Any]]) -> tuple[list[Mapping[str, Any]], list[Mapping[str, Any]]]:
     """Defects, the worst first, and the remarks about clean code."""
     findings = list(findings)
-    levels = ("critical", "high", "medium", "low")
-    return (sorted((found for found in findings if found["kind"] == "defect"), key=lambda found: levels.index(found["severity"])),
+    return (sorted((found for found in findings if found["kind"] == "defect"),
+                   key=lambda found: SEVERITIES.index(found["severity"])),
             [found for found in findings if found["kind"] != "defect"])
 
 

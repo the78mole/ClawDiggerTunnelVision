@@ -129,13 +129,16 @@ ALTER TABLE commands ADD COLUMN author TEXT NOT NULL DEFAULT '';
 """, """
 -- Reviews of a whole repository are jobs with the number 0. "left_out" are the files that are too large.
 -- "issue" has the findings, and "advisory" is the address of the draft with the confidential ones. "refused" is
--- why there is none.
+-- why there is none. "mark" names both on GitHub, also if the numbers of jobs start again with a new database.
+-- "ended" is why the review stopped before the last part.
 CREATE TABLE whole_reviews (
     job INTEGER PRIMARY KEY REFERENCES jobs (id),
     left_out TEXT NOT NULL,
     issue INTEGER NOT NULL DEFAULT 0,
     advisory TEXT NOT NULL DEFAULT '',
-    refused TEXT NOT NULL DEFAULT ''
+    refused TEXT NOT NULL DEFAULT '',
+    mark TEXT NOT NULL,
+    ended TEXT NOT NULL DEFAULT ''
 ) STRICT;
 -- "data" is the finished review of the part. A skipped part is never begun.
 CREATE TABLE parts (
@@ -436,7 +439,8 @@ class Store:
         assert job is not None
         with self._transaction():
             self._db.execute("UPDATE jobs SET estimate = ? WHERE id = ?", (estimate, job))
-            self._db.execute("INSERT INTO whole_reviews (job, left_out) VALUES (?, ?)", (job, json.dumps(left_out)))
+            self._db.execute("INSERT INTO whole_reviews (job, left_out, mark) VALUES (?, ?, ?)",
+                             (job, json.dumps(left_out), secrets.token_hex(8)))
             self._db.executemany("INSERT INTO parts (job, number, lines, files) VALUES (?, ?, ?, ?)", [
                 (job, number, lines, json.dumps(files)) for number, (lines, files) in enumerate(parts, 1)])
         return job
@@ -461,8 +465,8 @@ class Store:
         return json.loads(row["left_out"]) if row else []
 
     def whole_result(self, job: Job) -> sqlite3.Row:
-        """Where the findings stand: ``issue``, ``advisory`` and ``refused``."""
-        return self._db.execute("SELECT issue, advisory, refused FROM whole_reviews WHERE job = ?", (job.id,)).fetchone()
+        """Where the findings stand: ``issue``, ``advisory`` and ``refused``. Also ``mark`` and ``ended``."""
+        return self._db.execute("SELECT issue, advisory, refused, mark, ended FROM whole_reviews WHERE job = ?", (job.id,)).fetchone()
 
     def keep_issue(self, job: Job, issue: int) -> None:
         self._db.execute("UPDATE whole_reviews SET issue = ? WHERE job = ?", (issue, job.id))
@@ -481,11 +485,15 @@ class Store:
             self._db.execute("DELETE FROM answers WHERE job = ?", (job.id,))
             self.postpone(job, now, "", 0)
 
-    def skip_parts(self, job: Job, now: float) -> None:
-        """Nothing more is begun. A part that runs is still finished, and a waiting job ends at once."""
+    def skip_parts(self, job: Job, now: float, reason: str, begun: bool = False) -> None:
+        """Nothing more is begun. A part that has begun is still finished, except with ``begun``."""
         with self._transaction():
-            self._db.execute("UPDATE parts SET skipped = 1 WHERE job = ? AND data IS NULL", (job.id,))
-            self._db.execute("UPDATE jobs SET ready_at = ? WHERE id = ? AND state = 'waiting'", (now, job.id))
+            part = None if begun or self.answer(job, 1) is None else self.next_part(job)
+            self._db.execute("UPDATE parts SET skipped = 1 WHERE job = ? AND data IS NULL AND number IS NOT ?",
+                             (job.id, part and part["number"]))
+            self._db.execute("UPDATE whole_reviews SET ended = ? WHERE job = ?", (reason, job.id))
+            if part is None:  # otherwise it keeps the time of its next attempt
+                self._db.execute("UPDATE jobs SET ready_at = ? WHERE id = ? AND state = 'waiting'", (now, job.id))
 
     def _job(self, condition: str, *values: object) -> Job | None:
         row = self._db.execute(f"SELECT * FROM jobs {condition}", values).fetchone()  # fixed texts only

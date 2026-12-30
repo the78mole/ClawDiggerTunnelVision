@@ -48,6 +48,13 @@ class Finding:
     origin: dict[str, Any] | None = None
     #: What a fixed check calls it, the same in every language and on every line.
     key: tuple[str, ...] = ()
+    #: Whether the model takes it for a security hole.
+    security: bool = False
+
+    @classmethod
+    def stored(cls, item: dict[str, Any]) -> Finding:
+        """From the data of a review, also of one from an earlier version."""
+        return cls(**item | {"key": tuple(item.get("key", ()))})
 
     @property
     def blocks(self) -> bool:
@@ -103,6 +110,8 @@ _FINDING = {
     "title": _TEXT,
     "text": _TEXT,
     "analyser": _TEXT,
+    "security": {"type": "boolean", "description": "Whether somebody could use the defect to get access, data or rights "
+                 "that they should not have, or to do damage. When in doubt, true."},
 }
 SCHEMA = _object(
     findings={"type": "array", "items": _object(**_FINDING)},

@@ -178,6 +178,7 @@ class Service:
         self._clock = clock
         self._control = Control(settings.control)
         self._settle_at = 0.0
+        self._told_volume = False
         self._checks_at: dict[str, float] = {}
         self._languages: dict[str, tuple[str, float]] = {}
         self._check = checkers.remote(settings.checkers) if settings.checkers else analysers.check_here
@@ -372,6 +373,13 @@ class Service:
         for repository in self._settings.repositories:
             if not (order := self._control.order(repository)):
                 continue
+            if not self._control.possible:  # the order would stay there and be carried out again and again
+                if not self._told_volume:
+                    log.error("orders from the web page wait, because the service cannot write to the volume control, "
+                              "see compose.yml")
+                self._told_volume = True
+                return
+            self._told_volume = False
             log.info("%s: order from the web page: %s", repository, order)
             try:
                 self._carry_out(repository, order)
@@ -401,13 +409,12 @@ class Service:
         elif name == "stop" and job.state == "offered":
             self._store.finish(job, "skipped", "not started")
         elif name == "stop":
-            self._store.skip_parts(job, now)
+            self._store.skip_parts(job, now, "stopped on the web page")
 
     def _offer(self, repository: str, deep: bool) -> None:
         """Counts what there is to review. It only costs money after a person has seen the estimate."""
         head = self._platform.default_commit(repository)
-        folder = mirror.fetch(self._settings.data / "repositories" / f"{repository}.git",
-                              self._platform.access(repository), [head])
+        folder = self._mirror(repository, [head])
         settings = self._settings_of(folder, head)
         parts, left_out = whole.split(whole.snapshot(folder, head, settings))
         if not parts:
@@ -461,7 +468,8 @@ class Service:
     def _finish_whole(self, job: Job, name: str, shown: Snapshot, settings: ReviewSettings, texts: Texts) -> None:
         count = self._store.parts(job)
         result = whole.combine(self._store.finished_parts(job), shown, settings, texts)
-        data = whole.data(result, count["done"], count["total"], self._store.left_out(job))
+        data = whole.data(result, count["done"], count["total"], self._store.left_out(job),
+                          self._store.whole_result(job)["ended"])
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, data, output.markdown(result),
                                 self._clock())
         if job.repository in self._settings.publish:
@@ -477,12 +485,12 @@ class Service:
         assert review is not None
         data = json.loads(review["data"])
         t = self._texts(self._settings_of(self._fetch(job), job.head).language, job)
-        title, mark = publish.whole_title(data, t), publish.whole_mark(job.id)
-        repository = f"{self._settings.url}/{job.repository}"
         before = self._store.whole_result(job)
+        title, mark = publish.whole_title(data, t), publish.whole_mark(before["mark"])
+        repository = f"{self._settings.url}/{job.repository}"
         advisory = before["advisory"]
         if not advisory and any(map(publish.confidential, data["findings"])):
-            text, severity = publish.whole_advisory(data, job.id, repository, t)
+            text, severity = publish.whole_advisory(data, mark, repository, t)
             refused = ""
             try:
                 advisory = self._platform.write_advisory(job.repository, title, text, mark, severity)
@@ -492,13 +500,13 @@ class Service:
                 refused = str(error)
                 log.warning("%s: confidential findings only stand on the web page: %s", name, error)
             self._store.keep_advisory(job, advisory, refused)
-        text = publish.whole_issue(data, job.id, advisory, repository, t)
+        text = publish.whole_issue(data, mark, advisory, repository, t)
         self._store.keep_issue(job, self._platform.write_issue(job.repository, title, text, mark, before["issue"]))
 
     def _end_whole(self, job: Job, state: str, reason: str) -> None:
         """What is finished stays: the next look makes a review of these parts."""
         if self._store.parts(job)["done"] and self._store.next_part(job):
-            self._store.skip_parts(job, self._clock())
+            self._store.skip_parts(job, self._clock(), reason, begun=True)
             self._store.postpone(job, self._clock(), reason, 0)
         else:
             self._store.finish(job, state, reason)
@@ -849,9 +857,11 @@ class Service:
             self._store.postpone(job, self._clock() + RETRIES[job.attempts], reason, job.attempts + 1)
 
     def _fetch(self, job: Job) -> Path:
-        return mirror.fetch(
-            self._settings.data / "repositories" / f"{job.repository}.git",
-            self._platform.access(job.repository), [job.target, job.head])
+        return self._mirror(job.repository, [job.target, job.head])
+
+    def _mirror(self, repository: str, commits: list[str]) -> Path:
+        return mirror.fetch(self._settings.data / "repositories" / f"{repository}.git",
+                            self._platform.access(repository), commits)
 
     def _review(self, job: Job, name: str) -> None:
         # A review that has begun is always finished, whatever it costs.
@@ -921,7 +931,7 @@ class Service:
         if row is None:
             return "", [], False
         data = json.loads(row["data"])
-        found = [Finding(**item | {"key": tuple(item.get("key", ()))}) for item in data["findings"]]
+        found = [Finding.stored(item) for item in data["findings"]]
         found = [finding if finding.origin else replace(finding, origin={
             "job": row["job"], "number": number, "path": finding.path, "line": finding.line})
             for number, finding in enumerate(found)]

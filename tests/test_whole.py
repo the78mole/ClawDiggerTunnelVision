@@ -18,7 +18,7 @@ from clawdigger import output, publish, whole
 from clawdigger.control import Control
 from clawdigger.platform import PlatformError
 from clawdigger.provider import Answer, ProviderError, Usage
-from clawdigger.review import review
+from clawdigger.review import Finding, Review, review
 from clawdigger.settings import ReviewSettings
 from clawdigger.snapshot import Snapshot
 from clawdigger.texts import Texts
@@ -170,7 +170,7 @@ def test_without_the_permission_holes_only_stand_on_the_web_page(world: Whole) -
     ((_, issue, _, _),) = world.issues
     assert "They only stand on the web page" in issue
     assert "Hole" not in issue
-    assert tuple(world.store.whole_result(world.job())) == (12, "", "no permission")
+    assert tuple(world.store.whole_result(world.job())) [:3] == (12, "", "no permission")
     world.service.publish(world.job().id)  # after somebody has given the permission
     world.work()
     assert [number for *_, number in world.issues] == [0, 12]
@@ -197,7 +197,8 @@ def test_only_repositories_in_publish_get_an_issue(world: Whole) -> None:
 @pytest.mark.parametrize(("more", "secret"), [
     ({}, False), ({"severity": "critical"}, True), ({"rule": "SEC-10", "severity": "low"}, True), ({"rule": "S608"}, True),
     ({"rule": "SEQ-01"}, False), ({"analyser": "zizmor"}, True), ({"text": "An attacker can read it."}, True),
-    ({"kind": "clean_code", "severity": "none", "text": "the secret is named twice"}, False)])
+    ({"security": True, "text": "Ein Angreifer liest alles."}, True), ({"rule": "ERR-05"}, True),
+    ({"text": "The check can be bypassed."}, True), ({"kind": "clean_code", "severity": "none", "text": "the secret is named twice"}, False)])
 def test_what_is_confidential(more: dict[str, Any], secret: bool) -> None:
     """@relation(REV-053, scope=function)"""
     found = {"kind": "defect", "rule": "COR-01", "severity": "high", "title": "T", "text": "Text", "analyser": ""} | more
@@ -209,7 +210,7 @@ def test_issue_has_a_limit(world: Whole) -> None:
     many = [finding(path=f"a{number}.py", text="<" * 3000) | {"kind": "defect", "analyser": "", "search": 1}
             for number in range(20)]
     data = world.data() | {"findings": many, "left_out": [f"b{number}" for number in range(12)]}
-    text = publish.whole_issue(data, 1, "", "https://github.com/a/b", Texts("English"))
+    text = publish.whole_issue(data, "<!-- m -->", "", "https://github.com/a/b", Texts("English"))
     assert len(text) < 65_536
     assert "The rest is cut off." in text
     assert "`b9`, 2 more" in text
@@ -235,11 +236,50 @@ def test_stop_keeps_what_is_finished(world: Whole) -> None:
     world.order(f"stop {world.job().id}")
     world.work()
     assert (world.job().state, world.data()["parts"]) == ("done", {"done": 1, "total": 2})
+    assert world.data()["ended"] == "stopped on the web page"
     world.order("standard")
     world.order(f"start {world.job().id}")
     world.order(f"stop {world.job().id}")
     world.work()
     assert (world.job().state, world.job().reason) == ("skipped", "stopped on the web page")
+
+
+def test_stop_still_finishes_a_part_that_waits_for_its_next_attempt(world: Whole) -> None:
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    world.answers = [NONE, ProviderError("down", Usage())]
+    world.service.work()
+    assert world.job().state == "waiting"
+    world.order(f"stop {world.job().id}")
+    world.work()
+    assert world.job().state == "waiting"  # not before the time of the next attempt
+    world.now += 30_000
+    world.answers = [NONE, NONE]
+    world.work()
+    assert (world.job().state, world.data()["parts"]) == ("done", {"done": 1, "total": 2})
+
+
+def test_orders_wait_if_they_cannot_be_removed(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Otherwise every look would make a new estimate."""
+    monkeypatch.setattr(Control, "possible", False)
+    world.control.give_order("a/b", "standard")
+    for _ in range(3):
+        world.service.orders()
+    assert world.store.jobs() == []
+
+
+def test_only_other_parts_can_repeat_a_finding(tmp_path: Path) -> None:
+    git(tmp_path, "init", "-q")
+    head = commit(tmp_path, {"a.py": "a = 1\n"})
+    shown = whole.snapshot(tmp_path, head, ReviewSettings())
+
+    def part(*titles: str) -> dict[str, Any]:
+        found = [Finding(**finding(path="a.py", title=title)) for title in titles]
+        return output.data(Review("m", shown.base, head, 1, findings=found, reports=[]))
+
+    result = whole.combine([part("One", "Two"), part("Three")], shown, ReviewSettings(), Texts("English"))
+    assert [found.title for found in result.findings] == ["One", "Two"]
+    assert [dropped.finding.title for dropped in result.dropped] == ["Three"]
 
 
 def test_failure_in_a_part_keeps_the_others(world: Whole) -> None:
@@ -250,6 +290,7 @@ def test_failure_in_a_part_keeps_the_others(world: Whole) -> None:
         world.work()
         world.now += 30_000
     assert world.answers == []
+    assert world.data()["ended"] == "ProviderError: down"
     assert (world.job().state, world.data()["parts"]) == ("done", {"done": 1, "total": 2})
 
 

@@ -9,7 +9,7 @@ the model reads as a whole, and it can look up everything else.
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any
 
 from clawdigger import analysers, output, review
@@ -70,8 +70,8 @@ def combine(done: Iterable[dict[str, Any]], shown: Snapshot, settings: ReviewSet
     parts = list(done)
     result = Review(parts[0]["model"], shown.base, shown.head, 0, [])
     reports: dict[str, analysers.Report] = {}
-    seen = set()
-    for data in parts:
+    seen: dict[tuple[str, str, int, str], int] = {}
+    for number, data in enumerate(parts):
         result.reviewed_lines += data["reviewed_lines"]
         result.cost += data["cost"]
         result.usage.add(Usage(**data["usage"]))
@@ -82,20 +82,19 @@ def combine(done: Iterable[dict[str, Any]], shown: Snapshot, settings: ReviewSet
             if item["state"] != "ran":
                 report.state = item["state"]
         for item in data["findings"]:
-            finding = _finding(item)
-            # A defect between two files can be found from both sides.
-            if (place := (finding.kind, finding.path, finding.line, finding.rule)) not in seen:
-                seen.add(place)
+            finding = Finding.stored(item)
+            # A defect between two files can be found from both sides, that is in two parts.
+            if seen.setdefault((finding.kind, finding.path, finding.line, finding.rule), number) == number:
                 result.findings.append(finding)
-        result.dropped += [Dropped(_finding(item["finding"]), item["reason"]) for item in data["dropped"]]
+            else:
+                result.dropped.append(Dropped(finding, "another part has already reported this place"))
+        result.dropped += [Dropped(Finding.stored(item["finding"]), item["reason"]) for item in data["dropped"]]
     result.reports = list(reports.values())
     review.add_facts(shown, settings, texts, result)
     return result
 
 
-def data(result: Review, done: int, total: int, left_out: list[str]) -> dict[str, Any]:
-    return output.data(result) | {"parts": {"done": done, "total": total}, "left_out": left_out}
+def data(result: Review, done: int, total: int, left_out: list[str], ended: str) -> dict[str, Any]:
+    """``ended`` is why not all parts were reviewed."""
+    return output.data(result) | {"parts": {"done": done, "total": total}, "left_out": left_out, "ended": ended}
 
-
-def _finding(item: dict[str, Any]) -> Finding:
-    return replace(Finding(**item), key=tuple(item["key"]))
