@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import subprocess
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 
@@ -52,8 +52,8 @@ class Snapshot:
     head: str
     #: Patterns of files whose change is left out. They can still be read.
     ignore: tuple[str, ...] = ()
-    #: Commit of an earlier review. Then only what is new since then counts as the change, and
-    #: only in files and lines that belong to the pull request, not what came from the target branch.
+    #: Commit of an earlier review. Then only what is new since then counts as the change, without
+    #: what came from the target branch.
     since: str = ""
 
     @classmethod
@@ -108,19 +108,29 @@ class Snapshot:
         return [path for path in self.touched_files if path in self.tree]
 
     @cached_property
+    def _start(self) -> str:
+        """The state with which ``head`` is compared.
+
+        For a push this is the earlier commit as it would be with the present target branch. So nothing
+        that only came from there looks like a change. Where both sides had changed the same lines, it
+        contains the marks of the conflict, and the change shows how it was solved.
+        """
+        if not self.since:
+            return self.base
+        try:
+            made = _git(self.repo, "merge-tree", "--write-tree", "--no-messages", self.since, self.base, allowed=(0, 1))
+        except SnapshotError:  # for example without a common commit
+            return self.since
+        return made.split(b"\n", 1)[0].decode()
+
+    @cached_property
     def _range(self) -> tuple[str, ...]:
         """Arguments for "git diff": both commits and the files that count."""
-        if self.since:
-            # Without any path, git would take all files. Nothing below ".git" can be in a commit.
-            return self.since, self.head, "--", *([f":(literal){path}" for path in self.touched_files] or [":(literal).git/"])
-        return self.base, self.head, "--", ".", *(f":(exclude,glob){pattern}" for pattern in self.ignore)
+        return self._start, self.head, "--", ".", *(f":(exclude,glob){pattern}" for pattern in self.ignore)
 
     @cached_property
     def touched_files(self) -> list[str]:
         """Changed files, also deleted ones."""
-        if self.since:
-            moved = set(self.moved_files)
-            return [path for path in replace(self, since="").touched_files if path in moved]
         return self._names(*self._range)
 
     @cached_property
@@ -137,7 +147,7 @@ class Snapshot:
         """Numbers of the added or changed lines of every file in ``head``."""
         found = {path: self._lines_of(path, self.base) for path in self.changed_files}
         if self.since:
-            found = {path: lines & self._lines_of(path, self.since) for path, lines in found.items()}
+            found = {path: lines & self._lines_of(path, self._start) for path, lines in found.items()}
         return found
 
     def _lines_of(self, path: str, base: str) -> set[int]:
@@ -229,11 +239,11 @@ class Snapshot:
         return "\n".join(names[:500]) + more if names else "no files"
 
 
-def _git(repo: Path, *args: str, given: bytes | None = None) -> bytes:
+def _git(repo: Path, *args: str, given: bytes | None = None, allowed: tuple[int, ...] = (0,)) -> bytes:
     result = subprocess.run(
         ["git", "-C", str(repo), *args], capture_output=True, check=False, timeout=120, input=given or b""
     )
-    if result.returncode:
+    if result.returncode not in allowed:
         raise SnapshotError(result.stderr.decode("utf-8", "replace").strip())
     return result.stdout
 

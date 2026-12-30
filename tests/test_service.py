@@ -245,7 +245,7 @@ def test_push_without_a_new_part(world: World) -> None:
     git(world.origin, "checkout", "-q", "pr1")
     git(world.origin, "rm", "-q", "b.py")
     world.push(1, {"uv.lock": "y\n"})
-    world.answers = [{"decisions": [FIXED]}]  # only the look at the finding, no search
+    world.answers = [NONE, NONE, NONE, {"decisions": [FIXED]}]  # a deleted file can break others
     world.round()
     data = review_of(world, 3)
     assert (data["since"], data["findings"], len(data["fixed"])) == (first, [], 1)

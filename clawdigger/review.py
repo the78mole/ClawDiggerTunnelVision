@@ -37,6 +37,8 @@ class Finding:
     search: int = 1  # number of the search that found it, 0: a fixed check without the model
     #: Where an earlier review reported it: "job", "path" and "line". ``None``: this review found it.
     origin: dict[str, Any] | None = None
+    #: What a fixed check calls it, the same in every language and on every line.
+    key: tuple[str, ...] = ()
 
     @property
     def blocks(self) -> bool:
@@ -242,7 +244,7 @@ def _numbered(found: list[Finding]) -> str:
     items = []
     for number, finding in enumerate(found, 1):
         item = {"number": number, **asdict(finding)}
-        del item["origin"]
+        del item["origin"], item["key"]
         items.append(item)
     return json.dumps(items, ensure_ascii=False, indent=1)
 
@@ -335,7 +337,7 @@ def _facts(problems: list[requirements.Problem], settings: ReviewSettings) -> li
     for problem in problems:
         text = problem.text(settings.language)
         found.append(Finding("defect", problem.rule, "medium" if problem.rule in serious else "low",
-                             problem.path, problem.line, text, text, "StrictDoc", search=0))
+                             problem.path, problem.line, text, text, "StrictDoc", search=0, key=problem.key))
     return found
 
 
@@ -343,15 +345,17 @@ def _known_facts(
     facts: list[Finding], earlier: list[Finding], result: Review
 ) -> tuple[list[Finding], list[Finding]]:
     """The errors that an earlier review already reported, and the new ones. What is gone counts as fixed."""
-    def key(finding: Finding) -> tuple[str, str, str]:
-        return finding.rule, finding.path, re.sub(r":\d+", "", finding.title)  # the lines may have moved
+    def old_key(finding: Finding) -> tuple[str, ...]:
+        """Reviews of earlier versions have no key."""
+        return "old", finding.rule, finding.path, re.sub(r":\d+", "", finding.title)  # the lines may have moved
 
-    known: dict[tuple[str, str, str], list[Finding]] = {}
+    known: dict[tuple[str, ...], list[Finding]] = {}
     for finding in earlier:
-        known.setdefault(key(finding), []).append(finding)
+        # A document can break the same rule twice, so the file belongs to it.
+        known.setdefault((finding.path, *finding.key) if finding.key else old_key(finding), []).append(finding)
     kept, fresh = [], []
     for fact in facts:
-        if same := known.get(key(fact)):
+        if same := known.get((fact.path, *fact.key)) or known.get(old_key(fact)):
             kept.append(replace(fact, origin=same.pop(0).origin))
         else:
             fresh.append(fact)

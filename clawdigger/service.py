@@ -411,7 +411,7 @@ class Service:
         data = json.loads(row["data"])
         if data["head"] == job.head:  # a person wants the same commit reviewed from the start
             return "", []
-        found = [Finding(**item) for item in data["findings"]]
+        found = [Finding(**item | {"key": tuple(item.get("key", ()))}) for item in data["findings"]]
         found = [finding if finding.origin else replace(
             finding, origin={"job": row["job"], "path": finding.path, "line": finding.line}) for finding in found]
         # Without the old commit, for example with a new folder for the data, the whole change is read again.

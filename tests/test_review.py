@@ -15,7 +15,7 @@ import pytest
 
 from clawdigger import analysers, cli, output, usages
 from clawdigger.provider import Answer, AnthropicProvider, ProviderError, Tool, Usage
-from clawdigger.review import Finding, clean_description, review
+from clawdigger.review import Finding, Review, _known_facts, clean_description, review
 from clawdigger.snapshot import Snapshot, SnapshotError
 
 
@@ -211,11 +211,32 @@ def test_new_part_leaves_out_the_target_branch(repo: Path) -> None:
     text = "import sys\n\n\ndef f(x):\n    return x\n\n\nm = 1\n"
     snapshot = Snapshot.open(repo, base, commit(repo, {"b.py": "a = 1\nb = 3\n", "a.py": text}), since=since)
     assert snapshot.changed_lines == {"a.py": {1}, "b.py": {2}}  # not line 8 of a.py
-    assert snapshot.touched_files == ["a.py", "b.py"]
+    assert snapshot.touched_files == ["a.py", "b.py", "gone.py"]  # what still needs it may be broken now
     assert set(snapshot.moved_files) == {"a.py", "b.py", "gone.py", "main.py"}
     assert "main.py" not in snapshot.diff()
+    assert "+m = 1" not in snapshot.diff()
+    assert snapshot.removed_lines == ["import os", "b = 2", "g = 1"]
     nothing = Snapshot.open(repo, base, snapshot.head, since=snapshot.head)
     assert (nothing.diff(), nothing.changed_lines, nothing.removed_lines) == ("", {}, [])
+
+
+def test_new_part_shows_how_a_conflict_was_solved(repo: Path) -> None:
+    """@relation(REV-005, scope=function)"""
+    main = git(repo, "branch", "--show-current")
+    commit(repo, {"b.py": "a = 1\n"})
+    git(repo, "checkout", "-qb", "work")
+    since = commit(repo, {"b.py": "a = 2\n"})
+    git(repo, "checkout", "-q", main)
+    base = commit(repo, {"b.py": "a = 3\n", "c.py": "c = 1\n"})
+    git(repo, "checkout", "-q", "work")
+    git(repo, "merge", "-q", "-s", "ours", main)
+    head = commit(repo, {"b.py": "a = 5\n", "c.py": "c = 1\n"})
+    snapshot = Snapshot.open(repo, base, head, since=since)
+    assert snapshot.changed_lines == {"b.py": {1}}
+    assert {"a = 2", "a = 3"} <= set(snapshot.removed_lines)
+    git(repo, "checkout", "-q", "--orphan", "other")  # a forced push without a common commit
+    alone = Snapshot.open(repo, commit(repo, {"c.py": "c = 1\n"}), commit(repo, {"b.py": "a = 6\n"}), since=since)
+    assert alone.changed_lines["b.py"] == {1}
 
 
 def test_prompts_of_a_later_review(repo: Path) -> None:
@@ -244,6 +265,13 @@ def test_known_errors_in_requirements(repo: Path) -> None:
     found = review(first, FakeProvider(none, none, none), run_analysers=lambda _: []).findings
     assert len(found) == 2
     earlier = [replace(f, origin={"job": 1, "path": f.path, "line": f.line}) for f in found]
+    # Another language does not make them new, and reviews from before had no key.
+    second = replace(earlier[1], title="Etwas ganz anderes: B-2")
+    assert _known_facts([replace(found[1], line=9)], [second], unchanged := Review("", "", "", 0, []))[0][0].origin == second.origin
+    assert _known_facts([found[1]], [replace(earlier[1], key=())], unchanged)[0][0].origin == second.origin
+    assert unchanged.fixed == []
+    numbered = [replace(found[1], key=("missing-target", "A", f"B:{n}"), title=f"B:{n}") for n in (1, 2)]
+    assert _known_facts([numbered[1]], [numbered[0]], Review("", "", "", 0, []))[1] == [numbered[1]]
     text = document("A-1", "B-2", "B-3").replace("TITLE: X\n", "TITLE: X\n\n[TEXT]\nSTATEMENT: T\n", 1)
     snapshot = Snapshot.open(repo, first.base, commit(repo, {"x.sdoc": text}), since=first.head)
     result = review(snapshot, FakeProvider(none, none, none), run_analysers=lambda _: [], earlier=earlier)
