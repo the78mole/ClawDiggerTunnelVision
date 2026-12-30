@@ -85,6 +85,10 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
 - **Analysers:** the dry run uses ruff, shellcheck, zizmor, actionlint, hadolint,
   oxlint, cppcheck, biome and zsh if they are installed. The result says which
   ones did not run. opengrep and gitleaks are not connected yet.
+- **Clean code:** `--principles DRY KISS` checks only these principles, and
+  `--principles` without a code none. All codes are in
+  [`settings.py`](clawdigger/settings.py).
+- **Generated files** such as lock files and minified scripts are left out.
 
 ## Layout
 

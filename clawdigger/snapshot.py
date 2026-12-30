@@ -50,11 +50,13 @@ class Snapshot:
     repo: Path
     base: str
     head: str
+    #: Patterns of files whose change is left out. They can still be read.
+    ignore: tuple[str, ...] = ()
 
     @classmethod
-    def open(cls, repo: Path, base: str, head: str) -> Snapshot:
+    def open(cls, repo: Path, base: str, head: str, ignore: tuple[str, ...] = ()) -> Snapshot:
         """Resolves both names to commits. ``base`` must be the merge base."""
-        return cls(repo, _resolve(repo, base), _resolve(repo, head))
+        return cls(repo, _resolve(repo, base), _resolve(repo, head), ignore)
 
     def _git(self, *args: str) -> bytes:
         return _git(self.repo, *args)
@@ -91,8 +93,15 @@ class Snapshot:
         return [name.decode("utf-8", "surrogateescape") for name in raw.split(b"\0") if name]
 
     @property
-    def _range(self) -> tuple[str, str]:
-        return self.base, self.head
+    def _range(self) -> tuple[str, ...]:
+        """Arguments for "git diff": both commits and the files that count."""
+        return self.base, self.head, "--", ".", *(f":(exclude,glob){pattern}" for pattern in self.ignore)
+
+    @cached_property
+    def all_changed_files(self) -> list[str]:
+        """Every changed file, also deleted and ignored ones."""
+        raw = self._git("diff", "--name-only", "-z", "--no-renames", self.base, self.head)
+        return [name.decode("utf-8", "surrogateescape") for name in raw.split(b"\0") if name]
 
     @cached_property
     def changed_lines(self) -> dict[str, set[int]]:
@@ -102,7 +111,7 @@ class Snapshot:
     def _lines_of(self, path: str) -> set[int]:
         diff = self._git(
             "diff", "--unified=0", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color",
-            *self._range, "--", f":(literal){path}",
+            self.base, self.head, "--", f":(literal){path}",
         )
         lines: set[int] = set()
         for line in split_lines(diff):

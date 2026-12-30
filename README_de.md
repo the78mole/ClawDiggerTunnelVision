@@ -87,6 +87,9 @@ clawdigger dry-run --language German --repo ../projekt --base "$(git -C ../proje
 - **Prüfer:** Der Trockenlauf nutzt ruff, shellcheck, zizmor, actionlint,
   hadolint, oxlint, cppcheck, biome und zsh, wenn sie installiert sind. Das
   Ergebnis nennt die, die nicht liefen. opengrep und gitleaks sind noch nicht angebunden.
+- **Clean Code:** `--principles DRY KISS` prüft nur diese Prinzipien, `--principles`
+  ohne Kürzel keine. Alle Kürzel stehen in [`settings.py`](clawdigger/settings.py).
+- **Erzeugte Dateien** wie Lock-Dateien und minifizierte Skripte bleiben außen vor.
 
 ## Aufbau
 

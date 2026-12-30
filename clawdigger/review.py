@@ -5,12 +5,14 @@ from __future__ import annotations
 import json
 import re
 import secrets
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from importlib.resources import files
 from typing import Any
 
 from clawdigger import analysers, usages
 from clawdigger.provider import Provider, ProviderError, Tool, Usage
+from clawdigger.settings import PRINCIPLES, ReviewSettings
 from clawdigger.snapshot import Snapshot, split_lines
 
 SEVERITIES = ("critical", "high", "medium", "low")
@@ -139,6 +141,20 @@ def rules(*names: str) -> str:
     return "\n\n".join((folder / name).read_text(encoding="utf-8") for name in names)
 
 
+def clean_code_rules(principles: tuple[str, ...]) -> str:
+    """The clean code rules without the principles that are not selected.
+
+    @relation(REV-029, scope=function)
+    """
+    text = rules("clean-code.md")
+    left_out = [rule for name, rule in PRINCIPLES.items() if name not in principles]
+    if not left_out:
+        return text
+    lines = [line for line in text.split("\n") if not line.startswith(tuple(f"- **{rule} " for rule in left_out))]
+    chosen = ", ".join(PRINCIPLES[name] for name in principles)
+    return "\n".join(lines) + f"\nOnly these rules apply here: {chosen}. Make no remark about any other principle.\n"
+
+
 def clean_description(text: str) -> str:
     """Removes the section that Sourcery adds to the description."""
     return _SOURCERY.sub("", text).strip()
@@ -173,10 +189,13 @@ def _change(snapshot: Snapshot, description: str, reports: list[analysers.Report
 
 
 def review(
-    snapshot: Snapshot, provider: Provider, description: str = "", language: str = "English"
+    snapshot: Snapshot, provider: Provider, description: str = "",
+    settings: ReviewSettings | None = None, run_analysers: Callable[..., list[analysers.Report]] = analysers.run,
 ) -> Review:
     """Runs the analysers and all passes. Raises ``ProviderError`` if a pass fails."""
-    reports = analysers.run(snapshot)
+    settings = settings or ReviewSettings()
+    language = settings.language
+    reports = run_analysers(snapshot)
     result = Review(
         provider.model, snapshot.base, snapshot.head,
         sum(len(lines) for lines in snapshot.changed_lines.values()), reports,
@@ -196,16 +215,20 @@ def review(
         return f"\n--- {marker} findings\n{text}\n--- {marker} end"
 
     try:
-        search = rules("search.md", "severity.md", "clean-code.md")
+        clean = [clean_code_rules(settings.principles)] if settings.clean_code else []
+        search = "\n\n".join([rules("search.md", "severity.md"), *clean])
         data = ask(search, _SEARCH.format(language=language), SEARCH_SCHEMA)
         found = _usable(data["findings"], 1, snapshot, result)
         task = _SEQUENCE.format(rules=rules("sequence.md"), language=language) + listing(found)
         data = ask(search, task, SEARCH_SCHEMA)
         found += _usable(data["findings"], 2, snapshot, result)
-        data = ask(search, _CLEAN.format(language=language) + listing(found), SEARCH_SCHEMA)
-        found += [f for f in _usable(data["findings"], 3, snapshot, result) if f.kind == "clean_code"]
+        if settings.clean_code:
+            left_out = tuple(rule for name, rule in PRINCIPLES.items() if name not in settings.principles)
+            data = ask(search, _CLEAN.format(language=language) + listing(found), SEARCH_SCHEMA)
+            found += [f for f in _usable(data["findings"], 3, snapshot, result)
+                      if f.kind == "clean_code" and not (left_out and f.rule.startswith(left_out))]
         if found:
-            verify = rules("verify.md", "severity.md", "clean-code.md")
+            verify = "\n\n".join([rules("verify.md", "severity.md"), *clean])
             data = ask(verify, _VERIFY.format(language=language) + listing(found), VERIFY_SCHEMA)
             _decide(found, data["decisions"], snapshot, result)
     except ProviderError as error:

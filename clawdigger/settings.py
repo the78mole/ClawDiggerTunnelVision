@@ -1,0 +1,271 @@
+"""Settings of the installation and of a reviewed repository.
+
+The file of the installation is trusted. The file ``.clawdigger.yml`` of a
+repository comes from its target branch. It can change how a review works, but
+it cannot extend limits, people or the list of allowed models.
+
+Every error names the line, because a typing error must not silently switch off
+a restriction.
+
+@relation(REV-030, scope=file)
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field, fields, replace
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from clawdigger.provider import EFFORTS, PRICES
+
+REPO_FILE = ".clawdigger.yml"
+_MAX_FILE = 100_000
+_REPOSITORY = re.compile(r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+")
+
+#: Clean code principles by their usual abbreviation, with the rule in clean-code.md.
+PRINCIPLES = {
+    "DRY": "CC-RED-01", "KISS": "CC-RED-02", "BOO": "CC-RED-03", "FCOI": "CC-RED-04",
+    "IOSP": "CC-RED-05", "RCA": "CC-RED-06", "SLA": "CC-ORA-01", "SRP": "CC-ORA-02",
+    "SOC": "CC-ORA-03", "SCC": "CC-ORA-04", "ISP": "CC-YEL-01", "DIP": "CC-YEL-02",
+    "LSP": "CC-YEL-03", "POLA": "CC-YEL-04", "IHP": "CC-YEL-05", "OCP": "CC-GRN-01",
+    "TDA": "CC-GRN-02", "LOD": "CC-GRN-03", "IRD": "CC-BLU-01", "YAGNI": "CC-BLU-02",
+    "COMP": "CC-BLU-03",
+}
+GROUPS = ("maintainers", "collaborators", "outside")
+
+#: Files that programs write. They are not reviewed, and a pull request with only such files is skipped.
+GENERATED = (
+    "**/*.lock", "**/package-lock.json", "**/npm-shrinkwrap.json", "**/pnpm-lock.yaml", "**/go.sum",
+    "**/gradle.lockfile", "**/*.min.js", "**/*.min.css", "**/*.map",
+)
+
+
+class SettingsError(Exception):
+    """A settings file is wrong. The text names file and line."""
+
+
+@dataclass(frozen=True)
+class ReviewSettings:
+    """What a repository can change."""
+
+    enabled: bool = True
+    language: str = "English"
+    model: str = "claude-sonnet-5-6"
+    effort: str = "medium"
+    clean_code: bool = True
+    principles: tuple[str, ...] = tuple(PRINCIPLES)
+    ignore: tuple[str, ...] = GENERATED
+
+
+@dataclass(frozen=True)
+class Limits:
+    """Dollars per window. ``month_starts_on`` is the billing day at Anthropic."""
+
+    five_hours: float = 6.0
+    week: float = 23.0
+    month: float = 100.0
+    month_starts_on: int = 1
+
+
+@dataclass(frozen=True)
+class Settings:
+    """What only the installation decides."""
+
+    app_id: int
+    private_key_file: Path
+    repositories: tuple[str, ...]
+    api: str = "https://api.github.com"
+    data: Path = Path("/data")
+    checkers: Path | None = None
+    poll_seconds: int = 60
+    quiet_minutes: int = 5
+    authors: tuple[str, ...] = ("maintainers",)
+    allow: tuple[int, ...] = ()
+    block: tuple[int, ...] = ()
+    models: tuple[str, ...] = ("claude-sonnet-5-6",)
+    limits: Limits = field(default_factory=Limits)
+    review: ReviewSettings = field(default_factory=ReviewSettings)
+
+
+# A check gets a node of the YAML file and gives its value or raises an error with the line.
+Check = Callable[[yaml.Node], Any]
+
+
+def _fail(node: yaml.Node, text: str) -> SettingsError:
+    return SettingsError(f"line {node.start_mark.line + 1}: {text}")
+
+
+def _scalar(node: yaml.Node, tag: str, text: str) -> str:
+    if not isinstance(node, yaml.ScalarNode) or node.tag != f"tag:yaml.org,2002:{tag}":
+        raise _fail(node, f"expected {text}")
+    return node.value
+
+
+def _text(node: yaml.Node) -> str:
+    value = _scalar(node, "str", "a text")
+    if not value.strip() or "\n" in value:
+        raise _fail(node, "expected a text in one line")
+    return value
+
+
+def _bool(node: yaml.Node) -> bool:
+    value = _scalar(node, "bool", "true or false").lower()
+    if value not in ("true", "false"):  # YAML 1.1 also reads "yes" and "off" as truth values.
+        raise _fail(node, "expected true or false")
+    return value == "true"
+
+
+def _integer(low: int, high: int) -> Check:
+    def check(node: yaml.Node) -> int:
+        value = _scalar(node, "int", "a whole number")
+        if not value.isdecimal() or not low <= int(value) <= high:
+            raise _fail(node, f"expected a whole number from {low} to {high}")
+        return int(value)
+    return check
+
+
+def _dollars(node: yaml.Node) -> float:
+    if isinstance(node, yaml.ScalarNode) and re.fullmatch(r"\d{1,6}(\.\d+)?", node.value) and float(node.value) > 0:
+        return float(node.value)
+    raise _fail(node, "expected an amount in dollars above 0")
+
+
+def _choice(*values: str) -> Check:
+    def check(node: yaml.Node) -> str:
+        value = _text(node)
+        if value not in values:
+            raise _fail(node, f"unknown value {value!r}, possible: {', '.join(values)}")
+        return value
+    return check
+
+
+def _pattern(expression: re.Pattern[str], text: str) -> Check:
+    def check(node: yaml.Node) -> str:
+        value = _text(node)
+        if not expression.fullmatch(value):
+            raise _fail(node, f"expected {text}")
+        return value
+    return check
+
+
+def _list(check: Check, minimum: int = 0) -> Check:
+    def check_all(node: yaml.Node) -> tuple[Any, ...]:
+        if not isinstance(node, yaml.SequenceNode):
+            raise _fail(node, "expected a list")
+        if len(node.value) < minimum:
+            raise _fail(node, "the list must not be empty")
+        return tuple(dict.fromkeys(check(item) for item in node.value))
+    return check_all
+
+
+def _mapping(checks: dict[str, Check], required: tuple[str, ...] = ()) -> Check:
+    def check(node: yaml.Node) -> dict[str, Any]:
+        if not isinstance(node, yaml.MappingNode):
+            raise _fail(node, f"expected settings such as {', '.join(checks)}")
+        found: dict[str, Any] = {}
+        for key, value in node.value:
+            name = key.value if isinstance(key, yaml.ScalarNode) else "?"
+            if name not in checks:
+                raise _fail(key, f"unknown setting {name!r}, possible: {', '.join(checks)}")
+            if name in found:
+                raise _fail(key, f"{name!r} is set twice")
+            found[name] = checks[name](value)
+        if missing := [name for name in required if name not in found]:
+            raise _fail(node, f"missing: {', '.join(missing)}")
+        return found
+    return check
+
+
+# git reads these as patterns of a pathspec, where a colon at the start has a meaning.
+_GLOB = _pattern(re.compile(r"[^:/].*"), "a pattern relative to the repository, such as docs/**")
+_CLEAN_CODE = _mapping({"enabled": _bool, "principles": _list(_choice(*PRINCIPLES), minimum=1)})
+_REVIEW: dict[str, Check] = {
+    "language": _pattern(re.compile(r"[A-Za-z][A-Za-z ()-]{1,39}"), "the English name of a language"),
+    "effort": _choice(*EFFORTS),
+    "clean_code": _CLEAN_CODE,
+    "ignore": _list(_GLOB),
+}
+_ACCOUNT = _integer(1, 10**12)
+_INSTALLATION = _mapping({
+    "github": _mapping({
+        "app_id": _ACCOUNT, "private_key_file": _text,
+        "api": _pattern(re.compile(r"https://[^\s/]+(/[^\s]*[^\s/])?"), "an https address without a slash at the end"),
+    }, required=("app_id", "private_key_file")),
+    "repositories": _list(_pattern(_REPOSITORY, "a repository as owner/name"), minimum=1),
+    "data": _text,
+    "checkers": _text,
+    "poll_seconds": _integer(20, 3600),
+    "quiet_minutes": _integer(0, 1440),
+    "people": _mapping({"authors": _list(_choice(*GROUPS)), "allow": _list(_ACCOUNT), "block": _list(_ACCOUNT)}),
+    "models": _list(_choice(*PRICES), minimum=1),
+    "limits": _mapping({"five_hours": _dollars, "week": _dollars, "month": _dollars,
+                        "month_starts_on": _integer(1, 28)}),
+    "review": _mapping({**_REVIEW, "model": _choice(*PRICES)}),
+}, required=("github", "repositories"))
+
+
+def _read(text: str, check: Check) -> dict[str, Any]:
+    if len(text) > _MAX_FILE:
+        raise SettingsError("line 1: the file is too long")
+    try:
+        # An alias would make a short file arbitrarily large, and nothing here needs one.
+        for token in yaml.scan(text, Loader=yaml.SafeLoader):
+            if isinstance(token, yaml.AliasToken):
+                raise SettingsError(f"line {token.start_mark.line + 1}: aliases are not possible")
+        node = yaml.compose(text, Loader=yaml.SafeLoader)
+    except yaml.MarkedYAMLError as error:
+        mark = error.problem_mark or error.context_mark
+        raise SettingsError(f"line {mark.line + 1 if mark else 1}: {error.problem}") from error
+    except (yaml.YAMLError, RecursionError) as error:
+        raise SettingsError(f"line 1: {error}") from error
+    return {} if node is None else check(node)
+
+
+def _review(base: ReviewSettings, found: dict[str, Any]) -> ReviewSettings:
+    values = {key: value for key, value in found.items() if key in {f.name for f in fields(ReviewSettings)}}
+    values.pop("clean_code", None)
+    clean = found.get("clean_code", {})
+    if "enabled" in clean:
+        values["clean_code"] = clean["enabled"]
+    if "principles" in clean:
+        values["principles"] = clean["principles"]
+    if "ignore" in found:  # Adds to the list, so that generated files stay excluded.
+        values["ignore"] = tuple(dict.fromkeys((*base.ignore, *found["ignore"])))
+    return replace(base, **values)
+
+
+def installation(text: str) -> Settings:
+    """Reads the file of the installation."""
+    found = _read(text, _INSTALLATION)
+    if not found:
+        raise SettingsError("line 1: the file is empty")
+    github, people = found["github"], found.get("people", {})
+    review = _review(ReviewSettings(), found.get("review", {}))
+    models = found.get("models", (review.model,))
+    if review.model not in models:
+        raise SettingsError(f"review.model {review.model} is missing in the list of models")
+    values: dict[str, Any] = {
+        "app_id": github["app_id"], "private_key_file": Path(github["private_key_file"]),
+        "repositories": found["repositories"], "models": models, "review": review,
+        "limits": Limits(**found.get("limits", {})), **people,
+    }
+    if "api" in github:
+        values["api"] = github["api"]
+    values |= {key: Path(found[key]) for key in ("data", "checkers") if key in found}
+    values |= {key: found[key] for key in ("poll_seconds", "quiet_minutes") if key in found}
+    return Settings(**values)
+
+
+def for_repository(settings: Settings, text: str | None) -> ReviewSettings:
+    """The settings for one repository. ``text`` is its file from the target branch."""
+    if text is None:
+        return settings.review
+    check = _mapping({"enabled": _bool, **_REVIEW, "model": _choice(*settings.models)})
+    try:
+        return _review(settings.review, _read(text, check))
+    except SettingsError as error:
+        raise SettingsError(f"{REPO_FILE}, {error}") from error

@@ -8,8 +8,9 @@ from importlib.metadata import version
 from pathlib import Path
 
 from clawdigger import output
-from clawdigger.provider import PRICES, AnthropicProvider, ProviderError
+from clawdigger.provider import EFFORTS, PRICES, AnthropicProvider, ProviderError
 from clawdigger.review import review
+from clawdigger.settings import GENERATED, PRINCIPLES, ReviewSettings
 from clawdigger.snapshot import Snapshot, SnapshotError
 
 
@@ -28,9 +29,11 @@ def main(argv: list[str] | None = None) -> int:
     dry.add_argument("--head", required=True, help="commit to review")
     dry.add_argument("--description", type=Path, help="file with title and description of the pull request")
     dry.add_argument("--model", choices=PRICES, default="claude-sonnet-5-6")
-    dry.add_argument("--effort", choices=["low", "medium", "high", "xhigh", "max"], default="medium")
+    dry.add_argument("--effort", choices=EFFORTS, default="medium")
     dry.add_argument("--max-cost", type=float, help="start no further call once this many dollars are spent")
     dry.add_argument("--language", default="English", help="language of the findings")
+    dry.add_argument("--principles", nargs="*", choices=PRINCIPLES, default=list(PRINCIPLES), metavar="CODE",
+                     help="clean code principles to check, such as DRY KISS (default: all). Without a code: none")
     dry.add_argument("--output", type=Path, default=Path("clawdigger-review"), help="folder for the result")
     args = parser.parse_args(argv)
     if args.command is None:
@@ -43,10 +46,12 @@ def _dry_run(args: argparse.Namespace) -> int:
     """@relation(REV-023, scope=function)"""
     provider = None
     try:
-        snapshot = Snapshot.open(args.repo, args.base, args.head)
+        snapshot = Snapshot.open(args.repo, args.base, args.head, GENERATED)
         description = args.description.read_text(encoding="utf-8") if args.description else ""
         provider = AnthropicProvider(args.model, args.effort, args.max_cost)
-        result = review(snapshot, provider, description, args.language)
+        settings = ReviewSettings(language=args.language, clean_code=bool(args.principles),
+                                  principles=tuple(args.principles))
+        result = review(snapshot, provider, description, settings)
     except (SnapshotError, OSError) as error:
         print(f"clawdigger: {error}", file=sys.stderr)
         return 2

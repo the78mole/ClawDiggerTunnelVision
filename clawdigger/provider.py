@@ -18,6 +18,7 @@ PRICES = {
     "claude-opus-5-5": (4.0, 20.0, 0.20),
     "claude-fable-5-2": (8.0, 40.0, 0.20),
 }
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
 MAX_TURNS = 40
 MAX_TOKENS = 32_000
 

@@ -45,7 +45,7 @@ CVSS is owned by FIRST and used by permission; only the level names are used her
 | GO-PIPE | Go Concurrency Patterns: Pipelines and cancellation | Go project | https://raw.githubusercontent.com/golang/website/master/_content/blog/pipelines.md | BSD-3-Clause | search.md |
 | GO-SPEC | The Go Programming Language Specification | Go project | https://raw.githubusercontent.com/golang/go/master/doc/go_spec.html | BSD-3-Clause | search.md |
 | GOOG-COMMENT | How to write code review comments | Google Engineering Practices | https://raw.githubusercontent.com/google/eng-practices/master/review/reviewer/comments.md | CC BY 3.0 | severity.md |
-| GOOG-LOOK | What to look for in a code review | Google Engineering Practices | https://raw.githubusercontent.com/google/eng-practices/master/review/reviewer/looking-for.md | CC BY 3.0 | search.md |
+| GOOG-LOOK | What to look for in a code review | Google Engineering Practices | https://raw.githubusercontent.com/google/eng-practices/master/review/reviewer/looking-for.md | CC BY 3.0 | search.md, sequence.md |
 | GOOG-SHELL | Shell Style Guide | Google | https://raw.githubusercontent.com/google/styleguide/gh-pages/shellguide.md | CC BY 3.0 | search.md |
 | GOOG-STD | The Standard of Code Review | Google Engineering Practices | https://raw.githubusercontent.com/google/eng-practices/master/review/reviewer/standard.md | CC BY 3.0 | verify.md, clean-code.md |
 | GTEST-FLAKY | Flaky Tests at Google and How We Mitigate Them (2016) | Google Testing Blog | https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html | No licence stated; copyright of the publisher | search.md |
