@@ -535,6 +535,11 @@ def _inside(node: Node) -> Inside:
 
 def _compare_insides(before: Board, after: Board) -> list[str]:
     lines = []
+    # Another version of KiCad writes the same drawing in another way.
+    same_format = before.version == after.version
+    if before.insides and not same_format:
+        lines.append("not compared because of the other version of the file format: drawings inside the footprints, "
+                     "such as courtyards, cut-outs and silkscreen")
     for key, now in after.insides.items():
         then, part = before.insides.get(key), after.parts[key]
         if then is None:
@@ -544,21 +549,28 @@ def _compare_insides(before: Board, after: Board) -> list[str]:
         for name in dict.fromkeys((*then.pads, *now.pads)):
             old, new = then.pads.get(name, Counter()), now.pads.get(name, Counter())
             if old != new:
-                lines.append(f"{part.name} (line {part.line}) pad {_short(name)}: "
-                             f"{_pads(old - new)} -> {_pads(new - old)}")
-        # Another version of KiCad writes the same drawing in another way.
-        if before.version == after.version and then.drawings != now.drawings:
+                lines.append(f"{part.name} (line {part.line}) pad {_short(name)}: {_pads(old - new, new - old)}")
+        if same_format and then.drawings != now.drawings:
             layers = {item[1] for shape in (then.drawings - now.drawings) + (now.drawings - then.drawings)
                       for item in shape[1:] if item[0] == "layer" and len(item) > 1}
             lines.append(f"{part.name} (line {part.line}): other drawings on {_short(', '.join(sorted(map(str, layers))))}")
     return _limit(lines, "footprints")
 
 
-def _pads(found: Counter) -> str:
+def _pads(old: Counter, new: Counter) -> str:
+    """The pads with one number that differ. Of a single one only what differs, so that nothing hides it."""
     def text(item: object) -> str:
         return f"({' '.join(map(text, item))})" if isinstance(item, tuple) else str(item)
 
-    return "; ".join(_short(" ".join(map(text, pad))) for pad in list(found)[:4]) or "none"
+    def listed(pads: list[list[str]]) -> str:
+        more = f"; and {len(pads) - 10} more" if len(pads) > 10 else ""
+        return ("; ".join(" ".join(map(_short, pad)) or "nothing" for pad in pads[:10]) or "none") + more
+
+    then, now = ([[text(item) for item in pad] for pad in found.elements()] for found in (old, new))
+    if len(then) == len(now) == 1:
+        then, now = [[item for item in then[0] if item not in now[0]]], [[item for item in now[0] if item not in then[0]]]
+    one, other = listed(then), listed(now)
+    return f"{one} -> {other}" if one != other else f"{one} -> other values, too long to show"
 
 
 def _board(root: Node) -> Board:

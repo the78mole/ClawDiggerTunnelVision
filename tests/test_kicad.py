@@ -170,9 +170,24 @@ def test_pads_and_tracks_with_other_places(repo: Path) -> None:  # noqa: F811
     text = lines(repo, lay(0, 0), lay(90, 90), "a.kicad_pcb")
     assert "moved or turned: R1" in text and "pad" not in text and "drawings" not in text and "places" not in text
     text = lines(repo, lay(0, 0), lay(0, 0, "1 2", 7, 6), "b.kicad_pcb")
-    assert "R1 (line 3) pad 1: smd rect at 1 0, turned by 0 (size 1 1)" in text and "-> smd rect" in text and "(size 1 2)" in text
+    assert "R1 (line 3) pad 1: (size 1 1) -> (size 1 2)" in text
     assert "GND: other places, but still 3.0 mm of 0.5 mm on F.Cu" in text
     assert "R1 (line 3): other drawings on F.CrtYd" in text
+
+
+def test_changed_pads_always_look_different(repo: Path) -> None:  # noqa: F811
+    def lay(ratio: str, points: int = 1, copies: int = 1, version: str = "1") -> str:
+        shape = " ".join(f"(xy {number} 0)" for number in range(points))
+        pad = (f'(pad "1" smd roundrect (at 1 0) (size 1.25 1.75) (layers "F.Cu" "F.Paste" "F.Mask") (roundrect_rratio {ratio})'
+               f' (solder_mask_margin 0.05) (primitives (gr_poly (pts {shape}))))')
+        return (f'(kicad_pcb (version {version}) (footprint "L:R" (layer "F.Cu") (uuid f1) (at 5 5)'
+                f' (property "Reference" "R1") {pad * copies}))')
+
+    assert "pad 1: (roundrect_rratio 0.2) -> (roundrect_rratio 0.25)" in lines(repo, lay("0.2"), lay("0.25"), "a.kicad_pcb")
+    assert "-> other values, too long to show" in lines(repo, lay("0.2", 90), lay("0.2", 91), "b.kicad_pcb")
+    text = lines(repo, lay("0.2", 1, 12), lay("0.25", 1, 12, "2"), "c.kicad_pcb")
+    assert text.count("roundrect_rratio 0.25") == 10 and "and 2 more" in text
+    assert "not compared because of the other version of the file format" in text
 
 
 def test_long_lists(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
