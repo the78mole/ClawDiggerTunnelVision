@@ -271,6 +271,33 @@ def test_stop_during_the_first_call_of_a_part_still_finishes_it(world: Whole) ->
     assert world.store.next_part(world.job()) is None
 
 
+@pytest.mark.parametrize("finished", [0, 1])
+@pytest.mark.parametrize("fails", [False, True])
+def test_stop_during_the_fetch_begins_nothing(world: Whole, monkeypatch: pytest.MonkeyPatch, finished: int, fails: bool) -> None:
+    """@relation(REV-052, scope=function)"""
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    world.answers = [NONE, NONE, NONE] * finished
+    for _ in range(finished):
+        world.service.work()
+    fetch, asked = world.service._fetch, len(world.models)
+
+    def stopped(job: Any) -> Path:
+        monkeypatch.setattr(world.service, "_fetch", fetch)
+        world.order(f"stop {job.id}")
+        if fails:
+            raise PlatformError("not there for now", 502)
+        return fetch(job)
+
+    monkeypatch.setattr(world.service, "_fetch", stopped)
+    world.service.work()
+    world.now += 3600
+    world.work()
+    assert len(world.models) == asked
+    assert world.job().state == ("done" if finished else "skipped")
+    assert world.store.parts(world.job())["done"] == finished
+
+
 def test_counter_check_can_add_the_mark_for_a_hole(world: Whole) -> None:
     """@relation(REV-053, scope=function)"""
     world.order("standard")

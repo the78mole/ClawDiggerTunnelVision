@@ -435,12 +435,17 @@ class Service:
         part = self._store.next_part(job)
         now = self._clock()
         begun = self._store.answer(job, 1) is not None
-        if part and not begun and self._control.paused_since(job.repository) is not None:
+        if part and not begun and not self._store.whole_result(job)["ended"] \
+                and self._control.paused_since(job.repository) is not None:
             self._store.postpone(job, now + RESERVED_POLL, PAUSED)
             return
         if part is None and not self._store.parts(job)["done"]:
             raise NotReviewed("skipped", "stopped on the web page")
         folder = self._fetch(job)
+        stopped = self._store.whole_result(job)["ended"]  # only now, because the fetch takes a while
+        if part and not begun and stopped:
+            self._end_whole(job, "skipped", stopped)
+            return
         settings = self._settings_of(folder, job.head)
         settings = replace(settings, model=self._settings.deep_model if job.deep else settings.model)
         texts = self._texts(settings.language, job)
