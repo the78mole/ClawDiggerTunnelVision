@@ -128,7 +128,8 @@ jobs:
   image:
     name: Container image
     needs: version
-    runs-on: ubuntu-latest
+    # Each platform on its own hardware. An emulator needs about seven times as long.
+    runs-on: ${{ matrix.platform == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     env:
       CLAWDIGGER_VERSION: ${{ needs.version.outputs.version }}
     strategy:
@@ -136,23 +137,13 @@ jobs:
         platform: [amd64, arm64]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Emulator for the other platform
-        if: matrix.platform != 'amd64'
-        run: docker run --privileged --rm "${BINFMT}" --install "${PLATFORM}"
-        env: &platform
-          PLATFORM: ${{ matrix.platform }}
-          BINFMT: tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
       - name: Build
-        run: >
-          docker buildx build --platform "linux/${PLATFORM}" --build-arg CLAWDIGGER_VERSION
-          --tag clawdigger:test --load .
-        env: *platform
+        run: docker buildx build --build-arg CLAWDIGGER_VERSION --tag clawdigger:test --load .
       - name: Check program and analysers
         run: |
-          run=(docker run --rm --platform "linux/${PLATFORM}" --read-only --tmpfs /tmp --network none clawdigger:test)
+          run=(docker run --rm --read-only --tmpfs /tmp --network none clawdigger:test)
           test "$("${run[@]}" --version)" = "clawdigger ${CLAWDIGGER_VERSION}"
           "${run[@]}" analysers
-        env: *platform
       - name: Check Compose file
         run: docker compose --file deploy/compose.yml config --quiet
 
@@ -284,34 +275,70 @@ jobs:
             dist/*.whl \
             "ClawDiggerTunnelVision-Requirements-${TAG}.html"
 
-  publish-image:
-    name: Publish container image
+  push-image:
+    name: Push container image
     needs: [version, release]
     # Not with "always": without a release there is no image.
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.platform == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     permissions:
       contents: read
       packages: write
     env:
       CLAWDIGGER_VERSION: ${{ needs.version.outputs.version }}
-      IMAGE: ghcr.io/the78mole/clawdiggertunnelvision
-      BINFMT: tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+      IMAGE: &image ghcr.io/the78mole/clawdiggertunnelvision
+    strategy:
+      matrix:
+        platform: [amd64, arm64]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Prepare
-        env:
+        env: &login
           TOKEN: ${{ github.token }}
         run: |
-          docker run --privileged --rm "${BINFMT}" --install arm64
           docker buildx create --use
           echo "${TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
-      - name: Build and publish
-        run: >
-          docker buildx build --platform linux/amd64,linux/arm64 --build-arg CLAWDIGGER_VERSION
-          --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}"
-          --label "org.opencontainers.image.licenses=MIT"
-          --label "org.opencontainers.image.version=${CLAWDIGGER_VERSION}"
-          --tag "${IMAGE}:${CLAWDIGGER_VERSION}" --tag "${IMAGE}:latest" --push .
+      - name: Build and push without a tag
+        # Nobody gets it before both platforms are there. The next job gives the tags.
+        run: |
+          docker buildx build --build-arg CLAWDIGGER_VERSION \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.licenses=MIT" \
+            --label "org.opencontainers.image.version=${CLAWDIGGER_VERSION}" \
+            --output "type=image,name=${IMAGE},push-by-digest=true,name-canonical=true,push=true" \
+            --metadata-file metadata.json .
+          mkdir digests
+          jq --exit-status --raw-output '."containerimage.digest"' metadata.json > "digests/${{ matrix.platform }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: digest-${{ matrix.platform }}
+          path: digests
+          if-no-files-found: error
+          overwrite: true
+
+  publish-image:
+    name: Publish container image
+    needs: [version, push-image]
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    env:
+      CLAWDIGGER_VERSION: ${{ needs.version.outputs.version }}
+      IMAGE: *image
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+      - name: Join both platforms under the version and "latest"
+        env: *login
+        run: |
+          echo "${TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+          docker buildx imagetools create --tag "${IMAGE}:${CLAWDIGGER_VERSION}" --tag "${IMAGE}:latest" \
+            "${IMAGE}@$(cat digests/amd64)" "${IMAGE}@$(cat digests/arm64)"
+          docker buildx imagetools inspect "${IMAGE}:${CLAWDIGGER_VERSION}" | tee platforms.txt
+          grep --quiet linux/amd64 platforms.txt
+          grep --quiet linux/arm64 platforms.txt
 
   site:
     name: Site for GitHub Pages
