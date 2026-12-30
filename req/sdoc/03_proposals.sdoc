@@ -320,3 +320,26 @@ Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-007
+
+[REQUIREMENT]
+MID: a0bebddbca8e462797b29d26b4b292af
+UID: PROP-014
+STATUS: Proposed
+STAGE: Base
+TITLE: Web page without a sign-in
+STATEMENT: >>>
+The web page should have no sign-in, but should be switched off by default and only be reachable at the address that the user enters.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Webseite ohne Anmeldung
+
+Aussage: Die Webseite soll keine Anmeldung haben, aber als Vorgabe ausgeschaltet und nur unter der Adresse erreichbar sein, die der Nutzer einträgt.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003

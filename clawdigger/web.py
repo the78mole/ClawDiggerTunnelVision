@@ -4,7 +4,7 @@ It runs in a process of its own that has neither keys nor write access to the
 database. Titles and findings contain text of strangers, so everything goes
 through ``_e`` and the page allows no scripts.
 
-@relation(REV-040, scope=file)
+@relation(REV-040, PROP-014, scope=file)
 """
 
 from __future__ import annotations

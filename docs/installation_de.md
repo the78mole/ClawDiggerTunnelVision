@@ -131,6 +131,27 @@ docker compose exec service clawdigger publish 3               # schreibt das Re
 Alle, die das Repository lesen können, sehen dann Befunde und Kosten. Die Beschreibung
 schreibt ein kleines Modell (`guide.model`, rund ein Cent je Review).
 
+### Webseite
+
+Eine Seite in deinem Netz zeigt die Reviews mit ihren Befunden, die Warteschlange, die
+Limits und den Verbrauch je Tag. Sie zeigt nur an und ändert nichts. Als Vorgabe ist sie
+aus. Trage die Adresse des Rechners in die Datei `.env` neben `compose.yml` ein:
+
+```sh
+COMPOSE_PROFILES=web
+CLAWDIGGER_WEB_ADDRESS=192.168.1.20    # ohne diese Zeile nur auf dem Rechner selbst
+CLAWDIGGER_WEB_PORT=8080
+```
+
+Nach `docker compose up -d` steht die Seite unter `http://192.168.1.20:8080`.
+
+**Es gibt keine Anmeldung:** Wer diese Adresse erreicht, liest die Befunde, auch die aus
+privaten Repositories. Trage nie eine Adresse ein, die im Internet offen ist. Die Seite
+läuft in einem eigenen Container ohne Schlüssel, der die Datenbank nur lesen kann.
+
+Für einen Namen wie `clawdigger.lan` statt der IP-Adresse ergänze in `clawdigger.yml`:
+`web: {names: [clawdigger.lan]}`.
+
 ### Anforderungen in StrictDoc
 
 Ändert ein Pull Request Dateien mit der Endung `.sdoc` oder Code mit
@@ -168,7 +189,7 @@ im Stand vor der Änderung.
   und `outside`, `batch: []` schaltet ab. `clawdigger review` wartet nie auf Batches
   und holt auch ein laufendes Review aus ihnen heraus. Anthropic speichert Anfragen
   und Antworten von Batches 29 Tage.
-- **Zwei Container:** Die statischen Prüfer lesen Dateien von Fremden. Sie laufen in
+- **Eigene Container:** Die statischen Prüfer lesen Dateien von Fremden. Sie laufen in
   einem Container ohne Netz, Schlüssel und Daten.
 - **Neustart:** Ein unterbrochenes Review läuft mit den Antworten weiter, die es schon hat.
 - **Update:** `docker compose pull && docker compose up -d`. Um auf einer Version zu

@@ -922,8 +922,8 @@ RELATIONS:
 [REQUIREMENT]
 MID: eb08fb017e0043fc97fafbffd07c6a4f
 UID: REV-040
-STATUS: Agreed
-STAGE: Later
+STATUS: Verified
+STAGE: Base
 TITLE: Web interface
 STATEMENT: >>>
 The service must show its reviews, the queue, the consumption and the limits on a web page in the home network.

@@ -24,6 +24,11 @@ repositories:
 # guide:
 #   model: claude-haiku-5-5
 
+# The web page answers under the IP address and under these names. How to switch it on:
+# docs/installation.md. It refuses all other names, so that no foreign web page can read it.
+# web:
+#   names: []
+
 # Whose pull requests are reviewed: maintainers, collaborators, outside.
 # Single accounts by number: gh api users/NAME --jq .id
 # people:

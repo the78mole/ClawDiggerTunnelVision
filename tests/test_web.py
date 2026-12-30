@@ -1,0 +1,177 @@
+"""The web page: what it shows, and that it changes nothing.
+
+@relation(REV-040, PROP-014, scope=file)
+"""
+
+from __future__ import annotations
+
+import http.client
+import os
+import sqlite3
+import threading
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from test_review import finding
+
+from clawdigger import web
+from clawdigger.provider import Usage
+from clawdigger.settings import installation
+from clawdigger.store import Job, Store, StoreError
+
+NOW = 1_800_000_000.0
+EVIL = '<script>alert("x")</script>'
+
+
+class Site:
+    def __init__(self, folder: Path) -> None:
+        self.path = folder / "clawdigger.sqlite3"
+        self.store = Store(self.path)
+        settings = installation("github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\n"
+                                f"data: {folder}\nweb: {{names: [digger.lan]}}\n")
+        self.server = web.server(settings, ("127.0.0.1", 0), lambda: NOW)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def get(self, path: str = "/", language: str = "en", host: str = "127.0.0.1", method: str = "GET") -> tuple[int, str]:
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)
+        connection.request(method, path, headers={"Host": host, "Accept-Language": language})
+        answer = connection.getresponse()
+        self.headers = answer.headers
+        return answer.status, answer.read().decode()
+
+    def job(self, number: int = 1, state: str = "waiting", **more: Any) -> Job:
+        values = {"now": NOW - 60, "ready_at": NOW + 300} | more
+        job = self.store.job(self.store.add_job("a/b", number, f"{number:040}", "t", f"Title {EVIL}", "", state=state,
+                                                **values) or 0)
+        assert job
+        return job
+
+    def review(self, number: int = 1, *findings: dict[str, Any], at: float = NOW - 60) -> Job:
+        job = self.job(number)
+        usage = Usage(input=1_000_000, output=1234)
+        self.store.spend(job, "claude-sonnet-5-6", usage, at)
+        message = {"tool": "ruff", "path": "b c.py", "line": 3, "rule": "F401", "text": EVIL}
+        self.store.keep_review(job, "claude-sonnet-5-6", 1464, 2.01, {
+            "verdict": "open" if findings else "clear", "usage": vars(usage), "findings": list(findings),
+            "dropped": [{"finding": finding(), "reason": EVIL}], "requirements": [EVIL],
+            "reports": [{"tool": "ruff", "files": 1, "state": "ran", "messages": [message]}]}, "", at)
+        return job
+
+
+@pytest.fixture
+def site(tmp_path: Path) -> Iterator[Site]:
+    site = Site(tmp_path)
+    yield site
+    site.server.shutdown()
+    site.server.server_close()
+
+
+def test_overview(site: Site) -> None:
+    site.store.sign_of_life("poll", NOW - 20)
+    site.review(1, finding())
+    site.job(2)
+    site.job(3, "skipped", reason="only data")
+    site.job(4, "before")
+    status, page = site.get()
+    assert status == 200
+    assert "2.01 $ of 6.00 $" in page
+    assert "Blocking findings are open" in page
+    assert "1 finding<" in page
+    assert "skipped: only data" in page
+    assert "a/b#4" not in page
+    assert page.index("a/b#2") < page.index("<h2>Reviews</h2>") < page.index("a/b#3") < page.index("a/b#1<")
+    _, german = site.get(language="de-DE,de;q=0.9,en;q=0.8")
+    assert "2,01 $ von 6,00 $" in german
+    assert "Warteschlange" in german
+
+
+def test_review_and_text_of_strangers(site: Site) -> None:
+    job = site.review(1, finding(title=EVIL, text=f"`a < b` {EVIL}", path="b c.py"))
+    for path in ("/", f"/jobs/{job.id}", "/consumption"):
+        status, page = site.get(path)
+        assert (status, "<script" in page) == (200, False)
+        assert "default-src 'none'" in site.headers["Content-Security-Policy"]
+    _, page = site.get(f"/jobs/{job.id}")
+    assert "<code>a &lt; b</code>" in page
+    assert f'href="https://github.com/a/b/blob/{job.head}/b%20c.py#L1"' in page
+    assert "F401" in page
+    assert site.get(f"/jobs/{site.job(2).id}")[1].count("waiting") == 1
+
+
+def test_consumption(site: Site) -> None:
+    site.review(1)
+    site.review(2, at=NOW - 3 * 24 * 3600)
+    site.review(3, at=NOW - 90 * 24 * 3600)
+    _, page = site.get("/consumption")
+    assert page.count('class="bar"') == 2
+    assert "2,000,000" in page
+    assert "4.02 $" in page
+
+
+def test_empty_database_and_silent_service(site: Site) -> None:
+    _, page = site.get()
+    assert "has not asked GitHub yet" in page
+    assert "No reviews yet." in page
+    assert site.get("/consumption")[0] == 200
+    site.store.sign_of_life("poll", NOW - 5000)
+    assert "The service does not answer" in site.get()[1]
+
+
+def test_older_reviews(site: Site) -> None:
+    for number in range(1, web.PAGE + 3):
+        site.job(number, "skipped")
+    _, page = site.get()
+    assert "a/b#2<" not in page
+    assert '<a href="/?before=3">' in page
+    _, page = site.get("/?before=3")
+    assert "a/b#2<" in page
+    assert "a/b#3<" not in page
+
+
+@pytest.mark.parametrize("path", ["/jobs/99", "/jobs/x", "/x", "//evil.example/", "/../clawdigger.yml"])
+def test_unknown_page(site: Site, path: str) -> None:
+    assert site.get(path)[0] == 404
+
+
+@pytest.mark.parametrize(("host", "status"), [
+    ("192.168.1.20:8080", 200), ("[::1]:8080", 200), ("localhost", 200), ("digger.lan:8080", 200), ("DIGGER.lan", 200),
+    ("evil.example", 403), ("127.0.0.1.evil.example", 403), ("", 403), ("[", 403),
+])
+def test_only_known_names(site: Site, host: str, status: int) -> None:
+    assert site.get(host=host)[0] == status
+
+
+def test_nothing_can_be_changed(site: Site) -> None:
+    assert site.get(method="POST")[0] == 501
+    store = Store.reading(site.path)
+    with pytest.raises(sqlite3.OperationalError, match="readonly"):
+        store.add_repository("x/y", 1)
+    store.close()
+
+
+def test_database_that_nobody_has_open_or_that_does_not_fit(tmp_path: Path) -> None:
+    path = tmp_path / "clawdigger.sqlite3"
+    with pytest.raises(StoreError, match="may not have run yet"):
+        Store.reading(path)
+    Store(path).close()
+    assert os.listdir(tmp_path) == ["clawdigger.sqlite3"]
+    store = Store.reading(path)
+    assert store.jobs() == []
+    store.close()
+    assert os.listdir(tmp_path) == ["clawdigger.sqlite3"]
+    with sqlite3.connect(path) as database:
+        database.execute("PRAGMA user_version = 1")
+    with pytest.raises(StoreError, match="schema 1"):
+        Store.reading(path)
+
+
+def test_compose_gives_the_page_no_keys() -> None:
+    compose = yaml.safe_load((Path(__file__).parent.parent / "deploy" / "compose.yml").read_text(encoding="utf-8"))
+    page = compose["services"]["web"]
+    assert page["profiles"] == ["web"]
+    assert page["ports"][0].startswith("${CLAWDIGGER_WEB_ADDRESS:-127.0.0.1}:")
+    assert [mount.endswith(":ro") for mount in page["volumes"]] == [True, True]
+    assert not any("secrets" in mount for mount in page["volumes"])
