@@ -113,8 +113,9 @@ repositories, every finished review appears in the pull request:
 
 - **Reviewer's guide:** one comment that describes the change, with the result, the
   analysers, the cost and the tokens. The next review of the pull request replaces it.
-- **Review:** the findings as comments on the lines. Without findings there is none. It
-  never approves and never blocks.
+- **Review:** the result and a list of all findings with their severity and a link to the
+  comment on the line. Findings are unfolded while they are open and folded when they are
+  done. Without findings there is no review. It never approves and never blocks.
 
 The app needs *Pull requests: Read and write*. If you change the permission later, GitHub
 asks you to accept it for the installation. The service only uses the right to write for
@@ -137,13 +138,22 @@ It reads only the new part, without what came from the target branch, and looks 
 finding that still stands:
 
 - **Fixed:** the comment on the line gets the note "Fixed with commit …" with the reason, and
-  the finding is folded up. The conversation on GitHub stays open: an app can only close it with
-  the right to write code (*Contents: Read and write*), which ClawDigger does not ask for.
-- **Still open:** no second comment. The finding counts in the reviewer's guide.
-- **New findings:** they come as another review.
+  the finding is folded up. With an additional right, the service also closes the
+  conversation, see below.
+- **Still open:** no second comment. The finding stays in the list of the newest review.
+- **New findings:** they come as another review, which then has the list.
+- **Closed by hand:** a conversation that a person has resolved counts as done. The list shows
+  this after the next review.
 
 Pushes with only generated files or data start no review. `after_push: false` switches these
 reviews off. A single one is then possible with `clawdigger review owner/name#34`.
+
+**Close conversations (optional):** GitHub only lets an app resolve a conversation if it may
+write code. If you want that, set *Contents: Read and write* in the app and accept it for the
+installation. The service uses this right for nothing else: git and all other requests keep
+their smaller tokens. But whoever gets hold of the private key of the app could then push code.
+Protect your main branch with a rule that also holds for apps. Without the right, the
+conversations stay open.
 
 ### Web page
 

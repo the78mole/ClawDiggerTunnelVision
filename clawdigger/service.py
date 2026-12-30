@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from clawdigger import analysers, checkers, guide, limits, mirror, output, publish
-from clawdigger.platform import Platform, PlatformError, Pull
+from clawdigger.platform import Conversation, Platform, PlatformError, Post, Pull
 from clawdigger.provider import (
     Answer,
     AnthropicProvider,
@@ -27,6 +27,7 @@ from clawdigger.provider import (
     Tool,
     Usage,
 )
+from clawdigger.publish import Entry
 from clawdigger.review import Finding, review
 from clawdigger.settings import (
     DATA,
@@ -271,40 +272,102 @@ class Service:
 
     def _publish(self, job: Job, name: str) -> None:
         """After an interruption, what already stands in the pull request is not written again."""
-        found = self._store.review(job.id)
-        assert found is not None
-        data = json.loads(found["data"])
+        review = self._store.review(job.id)
+        assert review is not None
+        data = json.loads(review["data"])
         folder = self._fetch(job)
         settings = self._settings_of(folder, job)
         described = self._guide(job, name, folder, data["base"], settings)
         own = self._platform.own_name()
-        standing = [post.id for post in self._platform.comments(job.repository, job.number)
-                    if post.author == own and post.text.startswith(publish.GUIDE_MARK)]
-        self._platform.write_comment(job.repository, job.number, publish.guide(data, described, settings.language),
-                                     standing[0] if standing else None)
         written = self._store.last_written(job)
-        # Also those of earlier reviews, whose attempt to write may have failed.
-        fixed = [(data["head"], item) for item in data.get("fixed", ())] + self._store.earlier_fixed(job)
-        if fixed and written:
+        fixed = self._store.earlier_fixed(job)
+        conversations = self._conversations(job, name)
+
+        def found() -> list[Entry]:
             placed = [post for post in self._platform.remarks(job.repository, job.number) if post.author == own]
-            for number, text in publish.fixed_remarks(fixed, placed, settings.language):
-                self._platform.rewrite_remark(job.repository, number, text)
+            return publish.entries(data, job.id, fixed, placed, conversations, written)
+
+        def reviews() -> list[Post]:
+            return [post for post in self._platform.reviews(job.repository, job.number)
+                    if post.author == own and post.text.startswith(publish.REVIEW_MARK)]
+
+        shown, standing = found(), reviews()
+        guides = [post.id for post in self._platform.comments(job.repository, job.number)
+                  if post.author == own and post.text.startswith(publish.GUIDE_MARK)]
+        self._platform.write_comment(job.repository, job.number,
+                                     publish.guide(data, described, settings.language, shown), guides[0] if guides else None)
+        if publish.new_findings(data, written) and not any(
+                post.text.startswith(publish.review_mark(job.id)) for post in standing):
+            self._write_review(job, name, data, shown, written, settings.language)
+            shown, standing = found(), reviews()
+        for entry in shown:
+            if entry.state != "fixed" or not entry.remark:
+                continue
+            missed = not entry.remark.text.startswith(publish.FIXED_MARK)  # also by an earlier attempt that failed
+            if not missed and entry.commit != job.head:
+                continue  # a person may have opened an older one again
+            if missed:
+                self._platform.rewrite_remark(job.repository, entry.remark.id, publish.remark(entry, settings.language))
+            if (talk := conversations.get(entry.remark.id)) and not talk.closed:
+                self._close(job, name, talk)
+        self._refresh(job, name, standing, publish.overview(data, shown, self._address(job), settings.language),
+                      settings.language)
+
+    def _address(self, job: Job) -> str:
+        return f"{self._settings.url}/{job.repository}/pull/{job.number}"
+
+    def _conversations(self, job: Job, name: str) -> dict[int, Conversation]:
+        try:
+            return self._platform.conversations(job.repository, job.number)
+        except PlatformError as error:
+            log.warning("%s: it is not known which conversations are closed: %s", name, error)
+            return {}
+
+    def _close(self, job: Job, name: str, talk: Conversation) -> None:
+        """Without the right for it, the note in the comment has to do.
+
+        @relation(REV-041, PROP-015, scope=function)
+        """
+        try:
+            self._platform.close_conversation(job.repository, talk.id)
+        except PlatformError as error:
+            if error.status != 403:
+                raise
+            log.warning("%s: %s", name, error)
+
+    def _write_review(self, job: Job, name: str, data: dict[str, Any], shown: list[Entry], written: int,
+                      language: str) -> None:
         mark = publish.review_mark(job.id)
-        if not publish.new_findings(data, written) or any(post.author == own and post.text.startswith(mark)
-                                       for post in self._platform.reviews(job.repository, job.number)):
-            return
         try:
             visible = self._platform.visible_lines(job.repository, job.target, job.head)
-            text, remarks = publish.review(data, job.id, visible, settings.language, written)
-            self._platform.write_review(job.repository, job.number, job.head, text, remarks)
+            remarks = publish.new_remarks(data, job.id, visible, written, language)
+            text = publish.overview(data, shown, self._address(job), language, remarks)
+            self._platform.write_review(job.repository, job.number, job.head, f"{mark}\n{text}", remarks)
         except PlatformError as error:
             if error.status not in (404, 422):
                 raise
             # GitHub does not know or refuses a commit that a forced push has removed. Then everything goes
             # into the text.
             log.warning("%s: %s, the remarks go into the text", name, error)
-            text, _ = publish.review(data, job.id, {}, settings.language, written)
-            self._platform.write_review(job.repository, job.number, None, text, [])
+            text = publish.overview(data, shown, self._address(job), language)
+            self._platform.write_review(job.repository, job.number, None, f"{mark}\n{text}", [])
+
+    def _refresh(self, job: Job, name: str, standing: list[Post], text: str, language: str) -> None:
+        """The newest review shows the state of now, also if this job found nothing new. The others point to it."""
+        if not standing:
+            return
+        newest = max(standing, key=lambda post: post.id)
+        pointer = publish.replaced(f"{self._address(job)}#pullrequestreview-{newest.id}", language)
+        for post in standing:
+            wanted = f"{post.text.splitlines()[0]}\n{text if post is newest else pointer}"
+            if post.text.replace("\r\n", "\n").strip() == wanted.strip():
+                continue
+            try:
+                self._platform.rewrite_review(job.repository, job.number, post.id, wanted)
+            except PlatformError as error:
+                if error.status not in (403, 404, 422):
+                    raise
+                log.warning("%s: the list of findings is not up to date: %s", name, error)
 
     def _guide(self, job: Job, name: str, folder: Path, base: str, settings: ReviewSettings) -> dict[str, Any] | None:
         post = self._store.post(job.id)

@@ -941,3 +941,49 @@ Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet. Die
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-003
+
+[REQUIREMENT]
+MID: 6a3577a4144c47f4a5cc2d8b11b01027
+UID: REV-041
+STATUS: Verified
+STAGE: Base
+TITLE: Close conversations of fixed findings
+STATEMENT: >>>
+If the GitHub App may write code, the service must close the conversation of a fixed finding. It must use this right for nothing else.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole of 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] Unterhaltungen behobener Befunde schließen
+
+Aussage: Darf die GitHub App Code schreiben, muss der Dienst die Unterhaltung eines behobenen Befunds schließen. Er darf dieses Recht für nichts anderes nutzen.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 4d9290a6636b419197efa46d55385b4e
+UID: REV-042
+STATUS: Verified
+STAGE: Base
+TITLE: List of findings
+STATEMENT: >>>
+The review must show the result, a list of all findings with a badge for the severity and a link to the comment, and findings that can be folded: unfolded while they are open, folded when they are done.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole of 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] Liste der Befunde
+
+Aussage: Das Review muss das Ergebnis, eine Liste aller Befunde mit einem Badge für den Schweregrad und einem Link zum Kommentar sowie klappbare Befunde zeigen: aufgeklappt, solange sie offen sind, zugeklappt, wenn sie erledigt sind.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001

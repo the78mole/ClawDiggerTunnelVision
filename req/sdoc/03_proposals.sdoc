@@ -351,7 +351,7 @@ STATUS: Proposed
 STAGE: Base
 TITLE: Fixed findings without the right to write code
 STATEMENT: >>>
-The service should mark a fixed finding in its own comment and should leave the conversation open, because closing it needs the right to write code.
+Without the right to write code, the service should mark a fixed finding in its own comment and leave the conversation open.
 <<<
 COMMENT: >>>
 [Claude] Proposal by Claude, not confirmed yet.
@@ -359,7 +359,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Behobene Befunde ohne das Recht, Code zu schreiben
 
-Aussage: Der Dienst soll einen behobenen Befund in seinem eigenen Kommentar kennzeichnen und die Unterhaltung offen lassen, weil das Schließen das Recht braucht, Code zu schreiben.
+Aussage: Ohne das Recht, Code zu schreiben, soll der Dienst einen behobenen Befund in seinem eigenen Kommentar kennzeichnen und die Unterhaltung offen lassen.
 
 Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
 <<<

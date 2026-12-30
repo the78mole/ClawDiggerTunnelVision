@@ -1,4 +1,4 @@
-"""Talks to GitHub as a GitHub App. It writes comments and reviews, and nothing else.
+"""Talks to GitHub as a GitHub App. It writes comments and reviews and closes conversations, nothing else.
 
 @relation(REV-019, scope=file)
 """
@@ -17,16 +17,32 @@ from urllib.parse import quote, urlsplit
 
 import jwt
 
-from clawdigger.platform import Access, Placed, PlatformError, Post, Pull, Remark
+from clawdigger.platform import (
+    Access,
+    Conversation,
+    Placed,
+    PlatformError,
+    Post,
+    Pull,
+    Remark,
+)
 from clawdigger.settings import GITHUB
 
 #: The token gets no more than this, even if the app has more rights.
 PERMISSIONS = {"contents": "read", "metadata": "read", "pull_requests": "read"}
 #: Only for the few requests that write comments. git and all other requests get the token above.
 WRITING = {"metadata": "read", "pull_requests": "write"}
+#: GitHub closes conversations only for those who may write code. This token is used for nothing else.
+CLOSING = {"contents": "write", "metadata": "read", "pull_requests": "write"}
 _HUNK = re.compile(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 #: Also known to older versions of GitHub Enterprise Server.
 API_VERSION = "2022-11-28"
+#: REST does not know conversations.
+_CONVERSATIONS = """query($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $after) {
+    pageInfo { hasNextPage endCursor }
+    nodes { id isResolved resolvedBy { login } comments(first: 1) { nodes { url } } } } } } }"""
+_CLOSE = "mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }"
 _MAX_PAGES = 20
 
 #: Method, address, headers and body of a request; gives the answer.
@@ -63,26 +79,28 @@ class GitHub:
     def __init__(self, url: str, app_id: int, private_key: str, send: Send = send) -> None:
         self._url = url
         self._api = "https://api.github.com" if url == GITHUB else f"{url}/api/v3"
+        self._graphql = "https://api.github.com/graphql" if url == GITHUB else f"{url}/api/graphql"
         self._app_id = app_id
         self._key = private_key
         self._send = send
-        self._tokens: dict[tuple[str, bool], tuple[str, float]] = {}
+        self._tokens: dict[tuple[str, str], tuple[str, float]] = {}
         self._name = ""
 
     def access(self, repository: str) -> Access:
         return Access(f"{self._url}/{repository}.git", "x-access-token", self.token(repository))
 
-    def token(self, repository: str, write: bool = False) -> str:
-        """A token for this one repository that can only read, or also write comments. It is valid for an hour."""
-        token, until = self._tokens.get((repository, write), ("", 0.0))
+    def token(self, repository: str, permissions: dict[str, str] = PERMISSIONS) -> str:
+        """A token for this one repository with no more than these rights. It is valid for an hour."""
+        kind = json.dumps(permissions)
+        token, until = self._tokens.get((repository, kind), ("", 0.0))
         if time.time() < until - 300:
             return token
         proof = self._proof()
         installation = self._call("GET", f"/repos/{repository}/installation", proof)
-        body = {"repositories": [repository.split("/")[1]], "permissions": WRITING if write else PERMISSIONS}
+        body = {"repositories": [repository.split("/")[1]], "permissions": permissions}
         answer = self._call("POST", f"/app/installations/{installation['id']}/access_tokens", proof, body)
         until = datetime.fromisoformat(answer["expires_at"]).timestamp()
-        self._tokens[repository, write] = answer["token"], until
+        self._tokens[repository, kind] = answer["token"], until
         return answer["token"]
 
     def _proof(self) -> str:
@@ -149,6 +167,43 @@ class GitHub:
         return [Placed(**vars(_post(item)), path=item["path"], line=item.get("original_line") or 0)
                 for item in self._pages(repository, f"/pulls/{number}/comments?")]
 
+    def conversations(self, repository: str, number: int) -> dict[int, Conversation]:
+        owner, name = repository.split("/")
+        found: dict[int, Conversation] = {}
+        after = None
+        for _ in range(_MAX_PAGES):
+            answer = self._ask(self.token(repository), _CONVERSATIONS, owner=owner, name=name, number=number, after=after)
+            try:
+                threads = answer["data"]["repository"]["pullRequest"]["reviewThreads"]
+                for thread in threads["nodes"]:
+                    if comments := thread["comments"]["nodes"]:
+                        by = (thread["resolvedBy"] or {}).get("login", "")
+                        found[int(comments[0]["url"].rpartition("discussion_r")[2])] = Conversation(
+                            thread["id"], thread["isResolved"], by)
+                page = threads["pageInfo"]
+            except (KeyError, TypeError, ValueError) as error:
+                raise PlatformError(f"no usable answer about conversations: {str(answer)[:300]}") from error
+            if not page["hasNextPage"]:
+                break
+            after = page["endCursor"]
+        return found
+
+    def close_conversation(self, repository: str, conversation: str) -> None:
+        """@relation(REV-041, PROP-015, scope=function)"""
+        try:
+            token = self.token(repository, CLOSING)
+        except PlatformError as error:
+            if error.status != 422:
+                raise
+            raise PlatformError(f"the GitHub App has no permission \"Contents: Read and write\" in {repository}", 403) from error
+        answer = self._ask(token, _CLOSE, id=conversation)
+        if answer.get("errors"):
+            raise PlatformError(f"the conversation stays open: {str(answer['errors'])[:300]}", 403)
+
+    def _ask(self, token: str, query: str, **variables: Any) -> Any:
+        """GraphQL also answers errors with the status 200."""
+        return self._call("POST", "", token, {"query": query, "variables": variables}, self._graphql)
+
     def visible_lines(self, repository: str, base: str, head: str) -> dict[str, set[int]]:
         files = self._get(repository, f"/compare/{base}...{head}?per_page=1").get("files") or []
         return {item["filename"]: _visible(item.get("patch") or "") for item in files}
@@ -159,6 +214,9 @@ class GitHub:
 
     def rewrite_remark(self, repository: str, remark: int, text: str) -> None:
         self._write(repository, "PATCH", f"/pulls/comments/{remark}", {"body": text})
+
+    def rewrite_review(self, repository: str, number: int, review: int, text: str) -> None:
+        self._write(repository, "PUT", f"/pulls/{number}/reviews/{review}", {"body": text})
 
     def write_review(self, repository: str, number: int, commit: str | None, text: str, remarks: list[Remark]) -> None:
         """The event is always ``COMMENT``: this service gives no approval.
@@ -172,7 +230,7 @@ class GitHub:
 
     def _write(self, repository: str, method: str, path: str, body: dict[str, Any]) -> None:
         try:
-            token = self.token(repository, write=True)
+            token = self.token(repository, WRITING)
         except PlatformError as error:
             if error.status != 422:
                 raise
@@ -183,10 +241,11 @@ class GitHub:
     def _get(self, repository: str, path: str) -> Any:
         return self._call("GET", f"/repos/{repository}{path}", self.token(repository))
 
-    def _call(self, method: str, path: str, token: str, body: dict[str, Any] | None = None) -> Any:
+    def _call(self, method: str, path: str, token: str, body: dict[str, Any] | None = None,
+              address: str = "") -> Any:
         headers = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}",
                    "User-Agent": "clawdigger", "X-GitHub-Api-Version": API_VERSION}
-        return self._send(method, self._api + path, headers, json.dumps(body).encode() if body else None)
+        return self._send(method, address or self._api + path, headers, json.dumps(body).encode() if body else None)
 
 
 def _post(item: dict[str, Any]) -> Post:

@@ -9,12 +9,15 @@ links, images and HTML.
 
 from __future__ import annotations
 
+import html
 import re
 from collections import Counter
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from typing import Any
 
-from clawdigger.platform import Placed, Remark
+from clawdigger.platform import Conversation, Placed, Remark
+from clawdigger.review import SEVERITIES
 
 #: GitHub refuses comments with more than 65536 characters.
 MAX_BODY = 60_000
@@ -24,8 +27,11 @@ MAX_LINE = 300
 MAX_TREE = 150
 MAX_FILES = 10  # for one part of the change
 GUIDE_MARK = "<!-- clawdigger:guide -->"
+REVIEW_MARK = "<!-- clawdigger:review:"
 FIXED_MARK = "<!-- clawdigger:fixed -->"
 _HOME = "https://github.com/the78mole/ClawDiggerTunnelVision"
+#: Pictures of the levels, from this repository. Without access to it, GitHub shows their names.
+BADGES = "https://raw.githubusercontent.com/the78mole/ClawDiggerTunnelVision/main/docs/badges"
 
 _GERMAN = {
     "Reviewer's guide": "Reviewer's Guide", "No blocking finding": "Kein blockierender Befund",
@@ -46,11 +52,14 @@ _GERMAN = {
         "Commit {}, {} geprüfte Zeilen, {} $, {} Tokens Eingabe ({} aus dem Cache), {} Tokens Ausgabe, Modell {}.",
     "Written by [ClawDigger]({}) with a language model, which can be wrong.":
         "Geschrieben von [ClawDigger]({}) mit einem Sprachmodell, das sich irren kann.",
-    "Review of commit {}": "Review zu Commit {}",
-    "Not on lines that the change shows": "Nicht auf Zeilen, die in der Änderung stehen",
     "Only the part since commit {} was reviewed.": "Geprüft wurde nur der Teil seit Commit {}.",
-    "Fixed since the last review": "Seit der letzten Prüfung behoben", "Fixed with commit {}": "Behoben mit Commit {}",
-    "The finding": "Der Befund", "{} of them from earlier reviews": "davon {} aus früheren Prüfungen",
+    "Fixed with commit {}": "Behoben mit Commit {}", "Changes recommended": "Änderungen empfohlen",
+    "Only small remarks": "Nur kleine Hinweise", "No open findings": "Keine offenen Befunde",
+    "Open findings: {}": "Offene Befunde: {}", "Done: {}": "Erledigt: {}", "{} open": "{} offen", "{} new": "{} neu",
+    "{} done": "{} erledigt", "new": "neu", "still open": "weiter offen", "closed by {}": "geschlossen von {}",
+    "closed by hand": "von Hand geschlossen", "line {}": "Zeile {}",
+    "Without a comment on a line": "Ohne Kommentar an einer Zeile",
+    "The list of findings is in the newest review.": "Die Liste der Befunde steht im neuesten Review.",
     "The rest is cut off.": "Der Rest ist abgeschnitten.", "{} more lines": "{} weitere Zeilen",
 }
 
@@ -131,14 +140,18 @@ def _blocking(findings: Iterable[Mapping[str, Any]]) -> int:
     return sum(found["kind"] == "defect" and found["severity"] != "low" for found in findings)
 
 
-def _details(title: str, body: str) -> str:
-    return f"\n<details><summary>{title}</summary>\n\n{body}\n\n</details>"
+def _details(title: str, body: str, unfolded: bool = False) -> str:
+    return f"\n<details{' open' if unfolded else ''}><summary>{title}</summary>\n\n{body}\n\n</details>"
 
 
-def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, language: str) -> str:
-    """The comment that every later review of the pull request replaces. ``review`` is from ``output.data``."""
+def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, language: str,
+          found: Iterable[Entry] | None = None) -> str:
+    """The comment that every later review of the pull request replaces. ``review`` is from ``output.data``.
+
+    Findings that a person has closed do not count. ``found`` tells which ones.
+    """
     t = Texts(language)
-    findings = review["findings"]
+    findings = review["findings"] if found is None else [entry.found for entry in found if entry.pending]
     # The result and the cost always have their place. The rest gets what they leave.
     lines = [GUIDE_MARK, f"## {t('Reviewer\'s guide')}", ""]
     if described:
@@ -155,14 +168,8 @@ def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, langua
     lines += [f"**{verdict}.** {t('Findings')}: {counts or t('none')}. {t('Clean code remarks')}: {remarks}. "
               f"{t('This is only a hint, not an approval.')}"]
     if review.get("since"):
-        stand = sum(bool(found.get("origin")) for found in findings)
-        lines += ["", t("Only the part since commit {} was reviewed.", review["since"][:12])
-                  + (f" {t('Findings')}: {t('{} of them from earlier reviews', stand)}." if stand else "")]
+        lines += ["", t("Only the part since commit {} was reviewed.", review["since"][:12])]
     blocks = []
-    if fixed := review.get("fixed"):
-        blocks.append(f"\n### {t('Fixed since the last review')}\n")
-        blocks += [f"- ✓ **{_line(item['finding']['title'])}** ({_code(item['finding']['path'])})"
-                   + (f": {_line(item['reason'])}" if item["reason"] else "") for item in fixed]
     if described and described["parts"]:
         blocks.append(f"\n### {t('In this order')}\n")
         for number, part in enumerate(described["parts"], 1):
@@ -172,7 +179,7 @@ def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, langua
     if review["reports"]:
         head = " | ".join(t(name) for name in ("Analyser", "Files", "State", "Messages", "Confirmed"))
         rows = [f"| {_cell(report['tool'])} | {report['files']} | {_cell(t_state(report['state'], t))} "
-                f"| {len(report['messages'])} | {sum(found['analyser'] == report['tool'] and not found.get('origin') for found in findings)} |"
+                f"| {len(report['messages'])} | {sum(found['analyser'] == report['tool'] and not found.get('origin') for found in review['findings'])} |"
                 for report in review["reports"]]
         table = "\n".join([f"| {head} |", "| --- | --: | --- | --: | --: |", *rows])
         blocks.append(_details(t("Static analysers"), table))
@@ -201,7 +208,7 @@ def t_state(state: str, t: Texts) -> str:
 
 
 def review_mark(job: int) -> str:
-    return f"<!-- clawdigger:review:{job} -->"
+    return f"{REVIEW_MARK}{job} -->"
 
 
 def new_findings(data: Mapping[str, Any], written: int) -> list[Mapping[str, Any]]:
@@ -214,89 +221,184 @@ def _stands(found: Mapping[str, Any], written: int) -> bool:
     return bool(origin) and origin["job"] <= written
 
 
-def _finding_mark(job: int, number: int) -> str:
-    """Names a finding by the review that found it and its place there."""
-    return f"<!-- clawdigger:finding:{job}-{number} -->"
+def _finding_mark(found: Mapping[str, Any], job: int = 0, number: int = 0) -> str:
+    """Names a finding by the review that found it and its place there. ``job`` and ``number`` are for a new one."""
+    origin = found.get("origin") or {"job": job, "number": number}
+    return f"<!-- clawdigger:finding:{origin['job']}-{origin['number']} -->" if "number" in origin else ""
 
 
 _MARKED = re.compile(rf"(?:{re.escape(FIXED_MARK)}\n)?(<!-- clawdigger:finding:\d+-\d+ -->)")
 
 
-def comment_of(found: Mapping[str, Any], remarks: Iterable[Placed]) -> Placed | None:
-    """The comment on a line that belongs to a finding of an earlier review.
+def _comment_of(found: Mapping[str, Any], mark: str, remarks: Iterable[Placed]) -> Placed | None:
+    """The comment on a line that belongs to a finding.
 
     ``None``: it stands in the text of a review, or somebody has deleted it.
     """
-    origin = found["origin"]
+    origin = found.get("origin") or found
     for remark in remarks:
         if match := _MARKED.match(remark.text):
-            if "number" in origin and match[1] == _finding_mark(origin["job"], origin["number"]):
+            if match[1] == mark:
                 return remark
         # Comments of the first version have no mark. Their place is that of the first review.
         elif (remark.path, remark.line) == (origin["path"], origin["line"]) and (
-                f": {_line(found['title'])}**\n" in f"{remark.text}\n"):
+                f": {_line(found['title'])}**\n" in f"{remark.text}\n" or f"<b>{_html(found['title'])}</b>" in remark.text):
             return remark
     return None
 
 
-def fixed_remarks(fixed: Iterable[tuple[str, Mapping[str, Any]]], remarks: Iterable[Placed],
-                  language: str) -> list[tuple[int, str]]:
-    """Comments of this service on fixed findings that do not say so yet: their ID and their new text.
+@dataclass(frozen=True)
+class Entry:
+    """A finding as it stands in the pull request."""
 
-    ``fixed`` are commits and what was fixed with them.
+    found: Mapping[str, Any]
+    state: str  # "new", "open", "fixed" or "closed": by a person on GitHub
+    remark: Placed | None = None  # its comment on a line
+    commit: str = ""  # that fixed it
+    reason: str = ""
+    by: str = ""
+    mark: str = ""  # hidden name in its comment
+
+    @property
+    def pending(self) -> bool:
+        return self.state in ("new", "open")
+
+
+def entries(data: Mapping[str, Any], job: int, earlier: Iterable[tuple[str, Mapping[str, Any]]],
+            placed: Iterable[Placed], conversations: Mapping[int, Conversation], written: int) -> list[Entry]:
+    """All findings of the pull request, the open ones first.
+
+    ``earlier`` are the commits and findings that were fixed before, and ``placed`` the comments of this
+    service.
+
+    @relation(REV-005, REV-007, scope=function)
+    """
+    left = list(placed)
+
+    def take(found: Mapping[str, Any], mark: str) -> Placed | None:
+        remark = _comment_of(found, mark, left)
+        if remark:
+            left.remove(remark)
+        return remark
+
+    def fixed(item: Mapping[str, Any], commit: str) -> Entry:
+        mark = _finding_mark(item["finding"])
+        return Entry(item["finding"], "fixed", take(item["finding"], mark), commit, item["reason"], mark=mark)
+
+    before = [fixed(item, commit) for commit, item in earlier]
+    now = [fixed(item, data["head"]) for item in data.get("fixed", ())]
+    found = []
+    for number, finding in enumerate(data["findings"]):
+        mark = _finding_mark(finding, job, number)
+        remark = take(finding, mark)
+        talk = conversations.get(remark.id) if remark else None
+        if talk and talk.closed:
+            found.append(Entry(finding, "closed", remark, by=talk.by, mark=mark))
+        else:
+            found.append(Entry(finding, "open" if _stands(finding, written) else "new", remark, mark=mark))
+    return [*(entry for entry in found if entry.pending), *(entry for entry in found if not entry.pending), *now, *before]
+
+
+def remark(entry: Entry, language: str) -> str:
+    """Text of a comment on a line: unfolded as long as the finding is open.
 
     @relation(REV-005, PROP-015, scope=function)
     """
     t = Texts(language)
-    left = sorted(remarks, key=lambda remark: remark.text.startswith(FIXED_MARK))  # those last
-    changed = []
-    for commit, item in fixed:
-        found = item["finding"]
-        chosen = comment_of(found, left)
-        if chosen is None:
-            continue
-        left.remove(chosen)
-        if chosen.text.startswith(FIXED_MARK):
-            continue
-        mark = _MARKED.match(chosen.text)
-        reason = f": {_line(item['reason'])}" if item["reason"] else ""
-        changed.append((chosen.id, "\n".join([
-            FIXED_MARK, *([mark[1]] if mark else []), f"**✓ {t('Fixed with commit {}', commit[:12])}**{reason}",
-            _details(t("The finding"), _finding(found, t))])))
-    return changed
+    mark = f"{entry.mark}\n" if entry.mark else ""
+    if entry.state != "fixed":
+        return mark + _folded(entry.found, t)
+    note = f"{t('Fixed with commit {}', entry.commit[:12])}{f': {_line(entry.reason)}' if entry.reason else ''}"
+    return f"{FIXED_MARK}\n{mark}{_folded(entry.found, t, note)}"
 
 
-def review(data: Mapping[str, Any], job: int, visible: Mapping[str, set[int]], language: str,
-           written: int = 0) -> tuple[str, list[Remark]]:
-    """Text of the review and its remarks on lines. ``visible`` are the lines that GitHub shows in the change."""
+def new_remarks(data: Mapping[str, Any], job: int, visible: Mapping[str, set[int]], written: int,
+                language: str) -> list[Remark]:
+    """Comments for the new findings on ``visible`` lines, which are those that GitHub shows in the change."""
+    return [Remark(found["path"], found["line"], remark(Entry(found, "new", mark=_finding_mark(found, job, number)), language))
+            for number, found in enumerate(data["findings"])
+            if not _stands(found, written) and found["line"] in visible.get(found["path"], ())]
+
+
+def overview(data: Mapping[str, Any], found: Iterable[Entry], pull: str, language: str,
+             writing: Iterable[Remark] = ()) -> str:
+    """Text of the newest review: the result, a list of all findings, and in full those without a comment on a line.
+
+    @relation(REV-042, scope=function)
+
+    ``pull`` is the address of the pull request. The comments of ``writing`` have no address yet.
+    """
     t = Texts(language)
-    remarks: list[Remark] = []
-    others: list[str] = []
-    for number, found in enumerate(data["findings"]):
-        if _stands(found, written):
-            continue
-        text = _finding(found, t)
-        if found["line"] in visible.get(found["path"], ()):
-            origin = found.get("origin") or {"job": job, "number": number}  # an earlier review may not have written it
-            remarks.append(Remark(found["path"], found["line"], f"{_finding_mark(origin['job'], origin.get('number', 0))}\n{text}"))
-        else:
-            others.append(f"{'\n---\n\n' if others else ''}{_code(found['path'])}, {found['line']}\n\n{text}")
-    lines = [review_mark(job), f"**{t('Review of commit {}', data['head'][:12])}**"]
-    if others:
-        lines += ["", f"### {t('Not on lines that the change shows')}", "", *_fitting(others, MAX_BODY, t)]
-    return "\n".join(lines), remarks
+    found = list(found)
+    pending = [entry for entry in found if entry.pending]
+    done = [entry for entry in found if not entry.pending]
+    on_lines = {(comment.path, comment.line, comment.text) for comment in writing}
+    if _blocking(entry.found for entry in pending):
+        verdict = f"🔴 {t('Changes recommended')}"
+    else:
+        verdict = f"🟡 {t('Only small remarks')}" if pending else f"🟢 {t('No open findings')}"
+    new = sum(entry.state == "new" for entry in pending)
+    counts = [t("{} open", len(pending)) + (f" ({t('{} new', new)})" if new else ""), t("{} done", len(done))]
+    lines = [f"### {verdict}", "", f"{t('Findings')}: {', '.join(counts)}. {t('Commit')} {data['head'][:12]}. "
+             + t("This is only a hint, not an approval.")]
+    if data.get("since"):
+        lines += ["", t("Only the part since commit {} was reviewed.", data["since"][:12])]
+    for title, chosen, room in ((t("Open findings: {}", len(pending)), pending, 25_000),
+                                (t("Done: {}", len(done)), done, 10_000)):
+        if chosen:
+            items = _fitting([_item(entry, pull, t) for entry in chosen], room, t)
+            lines.append(_details(f"<b>{title}</b>", "\n".join(items), unfolded=chosen is pending))
+    alone = [entry.found for entry in pending if entry.remark is None
+             and (entry.found["path"], entry.found["line"], remark(entry, language)) not in on_lines]
+    if alone:
+        lines += ["", f"#### {t('Without a comment on a line')}", ""]
+        lines += _fitting([f"{_code(finding['path'])}, {t('line {}', finding['line'])}\n\n{_folded(finding, t)}\n"
+                           for finding in alone], MAX_BODY - 40_000, t)
+    return "\n".join(lines)
 
 
-def _finding(found: Mapping[str, Any], t: Texts) -> str:
-    level = t(found["severity"]) if found["kind"] == "defect" else t("Clean code")
-    lines = [f"**{level}: {_line(found['title'])}**"]
-    if found["text"] != found["title"]:
-        lines += ["", safe(found["text"])]
+def replaced(address: str, language: str) -> str:
+    """Text of an earlier review. The newest one has the list."""
+    return f"[{Texts(language)('The list of findings is in the newest review.')}]({address})"
+
+
+def _item(entry: Entry, pull: str, t: Texts) -> str:
+    title = _line(entry.found["title"])
+    if entry.remark:
+        title = f"[{title}]({pull}#discussion_r{entry.remark.id})"
+    if entry.state == "fixed":
+        note = t("Fixed with commit {}", entry.commit[:12]) + (f": {_line(entry.reason)}" if entry.reason else "")
+    elif entry.state == "closed":
+        note = t("closed by {}", _code(entry.by)) if entry.by else t("closed by hand")
+    else:
+        note = t("new") if entry.state == "new" else t("still open")
+    return f"- {_badge(entry.found, t)} {title} · {note}"
+
+
+def _badge(found: Mapping[str, Any], t: Texts) -> str:
+    level = found["severity"] if found["kind"] == "defect" else "clean-code"
+    name = t(level) if level in SEVERITIES else t("Clean code")
+    return f'<img src="{BADGES}/{"de" if t.german else "en"}-{level}.png" alt="{name}" height="20" align="top">'
+
+
+def _folded(found: Mapping[str, Any], t: Texts, fixed: str = "") -> str:
+    """The finding in a block that can be folded. With the note ``fixed`` it is folded and says so."""
+    lines = [safe(found["text"])] if found["text"] != found["title"] else []
     source = [_code(found["rule"])] if found["rule"] else []
     if found["search"] == 0:
         source.append(t("Found by a fixed check, without the model."))
     elif found["analyser"]:
         source.append(t("First reported by {}.", _line(found["analyser"])))
+    if fixed:
+        lines = [f"**{fixed}**" if "`" not in fixed else fixed, *lines]
     if source:
-        lines += ["", f"<sub>{' '.join(source)}</sub>"]
-    return "\n".join(lines)
+        lines.append(f"<sub>{' '.join(source)}</sub>")
+    title = f"{'✓ ' if fixed else ''}{_badge(found, t)} <b>{_html(found['title'])}</b>"
+    return _details(title, "\n\n".join(lines), unfolded=not fixed).lstrip("\n")
+
+
+def _html(text: str) -> str:
+    """One line for the title of a block that can be folded, where Markdown has no effect."""
+    parts = re.split(r"`([^`]+)`", _short(text))
+    return "".join(f"<code>{html.escape(part)}</code>" if number % 2 else _harmless(part)
+                   for number, part in enumerate(parts))

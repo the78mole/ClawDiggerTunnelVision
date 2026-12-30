@@ -19,7 +19,7 @@ from test_service import NONE, World
 
 from clawdigger import publish
 from clawdigger.github import GitHub
-from clawdigger.platform import Placed, PlatformError, Post, Remark
+from clawdigger.platform import Conversation, Placed, PlatformError, Post, Remark
 from clawdigger.provider import AnthropicProvider, ProviderError, Usage
 
 BOT = "digger[bot]"
@@ -39,10 +39,12 @@ class Board:
         self.unknown = False  # whether the commit is gone
         github: Any = world.github
         for name in ("own_name", "comments", "reviews", "visible_lines", "write_comment", "write_review",
-                     "rewrite_remark"):
+                     "rewrite_remark", "rewrite_review", "conversations", "close_conversation"):
             setattr(github, name, getattr(self, name))
         github.remarks = lambda _repository, _number: self.placed
         self.placed: list[Placed] = []
+        self.closed: dict[int, str] = {}
+        self.may_close = True
 
     def own_name(self) -> str:
         return BOT
@@ -64,6 +66,18 @@ class Board:
 
     def rewrite_remark(self, _repository: str, remark: int, text: str) -> None:
         self.placed = [replace(post, text=text) if post.id == remark else post for post in self.placed]
+
+    def rewrite_review(self, _repository: str, _number: int, review: int, text: str) -> None:
+        self.done = [replace(post, text=text) if post.id == review else post for post in self.done]
+
+    def conversations(self, _repository: str, _number: int) -> dict[int, Conversation]:
+        return {post.id: Conversation(f"T{post.id}", post.id in self.closed, self.closed.get(post.id, ""))
+                for post in self.placed}
+
+    def close_conversation(self, _repository: str, conversation: str) -> None:
+        if not self.may_close:
+            raise PlatformError("no permission", 403)
+        self.closed[int(conversation[1:])] = BOT
 
     def write_review(self, _repository: str, _number: int, commit: str | None, text: str, remarks: list[Remark]) -> None:
         if self.fail:
@@ -106,8 +120,15 @@ def test_guide_and_remarks(world: World, board: Board) -> None:
     assert board.commits == [head]
     ((path, line, text),) = [(remark.path, remark.line, remark.text) for remark in board.remarks]
     assert (path, line) == ("b.py", 1)
-    assert text.startswith("<!-- clawdigger:finding:1-0 -->\n**high: T**")
-    assert "`b.py`, 2\n\n**high: Second**" in review.text  # GitHub would refuse the review with a remark there
+    assert text.startswith("<!-- clawdigger:finding:1-0 -->\n<details open><summary><img src=")
+    assert "<b>T</b></summary>\n\nText\n" in text
+    assert "### 🔴 Changes recommended" in review.text
+    assert "<b>Open findings: 2</b>" in review.text
+    assert f"[T](https://github.com/a/b/pull/1#discussion_r{board.placed[0].id}) · new" in review.text
+    alone = review.text.partition("#### Without a comment on a line")[2]
+    assert "`b.py`, line 2\n\n<details open>" in alone  # GitHub would refuse the review with a remark there
+    assert "<b>Second</b>" in alone
+    assert "<b>T</b>" not in alone
     assert world.models[-1] == "claude-haiku-5-5"
     assert (world.store.post(1) or {})["state"] == "done"
 
@@ -155,34 +176,60 @@ def test_fixed_findings_are_marked(world: World, board: Board) -> None:
     board.placed.append(replace(board.placed[0], id=9, author="someone"))
     later(world, 1, "fixed", "open", new=(finding(title="Third"),))
     first, second, foreign, third = board.placed
-    assert first.text.startswith(publish.FIXED_MARK)
+    assert first.text.startswith(f"{publish.FIXED_MARK}\n<!-- clawdigger:finding:1-0 -->\n<details><summary>✓ ")  # folded
     assert "Fixed with commit" in first.text
-    assert "**high: T**" in first.text  # folded
     assert "@user" not in first.text
-    assert [post.text.splitlines()[1] for post in (foreign, second, third)] == [
-        "**high: T**", "**high: Second**", "**high: Third**"]
-    assert "### Fixed since the last review\n\n- ✓ **T** (`b.py`): See `b.py`" in board.guides[0].text
-    assert "Only the part since commit" in board.guides[0].text
-    assert "1 of them from earlier reviews" in board.guides[0].text
+    assert board.closed == {first.id: BOT}
+    assert ["-->\n<details open>" in post.text for post in (second, foreign, third)] == [True] * 3
+    old, new = board.done
+    assert old.text == (f"{publish.review_mark(1)}\n[The list of findings is in the newest review.]"
+                        f"(https://github.com/a/b/pull/1#pullrequestreview-{new.id})")
+    assert "Findings: 2 open (1 new), 1 done" in new.text
+    assert "· still open" in new.text
+    assert re.search(r"\[T\]\(\S+#discussion_r0\) · Fixed with commit \w+: See `b.py`", new.text)
+    assert "Only the part since commit" in new.text
     assert "Blocking findings: 2" in board.guides[0].text
-    later(world, 2, "open", "open")
+    later(world, 2, "fixed", "open")
     assert (len(board.done), len(board.guides), len(board.placed)) == (2, 1, 4)  # nothing new, so no further review
+    assert "Findings: 1 open, 2 done" in board.done[-1].text  # but the state of now
+    assert board.done[-1].text.startswith(publish.review_mark(2))
+    later(world, 3, "fixed")
+    assert "### 🟢 No open findings" in board.done[-1].text
+    assert "<b>Done: 3</b>" in board.done[-1].text
+
+
+def test_conversations_closed_by_hand_and_without_the_right(world: World, board: Board) -> None:
+    """@relation(REV-041, REV-042, PROP-015, scope=function)"""
+    found(world, finding(), finding(title="Second"))
+    board.closed[board.placed[0].id] = "someone"
+    board.may_close = False
+    later(world, 1, "open", "fixed")
+    text = board.done[0].text
+    assert "Findings: 0 open, 2 done" in text
+    assert "· closed by `someone`" in text
+    assert "No blocking finding" in board.guides[0].text
+    assert "-->\n<details open>" in board.placed[0].text  # folded by GitHub
+    assert board.placed[1].text.startswith(publish.FIXED_MARK)
+    assert list(board.closed) == [board.placed[0].id]
 
 
 def test_the_right_one_of_two_equal_findings_is_marked_once() -> None:
     old = finding() | {"search": 1, "origin": {"job": 1, "path": "b.py", "line": 7}}
-    data = [("2" * 40, {"finding": old, "reason": "gone"})]
+    data = {"head": "2" * 40, "fixed": [{"finding": old, "reason": "gone"}]}
+    data["findings"] = []
     placed = [Placed(1, BOT, "**high: T**\n\nText", "b.py", 1), Placed(2, BOT, "**high: T**\n\nText", "b.py", 7)]
-    ((number, text),) = publish.fixed_remarks(data, placed, "German")
-    assert (number, "Behoben mit Commit 222222222222" in text) == (2, True)
-    assert publish.fixed_remarks(data, [placed[0], replace(placed[1], text=text)], "German") == []
+    (entry,) = publish.entries(data, 2, [], placed, {}, 1)
+    text = publish.remark(entry, "German")
+    assert (entry.remark, "Behoben mit Commit 222222222222" in text) == (placed[1], True)
+    placed[1] = replace(placed[1], text=text)
+    assert publish.entries(data, 2, [], placed, {}, 1)[0].remark == placed[1]
+    assert publish.entries(data | {"fixed": []}, 2, [], placed[:1], {}, 1) == []
+    assert publish.entries(data, 2, [], placed[:1], {}, 1)[0].remark is None  # that one is another finding
     marked = [replace(post, line=7, text=f"<!-- clawdigger:finding:1-{number} -->\n{post.text}")
               for number, post in enumerate(placed)]
-    old["origin"] |= {"number": 1}
-    ((number, text),) = publish.fixed_remarks(data, marked, "German")
-    assert (number, publish.fixed_remarks(data, [marked[0], replace(marked[1], text=text)], "German")) == (2, [])
-    old["origin"] |= {"number": 2}  # this one had no comment on a line
-    assert publish.fixed_remarks(data, marked, "German") == []
+    for number, expected in ((1, marked[1]), (2, None)):  # the last one had no comment on a line
+        old["origin"] |= {"number": number}
+        assert publish.entries(data, 2, [], marked, {}, 1)[0].remark == expected
 
 
 def test_note_that_could_not_be_written_comes_with_the_next_review(world: World, board: Board) -> None:
@@ -202,14 +249,14 @@ def test_note_that_could_not_be_written_comes_with_the_next_review(world: World,
     assert not board.placed[0].text.startswith(publish.FIXED_MARK)
     later(world, 2, "open")  # knows nothing of the fixed one
     assert f"Fixed with commit {fixed_by}" in board.placed[0].text
+    assert list(board.closed) == [board.placed[0].id]
 
 
 def test_findings_that_were_never_written_come_with_the_next_review(world: World, board: Board) -> None:
     board.fail = [PlatformError("no right", 403)]
     found(world, finding())
     later(world, 1, "open")  # replaces the review that could not be written
-    assert [remark.text.splitlines()[:2] for remark in board.remarks] == [
-        ["<!-- clawdigger:finding:1-0 -->", "**high: T**"]]
+    assert ["<b>T</b>" in remark.text for remark in board.remarks] == [True]
     later(world, 2, "open")
     assert len(board.remarks) == 1
     later(world, 3, "fixed")
@@ -222,7 +269,7 @@ def test_removed_commit(world: World, board: Board, unknown: bool) -> None:
     board.fail = [] if unknown else [PlatformError("commit is not part of the pull request", 422)]
     found(world, finding())
     assert (board.commits, board.remarks) == ([None], [])
-    assert "**high: T**" in board.done[0].text
+    assert "<b>T</b>" in board.done[0].text
 
 
 def test_gives_up_and_keeps_the_review(world: World, board: Board) -> None:
@@ -315,12 +362,17 @@ LONG = "`" + "@user [x] " * 20_000 + "`"
 
 def test_size_of_a_review() -> None:
     data = {"head": "1" * 40, "findings": [finding(title=LONG, text=f"Text {LONG}") | {"search": 1}] * 400}
-    text, _ = publish.review(data, 1, {}, "English")
-    _, remarks = publish.review(data, 1, {"b.py": {1}}, "English")
-    for shown in (text, remarks[0].text):
+    data["findings"][300:] = [found | {"title": "@user <b> `<i>` [x](//y)"} for found in data["findings"][300:]]
+    entries = publish.entries(data, 1, [], [], {}, 0)
+    text = publish.overview(data, entries, "https://x", "English")
+    done = [replace(entry, state="fixed", commit="2" * 40, reason=LONG) for entry in entries]
+    remarks = publish.new_remarks(data, 1, {"b.py": {1}}, 0, "English")
+    for shown in (text, remarks[0].text, publish.remark(done[0], "English"), publish.overview(data, [*entries, *done], "https://x", "English")):
+        assert shown.count("<details") == shown.count("</details>")
         assert 1000 < len(shown) < 65_536
         assert "@user" not in shown  # also if the end of the code is cut off
     assert text.endswith("The rest is cut off.")
+    assert "<b>@\u200buser &lt;b&gt; <code>&lt;i&gt;</code> &#91;x&#93;(//y)</b>" in remarks[-1].text
 
 
 def test_size_of_a_guide() -> None:
@@ -357,7 +409,8 @@ def test_small_model_costs_more_for_long_prompts_and_gets_no_choice_of_tools() -
 
 
 class Server:
-    def __init__(self, may_write: bool = True) -> None:
+    def __init__(self, may_write: bool = True, may_close: bool = True) -> None:
+        self.may_close = may_close
         self.may_write = may_write
         self.calls: list[tuple[str, str, str, Any]] = []
 
@@ -366,9 +419,21 @@ class Server:
         self.calls.append((method, path, headers["Authorization"], sent))
         if path.endswith("/access_tokens"):
             write = sent["permissions"]["pull_requests"] == "write"
-            if write and not self.may_write:
+            closes = sent["permissions"].get("contents") == "write"
+            if (write and not self.may_write) or (closes and not self.may_close):
                 raise PlatformError("The permissions requested are not granted", 422)
-            return {"token": "writes" if write else "reads", "expires_at": "2099-01-01T00:00:00Z"}
+            return {"token": "closes" if closes else "writes" if write else "reads", "expires_at": "2099-01-01T00:00:00Z"}
+        if path == "/graphql" and "mutation" in sent["query"]:
+            return {"errors": [{"type": "FORBIDDEN"}]} if sent["variables"]["id"] == "T9" else {"data": {}}
+        if path == "/graphql":
+            more = sent["variables"]["after"] is None
+            nodes = [{"id": "T1", "isResolved": True, "resolvedBy": {"login": "x"}, "comments": {"nodes": [
+                {"url": "https://github.com/a/b/pull/3#discussion_r5097545801"}]}}] if more else [
+                {"id": "T2", "isResolved": False, "resolvedBy": None, "comments": {"nodes": [
+                    {"url": "https://github.com/a/b/pull/3#discussion_r6"}]}},
+                {"id": "T3", "isResolved": False, "resolvedBy": None, "comments": {"nodes": []}}]
+            return {"data": {"repository": {"pullRequest": {"reviewThreads": {
+                "pageInfo": {"hasNextPage": more, "endCursor": "c"}, "nodes": nodes}}}}}
         if "/compare/" in path:
             patch = "@@ -1,2 +1,3 @@ def f\n a\n-b\n+c\n+d\n\\ No newline at end of file\n@@ -9 +10 @@\n-x\n+y"
             return {"files": [{"filename": "b.py", "patch": patch}, {"filename": "x.png"}]}
@@ -408,6 +473,26 @@ def test_github_writes_only_with_a_token_for_that(key: str) -> None:
             {"path": "b.py", "line": 2, "side": "RIGHT", "body": "x"}]}),
         ("POST", "/repos/a/b/pulls/3/reviews", {"event": "COMMENT", "body": "text", "comments": []}),
     ]
+
+
+def test_conversations(key: str) -> None:
+    """@relation(REV-019, REV-041, scope=function)"""
+    server = Server()
+    github = GitHub("https://github.com", 7, key, server)
+    assert github.conversations("a/b", 3) == {
+        5097545801: Conversation("T1", True, "x"), 6: Conversation("T2", False, "")}
+    github.close_conversation("a/b", "T1")
+    github.rewrite_review("a/b", 3, 8, "text")
+    assert [(method, path) for method, path, token, _ in server.calls if token == "Bearer closes"] == [("POST", "/graphql")]
+    assert ("PUT", "/repos/a/b/pulls/3/reviews/8", "Bearer writes", {"body": "text"}) in server.calls
+    assert github.access("a/b").token == "reads"
+    with pytest.raises(PlatformError, match="stays open"):
+        github.close_conversation("a/b", "T9")
+    with pytest.raises(PlatformError, match="Contents: Read and write"):
+        GitHub("https://github.com", 7, key, Server(may_close=False)).close_conversation("a/b", "T1")
+    with pytest.raises(PlatformError, match="no usable answer"):
+        GitHub("https://github.com", 7, key, lambda *_: {
+            "id": 1, "token": "x", "expires_at": "2099-01-01T00:00:00Z"}).conversations("a/b", 3)
 
 
 def test_missing_right_is_named(key: str) -> None:

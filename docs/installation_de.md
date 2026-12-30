@@ -115,8 +115,9 @@ Repositories erscheint jedes fertige Review im Pull Request:
 
 - **Reviewer's Guide:** ein Kommentar, der die Änderung beschreibt, mit Ergebnis,
   Prüfern, Kosten und Tokens. Das nächste Review des Pull Requests ersetzt ihn.
-- **Review:** die Befunde als Kommentare an den Zeilen. Ohne Befunde gibt es keines. Es
-  gibt nie frei und blockiert nie.
+- **Review:** das Ergebnis und eine Liste aller Befunde mit Schweregrad und Link zum
+  Kommentar an der Zeile. Befunde sind aufgeklappt, solange sie offen sind, und zugeklappt,
+  wenn sie erledigt sind. Ohne Befunde gibt es kein Review. Es gibt nie frei und blockiert nie.
 
 Die App braucht *Pull requests: Read and write*. Änderst du das Recht später, musst du es
 auf GitHub für die Installation bestätigen. Der Dienst nutzt das Schreibrecht nur für diese
@@ -139,14 +140,22 @@ Push. Gelesen wird nur der neue Teil, ohne das, was aus dem Ziel-Branch kam. Daz
 Dienst nach jedem Befund, der noch offen ist:
 
 - **Behoben:** Der Kommentar an der Zeile bekommt den Vermerk „Behoben mit Commit …“ mit dem
-  Grund, der Befund wird eingeklappt. Die Unterhaltung auf GitHub bleibt offen: Schließen kann
-  eine App sie nur mit dem Recht, Code zu schreiben (*Contents: Read and write*), und das
-  verlangt ClawDigger nicht.
-- **Noch offen:** kein zweiter Kommentar. Der Befund zählt im Reviewer's Guide mit.
-- **Neue Befunde:** Sie kommen als weiteres Review.
+  Grund, der Befund wird eingeklappt. Mit einem zusätzlichen Recht schließt der Dienst auch die
+  Unterhaltung, siehe unten.
+- **Noch offen:** kein zweiter Kommentar. Der Befund bleibt in der Liste des neuesten Reviews.
+- **Neue Befunde:** Sie kommen als weiteres Review, das dann die Liste trägt.
+- **Von Hand geschlossen:** Eine Unterhaltung, die jemand als erledigt markiert hat, zählt als
+  erledigt. Die Liste zeigt das nach dem nächsten Review.
 
 Pushes nur mit erzeugten Dateien oder Daten starten kein Review. `after_push: false`
 schaltet diese Reviews aus. Ein einzelnes geht dann mit `clawdigger review owner/name#34`.
+
+**Unterhaltungen schließen (freiwillig):** GitHub lässt eine App eine Unterhaltung nur dann
+schließen, wenn sie Code schreiben darf. Möchtest du das, stelle in der App *Contents: Read and
+write* ein und bestätige es für die Installation. Der Dienst nutzt dieses Recht für nichts
+anderes: git und alle übrigen Anfragen behalten ihre kleineren Tokens. Wer an den privaten
+Schlüssel der App kommt, könnte dann aber Code hochladen. Schütze deinen Hauptbranch mit einer
+Regel, die auch für Apps gilt. Ohne das Recht bleiben die Unterhaltungen offen.
 
 ### Webseite
 

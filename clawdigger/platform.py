@@ -66,6 +66,13 @@ class Placed(Post):
     line: int
 
 
+@dataclass(frozen=True)
+class Conversation:
+    id: str
+    closed: bool
+    by: str  # who has closed it
+
+
 class Platform(Protocol):
     def open_pulls(self, repository: str) -> list[Pull]: ...
 
@@ -89,6 +96,12 @@ class Platform(Protocol):
 
     def remarks(self, repository: str, number: int) -> list[Placed]: ...
 
+    def conversations(self, repository: str, number: int) -> dict[int, Conversation]:
+        """The conversations on lines, by the ID of their first comment."""
+
+    def close_conversation(self, repository: str, conversation: str) -> None:
+        """Marks it as resolved. Needs more rights than everything else."""
+
     def visible_lines(self, repository: str, base: str, head: str) -> dict[str, set[int]]:
         """Lines of the new files that the platform shows in the change. Only they can get a remark."""
 
@@ -96,6 +109,9 @@ class Platform(Protocol):
 
     def rewrite_remark(self, repository: str, remark: int, text: str) -> None:
         """Replaces the text of a comment on a line that this service has written."""
+
+    def rewrite_review(self, repository: str, number: int, review: int, text: str) -> None:
+        """Replaces the text of a review that this service has written. Its comments on lines stay."""
 
     def write_review(self, repository: str, number: int, commit: str | None, text: str, remarks: list[Remark]) -> None:
         """A review that neither approves nor blocks. ``commit`` is ``None`` if it is no longer in the pull request."""
