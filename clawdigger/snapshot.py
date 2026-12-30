@@ -1,0 +1,157 @@
+"""Read-only view of one commit and its change against a base commit.
+
+Everything is read from the git objects, never from a working copy. A symbolic
+link in a pull request can therefore not lead to files of this computer.
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+from dataclasses import dataclass
+from functools import cached_property
+from pathlib import Path
+
+MAX_LINES = 400
+MAX_HITS = 100
+_COMMIT = re.compile(r"[0-9a-f]{40}")
+_HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+
+
+class SnapshotError(Exception):
+    """The repository or a commit cannot be read."""
+
+
+@dataclass(frozen=True)
+class Entry:
+    """A file in the tree of the commit."""
+
+    mode: str
+    size: int
+
+    @property
+    def regular(self) -> bool:
+        return self.mode in ("100644", "100755")
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    """The commit ``head`` and its change since ``base``."""
+
+    repo: Path
+    base: str
+    head: str
+
+    @classmethod
+    def open(cls, repo: Path, base: str, head: str) -> Snapshot:
+        """Resolves both names to commits. ``base`` must be the merge base."""
+        return cls(repo, _resolve(repo, base), _resolve(repo, head))
+
+    def _git(self, *args: str) -> bytes:
+        return _git(self.repo, *args)
+
+    @cached_property
+    def tree(self) -> dict[str, Entry]:
+        found = {}
+        for line in self._git("ls-tree", "-r", "-l", "-z", self.head).split(b"\0"):
+            if line:
+                meta, name = line.split(b"\t", 1)
+                mode, _kind, _sha, size = meta.split()
+                found[name.decode("utf-8", "surrogateescape")] = Entry(
+                    mode.decode(), int(size) if size != b"-" else 0
+                )
+        return found
+
+    def content(self, path: str) -> bytes:
+        entry = self.tree.get(path)
+        if entry is None or not entry.regular:
+            raise SnapshotError(f"no such file: {path}")
+        return self._git("cat-file", "blob", f"{self.head}:{path}")
+
+    @cached_property
+    def changed_files(self) -> list[str]:
+        """Changed files that still exist, also with special characters in the name."""
+        raw = self._git("diff", "--name-only", "-z", "--no-renames", "--diff-filter=d", *self._range)
+        return [name.decode("utf-8", "surrogateescape") for name in raw.split(b"\0") if name]
+
+    @property
+    def _range(self) -> tuple[str, str]:
+        return self.base, self.head
+
+    @cached_property
+    def changed_lines(self) -> dict[str, set[int]]:
+        """Numbers of the added or changed lines of every file in ``head``."""
+        return {path: self._lines_of(path) for path in self.changed_files}
+
+    def _lines_of(self, path: str) -> set[int]:
+        diff = self._git(
+            "diff", "--unified=0", "--no-renames", "--no-ext-diff", "--no-textconv", *self._range,
+            "--", f":(literal){path}",
+        )
+        lines: set[int] = set()
+        for line in diff.decode("utf-8", "replace").splitlines():
+            if match := _HUNK.match(line):
+                start, count = int(match[1]), int(match[2] or 1)
+                lines.update(range(start, start + count))
+        return lines
+
+    def diff(self, context: int = 5) -> str:
+        """The whole change as text, without the content of binary files."""
+        raw = self._git(
+            "-c", "core.quotePath=false", "diff", f"--unified={context}", "--find-renames",
+            "--no-ext-diff", "--no-textconv", "--no-color", *self._range,
+        )
+        return raw.decode("utf-8", "replace")
+
+    # Tools for the model -------------------------------------------------
+
+    def read(self, path: str, start: int = 1, end: int | None = None) -> str:
+        """Lines of a file with their numbers, at most ``MAX_LINES``."""
+        data = self.content(path)
+        if b"\0" in data[:8000]:
+            return f"{path} is a binary file with {len(data)} bytes"
+        lines = data.decode("utf-8", "replace").splitlines()
+        start = max(1, start)
+        last = min(len(lines), end if end is not None else len(lines), start + MAX_LINES - 1)
+        text = "\n".join(f"{n}\t{lines[n - 1]}" for n in range(start, last + 1))
+        return f"{path}, lines {start} to {last} of {len(lines)}\n{text}"
+
+    def search(self, pattern: str, path: str = "") -> str:
+        """Lines that match an extended regular expression."""
+        spec = [f":(literal){path}"] if path else []
+        result = subprocess.run(
+            ["git", "-C", str(self.repo), "-c", "core.quotePath=false", "grep", "-n", "-I", "-E",
+             "-e", pattern, self.head, "--", *spec],
+            capture_output=True, check=False, timeout=60,
+        )
+        if result.returncode > 1:
+            raise SnapshotError(result.stderr.decode("utf-8", "replace").strip())
+        prefix = f"{self.head}:"
+        hits = [line.removeprefix(prefix)[:300]
+                for line in result.stdout.decode("utf-8", "replace").splitlines()]
+        more = f"\n{len(hits) - MAX_HITS} more matches" if len(hits) > MAX_HITS else ""
+        return "\n".join(hits[:MAX_HITS]) + more if hits else "no matches"
+
+    def list(self, prefix: str = "") -> str:
+        """Names of the files below a directory."""
+        prefix = prefix.strip("/")
+        names = [n for n in self.tree if not prefix or n == prefix or n.startswith(prefix + "/")]
+        more = f"\n{len(names) - 500} more files" if len(names) > 500 else ""
+        return "\n".join(names[:500]) + more if names else "no files"
+
+
+def _git(repo: Path, *args: str) -> bytes:
+    result = subprocess.run(
+        ["git", "-C", str(repo), *args], capture_output=True, check=False, timeout=120
+    )
+    if result.returncode:
+        raise SnapshotError(result.stderr.decode("utf-8", "replace").strip())
+    return result.stdout
+
+
+def _resolve(repo: Path, name: str) -> str:
+    sha = _git(repo, "rev-parse", "--verify", "--end-of-options", f"{name}^{{commit}}")
+    text = sha.decode().strip()
+    if not _COMMIT.fullmatch(text):
+        raise SnapshotError(f"not a commit: {name}")
+    return text

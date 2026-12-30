@@ -13,6 +13,9 @@ __pycache__/
 *.pem
 *.sqlite3*
 
+# Result of a dry run
+/clawdigger-review/
+
 # Packages for the release
 /dist/
 

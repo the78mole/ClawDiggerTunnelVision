@@ -15,9 +15,9 @@ open source static analysis. It writes a reviewer's guide, inline comments and
 a check run with a verdict. Everyone can run it themselves, with their own
 GitHub App and their own API key.
 
-**Status:** In preparation. The repository contains the requirements and the
-build so far. The service itself does not exist yet, so there is nothing to
-install. What it is meant to do is described in the
+**Status:** In preparation. So far there is only the [dry run](#dry-run) for a
+single change on your own computer. The service that works on GitHub does not
+exist yet. What it is meant to do is described in the
 [requirements](https://the78mole.github.io/ClawDiggerTunnelVision/requirements/).
 
 ## What it is meant to do
@@ -60,11 +60,29 @@ install. What it is meant to do is described in the
 They only read the code. Tools that execute code from the repository, such as
 clippy or ESLint with its plugins, are not started.
 
+## Dry run
+
+Reviews the change between two commits of a local repository and writes the
+result to `clawdigger-review/review.md` and `review.json`. It publishes nothing.
+
+```sh
+pip install -e .
+export ANTHROPIC_API_KEY=...
+clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main feature)" --head feature
+```
+
+- **It costs money:** the calls are billed to your API key. `--max-cost 2` starts
+  no further call once 2 $ are spent. The last call can exceed the limit a little.
+- **Your code goes to Anthropic:** the model gets the diff and every file that it reads.
+- **Analysers:** the dry run uses ruff, shellcheck, zizmor, actionlint, hadolint,
+  oxlint and cppcheck if they are installed. The result says which ones did not
+  run. opengrep and gitleaks are not connected yet.
+
 ## Layout
 
 | Path | Content |
 | --- | --- |
-| [`clawdigger`](clawdigger) | The service in Python, so far only the scaffold |
+| [`clawdigger`](clawdigger) | The service in Python, so far only the dry run |
 | [`clawdigger/rules`](clawdigger/rules) | The review rules with their sources |
 | [`tools/build_site.py`](tools/build_site.py) | Builds the overview page for GitHub Pages |
 | [`tools/check_licenses.py`](tools/check_licenses.py) | Checks the licenses of all dependencies |

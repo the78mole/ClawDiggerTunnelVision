@@ -1,15 +1,59 @@
-"""Command line of the service. So far it only reports its version."""
+"""Command line of the service. So far there is only the dry run."""
 
 from __future__ import annotations
 
 import argparse
+import sys
 from importlib.metadata import version
+from pathlib import Path
+
+from clawdigger import output
+from clawdigger.provider import PRICES, AnthropicProvider, ProviderError
+from clawdigger.review import review
+from clawdigger.snapshot import Snapshot, SnapshotError
 
 
 def main(argv: list[str] | None = None) -> int:
     """@relation(DEL-002, scope=function)"""
     parser = argparse.ArgumentParser(prog="clawdigger", description="Self-hosted reviewer for GitHub pull requests")
     parser.add_argument("--version", action="version", version=f"%(prog)s {version('clawdigger')}")
-    parser.parse_args(argv)
-    parser.print_help()
+    commands = parser.add_subparsers(dest="command")
+    dry = commands.add_parser(
+        "dry-run", help="review a change and write the result to local files only",
+        description="Reviews the change between two commits. Publishes nothing. "
+                    "Reads the API key from ANTHROPIC_API_KEY.",
+    )
+    dry.add_argument("--repo", type=Path, default=Path("."), help="local git repository (default: this folder)")
+    dry.add_argument("--base", required=True, help="merge base with the target branch")
+    dry.add_argument("--head", required=True, help="commit to review")
+    dry.add_argument("--description", type=Path, help="file with title and description of the pull request")
+    dry.add_argument("--model", choices=PRICES, default="claude-sonnet-5-6")
+    dry.add_argument("--effort", choices=["low", "medium", "high", "xhigh", "max"], default="medium")
+    dry.add_argument("--max-cost", type=float, help="start no further call once this many dollars are spent")
+    dry.add_argument("--language", default="English", help="language of the findings")
+    dry.add_argument("--output", type=Path, default=Path("clawdigger-review"), help="folder for the result")
+    args = parser.parse_args(argv)
+    if args.command is None:
+        parser.print_help()
+        return 0
+    return _dry_run(args)
+
+
+def _dry_run(args: argparse.Namespace) -> int:
+    """@relation(REV-023, scope=function)"""
+    provider = None
+    try:
+        snapshot = Snapshot.open(args.repo, args.base, args.head)
+        description = args.description.read_text(encoding="utf-8") if args.description else ""
+        provider = AnthropicProvider(args.model, args.effort, args.max_cost)
+        result = review(snapshot, provider, description, args.language)
+    except (SnapshotError, OSError) as error:
+        print(f"clawdigger: {error}", file=sys.stderr)
+        return 2
+    except ProviderError as error:
+        print(f"clawdigger: {error}. It cost {error.usage.cost(provider.model):.2f} $.", file=sys.stderr)
+        return 1
+    output.write(result, args.output)
+    print(f"{len(result.findings)} findings, {len(result.dropped)} dropped, {result.cost:.2f} $. "
+          f"See {args.output / 'review.md'}")
     return 0

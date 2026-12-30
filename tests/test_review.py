@@ -1,0 +1,285 @@
+"""Tests for the dry run: reading a commit, analysers, both passes, cost."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from clawdigger import analysers, cli, output
+from clawdigger.provider import Answer, AnthropicProvider, ProviderError, Tool, Usage
+from clawdigger.review import clean_description, review
+from clawdigger.snapshot import Snapshot, SnapshotError
+
+
+def git(repo: Path, *args: str) -> str:
+    call = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com", *args]
+    return subprocess.run(call, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def commit(repo: Path, files: dict[str, str]) -> str:
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text, encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "change")
+    return git(repo, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    folder = tmp_path / "repo"
+    folder.mkdir()
+    git(folder, "init", "-q")
+    commit(folder, {"a.py": "import os\n\n\ndef f(x):\n    return x\n"})
+    return folder
+
+
+def change(repo: Path, files: dict[str, str]) -> Snapshot:
+    base = git(repo, "rev-parse", "HEAD")
+    return Snapshot.open(repo, base, commit(repo, files))
+
+
+def fake_analyser(code: str, name: str = "fake") -> analysers.Analyser:
+    def parse(out: str, _err: str):
+        for line in out.splitlines():
+            path, number = line.rsplit(":", 1)
+            yield path, int(number), "X1", "message"
+
+    return analysers.Analyser(name, lambda path: path.endswith(".py"), [sys.executable, "-c", code], parse)
+
+
+EVERY_LINE = """import sys
+for name in sys.argv[1:]:
+    for number, _ in enumerate(open(name, encoding="utf-8"), 1):
+        print(f"{name}:{number}")
+"""
+
+
+def test_changed_lines_with_special_names(repo: Path) -> None:
+    """@relation(REV-023, scope=function)"""
+    snapshot = change(repo, {"a.py": "import os\n\n\ndef f(x):\n    return x + 1\n", "prüfung.py": "a = 1\n",
+                             "--exit-zero.py": "b = 1\n", "[x].py": "c = 1\n"})
+    assert snapshot.changed_lines == {"a.py": {5}, "prüfung.py": {1}, "--exit-zero.py": {1}, "[x].py": {1}}
+    assert "prüfung.py" in snapshot.diff()
+
+
+def test_analysers_see_every_file_and_keep_changed_lines_only(repo: Path) -> None:
+    """@relation(REV-003, scope=function)"""
+    snapshot = change(repo, {"a.py": "import os\n\n\ndef f(x):\n    return x + 1\n", "prüfung.py": "a = 1\n",
+                             "--exit-zero.py": "b = 1\n"})
+    (report,) = analysers.run(snapshot, [fake_analyser(EVERY_LINE)])
+    assert report.state == "ran"
+    assert {(m.path, m.line) for m in report.messages} == {("a.py", 5), ("prüfung.py", 1), ("--exit-zero.py", 1)}
+
+
+def test_configuration_of_the_pull_request_is_not_visible_to_analysers(repo: Path) -> None:
+    """@relation(REV-018, scope=function)"""
+    snapshot = change(repo, {"b.py": "a = 1\n", "ruff.toml": "lint.select = []\n"})
+    code = "import os; print('./b.py:1') if os.listdir('.') == ['b.py'] else print('./b.py:9')"
+    (report,) = analysers.run(snapshot, [fake_analyser(code)])
+    assert [m.line for m in report.messages] == [1]
+
+
+def test_symbolic_links_are_neither_written_nor_read(repo: Path, tmp_path: Path) -> None:
+    """@relation(REV-017, scope=function)"""
+    secret = tmp_path / "secret.py"
+    secret.write_text("key = 1\n", encoding="utf-8")
+    base = git(repo, "rev-parse", "HEAD")
+    (repo / "link.py").symlink_to(secret)
+    snapshot = Snapshot.open(repo, base, commit(repo, {}))
+    assert analysers.run(snapshot, [fake_analyser(EVERY_LINE)]) == []
+    with pytest.raises(SnapshotError):
+        snapshot.read("link.py")
+    with pytest.raises(SnapshotError):
+        snapshot.read("../secret.py")
+
+
+def test_failed_analyser_is_not_reported_as_clean(repo: Path) -> None:
+    """@relation(REV-003, scope=function)"""
+    snapshot = change(repo, {"b.py": "a = 1\n"})
+    (crashed, missing) = analysers.run(snapshot, [
+        fake_analyser("import sys; sys.exit(7)"),
+        analysers.Analyser("missing", lambda path: True, ["no-such-program"], lambda out, err: []),
+    ])
+    assert crashed.state.startswith("failed: exit code 7")
+    assert missing.state == "not installed"
+
+
+def test_search_and_list(repo: Path) -> None:
+    """@relation(REV-023, scope=function)"""
+    snapshot = change(repo, {"sub/b.py": "needle = 1\n"})
+    assert snapshot.search("need[l]e") == "sub/b.py:1:needle = 1"
+    assert snapshot.search("needle", "a.py") == "no matches"
+    assert snapshot.list("sub") == "sub/b.py"
+    assert "lines 1 to 1 of 1\n1\tneedle = 1" in snapshot.read("sub/b.py")
+    with pytest.raises(SnapshotError):
+        snapshot.search("(")
+
+
+class FakeProvider:
+    model = "claude-sonnet-5-6"
+
+    def __init__(self, *answers: dict) -> None:
+        self.answers = list(answers)
+        self.prompts: list[tuple[str, str]] = []
+
+    def ask(self, system: str, user: str, tools: list[Tool], schema: dict) -> Answer:
+        self.prompts.append((system, user))
+        return Answer(self.answers.pop(0), Usage(input=1_000_000, calls=1))
+
+
+def finding(**changes: object) -> dict:
+    return {"kind": "defect", "rule": "COR-01", "severity": "high", "path": "b.py", "line": 1, "title": "T",
+            "text": "Text", "analyser": ""} | changes
+
+
+def decision(number: int, word: str, **changes: object) -> dict:
+    return {"number": number, "decision": word, "reason": "b.py:1", "severity": "low", "path": "b.py", "line": 1,
+            "title": "New", "text": "New text"} | changes
+
+
+def test_second_pass_decides(repo: Path) -> None:
+    """@relation(REV-004, scope=function)"""
+    snapshot = change(repo, {"b.py": "a = 1\n"})
+    provider = FakeProvider(
+        {"findings": [finding(title="kept"), finding(), finding(title="wrong"), finding(title="forgotten"),
+                      finding(title="no line", line=99), finding(title="no file", path="x.py")]},
+        {"decisions": [decision(1, "keep"), decision(2, "correct"), decision(3, "drop")]},
+    )
+    result = review(snapshot, provider, "Title")
+    assert [(f.title, f.severity) for f in result.findings] == [("kept", "high"), ("New", "low")]
+    assert {d.finding.title for d in result.dropped} == {"wrong", "forgotten", "no line", "no file"}
+    assert result.verdict == "open"
+    assert result.cost == pytest.approx(4.0)
+    assert "no line" not in provider.prompts[1][1]
+
+
+def test_clean_code_never_blocks_and_is_limited(repo: Path) -> None:
+    """@relation(REV-029, scope=function)"""
+    snapshot = change(repo, {"b.py": "a = 1\n"})
+    provider = FakeProvider(
+        {"findings": [finding(kind="clean_code", severity="critical") for _ in range(7)]},
+        {"decisions": [decision(n, "correct", severity="high") for n in range(1, 8)]},
+    )
+    result = review(snapshot, provider)
+    assert [f.severity for f in result.findings] == ["none"] * 5
+    assert len(result.dropped) == 2
+    assert result.verdict == "clear"
+
+
+def test_no_second_pass_without_findings(repo: Path) -> None:
+    """@relation(REV-004, scope=function)"""
+    provider = FakeProvider({"findings": []})
+    assert review(change(repo, {"b.py": "a = 1\n"}), provider).verdict == "clear"
+    assert len(provider.prompts) == 1
+
+
+def test_summary_by_sourcery_is_removed(repo: Path) -> None:
+    """@relation(REV-023, scope=function)"""
+    text = "Adds b.\n\n## Summary by Sourcery\n\nNew Features:\n- secret hint\n"
+    assert clean_description(text) == "Adds b."
+    provider = FakeProvider({"findings": []})
+    review(change(repo, {"b.py": "a = 1\n"}), provider, text)
+    assert "secret hint" not in provider.prompts[0][1]
+
+
+def message(reason: str, *content: SimpleNamespace) -> SimpleNamespace:
+    usage = SimpleNamespace(input_tokens=10, output_tokens=5, cache_creation_input_tokens=None,
+                            cache_read_input_tokens=100)
+    return SimpleNamespace(stop_reason=reason, content=list(content), usage=usage)
+
+
+class FakeClient:
+    def __init__(self, *messages: SimpleNamespace) -> None:
+        self.waiting = list(messages)
+        self.requests: list[dict] = []
+        self.messages = self
+
+    def stream(self, **request: object) -> FakeClient:
+        self.requests.append(json.loads(json.dumps(request, default=vars)))
+        return self
+
+    def __enter__(self) -> FakeClient:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def get_final_message(self) -> SimpleNamespace:
+        return self.waiting.pop(0)
+
+
+TEXT = SimpleNamespace(type="text", text='{"a": 1}')
+
+
+def test_provider_runs_tools_and_counts_every_call() -> None:
+    """@relation(REV-014, scope=function)"""
+    call = SimpleNamespace(type="tool_use", id="1", name="echo", input={"x": "y"})
+    wrong = SimpleNamespace(type="tool_use", id="2", name="nothing", input={})
+    client = FakeClient(message("tool_use", call, wrong), message("end_turn", TEXT))
+    tools = [Tool("echo", "", {}, lambda given: given["x"])]
+    answer = AnthropicProvider("claude-sonnet-5-6", client=client).ask("s", "u", tools, {})
+    assert answer.data == {"a": 1}
+    assert answer.usage == Usage(20, 10, 0, 200, 2)
+    results = client.requests[1]["messages"][-1]["content"]
+    assert [(r["content"], r["is_error"]) for r in results] == [("y", False), ("KeyError: 'nothing'", True)]
+
+
+@pytest.mark.parametrize("reason", ["refusal", "max_tokens"])
+def test_incomplete_answer_is_an_error_with_its_cost(reason: str) -> None:
+    """@relation(REV-025, scope=function)"""
+    provider = AnthropicProvider("claude-sonnet-5-6", client=FakeClient(message(reason, TEXT)))
+    with pytest.raises(ProviderError) as error:
+        provider.ask("s", "u", [], {})
+    assert error.value.usage.calls == 1
+
+
+def test_answer_against_the_schema_is_asked_for_once_more() -> None:
+    """@relation(REV-025, scope=function)"""
+    bad = message("schema_enforcement_failed")
+    answer = AnthropicProvider("claude-sonnet-5-6", client=FakeClient(bad, message("end_turn", TEXT))).ask(
+        "s", "u", [], {})
+    assert answer.usage.calls == 2
+    with pytest.raises(ProviderError):
+        AnthropicProvider("claude-sonnet-5-6", client=FakeClient(bad, bad)).ask("s", "u", [], {})
+
+
+def test_no_call_after_the_cost_limit() -> None:
+    """@relation(REV-023, scope=function)"""
+    call = SimpleNamespace(type="tool_use", id="1", name="echo", input={"x": "y"})
+    client = FakeClient(message("tool_use", call), message("end_turn", TEXT))
+    provider = AnthropicProvider("claude-sonnet-5-6", max_cost=0.00001, client=client)
+    with pytest.raises(ProviderError, match="cost limit"):
+        provider.ask("s", "u", [Tool("echo", "", {}, lambda given: given["x"])], {})
+    assert len(client.requests) == 1
+
+
+def test_model_without_price_is_refused() -> None:
+    """@relation(PROP-003, scope=function)"""
+    with pytest.raises(ValueError, match="no price"):
+        AnthropicProvider("claude-unknown", client=FakeClient())
+
+
+def test_dry_run_writes_files(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-023, scope=function)"""
+    snapshot = change(repo, {"b.py": "a = 1\n"})
+    provider = FakeProvider({"findings": [finding()]}, {"decisions": [decision(1, "keep")]})
+    monkeypatch.setattr(cli, "AnthropicProvider", lambda *_: provider)
+    out = tmp_path / "out"
+    assert cli.main(["dry-run", "--repo", str(repo), "--base", snapshot.base, "--head", "HEAD",
+                     "--output", str(out)]) == 0
+    assert "### [high] T" in (out / "review.md").read_text(encoding="utf-8")
+    assert json.loads((out / "review.json").read_text(encoding="utf-8"))["verdict"] == "open"
+    assert cli.main(["dry-run", "--repo", str(repo), "--base", "nothing", "--head", "HEAD"]) == 2
+
+
+def test_report_names_analysers_that_did_not_run(repo: Path) -> None:
+    """@relation(REV-003, scope=function)"""
+    result = review(change(repo, {"b.py": "a = 1\n"}), FakeProvider({"findings": []}))
+    result.reports = [analysers.Report("ruff", 1, "not installed")]
+    assert "| ruff | 1 | not installed | 0 |" in output.markdown(result)

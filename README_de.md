@@ -15,9 +15,9 @@ statischer Open-Source-Code-Analyse reviewt. Er schreibt einen Reviewer's
 Guide, Inline-Kommentare und einen Check-Run mit Urteil. Jeder kann ihn selbst
 betreiben, mit eigener GitHub App und eigenem API-Schlüssel.
 
-**Stand:** In Vorbereitung. Das Repository enthält bisher die Anforderungen und
-den Build. Den Dienst selbst gibt es noch nicht, es lässt sich also noch nichts
-installieren. Was er können soll, beschreiben die
+**Stand:** In Vorbereitung. Bisher gibt es nur den [Trockenlauf](#trockenlauf)
+für eine einzelne Änderung auf dem eigenen Rechner. Den Dienst, der auf GitHub
+arbeitet, gibt es noch nicht. Was er können soll, beschreiben die
 [Anforderungen](https://the78mole.github.io/ClawDiggerTunnelVision/requirements/).
 
 ## Was er können soll
@@ -60,11 +60,31 @@ installieren. Was er können soll, beschreiben die
 Sie lesen den Code nur. Werkzeuge, die Code aus dem Repository ausführen, etwa
 clippy oder ESLint mit Plugins, startet der Dienst nicht.
 
+## Trockenlauf
+
+Prüft die Änderung zwischen zwei Commits eines lokalen Repositorys und schreibt
+das Ergebnis nach `clawdigger-review/review.md` und `review.json`. Veröffentlicht
+wird nichts.
+
+```sh
+pip install -e .
+export ANTHROPIC_API_KEY=...
+clawdigger dry-run --language German --repo ../projekt --base "$(git -C ../projekt merge-base main feature)" --head feature
+```
+
+- **Es kostet Geld:** Die Aufrufe laufen über deinen API-Schlüssel. Mit
+  `--max-cost 2` beginnt kein weiterer Aufruf, sobald 2 $ verbraucht sind. Der
+  letzte Aufruf kann das Limit etwas überschreiten.
+- **Dein Code geht an Anthropic:** Das Modell bekommt den Diff und jede Datei, die es liest.
+- **Prüfer:** Der Trockenlauf nutzt ruff, shellcheck, zizmor, actionlint,
+  hadolint, oxlint und cppcheck, wenn sie installiert sind. Das Ergebnis nennt
+  die, die nicht liefen. opengrep und gitleaks sind noch nicht angebunden.
+
 ## Aufbau
 
 | Pfad | Inhalt |
 | --- | --- |
-| [`clawdigger`](clawdigger) | Der Dienst in Python, bisher nur das Gerüst |
+| [`clawdigger`](clawdigger) | Der Dienst in Python, bisher nur der Trockenlauf |
 | [`clawdigger/rules`](clawdigger/rules) | Die Prüfregeln mit ihren Quellen (englisch) |
 | [`tools/build_site.py`](tools/build_site.py) | Baut die Übersichtsseite für GitHub Pages |
 | [`tools/check_licenses.py`](tools/check_licenses.py) | Prüft die Lizenzen aller Abhängigkeiten |
