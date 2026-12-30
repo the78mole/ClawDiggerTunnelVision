@@ -5,17 +5,19 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
 import pytest
-from test_publish import GUIDE, Board, Server, found, key  # noqa: F401
+from test_publish import GUIDE, Board, Server, found, key, later  # noqa: F401
 from test_review import decision, finding
 from test_service import NONE, World
 
 from clawdigger import publish
 from clawdigger.github import GitHub
 from clawdigger.platform import Check, PlatformError
+from clawdigger.review import Progress
 from clawdigger.texts import Texts
 
 
@@ -69,7 +71,7 @@ def test_from_the_queue_to_the_result(world: World, checks: Checks) -> None:
     calls = checks.calls
     world.service.poll()
     assert checks.states() == [(1, "completed", "neutral", "Changes recommended")]
-    assert checks.runs[0][2].summary == "Open findings: 1. This is only a hint, not an approval."
+    assert checks.runs[0][2].summary.startswith("Open findings: 1. This is only a hint, not an approval.\n\n**Candidates: 1, dropped: 0**")
     world.service.poll()
     assert checks.calls == calls + 1  # nothing new, nothing written
 
@@ -131,7 +133,7 @@ def test_refused_commit_and_failure_of_the_platform(world: World, checks: Checks
      ("completed", "success", "Open findings: 2. This is only a hint, not an approval.")),
 ])
 def test_states(row: dict[str, Any], expected: tuple[str, str, str]) -> None:
-    empty = {"state": "done", "reason": "", "attempts": 0, "ready_at": 0, "post": None, "verdict": "",
+    empty = {"state": "done", "reason": "", "attempts": 0, "progress": None, "ready_at": 0, "post": None, "verdict": "",
              "pending": 0}
     check = publish.check(empty | row, Texts("English"), 60)
     assert check is not None
@@ -149,7 +151,7 @@ def test_states(row: dict[str, Any], expected: tuple[str, str, str]) -> None:
     ({"ready_at": 580}, "The review has been waiting for 7 min"),
 ])
 def test_time_of_waiting(row: dict[str, Any], title: str) -> None:
-    waiting = {"state": "waiting", "reason": "", "attempts": 0, "post": None, "verdict": "", "pending": 0}
+    waiting = {"state": "waiting", "reason": "", "attempts": 0, "progress": None, "post": None, "verdict": "", "pending": 0}
     check = publish.check(waiting | row, Texts("English"), 1000)
     assert check is not None
     assert check.title == title
@@ -181,3 +183,75 @@ def test_github(key: str) -> None:  # noqa: F811
         GitHub("https://github.com", 7, key, Server(may_check=False)).show_check(
             "a/b", "abc", 3, None, "https://x", Check("queued", "", "T", "S"))
     assert error.value.status == 403
+
+
+def test_progress_of_a_running_review(world: World, checks: Checks, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-056, scope=function)"""
+    seen: list[Check] = []
+    keep = world.store.keep_progress
+
+    def look(*given: Any) -> None:
+        keep(*given)
+        world.service.poll()
+        seen.append(checks.runs[-1][2])
+
+    monkeypatch.setattr(world.store, "keep_progress", look)
+    world.push(1, {"b.py": "a = 1\nb = 2\n"})
+    world.answers = [{"findings": [finding(title="Real @all"), finding(title="Wrong")]}, NONE, NONE,
+                     {"decisions": [decision(1, "keep"), decision(2, "drop")]}, GUIDE]
+    world.round()
+    assert [check.title for check in seen] == [
+        "Step 1 of 6: Static analysers", "Step 2 of 6: Search line by line",
+        "Step 3 of 6: Search for errors in sequences", "Step 4 of 6: Clean code", "Step 5 of 6: Counter-check",
+        "Step 6 of 6: Write the guide and the result"]
+    assert "Candidates" not in seen[1].summary
+    assert seen[4].summary == (
+        "- ✅ Static analysers\n- ✅ Search line by line\n- ✅ Search for errors in sequences\n- ✅ Clean code\n"
+        "- ▶️ **Counter-check**\n- ▫️ Write the guide and the result\n\n"
+        "**Candidates so far, before the counter-check: 2**\n\n- Real @\u200ball\n- Wrong\n\n"
+        "The result comes into the pull request.")
+    world.service.poll()
+    assert checks.runs[0][2].summary == (
+        "Open findings: 1. This is only a hint, not an approval.\n\n"
+        "**Candidates: 2, dropped: 1**\n\n- Real @\u200ball\n- ~~Wrong~~ · dropped")
+    seen.clear()
+    later(world, 1, "open")
+    assert [check.title for check in seen] == [
+        "Step 1 of 4: Static analysers", "Step 2 of 4: Search for errors", "Step 3 of 4: Counter-check",
+        "Step 4 of 4: Write the guide and the result"]
+    assert "Candidates" not in seen[-1].summary  # the finding that stands is none
+
+
+def test_progress_while_the_result_is_written() -> None:
+    """@relation(REV-056, scope=function)"""
+    row = {"state": "done", "reason": "", "attempts": 0, "ready_at": 0, "post": "waiting", "verdict": "", "pending": 0,
+           "progress": '{"steps": ["Counter-check", "Write the guide and the result"], "done": 1, "found": [], "dropped": ["A"], "decided": true}'}
+    check = publish.check(row, Texts("German"), 60)
+    assert check is not None
+    assert check.title == "Schritt 2 von 2: Guide und Ergebnis schreiben"
+    assert "**Kandidaten: 1, verworfen: 1**\n\n- ~~A~~ · verworfen" in check.summary
+
+
+def test_progress_does_not_go_back(world: World, checks: Checks) -> None:
+    """@relation(REV-056, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"})
+    world.service.poll()
+    job = world.store.latest_job("a/b", 1)
+    assert job is not None
+
+    def kept(*given: Any) -> Any:
+        world.store.keep_progress(job, Progress(*given))
+        return json.loads(world.store.checks("a/b")[0]["progress"])
+
+    assert kept(["A", "B", "C"], 1, ["x"], ["y"])["done"] == 1
+    assert kept(["A", "B", "C"], 0, [], [])["found"] == ["x"]  # goes on after a pause
+    assert kept(["A", "C"], 0, [], [])["done"] == 0  # another review
+    kept(["A", "C"], 1, [], [])
+    world.store.begin(job, "another model", 0.1, None)
+    assert kept(["A", "C"], 0, [], [])["done"] == 0  # from the start
+
+
+def test_count_of_candidates_with_an_unusable_one() -> None:
+    row = {"progress": json.dumps(vars(Progress(["A", "B"], 1, ["x", "y"], ["z"])))}
+    assert publish._candidates(row, Texts("English")).splitlines() == [
+        "**Candidates so far, before the counter-check: 3**", "", "- x", "- y", "- ~~z~~ · dropped"]
