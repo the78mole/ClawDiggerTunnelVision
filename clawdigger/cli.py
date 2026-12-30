@@ -15,7 +15,8 @@ from datetime import datetime
 from importlib.metadata import version
 from pathlib import Path
 
-from clawdigger import checkers, limits, output, service
+from clawdigger import analysers, checkers, limits, output, service
+from clawdigger.analysers import NotInstalledError, OutputError
 from clawdigger.github import GitHub
 from clawdigger.platform import Platform, PlatformError
 from clawdigger.provider import EFFORTS, PRICES, AnthropicProvider, ProviderError
@@ -34,6 +35,9 @@ from clawdigger.store import Store, StoreError
 CONFIG = Path(os.environ.get("CLAWDIGGER_CONFIG", "/etc/clawdigger/clawdigger.yml"))
 #: Seconds without a sign of life after which the service counts as stuck.
 SILENCE = 900
+_SAMPLES = ("a.py", "a.sh", ".github/workflows/a.yml", "Dockerfile", "a.js", "a.c", "a.cpp", "a.html", "a.json",
+            "a.zsh")
+_WORKFLOW = b"on: push\njobs: {a: {runs-on: ubuntu-latest, steps: [{run: echo}]}}\n"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -75,13 +79,14 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:
     def add(name: str, run: Callable[[argparse.Namespace], int], text: str) -> argparse.ArgumentParser:
         command = commands.add_parser(name, help=text, description=text)
         command.set_defaults(run=run)
-        if run is not _checkers:
+        if run not in (_checkers, _analysers):
             command.add_argument("--config", type=Path, default=CONFIG, help=f"settings file (default: {CONFIG})")
         return command
 
     add("serve", _serve, "run the service: ask GitHub for pull requests and review them, without publishing")
     add("checkers", _checkers, "run the static analysers for the service").add_argument(
         "--socket", type=Path, required=True, help="Unix socket to listen on")
+    add("analysers", _analysers, "test every static analyser of this computer")
     add("status", _status, "show limits and the last jobs").add_argument(
         "--healthy", action="store_true", help="only tell by the exit code whether the service is alive")
     add("show", _show, "show the review of a job").add_argument("job", type=int)
@@ -130,6 +135,23 @@ def _checkers(args: argparse.Namespace) -> int:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     checkers.serve(args.socket)
     return 0
+
+
+def _analysers(_args: argparse.Namespace) -> int:
+    """Starts each analyser once, because a program in its place says little."""
+    failed = 0
+    for analyser in analysers.ANALYSERS:
+        path = next(path for path in _SAMPLES if analyser.applies(path))
+        try:
+            analysers.check_here(analyser, {path: _WORKFLOW if path.endswith(".yml") else b""})
+            state = "works"
+        except NotInstalledError:
+            state = "not installed"
+        except OutputError as error:
+            state = f"failed: {error}"
+        failed += state != "works"
+        print(f"{analyser.name} ({path}): {state}")
+    return 1 if failed else 0
 
 
 def _status(args: argparse.Namespace) -> int:

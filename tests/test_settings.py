@@ -101,3 +101,15 @@ def test_ignored_files_are_left_out_of_the_change(repo: Path) -> None:  # noqa: 
     assert "uv.lock" not in part.diff()
     assert "docs/a" not in part.diff()
     assert "1\tx" in part.read("docs/a/b.md")
+
+
+def test_example_file_shows_the_defaults() -> None:
+    """@relation(REV-030, REV-035, scope=function)"""
+    text = (Path(__file__).parent.parent / "deploy" / "clawdigger.example.yml").read_text(encoding="utf-8")
+    example = installation(text)
+    small = installation(SMALL)
+    assert (example.url, example.limits, example.review, example.authors) == (
+        "https://github.com", small.limits, small.review, small.authors)
+    # Settings that are commented out begin with "# " and a lower case word with a colon, or are indented.
+    shown = re.sub(r"^((?:  )?)# (?=[a-z_]+:(?: |$)| {2,})", r"\1", text, flags=re.MULTILINE)
+    assert installation(shown.replace("url: https://github.example.com", "url: https://github.com")) == example

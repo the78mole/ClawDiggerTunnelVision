@@ -94,8 +94,8 @@ RELATIONS:
 [REQUIREMENT]
 MID: d14b8e656364429ba51f2981e389f8b1
 UID: DEL-004
-STATUS: Agreed
-STAGE: Later
+STATUS: Implemented
+STAGE: Base
 TITLE: Container image
 STATEMENT: >>>
 Every release must provide a container image for arm64 and amd64.

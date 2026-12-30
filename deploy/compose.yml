@@ -1,0 +1,46 @@
+# Runs ClawDigger. Guide: docs/installation.md
+name: clawdigger
+
+x-common: &common
+  image: ghcr.io/the78mole/clawdiggertunnelvision:${CLAWDIGGER_VERSION:-latest}
+  restart: unless-stopped
+  read_only: true
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    options: {max-size: 10m, max-file: "3"}
+
+services:
+  service:
+    <<: *common
+    command: serve
+    depends_on: [checkers]
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - data:/data
+      - socket:/run/clawdigger
+      - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
+      - ./secrets:/run/secrets:ro
+    tmpfs: [/tmp]
+    healthcheck:
+      test: [CMD, clawdigger, status, --healthy]
+      interval: 5m
+      timeout: 30s
+      start_period: 2m
+
+  # Reads the files of strangers. Therefore it has no network, no keys and no data.
+  checkers:
+    <<: *common
+    command: checkers --socket /run/clawdigger/checkers.sock
+    network_mode: none
+    volumes:
+      - socket:/run/clawdigger
+    tmpfs: [/tmp]
+    mem_limit: 2g
+    pids_limit: 256
+
+volumes:
+  data:
+  socket:

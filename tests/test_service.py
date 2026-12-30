@@ -459,3 +459,18 @@ def test_service_starts_and_stops(world: World) -> None:
     stop.set()
     thread.join(10)
     assert not thread.is_alive()
+
+
+def test_every_analyser_has_a_sample(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """@relation(REV-003, scope=function)"""
+    tried = []
+    monkeypatch.setattr(analysers, "check_here", lambda analyser, files: tried.append(analyser.name) or [])
+    assert cli.main(["analysers"]) == 0
+    assert tried == [analyser.name for analyser in analysers.ANALYSERS]
+
+    def missing(*_: Any) -> None:
+        raise NotInstalledError("x")
+
+    monkeypatch.setattr(analysers, "check_here", missing)
+    assert cli.main(["analysers"]) == 1
+    assert "ruff (a.py): not installed" in capsys.readouterr().out

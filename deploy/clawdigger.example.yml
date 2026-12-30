@@ -1,0 +1,52 @@
+# Settings of this installation. Copy the file to clawdigger.yml and adapt it.
+# Lines that begin with "#" show the defaults or an example.
+
+github:
+  # Your own GitHub App, see docs/installation.md.
+  app_id: 123456
+  private_key_file: /run/secrets/github-app.pem
+  # Only for a self-hosted GitHub Enterprise Server. Without this line: github.com.
+  # url: https://github.example.com
+
+anthropic:
+  api_key_file: /run/secrets/anthropic-api-key
+
+# Only these repositories are reviewed. The app must be installed there.
+repositories:
+  - owner/name
+
+# Whose pull requests are reviewed: maintainers, collaborators, outside.
+# Single accounts by number: gh api users/NAME --jq .id
+# people:
+#   authors: [maintainers]
+#   allow: []
+#   block: []
+
+# Dollars. A review only starts if its estimate fits, and is then always finished.
+# limits:
+#   five_hours: 6
+#   week: 23
+#   month: 100
+#   month_starts_on: 1
+
+# Models that a repository can choose in its .clawdigger.yml.
+# models: [claude-sonnet-5-6]
+
+# Defaults for all repositories. A repository can change them in .clawdigger.yml.
+# review:
+#   language: English
+#   model: claude-sonnet-5-6
+#   effort: medium
+#   clean_code:
+#     enabled: true
+#     principles: [DRY, KISS, BOO, FCOI, IOSP, RCA, SLA, SRP, SOC, SCC, ISP, DIP,
+#                  LSP, POLA, IHP, OCP, TDA, LOD, IRD, YAGNI, COMP]
+#   ignore: []
+
+# Seconds between two questions to GitHub, and minutes without a push before a review.
+# poll_seconds: 60
+# quiet_minutes: 5
+
+# Fits to compose.yml.
+data: /data
+checkers: /run/clawdigger/checkers.sock

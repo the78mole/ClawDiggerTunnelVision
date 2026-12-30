@@ -1,0 +1,9 @@
+{
+  "name": "clawdigger-analysers",
+  "description": "Static analysers in the image that come from npm",
+  "private": true,
+  "dependencies": {
+    "@biomejs/biome": "2.6.12",
+    "oxlint": "1.100.0"
+  }
+}

@@ -1,0 +1,8 @@
+# Static analysers in the image. shellcheck-py and actionlint-py fetch the
+# program for the platform while they are installed and check its checksum.
+actionlint-py==1.7.12.25
+cppcheck==1.5.3
+hadolint-bin==2.15.1
+ruff==0.17.8
+shellcheck-py==0.12.0.1
+zizmor==1.34.0

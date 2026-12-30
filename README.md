@@ -15,9 +15,10 @@ open source static analysis. It writes a reviewer's guide, inline comments and
 a check run with a verdict. Everyone can run it themselves, with their own
 GitHub App and their own API key.
 
-**Status:** In preparation. So far there is only the [dry run](#dry-run) for a
-single change on your own computer. The service that works on GitHub does not
-exist yet. What it is meant to do is described in the
+**Status:** In preparation. The service already runs: it reviews new pull requests
+and keeps the results to itself. It does not write to GitHub yet. How to set it up is
+described in the [installation guide](docs/installation.md). For a single change on
+your own computer there is the [dry run](#dry-run). What is still to come is described in the
 [requirements](https://the78mole.github.io/ClawDiggerTunnelVision/requirements/).
 
 ## What it is meant to do
@@ -47,7 +48,9 @@ exist yet. What it is meant to do is described in the
 - **Self-hosted:** Docker Compose on arm64 and amd64, one SQLite file, with a
   webhook or without an open port.
 
-### Planned static analysers
+### Static analysers
+
+opengrep and gitleaks are planned, the others are connected.
 
 | Language or file | Analysers |
 | --- | --- |
@@ -95,6 +98,8 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
 | Path | Content |
 | --- | --- |
 | [`clawdigger`](clawdigger) | The service in Python. So far it publishes nothing on GitHub |
+| [`deploy`](deploy) | Docker Compose file, example of the settings, list of the analysers in the image |
+| [`docs`](docs) | [Installation guide](docs/installation.md) and logo |
 | [`clawdigger/rules`](clawdigger/rules) | The review rules with their sources |
 | [`tools/build_site.py`](tools/build_site.py) | Builds the overview page for GitHub Pages |
 | [`tools/check_licenses.py`](tools/check_licenses.py) | Checks the licenses of all dependencies |
@@ -129,6 +134,8 @@ GitHub Pages:
 
 - **Release:** the Python package `clawdigger-<version>-py3-none-any.whl` and
   `ClawDiggerTunnelVision-Requirements-v<version>.html` (requirements in one file).
+- **Container image:** `ghcr.io/the78mole/clawdiggertunnelvision` for amd64 and
+  arm64, with the tags `<version>` and `latest`.
 - **GitHub Pages:** the [overview page](https://the78mole.github.io/ClawDiggerTunnelVision/)
   with requirements, test report and coverage.
 

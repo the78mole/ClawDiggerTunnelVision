@@ -114,6 +114,37 @@ jobs:
           path: dist
           if-no-files-found: error
 
+  image:
+    name: Container image
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      CLAWDIGGER_VERSION: ${{ needs.version.outputs.version }}
+    strategy:
+      matrix:
+        platform: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Emulator for the other platform
+        if: matrix.platform != 'amd64'
+        run: docker run --privileged --rm "${BINFMT}" --install "${PLATFORM}"
+        env: &platform
+          PLATFORM: ${{ matrix.platform }}
+          BINFMT: tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+      - name: Build
+        run: >
+          docker buildx build --platform "linux/${PLATFORM}" --build-arg CLAWDIGGER_VERSION
+          --tag clawdigger:test --load .
+        env: *platform
+      - name: Check program and analysers
+        run: |
+          run=(docker run --rm --platform "linux/${PLATFORM}" --read-only --tmpfs /tmp --network none clawdigger:test)
+          test "$("${run[@]}" --version)" = "clawdigger ${CLAWDIGGER_VERSION}"
+          "${run[@]}" analysers
+        env: *platform
+      - name: Check Compose file
+        run: docker compose --file deploy/compose.yml config --quiet
+
   licenses:
     name: Licenses
     runs-on: ubuntu-latest
@@ -200,7 +231,7 @@ jobs:
 
   release:
     name: Release
-    needs: [version, package, test, licenses, requirements]
+    needs: [version, package, image, test, licenses, requirements]
     # A rerun on a commit that already has a release does not create a
     # second one.
     if: >-
@@ -241,6 +272,35 @@ jobs:
             --generate-notes \
             dist/*.whl \
             "ClawDiggerTunnelVision-Requirements-${TAG}.html"
+
+  publish-image:
+    name: Publish container image
+    needs: [version, release]
+    # Not with "always": without a release there is no image.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      CLAWDIGGER_VERSION: ${{ needs.version.outputs.version }}
+      IMAGE: ghcr.io/the78mole/clawdiggertunnelvision
+      BINFMT: tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Prepare
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          docker run --privileged --rm "${BINFMT}" --install arm64
+          docker buildx create --use
+          echo "${TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+      - name: Build and publish
+        run: >
+          docker buildx build --platform linux/amd64,linux/arm64 --build-arg CLAWDIGGER_VERSION
+          --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}"
+          --label "org.opencontainers.image.licenses=MIT"
+          --label "org.opencontainers.image.version=${CLAWDIGGER_VERSION}"
+          --tag "${IMAGE}:${CLAWDIGGER_VERSION}" --tag "${IMAGE}:latest" --push .
 
   site:
     name: Site for GitHub Pages

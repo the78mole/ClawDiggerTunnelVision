@@ -1,0 +1,115 @@
+# Installation
+
+English version: [installation.md](installation.md)
+
+ClawDigger läuft mit Docker Compose auf arm64 und amd64. Du brauchst einen Rechner,
+der immer an ist, eine eigene GitHub App und einen API-Schlüssel von Anthropic. Ein
+offener Port ist nicht nötig: Der Dienst fragt GitHub einmal pro Minute.
+
+> Bisher veröffentlicht der Dienst nichts auf GitHub. Er prüft neue Pull Requests und
+> legt das Ergebnis in seiner eigenen Datenbank ab.
+
+## 1. GitHub App anlegen
+
+Wer ClawDigger betreibt, legt eine eigene App an. Sie braucht keinen Server und keine
+Web-Adresse.
+
+1. [New GitHub App](https://github.com/settings/apps/new) öffnen. Bei einer
+   Organisation: *Settings*, *Developer settings*, *GitHub Apps*, *New GitHub App*.
+2. Name: ein beliebiger freier Name, zum Beispiel `clawdigger-deinname`. Homepage URL:
+   eine beliebige Adresse, zum Beispiel die deines Repositorys.
+3. Webhook: den Haken bei *Active* entfernen.
+4. *Repository permissions*, sonst nichts:
+
+   | Recht | Zugriff |
+   | --- | --- |
+   | Contents | Read-only |
+   | Pull requests | Read-only |
+   | Metadata | Read-only (setzt GitHub selbst) |
+
+5. *Where can this GitHub App be installed?*: *Only on this account*.
+6. *Create GitHub App*. Auf der nächsten Seite die *App ID* notieren.
+7. *Private keys*, *Generate a private key*. Der Browser speichert eine `.pem`-Datei.
+8. Links *Install App*, dein Konto wählen, dann *Only select repositories* und die
+   Repositorys, die geprüft werden sollen.
+
+## 2. Dateien vorbereiten
+
+```sh
+mkdir -p clawdigger/secrets && cd clawdigger
+url=https://raw.githubusercontent.com/the78mole/ClawDiggerTunnelVision/main/deploy
+curl -fsSLO "$url/compose.yml"
+curl -fsSL "$url/clawdigger.example.yml" -o clawdigger.yml
+```
+
+Die Schlüsseldatei der App kommt nach `secrets/github-app.pem`, der API-Schlüssel in
+die Datei `secrets/anthropic-api-key`. Lege in der
+[Claude Console](https://platform.claude.com/) am besten einen eigenen Schlüssel mit
+Ausgabenlimit an, dann gibt es eine zweite Grenze.
+
+Der Dienst läuft als Benutzer 10001. Nur dieser soll die Schlüssel lesen können:
+
+```sh
+sudo chown -R 10001 secrets && sudo chmod 500 secrets && sudo chmod 400 secrets/*
+```
+
+In `clawdigger.yml` trägst du App-ID und Repositorys ein. Alles andere hat Vorgaben,
+die in der Datei erklärt sind. Für deutsche Befunde setzt du `review.language: German`.
+
+**Eigener GitHub Enterprise Server:** Lege die App dort an und setze `github.url` auf
+seine Adresse. Ohne diese Zeile nutzt der Dienst github.com. Mit einem echten Server
+ist das noch nicht getestet.
+
+## 3. Starten
+
+```sh
+docker compose up -d
+docker compose logs -f service
+```
+
+Das Log zeigt, wie viele offene Pull Requests der Dienst auslässt: Beim ersten Start
+merkt er sie sich nur. Ab dann prüft er jeden neuen Pull Request, fünf Minuten nach
+dem letzten Push. Entwürfe warten, bis sie bereit sind.
+
+```sh
+docker compose exec service clawdigger status                  # Limits und Aufträge
+docker compose exec service clawdigger show 12                 # Review zu Auftrag 12
+docker compose exec service clawdigger review owner/name#34    # von Hand hinzufügen
+docker compose exec service clawdigger review owner/name#34 --force
+docker compose exec checkers clawdigger analysers              # laufen alle Prüfer?
+```
+
+`--force` startet auch, wenn ein Limit erreicht ist.
+
+## Einstellungen im Repository
+
+Die Datei `.clawdigger.yml` in einem Repository ändert das Review dort. Gelesen wird
+sie nur aus dem Ziel-Branch, nie aus dem Pull Request.
+
+```yaml
+language: German            # Sprache der Befunde
+clean_code:
+  principles: [DRY, KISS]   # oder "enabled: false"
+ignore: [docs/generated/**] # zusätzlich zu Lock- und anderen erzeugten Dateien
+effort: medium
+# model: ...                # nur Modelle, die die Installation erlaubt
+# enabled: false            # keine Reviews in diesem Repository
+```
+
+Hat die Datei einen Fehler, startet kein Review, und `clawdigger status` nennt die Zeile.
+
+## Gut zu wissen
+
+- **Dein Code geht an Anthropic:** die Änderungen und die Dateien, die das Modell liest.
+- **Limits:** Ist ein Fenster von 5 Stunden, einer Woche oder einem Monat verbraucht,
+  warten Reviews. Ein begonnenes Review läuft immer zu Ende, ein Fenster kann also
+  etwas überschritten werden.
+- **Zwei Container:** Die statischen Prüfer lesen Dateien von Fremden. Sie laufen in
+  einem Container ohne Netz, Schlüssel und Daten.
+- **Neustart:** Ein unterbrochenes Review läuft mit den Antworten weiter, die es schon hat.
+- **Update:** `docker compose pull && docker compose up -d`. Um auf einer Version zu
+  bleiben, schreibst du `CLAWDIGGER_VERSION=1.2.3` in die Datei `.env`.
+- **Backup:** Alles liegt im Volume `data`, in der Datei `clawdigger.sqlite3`. Den
+  Ordner `repositories` daneben holt der Dienst bei Bedarf neu.
+- **Lizenzen im Image:** shellcheck, hadolint und cppcheck stehen unter der GPL,
+  Version 3. Es sind eigene Programme, die der Dienst startet.
