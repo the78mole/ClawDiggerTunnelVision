@@ -213,11 +213,13 @@ class Service:
             now = datetime.fromtimestamp(self._clock(), UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
             self._store.set_comments_until(repository, now)
             return
-        start, slug = since, self._platform.own_name().removesuffix("[bot]")
+        own = self._platform.own_name()
+        slug = own.removesuffix("[bot]")
         for comment in self._platform.spoken(repository, since):
-            command = commands.parse(comment.text, slug)
             # What was changed later does not count either, or an old comment could start something.
-            if command and comment.created >= start and comment.author != self._platform.own_name() and not self._store.is_done(comment.id):
+            fresh = comment.number and comment.created == comment.updated and comment.author != own
+            command = commands.parse(comment.text, slug) if fresh else None
+            if command and not self._store.is_done(comment.id):
                 answer = self._obey(repository, comment, command, slug)
                 self._store.finish_command(comment.id, repository, comment.number, answer, self._clock())
             since = max(since, comment.updated)
@@ -254,7 +256,7 @@ class Service:
                 self._store.forget_guide(last)
             return closed or t("The guide is written again.")
         except PlatformError as error:
-            if not 400 <= error.status < 500:
+            if not 400 <= error.status < 500 or error.status == 429:
                 raise  # the next look tries again
             log.warning("%s: %s: %s", name, command, error)
             return t("GitHub refused: {}", error.status)
@@ -291,6 +293,9 @@ class Service:
         note = self._store.next_note(self._clock())
         if note is None:
             return False
+        if note["repository"] not in self._settings.publish:  # switched off since then
+            self._store.remove_note(note["id"])
+            return True
         try:
             self._platform.write_comment(note["repository"], note["number"], note["text"], None)
         except PlatformError as error:

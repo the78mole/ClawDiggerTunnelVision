@@ -7,8 +7,12 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from email.message import Message
+from io import BytesIO
 from pathlib import Path
 from typing import Any
+from urllib.error import HTTPError
+from urllib.request import OpenerDirector
 
 import pytest
 from test_publish import BOT, GUIDE, Board, found
@@ -16,7 +20,7 @@ from test_review import decision, finding
 from test_service import NONE, World
 
 from clawdigger.commands import Command, parse
-from clawdigger.github import GitHub
+from clawdigger.github import GitHub, send
 from clawdigger.platform import PlatformError, Spoken
 
 COMMENT = "@digger review"
@@ -34,6 +38,10 @@ COMMENT = "@digger review"
     ("> @digger review", None),
     ("```\n@digger review\n```", None),
     ("~~~~\n~~~\n@digger review\n~~~~\nx", None),
+    ("~~~\n~~~example\n@digger review\n~~~", None),
+    ("```\n``` py\n@digger review\n```", None),
+    ("~~~\nx\n~~~ \t\n@digger review", Command("review")),
+    ("```x```\n```\n@digger review\n```", None),
     ("```\nx\n```\n@digger review", Command("review")),
     ("@digger-two review", None),
     ("@diggers review", None),
@@ -126,6 +134,10 @@ def test_old_comments_do_not_count(world: World) -> None:
     world.round()
     talk.spoken = [replace(talk.spoken[0], updated="2027-02-01T00:00:00Z")]  # only edited now
     world.round()
+    talk.say("Thanks!")
+    world.round()
+    talk.spoken[-1] = replace(talk.spoken[-1], text=COMMENT, updated="2027-03-01T00:00:00Z")  # the newest one
+    world.round()
     assert world.states() == [(1, "skipped")]
 
 
@@ -202,7 +214,7 @@ def test_answer_is_written_later_and_errors_are_named(world: World, talk: Talk) 
     assert talk.answers == []
     world.round()
     assert len(talk.answers) == 1
-    ask, states = github.pull, [404, 502]
+    ask, states = github.pull, [404, 429, 502]
 
     def pull(repository: str, number: int) -> Any:
         if states:
@@ -211,13 +223,49 @@ def test_answer_is_written_later_and_errors_are_named(world: World, talk: Talk) 
 
     github.pull = pull
     talk.say(COMMENT)
-    world.round()  # 502: tries again
+    world.round()  # 502 and 429: tries again
+    world.round()
     assert len(talk.answers) == 1
     world.round()
     assert talk.answers[-1] == "GitHub refused: 404"
 
 
-def test_github_gives_comments_of_pull_requests_only() -> None:
+def test_comments_of_issues_only_move_the_time(world: World, talk: Talk) -> None:
+    talk.say(COMMENT)
+    talk.spoken[0] = replace(talk.spoken[0], number=0)
+    world.round()
+    assert (talk.answers, world.states()) == ([], [])
+    assert world.store.comments_until("a/b") == talk.spoken[0].updated
+
+
+def test_no_answer_after_writing_was_switched_off(world: World, talk: Talk) -> None:
+    world.store.add_note("c/d", 1, "x", world.now)
+    world.round()
+    assert talk.answers == []
+    assert world.store.next_note(world.now) is None
+
+
+@pytest.mark.parametrize(("headers", "text", "status"), [
+    ({}, "Resource not accessible by integration", 403),
+    ({"Retry-After": "60"}, "", 429),
+    ({"X-RateLimit-Remaining": "0"}, "", 429),
+    ({}, "You have exceeded a secondary rate limit", 429),
+])
+def test_too_many_requests(monkeypatch: pytest.MonkeyPatch, headers: dict[str, str], text: str, status: int) -> None:
+    given = Message()
+    for name, value in headers.items():
+        given[name] = value
+
+    def refuse(*_args: Any, **_more: Any) -> None:
+        raise HTTPError("https://x/y", 403, "Forbidden", given, BytesIO(json.dumps({"message": text}).encode()))
+
+    monkeypatch.setattr(OpenerDirector, "open", refuse)
+    with pytest.raises(PlatformError) as caught:
+        send("GET", "https://x/y", {}, None)
+    assert caught.value.status == status
+
+
+def test_github_marks_comments_of_issues() -> None:
     def send(_method: str, address: str, _headers: Any, _body: Any) -> Any:
         if "/issues/comments" in address:
             assert "since=2027-01-01T00%3A00%3A00Z&" in address
@@ -228,4 +276,5 @@ def test_github_gives_comments_of_pull_requests_only() -> None:
 
     github = GitHub("https://github.com", 7, "", send)
     github._proof = lambda: "proof"  # type: ignore[method-assign]
-    assert github.spoken("a/b", "2027-01-01T00:00:00Z") == [Spoken(1, "x", "b", 3, 5, "c", "u")]
+    assert github.spoken("a/b", "2027-01-01T00:00:00Z") == [
+        Spoken(1, "x", "b", 3, 5, "c", "u"), Spoken(2, "x", "b", 0, 5, "c", "u")]

@@ -69,7 +69,10 @@ def send(method: str, address: str, headers: dict[str, str], body: bytes | None)
             text = ""
         path = urlsplit(address).path
         hint = " (renamed or moved?)" if error.code in (301, 307, 308) else ""
-        raise PlatformError(f"{method} {path}: {error.code} {text}{hint}", error.code) from error
+        # GitHub also uses 403 when there were too many requests, which has nothing to do with rights.
+        limited = error.code == 403 and (error.headers.get("Retry-After") or "rate limit" in str(text).lower()
+                                         or error.headers.get("X-RateLimit-Remaining") == "0")
+        raise PlatformError(f"{method} {path}: {error.code} {text}{hint}", 429 if limited else error.code) from error
     except (OSError, ValueError) as error:
         raise PlatformError(f"{method} {urlsplit(address).path}: {error}") from error
 
@@ -164,9 +167,10 @@ class GitHub:
     def spoken(self, repository: str, since: str) -> list[Spoken]:
         found = []
         for item in self._pages(repository, f"/issues/comments?sort=updated&direction=asc&since={quote(since)}&"):
-            if match := re.search(r"/pull/(\d+)#", item.get("html_url") or ""):  # not an issue
-                found.append(Spoken(**vars(_post(item)), number=int(match[1]), author_id=(item.get("user") or {}).get("id", 0),
-                                    created=item["created_at"], updated=item["updated_at"]))
+            match = re.search(r"/pull/(\d+)#", item.get("html_url") or "")
+            found.append(Spoken(**vars(_post(item)), number=int(match[1]) if match else 0,
+                                author_id=(item.get("user") or {}).get("id", 0),
+                                created=item["created_at"], updated=item["updated_at"]))
         return found
 
     def reviews(self, repository: str, number: int) -> list[Post]:
@@ -206,8 +210,9 @@ class GitHub:
                 raise
             raise PlatformError(f"the GitHub App has no permission \"Contents: Read and write\" in {repository}", 403) from error
         answer = self._ask(token, _CLOSE, id=conversation)
-        if answer.get("errors"):
-            raise PlatformError(f"the conversation stays open: {str(answer['errors'])[:300]}", 403)
+        if errors := answer.get("errors"):
+            limited = any(isinstance(error, dict) and error.get("type") == "RATE_LIMITED" for error in errors)
+            raise PlatformError(f"the conversation stays open: {str(errors)[:300]}", 429 if limited else 403)
 
     def _ask(self, token: str, query: str, **variables: Any) -> Any:
         """GraphQL also answers errors with the status 200."""

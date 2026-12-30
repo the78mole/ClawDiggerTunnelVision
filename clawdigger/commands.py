@@ -32,10 +32,12 @@ def parse(text: str, bot: str) -> Command | None:
     mention = re.compile(rf" {{0,3}}@{re.escape(bot)}(?:\[bot\])?(?![\w-])[ \t,:]*(.*)", re.IGNORECASE)
     fence = ""
     for line in re.split(r"\r\n?|\n", text):
-        if mark := re.match(r" {0,3}(`{3,}|~{3,})", line):
+        # Only a line without further text closes a block, and one with "`" behind the marks opens none.
+        if mark := re.match(r" {0,3}(?:(`{3,})([^`]*)|(~{3,})(.*))$", line):
+            marks, more_text = mark[1] or mark[3], mark[2] or mark[4]
             if not fence:
-                fence = mark[1]
-            elif mark[1].startswith(fence):
+                fence = marks
+            elif marks.startswith(fence) and not (more_text or "").strip(" \t"):
                 fence = ""
         elif not fence and (match := mention.match(line)):
             name, *more = match[1].lower().rstrip(" .!").split() or ["help"]
