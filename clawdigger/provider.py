@@ -7,6 +7,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+import anthropic
+
 #: Dollars per million tokens: input, output, cache read. A cache write costs
 #: 1.25 times the input. Source: https://platform.claude.com/docs/en/about-claude/pricing
 PRICES = {
@@ -85,11 +87,7 @@ class AnthropicProvider:
         self.effort = effort
         self.max_cost = max_cost
         self._spent = 0.0
-        if client is None:
-            import anthropic
-
-            client = anthropic.Anthropic(max_retries=5)
-        self._client = client
+        self._client = client or anthropic.Anthropic(max_retries=5)
 
     def ask(self, system: str, user: str, tools: list[Tool], schema: dict[str, Any]) -> Answer:
         usage = Usage()
@@ -99,7 +97,10 @@ class AnthropicProvider:
         for turn in range(MAX_TURNS + 1):
             if self.max_cost is not None and self._spent >= self.max_cost:
                 raise ProviderError(f"cost limit of {self.max_cost:.2f} $ reached", usage)
-            message = self._send(system, messages, tools, schema, last=turn == MAX_TURNS)
+            try:
+                message = self._send(system, messages, tools, schema, last=turn == MAX_TURNS)
+            except anthropic.AnthropicError as error:
+                raise ProviderError(f"{type(error).__name__}: {error}", usage) from error
             used = _usage(message.usage)
             usage.add(used)
             self._spent += used.cost(self.model)

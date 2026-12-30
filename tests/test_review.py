@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import anthropic
 import pytest
 
 from clawdigger import analysers, cli, output
@@ -257,6 +258,22 @@ def test_no_call_after_the_cost_limit() -> None:
     with pytest.raises(ProviderError, match="cost limit"):
         provider.ask("s", "u", [Tool("echo", "", {}, lambda given: given["x"])], {})
     assert len(client.requests) == 1
+
+
+def test_error_of_the_api_keeps_the_cost_so_far() -> None:
+    """@relation(REV-025, scope=function)"""
+
+    class Broken(FakeClient):
+        def get_final_message(self) -> SimpleNamespace:
+            if not self.waiting:
+                raise anthropic.AnthropicError("connection lost")
+            return super().get_final_message()
+
+    call = SimpleNamespace(type="tool_use", id="1", name="echo", input={"x": "y"})
+    provider = AnthropicProvider("claude-sonnet-5-6", client=Broken(message("tool_use", call)))
+    with pytest.raises(ProviderError, match="connection lost") as error:
+        provider.ask("s", "u", [Tool("echo", "", {}, lambda given: given["x"])], {})
+    assert error.value.usage.calls == 1
 
 
 def test_model_without_price_is_refused() -> None:
