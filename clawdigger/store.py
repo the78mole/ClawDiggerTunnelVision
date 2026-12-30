@@ -17,6 +17,9 @@ from typing import Any
 from clawdigger.commands import Command
 from clawdigger.provider import Answer, Usage
 
+#: Begins the hidden first line of an answer.
+NOTE_MARK = "<!-- clawdigger:note:"
+
 #: One entry per version of the database. An older file gets the missing ones.
 _SCHEMAS = ("""
 CREATE TABLE repositories (name TEXT PRIMARY KEY, first_seen REAL NOT NULL) STRICT;
@@ -279,7 +282,7 @@ class Store:
 
     def add_note(self, repository: str, number: int, text: str, now: float) -> None:
         """The hidden first line shows whether the answer already stands in the pull request."""
-        text = f"<!-- clawdigger:note:{secrets.token_hex(8)} -->\n{text}"
+        text = f"{NOTE_MARK}{secrets.token_hex(8)} -->\n{text}"
         self._db.execute("INSERT INTO notes (repository, number, text, ready_at) VALUES (?, ?, ?, ?)",
                          (repository, number, text, now))
 

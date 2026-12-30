@@ -231,6 +231,13 @@ def test_answer_stands_once_after_a_restart(world: World, talk: Talk, monkeypatc
     assert len(talk.answers) == 2
 
 
+def test_answer_without_a_mark_is_always_written(world: World, talk: Talk) -> None:
+    for _ in range(2):  # from before the update, with the same text
+        world.store._db.execute("INSERT INTO notes (repository, number, text, ready_at) VALUES ('a/b', 1, 'x', 0)")
+        world.service.work()
+    assert [post.text for post in talk.guides] == ["x", "x"]
+
+
 def test_waiting_for_a_limit_is_told_once(tmp_path: Path) -> None:
     """@relation(REV-027, scope=function)"""
     world = World(tmp_path, "publish: [a/b]\nlimits: {five_hours: 1.3}\n")

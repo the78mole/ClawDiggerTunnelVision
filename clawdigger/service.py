@@ -58,7 +58,7 @@ from clawdigger.settings import (
     for_repository,
 )
 from clawdigger.snapshot import Snapshot, SnapshotError
-from clawdigger.store import Job, Store
+from clawdigger.store import NOTE_MARK, Job, Store
 from clawdigger.texts import Texts, translate
 
 log = logging.getLogger("clawdigger")
@@ -410,8 +410,10 @@ class Service:
             return True
         try:
             mark, own = note["text"].split("\n", 1)[0], self._platform.own_name()
-            if not any(post.author == own and post.text.startswith(mark)
-                       for post in self._platform.comments(note["repository"], note["number"])):
+            # Answers from before version 7 of the database have no mark.
+            if not mark.startswith(NOTE_MARK) or not any(
+                    post.author == own and post.text.startswith(mark)
+                    for post in self._platform.comments(note["repository"], note["number"])):
                 self._platform.write_comment(note["repository"], note["number"], note["text"], None)
         except PlatformError as error:
             log.error("%s#%d: answer not written: %s", note["repository"], note["number"], error)
