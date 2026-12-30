@@ -25,7 +25,9 @@ arbeitet, gibt es noch nicht. Was er können soll, beschreiben die
 - **Echte Prüfer und Sprachmodell zusammen:** Der Dienst bringt statische
   Open-Source-Prüfer mit und wählt sie nach der Sprache der geänderten Dateien.
   Das Modell prüft jede Meldung im Code, bevor daraus ein Befund wird.
-- **Wenige Fehlalarme:** Ein zweiter Durchlauf versucht, jeden Befund zu
+- **Zwei Suchläufe:** Der erste vergleicht die Änderung mit ihrem Zweck, der
+  zweite verfolgt Fehler, Wiederholungen und unbekannte Werte.
+- **Wenige Fehlalarme:** Eine Gegenprüfung versucht, jeden Befund zu
   widerlegen, bevor er veröffentlicht wird. Begründete Ablehnungen merkt sich
   der Dienst.
 - **Offene Regeln:** Die [Prüfregeln](clawdigger/rules) liegen im Repository,

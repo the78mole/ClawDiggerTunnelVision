@@ -180,8 +180,8 @@ class FakeProvider:
         self.answers = list(answers)
         self.prompts: list[tuple[str, str]] = []
 
-    def ask(self, system: str, user: str, tools: list[Tool], schema: dict) -> Answer:
-        self.prompts.append((system, user))
+    def ask(self, system: str, material: str, task: str, tools: list[Tool], schema: dict) -> Answer:
+        self.prompts.append((system, material, task))
         return Answer(self.answers.pop(0), Usage(input=1_000_000, calls=1))
 
 
@@ -201,14 +201,31 @@ def test_second_pass_decides(repo: Path) -> None:
     provider = FakeProvider(
         {"findings": [finding(title="kept"), finding(), finding(title="wrong"), finding(title="forgotten"),
                       finding(title="no line", line=99), finding(title="no file", path="x.py")]},
+        {"findings": []},
         {"decisions": [decision(1, "keep"), decision(2, "correct"), decision(3, "drop")]},
     )
     result = review(snapshot, provider, "Title")
     assert [(f.title, f.severity) for f in result.findings] == [("kept", "high"), ("New", "low")]
     assert {d.finding.title for d in result.dropped} == {"wrong", "forgotten", "no line", "no file"}
     assert result.verdict == "open"
-    assert result.cost == pytest.approx(4.0)
-    assert "no line" not in provider.prompts[1][1]
+    assert result.cost == pytest.approx(6.0)
+    assert "no line" not in provider.prompts[2][2]
+
+
+def test_second_search_knows_the_first_and_shares_its_cache(repo: Path) -> None:
+    """@relation(REV-003, scope=function)"""
+    snapshot = change(repo, {"b.py": "a = 1\n"})
+    provider = FakeProvider(
+        {"findings": [finding(title="one")]}, {"findings": [finding(title="two")]},
+        {"decisions": [decision(1, "drop"), decision(2, "keep")]},
+    )
+    result = review(snapshot, provider)
+    first, second, check = provider.prompts
+    assert first[:2] == second[:2]
+    assert "SEQ-01" in second[2] and '"one"' in second[2]
+    assert '"one"' in check[2] and '"two"' in check[2]
+    assert [(f.title, f.search) for f in result.findings] == [("two", 2)]
+    assert "Found by the second search." in output.markdown(result)
 
 
 def test_clean_code_never_blocks_and_is_limited(repo: Path) -> None:
@@ -216,6 +233,7 @@ def test_clean_code_never_blocks_and_is_limited(repo: Path) -> None:
     snapshot = change(repo, {"b.py": "a = 1\n"})
     provider = FakeProvider(
         {"findings": [finding(kind="clean_code", severity="critical") for _ in range(7)]},
+        {"findings": []},
         {"decisions": [decision(n, "correct", severity="high") for n in range(1, 8)]},
     )
     result = review(snapshot, provider)
@@ -224,11 +242,11 @@ def test_clean_code_never_blocks_and_is_limited(repo: Path) -> None:
     assert result.verdict == "clear"
 
 
-def test_no_second_pass_without_findings(repo: Path) -> None:
+def test_no_counter_check_without_findings(repo: Path) -> None:
     """@relation(REV-004, scope=function)"""
-    provider = FakeProvider({"findings": []})
+    provider = FakeProvider({"findings": []}, {"findings": []})
     assert review(change(repo, {"b.py": "a = 1\n"}), provider).verdict == "clear"
-    assert len(provider.prompts) == 1
+    assert len(provider.prompts) == 2
 
 
 def test_summary_by_sourcery_is_removed(repo: Path) -> None:
@@ -237,7 +255,7 @@ def test_summary_by_sourcery_is_removed(repo: Path) -> None:
     assert clean_description(text) == "Adds b."
     assert clean_description(text + "\n### Details\n\nx\n\n## Acceptance criteria\n\ny") == (
         "Adds b.\n\n## Acceptance criteria\n\ny")
-    provider = FakeProvider({"findings": []})
+    provider = FakeProvider({"findings": []}, {"findings": []})
     review(change(repo, {"b.py": "a = 1\n"}), provider, text)
     assert "secret hint" not in provider.prompts[0][1]
 
@@ -277,7 +295,7 @@ def test_provider_runs_tools_and_counts_every_call() -> None:
     wrong = SimpleNamespace(type="tool_use", id="2", name="nothing", input={})
     client = FakeClient(message("tool_use", call, wrong), message("end_turn", TEXT))
     tools = [Tool("echo", "", {}, lambda given: given["x"])]
-    answer = AnthropicProvider("claude-sonnet-5-6", client=client).ask("s", "u", tools, {})
+    answer = AnthropicProvider("claude-sonnet-5-6", client=client).ask("s", "m", "t", tools, {})
     assert answer.data == {"a": 1}
     assert answer.usage == Usage(20, 10, 0, 200, 2)
     results = client.requests[1]["messages"][-1]["content"]
@@ -289,7 +307,7 @@ def test_incomplete_answer_is_an_error_with_its_cost(reason: str) -> None:
     """@relation(REV-025, scope=function)"""
     provider = AnthropicProvider("claude-sonnet-5-6", client=FakeClient(message(reason, TEXT)))
     with pytest.raises(ProviderError) as error:
-        provider.ask("s", "u", [], {})
+        provider.ask("s", "m", "t", [], {})
     assert error.value.usage.calls == 1
 
 
@@ -297,10 +315,10 @@ def test_answer_against_the_schema_is_asked_for_once_more() -> None:
     """@relation(REV-025, scope=function)"""
     bad = message("schema_enforcement_failed")
     answer = AnthropicProvider("claude-sonnet-5-6", client=FakeClient(bad, message("end_turn", TEXT))).ask(
-        "s", "u", [], {})
+        "s", "m", "t", [], {})
     assert answer.usage.calls == 2
     with pytest.raises(ProviderError):
-        AnthropicProvider("claude-sonnet-5-6", client=FakeClient(bad, bad)).ask("s", "u", [], {})
+        AnthropicProvider("claude-sonnet-5-6", client=FakeClient(bad, bad)).ask("s", "m", "t", [], {})
 
 
 def test_no_call_after_the_cost_limit() -> None:
@@ -309,7 +327,7 @@ def test_no_call_after_the_cost_limit() -> None:
     client = FakeClient(message("tool_use", call), message("end_turn", TEXT))
     provider = AnthropicProvider("claude-sonnet-5-6", max_cost=0.00001, client=client)
     with pytest.raises(ProviderError, match="cost limit"):
-        provider.ask("s", "u", [Tool("echo", "", {}, lambda given: given["x"])], {})
+        provider.ask("s", "m", "t", [Tool("echo", "", {}, lambda given: given["x"])], {})
     assert len(client.requests) == 1
 
 
@@ -325,7 +343,7 @@ def test_error_of_the_api_keeps_the_cost_so_far() -> None:
     call = SimpleNamespace(type="tool_use", id="1", name="echo", input={"x": "y"})
     provider = AnthropicProvider("claude-sonnet-5-6", client=Broken(message("tool_use", call)))
     with pytest.raises(ProviderError, match="connection lost") as error:
-        provider.ask("s", "u", [Tool("echo", "", {}, lambda given: given["x"])], {})
+        provider.ask("s", "m", "t", [Tool("echo", "", {}, lambda given: given["x"])], {})
     assert error.value.usage.calls == 1
 
 
@@ -340,22 +358,22 @@ def test_dry_run_writes_files(
 ) -> None:
     """@relation(REV-023, scope=function)"""
     snapshot = change(repo, {"b.py": "a = 1\n"})
-    provider = FakeProvider({"findings": [finding()]}, {"decisions": [decision(1, "keep")]})
+    provider = FakeProvider({"findings": [finding()]}, {"findings": []}, {"decisions": [decision(1, "keep")]})
     monkeypatch.setattr(cli, "AnthropicProvider", lambda *_: provider)
     out = tmp_path / "out"
     assert cli.main(["dry-run", "--repo", str(repo), "--base", snapshot.base, "--head", "HEAD",
                      "--output", str(out)]) == 0
     assert "### [high] T" in (out / "review.md").read_text(encoding="utf-8")
     assert json.loads((out / "review.json").read_text(encoding="utf-8"))["verdict"] == "open"
-    provider.answers = [{"findings": []}]
+    provider.answers = [{"findings": []}, {"findings": []}]
     assert cli.main(["dry-run", "--repo", str(repo), "--base", snapshot.base, "--head", "HEAD",
                      "--output", str(out / "review.md")]) == 2
-    assert "The review cost 2.00 $" in capsys.readouterr().err
+    assert "The review cost 4.00 $" in capsys.readouterr().err
     assert cli.main(["dry-run", "--repo", str(repo), "--base", "nothing", "--head", "HEAD"]) == 2
 
 
 def test_report_names_analysers_that_did_not_run(repo: Path) -> None:
     """@relation(REV-003, scope=function)"""
-    result = review(change(repo, {"b.py": "a = 1\n"}), FakeProvider({"findings": []}))
+    result = review(change(repo, {"b.py": "a = 1\n"}), FakeProvider({"findings": []}, {"findings": []}))
     result.reports = [analysers.Report("ruff", 1, "not installed")]
     assert "| ruff | 1 | not installed | 0 |" in output.markdown(result)

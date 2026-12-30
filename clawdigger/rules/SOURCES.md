@@ -96,7 +96,7 @@ CVSS is owned by FIRST and used by permission; only the level names are used her
 | CWE-125 | CWE-125: Out-of-bounds Read | MITRE | https://cwe.mitre.org/data/definitions/125.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-190 | CWE-190: Integer Overflow or Wraparound | MITRE | https://cwe.mitre.org/data/definitions/190.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-193 | CWE-193: Off-by-one Error | MITRE | https://cwe.mitre.org/data/definitions/193.html | CWE Terms of Use (free use, keep notice) | search.md |
-| CWE-252 | CWE-252: Unchecked Return Value | MITRE | https://cwe.mitre.org/data/definitions/252.html | CWE Terms of Use (free use, keep notice) | search.md |
+| CWE-252 | CWE-252: Unchecked Return Value | MITRE | https://cwe.mitre.org/data/definitions/252.html | CWE Terms of Use (free use, keep notice) | search.md, sequence.md |
 | CWE-295 | CWE-295: Improper Certificate Validation | MITRE | https://cwe.mitre.org/data/definitions/295.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-306 | CWE-306: Missing Authentication for Critical Function | MITRE | https://cwe.mitre.org/data/definitions/306.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-327 | CWE-327: Use of a Broken or Risky Cryptographic Algorithm | MITRE | https://cwe.mitre.org/data/definitions/327.html | CWE Terms of Use (free use, keep notice) | search.md |
@@ -104,12 +104,12 @@ CVSS is owned by FIRST and used by permission; only the level names are used her
 | CWE-347 | CWE-347: Improper Verification of Cryptographic Signature | MITRE | https://cwe.mitre.org/data/definitions/347.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-352 | CWE-352: Cross-Site Request Forgery | MITRE | https://cwe.mitre.org/data/definitions/352.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-362 | CWE-362: Race Condition | MITRE | https://cwe.mitre.org/data/definitions/362.html | CWE Terms of Use (free use, keep notice) | search.md |
-| CWE-367 | CWE-367: Time-of-check Time-of-use Race Condition | MITRE | https://cwe.mitre.org/data/definitions/367.html | CWE Terms of Use (free use, keep notice) | search.md |
+| CWE-367 | CWE-367: Time-of-check Time-of-use Race Condition | MITRE | https://cwe.mitre.org/data/definitions/367.html | CWE Terms of Use (free use, keep notice) | search.md, sequence.md |
 | CWE-369 | CWE-369: Divide By Zero | MITRE | https://cwe.mitre.org/data/definitions/369.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-390 | CWE-390: Detection of Error Condition Without Action | MITRE | https://cwe.mitre.org/data/definitions/390.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-392 | CWE-392: Missing Report of Error Condition | MITRE | https://cwe.mitre.org/data/definitions/392.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-416 | CWE-416: Use After Free | MITRE | https://cwe.mitre.org/data/definitions/416.html | CWE Terms of Use (free use, keep notice) | search.md |
-| CWE-460 | CWE-460: Improper Cleanup on Thrown Exception | MITRE | https://cwe.mitre.org/data/definitions/460.html | CWE Terms of Use (free use, keep notice) | search.md |
+| CWE-460 | CWE-460: Improper Cleanup on Thrown Exception | MITRE | https://cwe.mitre.org/data/definitions/460.html | CWE Terms of Use (free use, keep notice) | search.md, sequence.md |
 | CWE-476 | CWE-476: NULL Pointer Dereference | MITRE | https://cwe.mitre.org/data/definitions/476.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-478 | CWE-478: Missing Default Case in Multiple Condition Expression | MITRE | https://cwe.mitre.org/data/definitions/478.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-480 | CWE-480: Use of Incorrect Operator | MITRE | https://cwe.mitre.org/data/definitions/480.html | CWE Terms of Use (free use, keep notice) | search.md |
@@ -118,15 +118,15 @@ CVSS is owned by FIRST and used by permission; only the level names are used her
 | CWE-532 | CWE-532: Insertion of Sensitive Information into Log File | MITRE | https://cwe.mitre.org/data/definitions/532.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-617 | CWE-617: Reachable Assertion | MITRE | https://cwe.mitre.org/data/definitions/617.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-628 | CWE-628: Function Call with Incorrectly Specified Arguments | MITRE | https://cwe.mitre.org/data/definitions/628.html | CWE Terms of Use (free use, keep notice) | search.md |
-| CWE-636 | CWE-636: Not Failing Securely | MITRE | https://cwe.mitre.org/data/definitions/636.html | CWE Terms of Use (free use, keep notice) | search.md |
+| CWE-636 | CWE-636: Not Failing Securely | MITRE | https://cwe.mitre.org/data/definitions/636.html | CWE Terms of Use (free use, keep notice) | search.md, sequence.md |
 | CWE-639 | CWE-639: Authorization Bypass Through User-Controlled Key | MITRE | https://cwe.mitre.org/data/definitions/639.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-667 | CWE-667: Improper Locking | MITRE | https://cwe.mitre.org/data/definitions/667.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-670 | CWE-670: Always-Incorrect Control Flow Implementation | MITRE | https://cwe.mitre.org/data/definitions/670.html | CWE Terms of Use (free use, keep notice) | search.md |
-| CWE-672 | CWE-672: Operation on a Resource after Expiration or Release | MITRE | https://cwe.mitre.org/data/definitions/672.html | CWE Terms of Use (free use, keep notice) | search.md |
+| CWE-672 | CWE-672: Operation on a Resource after Expiration or Release | MITRE | https://cwe.mitre.org/data/definitions/672.html | CWE Terms of Use (free use, keep notice) | search.md, sequence.md |
 | CWE-681 | CWE-681: Incorrect Conversion between Numeric Types | MITRE | https://cwe.mitre.org/data/definitions/681.html | CWE Terms of Use (free use, keep notice) | search.md |
-| CWE-697 | CWE-697: Incorrect Comparison | MITRE | https://cwe.mitre.org/data/definitions/697.html | CWE Terms of Use (free use, keep notice) | search.md |
+| CWE-697 | CWE-697: Incorrect Comparison | MITRE | https://cwe.mitre.org/data/definitions/697.html | CWE Terms of Use (free use, keep notice) | search.md, sequence.md |
 | CWE-732 | CWE-732: Incorrect Permission Assignment for Critical Resource | MITRE | https://cwe.mitre.org/data/definitions/732.html | CWE Terms of Use (free use, keep notice) | search.md |
-| CWE-754 | CWE-754: Improper Check for Unusual or Exceptional Conditions | MITRE | https://cwe.mitre.org/data/definitions/754.html | CWE Terms of Use (free use, keep notice) | search.md |
+| CWE-754 | CWE-754: Improper Check for Unusual or Exceptional Conditions | MITRE | https://cwe.mitre.org/data/definitions/754.html | CWE Terms of Use (free use, keep notice) | search.md, sequence.md |
 | CWE-770 | CWE-770: Allocation of Resources Without Limits or Throttling | MITRE | https://cwe.mitre.org/data/definitions/770.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-772 | CWE-772: Missing Release of Resource after Effective Lifetime | MITRE | https://cwe.mitre.org/data/definitions/772.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-787 | CWE-787: Out-of-bounds Write | MITRE | https://cwe.mitre.org/data/definitions/787.html | CWE Terms of Use (free use, keep notice) | search.md |

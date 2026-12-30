@@ -70,8 +70,13 @@ class Answer:
 class Provider(Protocol):
     model: str
 
-    def ask(self, system: str, user: str, tools: list[Tool], schema: dict[str, Any]) -> Answer:
-        """Lets the model work with the tools until it answers by the schema."""
+    def ask(
+        self, system: str, material: str, task: str, tools: list[Tool], schema: dict[str, Any]
+    ) -> Answer:
+        """Lets the model work with the tools until it answers by the schema.
+
+        Calls with the same ``system``, ``material``, tools and schema can share a cache.
+        """
 
 
 class AnthropicProvider:
@@ -89,10 +94,15 @@ class AnthropicProvider:
         self._spent = 0.0
         self._client = client or anthropic.Anthropic(max_retries=5)
 
-    def ask(self, system: str, user: str, tools: list[Tool], schema: dict[str, Any]) -> Answer:
+    def ask(
+        self, system: str, material: str, task: str, tools: list[Tool], schema: dict[str, Any]
+    ) -> Answer:
         usage = Usage()
         by_name = {tool.name: tool for tool in tools}
-        messages: list[dict[str, Any]] = [{"role": "user", "content": user}]
+        messages: list[dict[str, Any]] = [{"role": "user", "content": [
+            {"type": "text", "text": material, "cache_control": {"type": "ephemeral"}},
+            {"type": "text", "text": task},
+        ]}]
         enforcement_failed = False
         for turn in range(MAX_TURNS + 1):
             if self.max_cost is not None and self._spent >= self.max_cost:

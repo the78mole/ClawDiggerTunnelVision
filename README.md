@@ -25,7 +25,9 @@ exist yet. What it is meant to do is described in the
 - **Real analysers and a language model together:** the service brings open
   source static analysers and picks them by the language of the changed files.
   The model checks every message in the code before it becomes a finding.
-- **Few false alarms:** a second pass tries to refute every finding before it
+- **Two searches:** the first compares the change with its purpose, the second
+  follows failures, repetition and unknown values.
+- **Few false alarms:** a counter-check tries to refute every finding before it
   is published. Rejections with a reason are remembered.
 - **Open rules:** the [review rules](clawdigger/rules) are part of the
   repository, every one with its source. They also cover clean code.
