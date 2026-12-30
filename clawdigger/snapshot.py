@@ -97,10 +97,17 @@ class Snapshot:
 
     def base_content(self, path: str) -> bytes | None:
         """The file before the change, or ``None`` if there was no regular file."""
-        found = self._git("ls-tree", "-z", self.base, "--", f":(literal){path}").split(b"\0")[0]
+        return self._content_in(self.base, path)
+
+    def start_content(self, path: str) -> bytes | None:
+        """The same for the state with which ``head`` is compared, after a push the earlier review."""
+        return self._content_in(self._start, path)
+
+    def _content_in(self, state: str, path: str) -> bytes | None:
+        found = self._git("ls-tree", "-z", state, "--", f":(literal){path}").split(b"\0")[0]
         if not found.startswith((b"100644 ", b"100755 ")):
             return None
-        return self._git("cat-file", "blob", f"{self.base}:{path}")
+        return self._git("cat-file", "blob", f"{state}:{path}")
 
     @cached_property
     def changed_files(self) -> list[str]:

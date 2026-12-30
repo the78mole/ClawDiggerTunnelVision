@@ -29,6 +29,9 @@ your own computer there is the [dry run](#dry-run). What is still to come is des
 - **Three searches:** the first compares the change with its purpose, the second
   follows failures, unknown values and effects on other places, the third looks
   for clean code only.
+- **Additional rules for special fields:** KiCad, VHDL, embedded systems, FreeRTOS,
+  Arduino and automotive. They are switched off until a
+  [setting](docs/installation.md#additional-rules-for-hardware-embedded-systems-and-vehicles) names them.
 - **Requirements in StrictDoc:** a fixed check, without the model, finds
   duplicate UIDs, missing parents, circles and requirements that no code names
   any more. The model gets the tree around every changed requirement.
@@ -65,6 +68,7 @@ opengrep and gitleaks are planned, the others are connected.
 | C, C++ | cppcheck, opengrep |
 | Shell | shellcheck |
 | zsh | syntax only, with `zsh -n` |
+| VHDL | syntax only, with GHDL, if the rules `vhdl` are switched on |
 | GitHub workflows | zizmor, actionlint with shellcheck |
 | Dockerfile | hadolint |
 | Secrets in all files | gitleaks |
@@ -89,11 +93,12 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
   no further call once 2 $ are spent. The last call can exceed the limit a little.
 - **Your code goes to Anthropic:** the model gets the diff and every file that it reads.
 - **Analysers:** the dry run uses ruff, shellcheck, zizmor, actionlint, hadolint,
-  oxlint, cppcheck, biome and zsh if they are installed. The result says which
+  oxlint, cppcheck, biome, zsh and GHDL if they are installed. The result says which
   ones did not run. opengrep and gitleaks are not connected yet.
 - **Clean code:** `--principles DRY KISS` checks only these principles, and
   `--principles` without a code none. All codes are in
   [`settings.py`](clawdigger/settings.py).
+- **Additional rules:** `--rules kicad vhdl` switches them on.
 - **Generated files** such as lock files and minified scripts are left out.
 
 ## Layout
@@ -121,7 +126,7 @@ clawdigger --version
 
 Tests of analysers that are not installed are skipped. To run them too, install
 `deploy/analysers/requirements.txt` with pip, `deploy/analysers` with `npm ci`
-(its `node_modules/.bin` has to be in `PATH`) and zsh, as the workflow does.
+(its `node_modules/.bin` has to be in `PATH`), zsh and GHDL, as the workflow does.
 
 ## Versions and releases
 

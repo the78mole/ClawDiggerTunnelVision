@@ -8,9 +8,9 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Any
 
+from clawdigger.kicad import Change
 from clawdigger.provider import Provider
 from clawdigger.review import clean_description
-from clawdigger.snapshot import Snapshot
 
 #: Characters of the change that the model reads. More would cost five times as much per token.
 MAX_CHANGE = 250_000
@@ -40,17 +40,17 @@ _SCHEMA: dict[str, Any] = {
 }
 
 
-def ask(provider: Provider, snapshot: Snapshot, description: str, language: str, marker: str) -> dict[str, Any]:
+def ask(provider: Provider, change: Change, description: str, language: str, marker: str) -> dict[str, Any]:
     """Raises ``ProviderError``. ``marker`` must be unknown to the author of the pull request."""
-    change = snapshot.diff()
-    cut = len(change) > MAX_CHANGE
+    text = "\n".join([*change.lines, change.snapshot.diff()])
+    cut = len(text) > MAX_CHANGE
     material = "\n".join([
         f"--- {marker} description", clean_description(description),
-        f"--- {marker} changed files", *snapshot.touched_files,
-        f"--- {marker} change" + (", only the first part" if cut else ""), change[:MAX_CHANGE], f"--- {marker} end"])
+        f"--- {marker} changed files", *change.touched_files,
+        f"--- {marker} change" + (", only the first part" if cut else ""), text[:MAX_CHANGE], f"--- {marker} end"])
     answer = provider.ask(_SYSTEM.format(marker=marker), material,
                           _TASK.format(language=language, parts=MAX_PARTS), [], _SCHEMA)
-    known = set(snapshot.touched_files)
+    known = set(change.touched_files)
     parts = [part | {"files": [path for path in part["files"] if path in known]}
              for part in answer.data["parts"][:MAX_PARTS]]
     return {"summary": answer.data["summary"], "parts": parts, "cut": cut, "model": provider.model,

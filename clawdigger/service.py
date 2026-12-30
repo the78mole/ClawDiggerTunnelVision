@@ -46,7 +46,7 @@ from clawdigger.provider import (
     Usage,
 )
 from clawdigger.publish import Entry
-from clawdigger.review import Finding, review
+from clawdigger.review import Finding, readable, review
 from clawdigger.settings import (
     DATA,
     REPO_FILE,
@@ -566,8 +566,8 @@ class Service:
         provider = self._provider(model, "medium",
                                   lambda usage: self._store.spend(job, model, usage, self._clock()))
         try:
-            found = guide.ask(provider, Snapshot.open(folder, base, job.head, settings.ignore),
-                              f"{job.title}\n\n{job.description}", settings.language, secrets.token_hex(8))
+            change = readable(Snapshot.open(folder, base, job.head, settings.ignore), settings)
+            found = guide.ask(provider, change, f"{job.title}\n\n{job.description}", settings.language, secrets.token_hex(8))
         except ProviderError as error:
             log.warning("%s: no description of the change: %s", name, error)
             found = None
@@ -629,7 +629,7 @@ class Service:
                 since and {finding.path for finding in earlier} & set(snapshot.moved_files)):
             raise NotReviewed("skipped", "only generated or ignored files and data" if not since else
                               "nothing new since the last review, except generated or ignored files and data")
-        lines = sum(len(numbers) for numbers in snapshot.changed_lines.values())
+        lines = readable(snapshot, settings).size
         dollars = limits.estimate(settings.model, lines, self._store.earlier_reviews(settings.model))
         batch = not begun and not job.requested and job.author_group in settings.batch
         if batch:
@@ -659,7 +659,8 @@ class Service:
         if isinstance(inner, BatchProvider):
             inner.check()  # before the analysers run again
         result = review(snapshot, KeepingProvider(inner, self._store, job), f"{job.title}\n\n{job.description}",
-                        settings, lambda shown: analysers.run(shown, check=self._check), job.marker, earlier, look_again)
+                        settings, lambda shown: analysers.run(shown, check=self._check, packs=settings.rules),
+                        job.marker, earlier, look_again)
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, output.data(result),
                                 output.markdown(result), self._clock(), job.repository in self._settings.publish)
         log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)

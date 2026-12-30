@@ -37,6 +37,16 @@ PRINCIPLES = {
     "TDA": "CC-GRN-02", "LOD": "CC-GRN-03", "IRD": "CC-BLU-01", "YAGNI": "CC-BLU-02",
     "COMP": "CC-BLU-03",
 }
+#: Additional rules for special fields, as files in rules/packs. Each has to be switched on. The value names the
+#: files without which it does not matter, empty: it goes with every change.
+PACKS: dict[str, tuple[str, ...]] = {
+    "kicad": (".kicad_sch", ".kicad_pcb", ".kicad_sym", ".kicad_mod", ".kicad_pro", ".kicad_dru"),
+    "vhdl": (".vhd", ".vhdl", ".xdc", ".sdc", ".lpf", ".pcf", ".ucf"),
+    "embedded": (),
+    "freertos": (),
+    "arduino": (),
+    "automotive": (),
+}
 GROUPS = ("maintainers", "collaborators", "outside")
 
 #: Files that programs write. They are not reviewed, and a pull request with only such files is skipped.
@@ -67,6 +77,7 @@ class ReviewSettings:
     need_parent: tuple[str, ...] | None = None  # patterns of UIDs, None: judged by the other requirements
     batch: tuple[str, ...] = ("outside",)  # whose automatic reviews use the Batch API
     after_push: bool = True  # whether a push after a review starts another one
+    rules: tuple[str, ...] = ()  # names of PACKS
 
 
 @dataclass(frozen=True)
@@ -206,6 +217,7 @@ _REVIEW: dict[str, Check] = {
     "requirements": _mapping({"need_parent": _list(_pattern(re.compile(r"\S+"), "a pattern of UIDs, such as SYS-*"))}),
     "batch": _list(_choice(*GROUPS)),
     "after_push": _bool,
+    "rules": _list(_choice(*PACKS)),
 }
 _ACCOUNT = _integer(1, 10**12)
 _INSTALLATION = _mapping({

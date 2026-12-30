@@ -23,6 +23,7 @@ from clawdigger.provider import EFFORTS, PRICES, AnthropicProvider, ProviderErro
 from clawdigger.review import review
 from clawdigger.settings import (
     GENERATED,
+    PACKS,
     PRINCIPLES,
     ReviewSettings,
     Settings,
@@ -34,7 +35,7 @@ from clawdigger.store import Store, StoreError
 
 CONFIG = Path(os.environ.get("CLAWDIGGER_CONFIG", "/etc/clawdigger/clawdigger.yml"))
 _SAMPLES = ("a.py", "a.sh", ".github/workflows/a.yml", "Dockerfile", "a.js", "a.c", "a.cpp", "a.html", "a.json",
-            "a.zsh")
+            "a.zsh", "a.ino", "a.vhd")
 _WORKFLOW = b"on: push\njobs: {a: {runs-on: ubuntu-latest, steps: [{run: echo}]}}\n"
 
 
@@ -58,6 +59,8 @@ def main(argv: list[str] | None = None) -> int:
     dry.add_argument("--language", default="English", help="language of the findings")
     dry.add_argument("--principles", nargs="*", choices=PRINCIPLES, default=list(PRINCIPLES), metavar="CODE",
                      help="clean code principles to check, such as DRY KISS (default: all). Without a code: none")
+    dry.add_argument("--rules", nargs="*", choices=PACKS, default=[], metavar="NAME",
+                     help=f"additional rules: {', '.join(PACKS)} (default: none)")
     dry.add_argument("--output", type=Path, default=Path("clawdigger-review"), help="folder for the result")
     _add_service_commands(commands)
     args = parser.parse_args(argv)
@@ -234,8 +237,9 @@ def _dry_run(args: argparse.Namespace) -> int:
         description = args.description.read_text(encoding="utf-8") if args.description else ""
         provider = AnthropicProvider(args.model, args.effort, args.max_cost)
         settings = ReviewSettings(language=args.language, clean_code=bool(args.principles),
-                                  principles=tuple(args.principles))
-        result = review(snapshot, provider, description, settings)
+                                  principles=tuple(args.principles), rules=tuple(args.rules))
+        result = review(snapshot, provider, description, settings,
+                        lambda shown: analysers.run(shown, packs=settings.rules))
     except (SnapshotError, OSError) as error:
         print(f"clawdigger: {error}", file=sys.stderr)
         return 2

@@ -76,7 +76,7 @@ jobs:
           npm ci --prefix deploy/analysers --ignore-scripts --no-audit --no-fund
           echo "${PWD}/deploy/analysers/node_modules/.bin" >> "$GITHUB_PATH"
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends zsh
+          sudo apt-get install -y --no-install-recommends ghdl zsh
       - name: Tests
         env:
           # A missing analyser is a failure here and not a skipped test.

@@ -24,7 +24,7 @@ RUN --mount=from=uv,source=/uv,target=/bin/uv \
 
 FROM base
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git tzdata zsh \
+    && apt-get install -y --no-install-recommends ghdl git tzdata zsh \
     && rm -rf /var/lib/apt/lists/*
 # The analysers have their own environment, so that they do not mix with the service.
 COPY deploy/analysers/requirements.txt /opt/analysers/

@@ -66,6 +66,10 @@ repositories:
 #   # line, the other requirements of the same document decide.
 #   # requirements:
 #   #   need_parent: [SYS-*]
+#   # Additional rules, all switched off by default. Better switch them on in the
+#   # .clawdigger.yml of the repositories that need them.
+#   # Possible: kicad, vhdl, embedded, freertos, arduino, automotive
+#   rules: []
 #   # Whose automatic reviews use the Batch API: half the price, but the result
 #   # comes after hours. "batch: []" switches it off. Requested reviews never wait.
 #   batch: [outside]

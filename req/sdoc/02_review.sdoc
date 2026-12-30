@@ -1056,3 +1056,95 @@ Kommentar: [Claude] Aus einer Meldung von the78mole vom 30.12.2026 abgeleitet: G
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-001
+
+[REQUIREMENT]
+MID: 76a6d0f181994e78ae478d75bb5ff40d
+UID: REV-060
+STATUS: Verified
+STAGE: Base
+TITLE: Additional rules for special fields
+STATEMENT: >>>
+The service must have additional review rules for KiCad, VHDL, embedded systems, FreeRTOS, Arduino and automotive. Each of them must be switched off until a setting names it.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole of 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] Zusätzliche Regeln für Fachgebiete
+
+Aussage: Der Dienst muss zusätzliche Prüfregeln für KiCad, VHDL, eingebettete Systeme, FreeRTOS, Arduino und Automotive haben. Jede davon muss ausgeschaltet sein, bis eine Einstellung sie nennt.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+
+[REQUIREMENT]
+MID: afd36f33b2f6423880219c79c505f9fc
+UID: REV-061
+STATUS: Verified
+STAGE: Base
+TITLE: Changes of KiCad files in words
+STATEMENT: >>>
+If the rules for KiCad are switched on, the service must give the model the changed components, connections, tracks and copper areas of schematics and boards instead of the lines of the files.
+<<<
+COMMENT: >>>
+[Claude] Way chosen by Claude to fulfil REV-060: nobody can see in the lines of the file which pin is connected to what.
+<<<
+COMMENT: >>>
+[DE] Änderungen an KiCad-Dateien in Worten
+
+Aussage: Sind die Regeln für KiCad eingeschaltet, muss der Dienst dem Modell die geänderten Bauteile, Verbindungen, Leiterbahnen und Kupferflächen von Schaltplänen und Platinen geben statt der Zeilen der Dateien.
+
+Kommentar: [Claude] Von Claude gewählter Weg, REV-060 zu erfüllen: In den Zeilen der Datei sieht niemand, welcher Pin womit verbunden ist.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-060
+
+[REQUIREMENT]
+MID: 4e4a14a10c644f0d859af8295788d9f2
+UID: REV-062
+STATUS: Verified
+STAGE: Base
+TITLE: Syntax of VHDL
+STATEMENT: >>>
+If the rules for VHDL are switched on, the service must check the syntax of changed VHDL files with an open source program, without compiling them.
+<<<
+COMMENT: >>>
+[Claude] Derived from REV-003 and REV-060.
+<<<
+COMMENT: >>>
+[DE] Syntax von VHDL
+
+Aussage: Sind die Regeln für VHDL eingeschaltet, muss der Dienst die Syntax geänderter VHDL-Dateien mit einem Open-Source-Programm prüfen, ohne sie zu übersetzen.
+
+Kommentar: [Claude] Aus REV-003 und REV-060 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-060
+
+[REQUIREMENT]
+MID: 395b16a6cb544f34b03887b3f26b887a
+UID: REV-063
+STATUS: Agreed
+STAGE: Later
+TITLE: VHDL-AMS and SystemC
+STATEMENT: >>>
+The service must also have additional review rules for VHDL-AMS and SystemC.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole of 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] VHDL-AMS und SystemC
+
+Aussage: Der Dienst muss auch zusätzliche Prüfregeln für VHDL-AMS und SystemC haben.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-060

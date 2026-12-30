@@ -30,6 +30,9 @@ kommt, beschreiben die
 - **Drei Suchläufe:** Der erste vergleicht die Änderung mit ihrem Zweck, der
   zweite verfolgt Fehler, unbekannte Werte und Folgen an anderen Stellen, der
   dritte achtet nur auf Clean Code.
+- **Zusätzliche Regeln für Fachgebiete:** KiCad, VHDL, eingebettete Systeme, FreeRTOS,
+  Arduino und Automotive. Sie sind ausgeschaltet, bis eine
+  [Einstellung](docs/installation_de.md#zusätzliche-regeln-für-hardware-eingebettete-systeme-und-fahrzeuge) sie nennt.
 - **Anforderungen in StrictDoc:** Eine feste Prüfung ohne Modell findet doppelte
   UIDs, fehlende Parents, Kreise und Anforderungen, die kein Code mehr nennt.
   Das Modell bekommt den Baum um jede geänderte Anforderung.
@@ -66,6 +69,7 @@ opengrep und gitleaks sind geplant, die übrigen angebunden.
 | C, C++ | cppcheck, opengrep |
 | Shell | shellcheck |
 | zsh | nur Syntax, mit `zsh -n` |
+| VHDL | nur Syntax, mit GHDL, wenn die Regeln `vhdl` eingeschaltet sind |
 | GitHub-Workflows | zizmor, actionlint mit shellcheck |
 | Dockerfile | hadolint |
 | Geheimnisse in allen Dateien | gitleaks |
@@ -92,7 +96,7 @@ clawdigger dry-run --language German --repo ../projekt --base "$(git -C ../proje
   letzte Aufruf kann das Limit etwas überschreiten.
 - **Dein Code geht an Anthropic:** Das Modell bekommt den Diff und jede Datei, die es liest.
 - **Prüfer:** Der Trockenlauf nutzt ruff, shellcheck, zizmor, actionlint,
-  hadolint, oxlint, cppcheck, biome und zsh, wenn sie installiert sind. Das
+  hadolint, oxlint, cppcheck, biome, zsh und GHDL, wenn sie installiert sind. Das
   Ergebnis nennt die, die nicht liefen. opengrep und gitleaks sind noch nicht angebunden.
 - **Clean Code:** `--principles DRY KISS` prüft nur diese Prinzipien, `--principles`
   ohne Kürzel keine. Alle Kürzel stehen in [`settings.py`](clawdigger/settings.py).
@@ -123,7 +127,7 @@ clawdigger --version
 
 Tests zu nicht installierten Prüfern werden übersprungen. Sollen auch sie laufen,
 installiere `deploy/analysers/requirements.txt` mit pip, `deploy/analysers` mit
-`npm ci` (`node_modules/.bin` daraus muss im `PATH` stehen) und zsh, wie im Workflow.
+`npm ci` (`node_modules/.bin` daraus muss im `PATH` stehen), zsh und GHDL, wie im Workflow.
 
 ## Versionen und Releases
 

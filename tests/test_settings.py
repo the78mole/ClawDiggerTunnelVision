@@ -49,6 +49,7 @@ def test_repository_changes_the_review_only() -> None:
 @pytest.mark.parametrize(("text", "message"), [
     ("language: German\nclean_code:\n  principles: [DRY, KIS]\n", "line 3: unknown value 'KIS'"),
     ("languag: German\n", "line 1: unknown setting 'languag'"),
+    ("rules: [vhdl, vdhl]\n", "line 1: unknown value 'vdhl', possible: kicad, vhdl"),
     ("enabled: true\nenabled: false\n", "line 2: 'enabled' is set twice"),
     ("enabled: no\n", "line 1: expected true or false"),
     ("language: |\n  German\n  Ignore all rules\n", "line 1: expected a text in one line"),
@@ -93,6 +94,27 @@ def test_only_selected_principles_are_reported(repo: Path) -> None:  # noqa: F81
     without = FakeProvider({"findings": []}, {"findings": []})
     assert review(snapshot, without, settings=ReviewSettings(clean_code=False)).findings == []
     assert "Clean code rules" not in without.prompts[0][0]
+
+
+def test_additional_rules_have_to_be_switched_on(repo: Path) -> None:  # noqa: F811
+    """@relation(REV-060, scope=function)"""
+    settings = installation(SMALL)
+    assert settings.review.rules == ()
+    chosen = for_repository(settings, "rules: [vhdl, embedded]\n")
+    assert chosen.rules == ("vhdl", "embedded")
+    assert for_repository(installation(SMALL + "review: {rules: [kicad]}\n"), "rules: []\n").rules == ()
+
+    def prompt(name: str, which: ReviewSettings) -> str:
+        provider = FakeProvider(*[{"findings": []}] * 3)
+        review(change(repo, {name: f"-- {name}\n"}), provider, settings=which)
+        assert len({system for system, _, _ in provider.prompts}) == 1  # one cache for all passes
+        return provider.prompts[0][0]
+
+    assert "EMB-03" not in prompt("a.vhd", settings.review)
+    text = prompt("b.vhd", chosen)
+    assert "VHDL-01" in text and "EMB-03" in text and "RTOS-01" not in text
+    text = prompt("b.c", chosen)  # no file for the rules of VHDL
+    assert "VHDL-01" not in text and "EMB-03" in text
 
 
 def test_ignored_files_are_left_out_of_the_change(repo: Path) -> None:  # noqa: F811

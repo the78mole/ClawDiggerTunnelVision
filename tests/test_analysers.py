@@ -8,6 +8,7 @@ import pytest
 from test_review import change, needs, repo  # noqa: F401
 
 from clawdigger import analysers, syntax
+from clawdigger.settings import PACKS
 
 PAGE = """<!doctype html>
 <html lang="en"><head><title>x</title>
@@ -36,8 +37,8 @@ jobs:
 
 def messages(repo: Path, name: str, files: dict[str, str]) -> list[tuple[str, int, str]]:  # noqa: F811
     chosen = [analyser for analyser in analysers.ANALYSERS if analyser.name == name]
-    needs(chosen[0].command[0])
-    reports = analysers.run(change(repo, files), chosen)
+    needs(chosen[0].needs or chosen[0].command[0])
+    reports = analysers.run(change(repo, files), chosen, packs=tuple(PACKS))
     assert [report.state for report in reports] == ["ran"] * len(reports)
     return [(m.path, m.line, m.rule) for report in reports for m in report.messages]
 
@@ -140,3 +141,27 @@ def test_external_entity_is_not_opened(tmp_path: Path) -> None:
     missing = (tmp_path / "missing").as_uri()
     text = f'<!DOCTYPE a [<!ENTITY x SYSTEM "{missing}">]>\n<a>&x;</a>\n'
     assert syntax.check("a.xml", text.encode()) is None
+
+
+ENTITY = "entity a is port ({}); end entity;\n"
+
+
+@pytest.mark.parametrize(("text", "line"), [
+    ("library ieee;\nuse work.unknown.all;\n" + ENTITY.format("x : in missing_type"), None),  # other files are missing
+    (ENTITY.format("sequence : in bit"), None),  # a reserved word since VHDL-2008
+    ("entity a is end;\narchitecture r of a is begin\n  process (all) begin end process;\nend;\n", None),  # only since 2008
+    ("entity a is\nend entity;\narchitecture r of a is begin\n  process begin\n    null\n  end process;\nend;\n", 5),
+])
+def test_syntax_of_vhdl(repo: Path, text: str, line: int | None) -> None:  # noqa: F811
+    """@relation(REV-062, scope=function)"""
+    assert messages(repo, "ghdl", {"a.vhd": text}) == ([("a.vhd", line, "syntax")] if line else [])
+
+
+def test_analysers_of_additional_rules_have_to_be_switched_on(repo: Path) -> None:  # noqa: F811
+    """@relation(REV-060, scope=function)"""
+    snapshot = change(repo, {"a.vhd": "x\n", "a.ino": "int x;\n"})
+
+    def tools(*packs: str) -> list[str]:
+        return [report.tool for report in analysers.run(snapshot, check=lambda *_: [], packs=packs)]
+
+    assert (tools(), tools("vhdl"), tools("arduino", "embedded")) == ([], ["ghdl"], ["cppcheck"])
