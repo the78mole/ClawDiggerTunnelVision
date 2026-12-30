@@ -895,3 +895,26 @@ Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet.
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-007
+
+[REQUIREMENT]
+MID: 83ae2fd4326d4f7aa86de0137872eda3
+UID: REV-039
+STATUS: Agreed
+STAGE: Later
+TITLE: Check of requirements in StrictDoc
+STATEMENT: >>>
+The service must check the structure of changed StrictDoc documents without a language model, above all requirements without a parent in levels that need one, and must give the model the parents, children and linked code of every changed requirement.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] Prüfung von Anforderungen in StrictDoc
+
+Aussage: Der Dienst muss den Aufbau geänderter StrictDoc-Dokumente ohne Sprachmodell prüfen, vor allem Anforderungen ohne Parent in Ebenen, die einen brauchen, und muss dem Modell zu jeder geänderten Anforderung die Parents, Kinder und den verknüpften Code geben.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
