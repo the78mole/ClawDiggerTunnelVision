@@ -516,6 +516,7 @@ class Store:
             if job.model != model:
                 self._db.execute("DELETE FROM answers WHERE job = ?", (job.id,))
                 self._db.execute("DELETE FROM conversations WHERE job = ?", (job.id,))
+                self._db.execute("DELETE FROM progress WHERE job = ?", (job.id,))
                 self._db.execute("UPDATE jobs SET model = ?, marker = ?, estimate = ?, batch_since = ? WHERE id = ?",
                                  (model, secrets.token_hex(8), estimate, batch_since, job.id))
             begun = self.job(job.id)
@@ -713,7 +714,11 @@ class Store:
             (repository,)).fetchall()
 
     def keep_progress(self, job: Job, progress: Progress) -> None:
-        self._db.execute("INSERT OR REPLACE INTO progress VALUES (?, ?)", (job.id, json.dumps(vars(progress))))
+        """A review that goes on after a pause runs through its earlier steps again. That is no step back."""
+        self._db.execute(
+            "INSERT INTO progress VALUES (?, ?) ON CONFLICT (job) DO UPDATE SET data = excluded.data "
+            "WHERE json_extract(data, '$.steps') <> json_extract(excluded.data, '$.steps') "
+            "OR json_extract(data, '$.done') <= json_extract(excluded.data, '$.done')", (job.id, json.dumps(vars(progress))))
 
     def keep_check(self, job: int, run: int, shown: str) -> None:
         self._db.execute("INSERT OR REPLACE INTO checks VALUES (?, ?, ?)", (job, run, shown))

@@ -362,7 +362,9 @@ def _progress(row: Mapping[str, Any], t: Texts) -> tuple[str, str]:
     steps, done = [t(step) for step in found["steps"]], found["done"]
     lines = [f"- {'✅' if number < done else '▶️' if number == done else '▫️'} "
              + (f"**{step}**" if number == done else step) for number, step in enumerate(steps)]
-    return t("Step {} of {}: {}", done + 1, len(steps), steps[done]), "\n".join([*lines, "", *([candidates, ""] if (candidates := _candidates(row, t)) else []), ""])
+    title = t("Step {} of {}: {}", done + 1, len(steps), steps[done])
+    blocks = ["\n".join(lines), _candidates(row, t)]
+    return title, "".join(f"{block}\n\n" for block in blocks if block)
 
 
 def _candidates(row: Mapping[str, Any], t: Texts) -> str:
@@ -373,9 +375,9 @@ def _candidates(row: Mapping[str, Any], t: Texts) -> str:
     found = json.loads(row["progress"]) if row["progress"] else {}
     if not found or not (found["found"] or found["dropped"]):
         return ""
-    decided = found["done"] == len(found["steps"]) - 1
-    title = (t("Candidates: {}, dropped: {}", len(found["found"]) + len(found["dropped"]), len(found["dropped"])) if decided
-             else t("Candidates so far, before the counter-check: {}", len(found["found"])))
+    count = len(found["found"]) + len(found["dropped"])
+    title = (t("Candidates: {}, dropped: {}", count, len(found["dropped"])) if found["decided"]
+             else t("Candidates so far, before the counter-check: {}", count))
     items = [f"- {_line(name)}" for name in found["found"]]
     items += [f"- ~~{_line(name)}~~ · {t('dropped')}" for name in found["dropped"]]
     return "\n".join([f"**{title}**", "", *_fitting(items, 30_000, t)])

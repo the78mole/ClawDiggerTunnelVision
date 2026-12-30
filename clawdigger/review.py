@@ -309,6 +309,7 @@ class Progress:
     done: int  # so many of the steps
     found: list[str]  # titles of the candidates, and after the counter-check of the new findings
     dropped: list[str]  # titles
+    decided: bool = False  # whether the counter-check is over
 
 
 #: The step after ``review``, which is not done here.
@@ -374,9 +375,9 @@ def review(
     def wanted(finding: Finding) -> bool:
         return settings.clean_code and not (left_out and finding.rule.startswith(left_out))
 
-    def begins(step: int, found: list[Finding]) -> None:
+    def begins(step: int, found: list[Finding], decided: bool = False) -> None:
         on_progress(Progress(steps, step, [finding.title for finding in found],
-                             [dropped.finding.title for dropped in result.dropped]))
+                             [dropped.finding.title for dropped in result.dropped], decided))
 
     def one_search() -> list[Finding]:
         begins(1, [])
@@ -408,7 +409,7 @@ def review(
         begins(len(steps) - 2, found)
         data = ask("\n\n".join(tasks)) if tasks else {}
         _decide(found, data.get("decisions", []), snapshot, result)
-        begins(len(steps) - 1, result.findings)
+        begins(len(steps) - 1, result.findings, decided=True)
         if look_again:
             _follow_up(standing, data.get("earlier", []), snapshot, result)
         else:

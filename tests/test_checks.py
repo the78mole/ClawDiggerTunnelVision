@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,7 @@ from test_service import NONE, World
 from clawdigger import publish
 from clawdigger.github import GitHub
 from clawdigger.platform import Check, PlatformError
+from clawdigger.review import Progress
 from clawdigger.texts import Texts
 
 
@@ -223,8 +225,33 @@ def test_progress_of_a_running_review(world: World, checks: Checks, monkeypatch:
 def test_progress_while_the_result_is_written() -> None:
     """@relation(REV-056, scope=function)"""
     row = {"state": "done", "reason": "", "attempts": 0, "ready_at": 0, "post": "waiting", "verdict": "", "pending": 0,
-           "progress": '{"steps": ["Counter-check", "Write the guide and the result"], "done": 1, "found": [], "dropped": ["A"]}'}
+           "progress": '{"steps": ["Counter-check", "Write the guide and the result"], "done": 1, "found": [], "dropped": ["A"], "decided": true}'}
     check = publish.check(row, Texts("German"), 60)
     assert check is not None
     assert check.title == "Schritt 2 von 2: Guide und Ergebnis schreiben"
     assert "**Kandidaten: 1, verworfen: 1**\n\n- ~~A~~ · verworfen" in check.summary
+
+
+def test_progress_does_not_go_back(world: World, checks: Checks) -> None:
+    """@relation(REV-056, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"})
+    world.service.poll()
+    job = world.store.latest_job("a/b", 1)
+    assert job is not None
+
+    def kept(*given: Any) -> Any:
+        world.store.keep_progress(job, Progress(*given))
+        return json.loads(world.store.checks("a/b")[0]["progress"])
+
+    assert kept(["A", "B", "C"], 1, ["x"], ["y"])["done"] == 1
+    assert kept(["A", "B", "C"], 0, [], [])["found"] == ["x"]  # goes on after a pause
+    assert kept(["A", "C"], 0, [], [])["done"] == 0  # another review
+    kept(["A", "C"], 1, [], [])
+    world.store.begin(job, "another model", 0.1, None)
+    assert kept(["A", "C"], 0, [], [])["done"] == 0  # from the start
+
+
+def test_count_of_candidates_with_an_unusable_one() -> None:
+    row = {"progress": json.dumps(vars(Progress(["A", "B"], 1, ["x", "y"], ["z"])))}
+    assert publish._candidates(row, Texts("English")).splitlines() == [
+        "**Candidates so far, before the counter-check: 3**", "", "- x", "- y", "- ~~z~~ · dropped"]
