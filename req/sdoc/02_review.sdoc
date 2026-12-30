@@ -1033,3 +1033,26 @@ Kommentar: [Claude] Von the78mole am 30.12.2026 bestätigt. Das Urteil aus REV-0
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-001
+
+[REQUIREMENT]
+MID: e469bddcdd7842d1bba5247f6239b889
+UID: REV-045
+STATUS: Verified
+STAGE: Base
+TITLE: No review of closed pull requests
+STATEMENT: >>>
+The service must take a waiting review out of the queue when its pull request is merged or closed, except if a person has asked for the review or the review has begun. If the pull request is opened again, the review must wait again.
+<<<
+COMMENT: >>>
+[Claude] Derived from a report by the78mole of 30.12.2026: merged pull requests still stood in the queue and would have cost money.
+<<<
+COMMENT: >>>
+[DE] Kein Review geschlossener Pull Requests
+
+Aussage: Der Dienst muss ein wartendes Review aus der Warteschlange nehmen, wenn sein Pull Request gemergt oder geschlossen wird, außer wenn eine Person das Review angefordert hat oder es schon begonnen hat. Wird der Pull Request wieder geöffnet, muss das Review wieder warten.
+
+Kommentar: [Claude] Aus einer Meldung von the78mole vom 30.12.2026 abgeleitet: Gemergte Pull Requests standen noch in der Warteschlange und hätten Geld gekostet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001

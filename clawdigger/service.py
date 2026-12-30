@@ -79,6 +79,10 @@ LONG_WAIT = 900
 BATCH_PATIENCE = 24 * 3600.0
 
 
+#: Reason of a job that ended because its pull request was merged or closed.
+CLOSED = "the pull request is closed"
+
+
 class NotReviewed(Exception):  # no error, but the reason why there is no review
     """The pull request gets no review. ``state`` is the state of the job."""
 
@@ -186,9 +190,14 @@ class Service:
             self._store.add_repository(repository, now)
             log.info("%s: %d open pull requests are left out", repository, len(pulls))
             return
+        for job in self._store.drop_waiting(repository, [pull.number for pull in pulls], CLOSED):
+            log.info("%s#%d: job %d skipped, %s", repository, job.number, job.id, CLOSED)
         for pull in pulls:
             latest = self._store.latest_job(repository, pull.number)
             # A review that runs is finished first. The next look then finds the push.
+            if latest and latest.head == pull.head and (latest.state, latest.reason) == ("skipped", CLOSED):
+                self._store.postpone(latest, now + 60 * self._settings.quiet_minutes, "")  # opened again
+                continue
             if (pull.draft or (latest and latest.state in ("before", "running", "batch"))
                     or self._store.has_job(repository, pull.number, pull.head)):
                 continue
@@ -358,8 +367,8 @@ class Service:
         return job
 
     def _add(self, repository: str, pull: Pull, **more: Any) -> int | None:
-        # The target branch goes on. Its state of now belongs to the review, also if
-        # the pull request is merged before the review starts.
+        # The target branch goes on. Its state of now belongs to the review, also if the
+        # pull request is merged before a review starts that somebody asked for.
         target = self._platform.newest_commit(repository, pull.base_branch) if pull.open else pull.base
         job = self._store.add_job(repository, pull.number, pull.head, target, pull.title, pull.body,
                                   now=self._clock(), **more)
@@ -600,6 +609,11 @@ class Service:
             self._platform.access(job.repository), [job.target, job.head])
 
     def _review(self, job: Job, name: str) -> None:
+        # A review that has begun is always finished, whatever it costs.
+        begun = job.batch_since is not None or self._store.answer(job, 1) is not None
+        # Asked again here, because after a pause of the service the queue is older than the last look.
+        if not (job.requested or begun or self._platform.pull(job.repository, job.number).open):
+            raise NotReviewed("skipped", CLOSED)
         folder = self._fetch(job)
         settings = self._settings_of(folder, job)
         if job.deep:
@@ -617,8 +631,6 @@ class Service:
                               "nothing new since the last review, except generated or ignored files and data")
         lines = sum(len(numbers) for numbers in snapshot.changed_lines.values())
         dollars = limits.estimate(settings.model, lines, self._store.earlier_reviews(settings.model))
-        # A review that has begun is always finished, whatever it costs.
-        begun = job.batch_since is not None or self._store.answer(job, 1) is not None
         batch = not begun and not job.requested and job.author_group in settings.batch
         if batch:
             dollars /= 2

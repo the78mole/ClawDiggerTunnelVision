@@ -74,6 +74,7 @@ docker compose logs -f service
 Das Log zeigt, wie viele offene Pull Requests der Dienst auslässt: Beim ersten Start
 merkt er sie sich nur. Ab dann prüft er jeden neuen Pull Request, fünf Minuten nach
 dem letzten Push. Entwürfe warten, bis sie bereit sind.
+Wird ein Pull Request vor dem Start seines Reviews gemergt oder geschlossen, gibt es keins.
 
 ```sh
 docker compose exec service clawdigger status                  # Limits und Aufträge

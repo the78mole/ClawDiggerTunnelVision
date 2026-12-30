@@ -72,6 +72,7 @@ docker compose logs -f service
 The log shows how many open pull requests it leaves out: at the first start the
 service only notes them. From then on it reviews every new pull request, five minutes
 after the last push. Drafts wait until they are ready.
+If a pull request is merged or closed before its review starts, there is no review.
 
 ```sh
 docker compose exec service clawdigger status                  # limits and jobs

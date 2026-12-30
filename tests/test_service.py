@@ -354,13 +354,65 @@ def test_settings_come_from_the_target_branch(world: World) -> None:
     assert (job.state, job.reason.split(",")[:2]) == ("refused", [".clawdigger.yml", " line 2: unknown setting 'clean_cod'"])
 
 
+def close(world: World, number: int, is_open: bool = False) -> None:
+    world.github.pulls = [replace(pull, open=is_open) if pull.number == number else pull for pull in world.github.pulls]
+
+
 def test_merged_before_the_review_starts(world: World) -> None:
-    """@relation(REV-001, scope=function)"""
+    """@relation(REV-045, scope=function)"""
     world.push(1, {"b.py": "a = 1\n"})
+    world.push(2, {"c.py": "a = 1\n"})
     world.service.poll()
     git(world.origin, "merge", "-q", "--no-ff", "-m", "merge", "pr1")
-    world.github.pulls = []
+    close(world, 1)
     world.answers = [NONE] * 3
+    world.round()
+    assert world.states() == [(1, "skipped"), (2, "done")]
+    assert world.store.jobs()[1].reason == service_module.CLOSED
+    assert world.answers == []
+
+
+def test_closed_while_the_service_was_off(world: World) -> None:
+    """The queue may go on before the first look at GitHub. @relation(REV-045, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"})
+    world.service.poll()
+    close(world, 1)
+    world.now += 600
+    assert world.service.work()
+    assert world.states() == [(1, "skipped")]
+    assert world.store.spent() == []
+
+
+def test_opened_again_before_the_review(world: World) -> None:
+    """@relation(REV-045, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"})
+    world.service.poll()
+    close(world, 1)
+    world.round()
+    close(world, 1, is_open=True)
+    world.answers = [NONE] * 3
+    world.round()
+    assert world.states() == [(1, "done")]
+
+
+def test_requested_review_of_a_merged_pull_request(world: World) -> None:
+    """@relation(REV-045, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"})
+    close(world, 1)
+    world.service.request("a/b", 1, force=False)
+    world.answers = [NONE] * 3
+    world.round()
+    assert world.states() == [(1, "done")]
+
+
+def test_begun_review_is_finished_after_the_merge(world: World) -> None:
+    """@relation(REV-025, REV-045, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"})
+    world.answers = [NONE, ProviderError("overloaded", Usage())]
+    world.round()
+    assert world.states() == [(1, "waiting")]
+    close(world, 1)
+    world.answers = [NONE] * 2
     world.round()
     assert world.states() == [(1, "done")]
 

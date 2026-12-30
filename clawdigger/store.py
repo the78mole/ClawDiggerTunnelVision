@@ -333,6 +333,20 @@ class Store:
     def finish(self, job: Job, state: str, reason: str = "") -> None:
         self._db.execute("UPDATE jobs SET state = ?, reason = ? WHERE id = ?", (state, reason, job.id))
 
+    def drop_waiting(self, repository: str, open_pulls: list[int], reason: str) -> list[Job]:
+        """Ends the waiting jobs of all other pull requests and gives them.
+
+        What a person has asked for stays, and also a review that has begun and only waits for its next attempt.
+
+        @relation(REV-045, scope=function)
+        """
+        rows = self._db.execute(
+            "UPDATE jobs SET state = 'skipped', reason = ? WHERE repository = ? AND state = 'waiting' AND NOT requested "
+            "AND number NOT IN (SELECT value FROM json_each(?)) "
+            "AND NOT EXISTS (SELECT 1 FROM answers WHERE job = jobs.id) RETURNING *",
+            (reason, repository, json.dumps(open_pulls))).fetchall()
+        return [_job(row) for row in rows]
+
     def hurry(self, job: Job, now: float) -> bool:
         """A person asks for a review that waits for the Batch API. ``False`` if it is no longer under way."""
         return self._db.execute(
