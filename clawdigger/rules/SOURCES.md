@@ -139,4 +139,4 @@ CVSS is owned by FIRST and used by permission; only the level names are used her
 | CWE-1088 | CWE-1088: Synchronous Access of Remote Resource without Timeout | MITRE | https://cwe.mitre.org/data/definitions/1088.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-1188 | CWE-1188: Initialization of a Resource with an Insecure Default | MITRE | https://cwe.mitre.org/data/definitions/1188.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-1333 | CWE-1333: Inefficient Regular Expression Complexity | MITRE | https://cwe.mitre.org/data/definitions/1333.html | CWE Terms of Use (free use, keep notice) | search.md |
-| OWN | Engineering judgement of this project, no external source | this project | - | Licence of this project | search.md, verify.md, severity.md, clean-code.md |
+| OWN | Engineering judgement of this project, no external source | this project | - | Licence of this project | search.md, sequence.md, verify.md, severity.md, clean-code.md |

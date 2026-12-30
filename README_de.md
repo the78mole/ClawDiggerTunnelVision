@@ -25,8 +25,9 @@ arbeitet, gibt es noch nicht. Was er können soll, beschreiben die
 - **Echte Prüfer und Sprachmodell zusammen:** Der Dienst bringt statische
   Open-Source-Prüfer mit und wählt sie nach der Sprache der geänderten Dateien.
   Das Modell prüft jede Meldung im Code, bevor daraus ein Befund wird.
-- **Zwei Suchläufe:** Der erste vergleicht die Änderung mit ihrem Zweck, der
-  zweite verfolgt Fehler, Wiederholungen und unbekannte Werte.
+- **Drei Suchläufe:** Der erste vergleicht die Änderung mit ihrem Zweck, der
+  zweite verfolgt Fehler, unbekannte Werte und Folgen an anderen Stellen, der
+  dritte achtet nur auf Clean Code.
 - **Wenige Fehlalarme:** Eine Gegenprüfung versucht, jeden Befund zu
   widerlegen, bevor er veröffentlicht wird. Begründete Ablehnungen merkt sich
   der Dienst.

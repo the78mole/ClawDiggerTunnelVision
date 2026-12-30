@@ -1,6 +1,6 @@
 # Rules for the second search
 
-The first search compares the change with its purpose, line by line. This one follows the changed code over time and with values that are not normal. It uses the rules of `search.md`, above all ERR, CON, INP-03, COR-05 and EMB-02. The questions here only say how to look.
+The first search compares the change with its purpose, line by line. This one follows the changed code over time and with values that are not normal. It also looks at the places outside the change that depend on it. It uses the rules of `search.md`, above all ERR, CON, INP-03, COR-05 and EMB-02. The questions here only say how to look.
 
 ## How to work
 
@@ -16,3 +16,5 @@ The first search compares the change with its purpose, line by line. This one fo
 - **SEQ-04** A value is unknown, missing, not a number or empty. Follow it through every comparison and check. Does a check that protects something then refuse, or is it skipped? A comparison with NaN is false in both directions. [CWE-636] [CWE-754]
 - **SEQ-05** A value is stated first and corrected later, for example by a newer message, a setting or the real device. Does every reader get the corrected one, also for elements that are listed nowhere? [CWE-672]
 - **SEQ-06** Two values that belong together are read at different times. What does the code do if one of them changed in between? [CWE-367]
+- **SEQ-07** The change alters or removes something that other places use: a function, field, format, file name, topic or default. You receive a list of places that use changed names. Open those whose assumption the change could break. The list knows only names, so also search for text such as keys and paths. [OWN]
+- **SEQ-08** The change adds or extends a list, table or case distinction. Does the repository hold another list of the same things, such as a specification, documentation, schema or test? Compare both entry by entry, with units and factors. Report a missing entry only if it can occur in operation. [OWN]

@@ -15,7 +15,7 @@ from pathlib import Path
 MAX_LINES = 400
 MAX_HITS = 100
 _COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
-_HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+_HUNK = re.compile(r"^@@ -\d+(?:,(?P<old>\d+))? \+(?P<start>\d+)(?:,(?P<new>\d+))? @@")
 
 
 def split_lines(data: bytes) -> list[str]:
@@ -100,9 +100,25 @@ class Snapshot:
         lines: set[int] = set()
         for line in split_lines(diff):
             if match := _HUNK.match(line):
-                start, count = int(match[1]), int(match[2] or 1)
+                start, count = int(match["start"]), int(match["new"] or 1)
                 lines.update(range(start, start + count))
         return lines
+
+    @cached_property
+    def removed_lines(self) -> list[str]:
+        """Text of the lines that the change removes or replaces."""
+        raw = self._git(
+            "diff", "--unified=0", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color",
+            *self._range,
+        )
+        removed, left = [], 0
+        for line in split_lines(raw):
+            if left and line.startswith("-"):
+                removed.append(line[1:])
+                left -= 1
+            elif match := _HUNK.match(line):
+                left = int(match["old"] or 1)
+        return removed
 
     def diff(self, context: int = 5) -> str:
         """The whole change as text, without the content of binary files."""
@@ -139,6 +155,23 @@ class Snapshot:
         hits = [line.removeprefix(prefix)[:300] for line in split_lines(result.stdout)]
         more = f"\n{len(hits) - MAX_HITS} more matches" if len(hits) > MAX_HITS else ""
         return "\n".join(hits[:MAX_HITS]) + more if hits else "no matches"
+
+    def word(self, name: str) -> list[tuple[str, int, str]]:
+        """Path, line number and text of every line that contains a whole word."""
+        result = subprocess.run(
+            ["git", "-C", str(self.repo), "grep", "-n", "-I", "-w", "-F", "-z", "-e", name, self.head],
+            capture_output=True, check=False, timeout=60,
+        )
+        if result.returncode > 1:
+            raise SnapshotError(result.stderr.decode("utf-8", "replace").strip())
+        hits, prefix = [], f"{self.head}:".encode()
+        for line in result.stdout.split(b"\n"):
+            parts = line.split(b"\0", 2)
+            # A file name with a line break gives incomplete lines. They are left out.
+            if len(parts) == 3 and parts[0].startswith(prefix):
+                path = parts[0].removeprefix(prefix).decode("utf-8", "surrogateescape")
+                hits.append((path, int(parts[1]), parts[2].decode("utf-8", "replace")))
+        return hits
 
     def list(self, prefix: str = "") -> str:
         """Names of the files below a directory."""

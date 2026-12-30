@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import anthropic
 import pytest
 
-from clawdigger import analysers, cli, output
+from clawdigger import analysers, cli, output, usages
 from clawdigger.provider import Answer, AnthropicProvider, ProviderError, Tool, Usage
 from clawdigger.review import clean_description, review
 from clawdigger.snapshot import Snapshot, SnapshotError
@@ -201,31 +201,77 @@ def test_second_pass_decides(repo: Path) -> None:
     provider = FakeProvider(
         {"findings": [finding(title="kept"), finding(), finding(title="wrong"), finding(title="forgotten"),
                       finding(title="no line", line=99), finding(title="no file", path="x.py")]},
-        {"findings": []},
+        {"findings": []}, {"findings": []},
         {"decisions": [decision(1, "keep"), decision(2, "correct"), decision(3, "drop")]},
     )
     result = review(snapshot, provider, "Title")
     assert [(f.title, f.severity) for f in result.findings] == [("kept", "high"), ("New", "low")]
     assert {d.finding.title for d in result.dropped} == {"wrong", "forgotten", "no line", "no file"}
     assert result.verdict == "open"
-    assert result.cost == pytest.approx(6.0)
-    assert "no line" not in provider.prompts[2][2]
+    assert result.cost == pytest.approx(8.0)
+    assert "no line" not in provider.prompts[3][2]
 
 
 def test_second_search_knows_the_first_and_shares_its_cache(repo: Path) -> None:
     """@relation(REV-003, scope=function)"""
     snapshot = change(repo, {"b.py": "a = 1\n"})
     provider = FakeProvider(
-        {"findings": [finding(title="one")]}, {"findings": [finding(title="two")]},
+        {"findings": [finding(title="one")]}, {"findings": [finding(title="two")]}, {"findings": []},
         {"decisions": [decision(1, "drop"), decision(2, "keep")]},
     )
     result = review(snapshot, provider)
-    first, second, check = provider.prompts
-    assert first[:2] == second[:2]
+    first, second, clean, check = provider.prompts
+    assert first[:2] == second[:2] == clean[:2]
+    assert '"two"' in clean[2]
     assert "SEQ-01" in second[2] and '"one"' in second[2]
     assert '"one"' in check[2] and '"two"' in check[2]
     assert [(f.title, f.search) for f in result.findings] == [("two", 2)]
     assert "Found by the second search." in output.markdown(result)
+
+
+def test_search_for_clean_code_gives_no_defects(repo: Path) -> None:
+    """@relation(REV-029, scope=function)"""
+    provider = FakeProvider(
+        {"findings": []}, {"findings": []},
+        {"findings": [finding(title="defect"), finding(kind="clean_code", title="remark", severity="none")]},
+        {"decisions": [decision(1, "keep")]},
+    )
+    result = review(change(repo, {"b.py": "a = 1\n"}), provider)
+    assert [(f.title, f.severity) for f in result.findings] == [("remark", "none")]
+
+
+def test_places_that_use_changed_names(repo: Path) -> None:
+    """@relation(REV-003, scope=function)"""
+    commit(repo, {"a.py": "def old_name(x):\n    return x\n\n\ndef inner(x):\n    y = x\n    return y\n",
+                  "b.py": "old_name(1)\ninner(2)\n", "c.cpp": "int reading(int x)\n{\n    return x;\n}\n",
+                  "d.cpp": "reading(1);\nx = readings;\n", "e\nf.py": "inner(3)\n"})
+    snapshot = change(repo, {
+        "a.py": "def new_name(x):\n    return x\n\n\ndef inner(x):\n    y = x + 1\n    return y\n",
+        "c.cpp": "int reading(int x)\n{\n    return x + 1;\n}\n"})
+    assert usages.text(usages.find(snapshot)) == [
+        "old_name (removed or renamed, 1 places)", "  b.py:1: old_name(1)",
+        "inner (changed, 1 places)", "  b.py:2: inner(2)",
+        "reading (changed, 1 places)", "  d.cpp:1: reading(1);"]
+    provider = FakeProvider(*[{"findings": []}] * 3)
+    review(snapshot, provider)
+    assert "  b.py:1: old_name(1)" in provider.prompts[0][1]
+
+
+def test_common_names_are_not_listed(repo: Path) -> None:
+    """@relation(REV-003, scope=function)"""
+    commit(repo, {"b.py": "value()\n" * (usages.MANY + 1)})
+    assert usages.find(change(repo, {"c.py": "def value():\n    pass\n"})) == []
+
+
+@pytest.mark.parametrize(("line", "name"), [
+    ("pub(crate) async fn can_flip(&self) -> bool {", "can_flip"), ("func (s *Store) Load(id int) {", "Load"),
+    ("export default class Panel {", "Panel"), ("create or replace view load_daily as", "load_daily"),
+    ("MAX_AGE: int = 3", "MAX_AGE"), ("std::string Meter::unitName(uint8_t vif) {", "unitName"),
+    ("    let state = 1;", ""), ("return check(x)", ""), ("Function that adds", ""), ("a" * 9000 + " (", ""),
+])
+def test_names_in_several_languages(line: str, name: str) -> None:
+    """@relation(REV-003, scope=function)"""
+    assert usages._defined(line) == name
 
 
 def test_clean_code_never_blocks_and_is_limited(repo: Path) -> None:
@@ -233,7 +279,7 @@ def test_clean_code_never_blocks_and_is_limited(repo: Path) -> None:
     snapshot = change(repo, {"b.py": "a = 1\n"})
     provider = FakeProvider(
         {"findings": [finding(kind="clean_code", severity="critical") for _ in range(7)]},
-        {"findings": []},
+        {"findings": []}, {"findings": []},
         {"decisions": [decision(n, "correct", severity="high") for n in range(1, 8)]},
     )
     result = review(snapshot, provider)
@@ -244,9 +290,9 @@ def test_clean_code_never_blocks_and_is_limited(repo: Path) -> None:
 
 def test_no_counter_check_without_findings(repo: Path) -> None:
     """@relation(REV-004, scope=function)"""
-    provider = FakeProvider({"findings": []}, {"findings": []})
+    provider = FakeProvider(*[{"findings": []}] * 3)
     assert review(change(repo, {"b.py": "a = 1\n"}), provider).verdict == "clear"
-    assert len(provider.prompts) == 2
+    assert len(provider.prompts) == 3
 
 
 def test_summary_by_sourcery_is_removed(repo: Path) -> None:
@@ -255,7 +301,7 @@ def test_summary_by_sourcery_is_removed(repo: Path) -> None:
     assert clean_description(text) == "Adds b."
     assert clean_description(text + "\n### Details\n\nx\n\n## Acceptance criteria\n\ny") == (
         "Adds b.\n\n## Acceptance criteria\n\ny")
-    provider = FakeProvider({"findings": []}, {"findings": []})
+    provider = FakeProvider(*[{"findings": []}] * 3)
     review(change(repo, {"b.py": "a = 1\n"}), provider, text)
     assert "secret hint" not in provider.prompts[0][1]
 
@@ -358,22 +404,23 @@ def test_dry_run_writes_files(
 ) -> None:
     """@relation(REV-023, scope=function)"""
     snapshot = change(repo, {"b.py": "a = 1\n"})
-    provider = FakeProvider({"findings": [finding()]}, {"findings": []}, {"decisions": [decision(1, "keep")]})
+    provider = FakeProvider({"findings": [finding()]}, {"findings": []}, {"findings": []},
+                            {"decisions": [decision(1, "keep")]})
     monkeypatch.setattr(cli, "AnthropicProvider", lambda *_: provider)
     out = tmp_path / "out"
     assert cli.main(["dry-run", "--repo", str(repo), "--base", snapshot.base, "--head", "HEAD",
                      "--output", str(out)]) == 0
     assert "### [high] T" in (out / "review.md").read_text(encoding="utf-8")
     assert json.loads((out / "review.json").read_text(encoding="utf-8"))["verdict"] == "open"
-    provider.answers = [{"findings": []}, {"findings": []}]
+    provider.answers = [{"findings": []}] * 3
     assert cli.main(["dry-run", "--repo", str(repo), "--base", snapshot.base, "--head", "HEAD",
                      "--output", str(out / "review.md")]) == 2
-    assert "The review cost 4.00 $" in capsys.readouterr().err
+    assert "The review cost 6.00 $" in capsys.readouterr().err
     assert cli.main(["dry-run", "--repo", str(repo), "--base", "nothing", "--head", "HEAD"]) == 2
 
 
 def test_report_names_analysers_that_did_not_run(repo: Path) -> None:
     """@relation(REV-003, scope=function)"""
-    result = review(change(repo, {"b.py": "a = 1\n"}), FakeProvider({"findings": []}, {"findings": []}))
+    result = review(change(repo, {"b.py": "a = 1\n"}), FakeProvider(*[{"findings": []}] * 3))
     result.reports = [analysers.Report("ruff", 1, "not installed")]
     assert "| ruff | 1 | not installed | 0 |" in output.markdown(result)

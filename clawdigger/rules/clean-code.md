@@ -11,9 +11,18 @@ These rules follow the grades of the Clean Code Developer initiative, from red t
 - Weigh the size of the task. A small script or a prototype needs no layers, interfaces or patterns. [OWN]
 - Leave out what a linter reports, such as line length, naming style or import order.
 - Report at most the five remarks with the greatest use for the change. None is a normal result. [OWN]
-- The second pass checks remarks too. It drops each one whose consequence cannot be shown in the code, or whose remedy would make the code longer or harder to follow without a gain.
+- The counter-check checks remarks too. It drops each one whose consequence cannot be shown in the code, or whose remedy would make the code longer or harder to follow without a gain.
 
 Practices of the initiative that concern people and process, such as daily reflection, reading, or passing on experience, cannot be seen in a diff and are left out. Version control, integration builds and issue tracking are left out for the same reason.
+
+## How to look
+
+1. List for yourself every function, type, query and configuration block that the change adds or rewrites, with its task in one sentence. If the sentence needs an "and", look at CC-RED-05 and CC-ORA-02. [OWN]
+2. Compare the new blocks with each other. For each condition, number, name or formula that stands in several places, ask what happens if somebody changes only one of them (CC-RED-01). [OWN]
+3. Search the repository for an existing function, constant or type with the same task before you call something new or repeated. [OWN]
+4. Compare each name and comment with what the code does (CC-ORA-04, CC-YEL-04). [OWN]
+5. Look for options, parameters and branches that nothing uses (CC-BLU-02). Search for their users first. [OWN]
+6. Then go through the remaining rules once for the whole change. Choose the remarks with the greatest use. Do not fill up the number. [OWN]
 
 ## Red
 
