@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from test_review import FakeProvider, change, commit, finding, git
+from test_review import FakeProvider, change, commit, git
 
 from clawdigger import requirements
 from clawdigger.output import markdown
