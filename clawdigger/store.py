@@ -456,7 +456,7 @@ class Store:
         """Reviews and cost of every repository. ``recent`` is the cost from ``since`` on."""
         rows = self._db.execute(
             "SELECT repository, COUNT(reviews.job) AS reviews, COUNT(DISTINCT IIF(reviews.job, number, NULL)) AS pulls, "
-            "MAX(reviews.at) AS last, TOTAL(cost.dollars) AS dollars, TOTAL(cost.recent) AS recent "
+            "TOTAL(cost.dollars) AS dollars, TOTAL(cost.recent) AS recent "
             "FROM jobs LEFT JOIN reviews ON reviews.job = jobs.id LEFT JOIN "
             "(SELECT job, SUM(dollars) AS dollars, SUM(IIF(at >= ?, dollars, 0)) AS recent FROM spending GROUP BY job) "
             "AS cost ON cost.job = jobs.id GROUP BY repository", (since,))

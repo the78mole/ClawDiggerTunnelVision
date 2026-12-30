@@ -69,7 +69,7 @@ _GERMAN = {
     "Output tokens": "Tokens Ausgabe", "Cost per day, last {} days": "Kosten je Tag, letzte {} Tage",
     "Repositories": "Repositories", "active": "aktiv", "paused since {}": "pausiert seit {}", "Paused:": "Pausiert:",
     "Pull requests": "Pull Requests", "Cost, last {} days": "Kosten, letzte {} Tage", "Cost in total": "Kosten gesamt",
-    "Last review": "Letztes Review", "Details": "Details", "Pause": "Pausieren", "End the pause": "Pause beenden",
+    "Details": "Details", "Pause": "Pausieren", "End the pause": "Pause beenden",
     "Nothing new is reviewed here. New pull requests and commands get a comment that says so. When the pause ends, "
     "the reviews that were left out in open pull requests start by themselves.":
         "Hier wird nichts Neues geprüft. Neue Pull Requests und Befehle bekommen einen Kommentar, der das sagt. "
@@ -228,11 +228,10 @@ class Page:
                 f'{_e(name)}<br><a href="{_address(name)}" aria-label="{self._t("Details")}: {_e(name)}">'
                 f'{self._t("Details")}</a>', self._state(name), self._number(row["reviews"] if row else 0),
                 self._number(row["pulls"] if row else 0), self._dollars(row["recent"] if row else 0),
-                self._dollars(row["dollars"] if row else 0), self._time(row["last"]) if row and row["last"] else ""])
+                self._dollars(row["dollars"] if row else 0)])
         title = self._t("Repositories")
-        heads = ("Repository", "State", "Reviews", "Pull requests", self._t("Cost, last {} days", DAYS), "Cost in total",
-                 "Last review")
-        return self.html(title, f"<h1>{title}</h1>" + self._table(heads, rows, right=(2, 3, 4, 5, 6)))
+        heads = ("Repository", "State", "Reviews", "Pull requests", self._t("Cost, last {} days", DAYS), "Cost in total")
+        return self.html(title, f"<h1>{title}</h1>" + self._table(heads, rows, right=(2, 3, 4, 5)))
 
     def repository(self, name: str, before: int | None) -> str:
         """@relation(REV-048, REV-049, scope=function)"""
