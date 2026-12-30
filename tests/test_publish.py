@@ -282,6 +282,73 @@ def test_conversations_closed_by_hand_and_without_the_right(world: World, board:
     assert list(board.closed) == [board.placed[0].id]
 
 
+def test_list_follows_the_conversations(world: World, board: Board) -> None:
+    """@relation(REV-054, scope=function)"""
+    found(world, finding(), finding(title="Second"))
+    models, written = len(world.models), []
+    github: Any = world.github
+    github.show_check = lambda *given: written.append(given[-1].summary) or 1
+
+    def look() -> str:
+        for _ in range(2):
+            world.service.poll()
+            while world.service.work():
+                pass
+        return board.done[0].text
+
+    assert "Findings: 2 open (2 new), 0 done" in look()
+    for post in board.placed:
+        board.closed[post.id] = "someone"
+    text = look()
+    assert "### 🟢 No open findings" in text
+    assert "Findings: 0 open, 2 done" in text
+    assert "No blocking finding" in board.guides[0].text
+    assert written[-1].startswith("Open findings: 0")
+    del board.closed[board.placed[0].id]
+    assert "Findings: 1 open (1 new), 1 done" in look()
+    talks = board.conversations
+    github.conversations = lambda *given: talks(*given) | {900: Conversation("T900", True, "someone")}
+    github.write_comment = None  # the conversation of others changes nothing, so nothing is written
+    look()
+    assert (len(board.done), len(world.models)) == (1, models)
+    job = world.store.latest_job("a/b", 1)
+    post = job and world.store.post(job.id)
+    assert post is not None and post["attempts"] == 0
+
+
+def test_change_of_a_conversation_during_the_next_review(world: World, board: Board) -> None:
+    """The first review still counts as written when the second one replaces it.
+
+    @relation(REV-054, scope=function)
+    """
+    found(world, finding(), finding(title="Second"))
+    keep = world.store.keep_review
+
+    def meanwhile(*given: Any) -> None:
+        board.closed[board.placed[0].id] = "someone"
+        world.service.poll()
+        keep(*given)
+
+    world.store.keep_review = meanwhile  # type: ignore[method-assign]
+    later(world, 1, "open", "open")
+    first = world.store.post(1)
+    assert first is not None and first["state"] == "superseded"
+    assert len(board.done) == 1
+    assert "Findings: 1 open, 1 done" in board.done[0].text
+
+
+def test_list_without_a_guide_asks_no_model(world: World, board: Board) -> None:
+    """@relation(REV-054, scope=function)"""
+    found(world, finding(), guide=ProviderError("down", Usage()))
+    models = len(world.models)
+    board.closed[board.placed[0].id] = "someone"
+    world.service.poll()
+    while world.service.work():
+        pass
+    assert "Findings: 0 open, 1 done" in board.done[0].text
+    assert len(world.models) == models
+
+
 def test_conversation_is_closed_later_if_they_were_unknown(world: World, board: Board) -> None:
     """@relation(REV-041, scope=function)"""
     found(world, finding())

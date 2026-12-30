@@ -368,6 +368,29 @@ RELATIONS:
   VALUE: REV-019
 
 [REQUIREMENT]
+MID: 782186ccc30749dd8d61ebbaae302df5
+UID: PROP-030
+STATUS: Proposed
+STAGE: Base
+TITLE: No statement about conformity with standards
+STATEMENT: >>>
+The rules for vehicles should not quote protected standards such as MISRA, AUTOSAR and ISO 26262, and the service should never state that code conforms to them.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Keine Aussage zur Konformität mit Normen
+
+Aussage: Die Regeln für Fahrzeuge sollen geschützte Normen wie MISRA, AUTOSAR und ISO 26262 nicht zitieren, und der Dienst soll nie aussagen, dass Code sie erfüllt.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-060
+
+[REQUIREMENT]
 MID: e13416aff2384f41b0589e9bdf4d2e4a
 UID: PROP-016
 STATUS: Proposed
@@ -435,26 +458,3 @@ Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt. GitHub bietet s
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-053
-
-[REQUIREMENT]
-MID: 782186ccc30749dd8d61ebbaae302df5
-UID: PROP-030
-STATUS: Proposed
-STAGE: Base
-TITLE: No statement about conformity with standards
-STATEMENT: >>>
-The rules for vehicles should not quote protected standards such as MISRA, AUTOSAR and ISO 26262, and the service should never state that code conforms to them.
-<<<
-COMMENT: >>>
-[Claude] Proposal by Claude, not confirmed yet.
-<<<
-COMMENT: >>>
-[DE] Keine Aussage zur Konformität mit Normen
-
-Aussage: Die Regeln für Fahrzeuge sollen geschützte Normen wie MISRA, AUTOSAR und ISO 26262 nicht zitieren, und der Dienst soll nie aussagen, dass Code sie erfüllt.
-
-Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
-<<<
-RELATIONS:
-- TYPE: Parent
-  VALUE: REV-060

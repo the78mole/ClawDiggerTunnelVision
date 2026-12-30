@@ -148,7 +148,9 @@ schreibt ein kleines Modell (`guide.model`, rund ein Cent je Review).
 Mit dem Recht *Checks: Read and write* erscheint jedes Review in den Repositories unter `publish`
 auch bei den Checks seines Commits, unter dem Namen `ClawDigger`: erst wartend, dann laufend, am
 Ende mit dem Ergebnis und der Zahl der offenen Befunde. So siehst du schon vor dem Review, dass
-der Dienst arbeitet. Der Zustand folgt innerhalb einer Minute.
+der Dienst arbeitet. Der Zustand folgt innerhalb einer Minute. Ein wartendes Review zeigt, in wie
+vielen Minuten es startet, oder wie lange es schon wartet, wenn andere zuerst an der Reihe sind. Ein
+Push lässt die Zeit neu beginnen.
 
 Der Eintrag ist grün, wenn kein blockierender Befund offen ist, sonst neutral. Beides hält keinen
 Merge auf, und Grün ist keine Freigabe. Scheitert ein Review oder wird es abgelehnt, ist der
@@ -169,7 +171,8 @@ Dienst nach jedem Befund, der noch offen ist:
 - **Noch offen:** kein zweiter Kommentar. Der Befund bleibt in der Liste des neuesten Reviews.
 - **Neue Befunde:** Sie kommen als weiteres Review, das dann die Liste trägt.
 - **Von Hand geschlossen:** Eine Unterhaltung, die jemand als erledigt markiert hat, zählt als
-  erledigt. Die Liste zeigt das nach dem nächsten Review.
+  erledigt. Die Liste, das Ergebnis und der Eintrag in den Checks zeigen das nach ein bis zwei
+  Minuten, ohne ein weiteres Review. Das gilt auch, wenn jemand die Unterhaltung wieder öffnet.
 
 **Kosten:** Den Code um eine Änderung herum zu lesen kostet mehr als die Änderung selbst. Ein Push
 mit bis zu 400 neuen Zeilen bekommt darum eine Suche und eine Gegenprüfung, statt drei Suchen wie beim
