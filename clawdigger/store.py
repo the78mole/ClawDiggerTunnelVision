@@ -73,6 +73,8 @@ ALTER TABLE jobs ADD COLUMN marker TEXT NOT NULL DEFAULT '';
 ALTER TABLE jobs ADD COLUMN estimate REAL NOT NULL DEFAULT 0;
 ALTER TABLE jobs ADD COLUMN batch_since REAL;
 CREATE TABLE conversations (job INTEGER PRIMARY KEY REFERENCES jobs (id), data TEXT NOT NULL) STRICT;
+-- Taken back, but the model may have answered already. Then the answer costs money.
+CREATE TABLE cancelled_batches (id TEXT PRIMARY KEY, job INTEGER NOT NULL REFERENCES jobs (id)) STRICT;
 """)
 VERSION = len(_SCHEMAS)
 
@@ -259,6 +261,17 @@ class Store:
         row = self._db.execute("SELECT data, usage FROM answers WHERE job = ? AND step = ?", (job.id, step)).fetchone()
         return Answer(json.loads(row["data"]), Usage(**json.loads(row["usage"]))) if row else None
 
+    def add_cancelled(self, job: Job, batch: str) -> None:
+        self._db.execute("INSERT OR IGNORE INTO cancelled_batches VALUES (?, ?)", (batch, job.id))
+
+    def cancelled(self) -> list[tuple[str, Job]]:
+        rows = self._db.execute(
+            "SELECT cancelled_batches.id AS batch, jobs.* FROM cancelled_batches JOIN jobs ON jobs.id = job").fetchall()
+        return [(row["batch"], _job({key: row[key] for key in row.keys() if key != "batch"})) for row in rows]  # noqa: SIM118
+
+    def remove_cancelled(self, batch: str) -> None:
+        self._db.execute("DELETE FROM cancelled_batches WHERE id = ?", (batch,))
+
     def keep_answer(self, job: Job, step: int, answer: Answer) -> None:
         with self._transaction():
             self._db.execute("INSERT OR REPLACE INTO answers VALUES (?, ?, ?, ?)",
@@ -291,5 +304,5 @@ class Store:
         return [(row["lines"], row["dollars"]) for row in rows]
 
 
-def _job(row: sqlite3.Row) -> Job:
+def _job(row: sqlite3.Row | dict[str, Any]) -> Job:
     return Job(**{**dict(row), "requested": bool(row["requested"]), "force": bool(row["force"])})

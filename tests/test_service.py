@@ -10,6 +10,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -389,24 +390,50 @@ def test_review_from_outside_runs_in_batches(batched: World, monkeypatch: pytest
 
 
 def test_request_takes_a_review_out_of_the_batch(batched: World) -> None:
-    """@relation(REV-038, scope=function)"""
+    """@relation(REV-038, REV-014, scope=function)"""
     assert batched.service.request("a/b", 1, force=False) == 1
+    batched.batches.answers = [answer(NONE), answer(NONE), answer(NONE)]
     batched.round(minutes=0)
-    assert (batched.states(), batched.batches.states) == ([(1, "batch")], ["canceling"])
-    batched.batches.states[0] = "ended"
-    batched.batches.answers = ["canceled", answer(NONE), answer(NONE), answer(NONE)]
-    batched.round(minutes=1)
     assert batched.states() == [(1, "done")]
     assert (len(batched.batches.sent), len(batched.batches.direct)) == (1, 3)
     assert batched.store.review(1)["dollars"] == pytest.approx(3 * 0.2)
+    # The model may have answered before the batch was taken back.
+    batched.round(minutes=1)
+    assert batched.batches.states == ["canceling"]
+    batched.batches.states[0] = "ended"
+    batched.batches.answers = [answer(NONE)]
+    batched.round(minutes=1)
+    assert sum(dollars for _at, dollars in batched.store.spent()) == pytest.approx(3 * 0.2 + 0.1)
+    assert batched.store.cancelled() == []
 
 
 def test_batches_end_after_a_day(batched: World) -> None:
     """@relation(PROP-012, scope=function)"""
     batched.round(minutes=23 * 60)
-    assert batched.batches.states == ["in_progress"]
+    assert (batched.states(), batched.batches.direct) == ([(1, "batch")], [])
+    batched.batches.answers = [answer(NONE), answer(NONE), answer(NONE)]
     batched.round(minutes=61)
-    assert batched.batches.states == ["canceling"]
+    assert (batched.states(), len(batched.batches.direct)) == ([(1, "done")], 3)
+
+
+def test_expired_batch_goes_on_at_once(batched: World) -> None:
+    """@relation(REV-022, scope=function)"""
+    batched.batches.states[0] = "ended"
+    batched.batches.answers = ["expired", answer(NONE)]
+    batched.round(minutes=1)
+    assert (len(batched.batches.direct), len(batched.batches.sent)) == (1, 2)
+
+
+def test_review_in_batches_keeps_its_model(batched: World) -> None:
+    """@relation(REV-014, REV-022, scope=function)"""
+    batched.settings = replace(batched.settings, models=("claude-opus-5-6",),
+                               review=replace(batched.settings.review, model="claude-opus-5-6"))
+    batched.service = Service(batched.settings, batched.github, batched.store, batched.provider,  # type: ignore[arg-type]
+                              lambda: batched.now)
+    batched.batches.states[0] = "ended"
+    batched.batches.answers = [answer(NONE)]
+    batched.round(minutes=1)
+    assert [request["model"] for request in batched.batches.sent] == ["claude-sonnet-5-6"] * 2
 
 
 def test_new_push_does_not_replace_a_review_in_batches(batched: World) -> None:
@@ -452,6 +479,10 @@ def test_waiting_batches_count_for_the_limits(tmp_path: Path) -> None:
         world.push(number, {f"{number}.py": "a = 1\n"}, author=9)
     world.round()
     assert world.states() == [(1, "batch"), (2, "batch"), (3, "waiting")]
+    # Nothing is spent yet, so the third one looks again soon and not after the window.
+    world.store.finish(world.store.jobs()[2], "failed")
+    world.round(minutes=11)
+    assert world.states() == [(1, "failed"), (2, "batch"), (3, "batch")]
 
 
 def test_database_of_the_first_version_is_extended(tmp_path: Path) -> None:

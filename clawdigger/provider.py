@@ -131,9 +131,7 @@ class AnthropicProvider:
                 message, batched = self._send(talk)
             except anthropic.AnthropicError as error:
                 raise ProviderError(f"{type(error).__name__}: {error}", usage) from error
-            used = _usage(message.usage)
-            if batched:
-                used.saved = used.cost(self.model) / 2
+            used = self._count(message, batched)
             usage.add(used)
             self._spent += used.cost(self.model)
             if self._on_usage:
@@ -160,6 +158,12 @@ class AnthropicProvider:
             self._save(talk)
         self._save(None)
         raise ProviderError("no answer after the last turn", usage)
+
+    def _count(self, message: Any, batched: bool) -> Usage:
+        used = _usage(message.usage)
+        if batched:
+            used.saved = used.cost(self.model) / 2
+        return used
 
     def _load(self) -> Conversation | None:
         """A conversation that was interrupted. Only batches need this."""
@@ -200,11 +204,15 @@ class Memory(Protocol):
 
     def save(self, text: str | None) -> None: ...
 
+    def cancelled(self, batch: str) -> None:
+        """Notes a batch whose cost is not known yet, see ``BatchProvider.settle``."""
+
 
 class BatchProvider(AnthropicProvider):
     """Sends every request as a batch of its own, for half the price and with an unknown delay.
 
-    With ``hurry`` all requests go out at once, and one that waits in a batch is taken back.
+    With ``hurry`` all requests go out at once. A batch that is not finished is taken back,
+    and its request goes out again without waiting for that.
 
     @relation(REV-037, REV-038, scope=class)
     """
@@ -225,8 +233,11 @@ class BatchProvider(AnthropicProvider):
             return
         try:
             state = self._client.messages.batches.retrieve(talk.batch).processing_status
-            if state == "in_progress" and self._hurry:
-                state = self._client.messages.batches.cancel(talk.batch).processing_status
+            if state != "ended" and self._hurry:
+                self._memory.cancelled(talk.batch)
+                talk.batch = ""
+                self._save(talk)
+                return
         except anthropic.NotFoundError as error:
             talk.batch = ""
             self._save(talk)
@@ -235,6 +246,24 @@ class BatchProvider(AnthropicProvider):
             raise ProviderError(f"{type(error).__name__}: {error}", Usage()) from error
         if state != "ended":
             raise BatchWaiting
+
+    def settle(self, batch: str) -> bool:
+        """Cancels a batch and counts its tokens if the model answered all the same. ``False``: not finished yet."""
+        batches = self._client.messages.batches
+        try:
+            state = batches.retrieve(batch).processing_status
+            if state == "in_progress":
+                state = batches.cancel(batch).processing_status
+            if state != "ended":
+                return False
+            result = next(iter(batches.results(batch))).result
+        except anthropic.NotFoundError:
+            return True
+        except anthropic.AnthropicError as error:
+            raise ProviderError(f"{type(error).__name__}: {error}", Usage()) from error
+        if result.type == "succeeded" and self._on_usage:
+            self._on_usage(self._count(result.message, batched=True))
+        return True
 
     def _load(self) -> Conversation | None:
         text = self._memory.load()
@@ -255,6 +284,8 @@ class BatchProvider(AnthropicProvider):
             self._save(talk)
             raise BatchWaiting
         self.check()
+        if not talk.batch:
+            return super()._send(talk)
         result = next(iter(self._client.messages.batches.results(talk.batch))).result
         talk.batch = ""
         if result.type == "succeeded":
