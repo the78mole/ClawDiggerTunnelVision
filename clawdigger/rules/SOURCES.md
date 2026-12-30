@@ -1,6 +1,6 @@
 # Sources
 
-The rules are written in our own words. The sources support the rules; no text was copied from them. All pages were opened on 2026-12-29, some of them as stored copies up to eleven weeks older, others as the source file of the page in the official repository. GH-RATE, GIT-CONFIG, CWE-179, CWE-436 and CWE-807 followed on 2026-12-30. "Licence" describes the source, not these rules. "Cited only" marks sources whose terms do not allow free reuse.
+The rules are written in our own words. The sources support the rules; no text was copied from them. All pages were opened on 2026-12-29, some of them as stored copies up to eleven weeks older, others as the source file of the page in the official repository. GH-RATE, GIT-CONFIG, CWE-179, CWE-436, CWE-807 and GH-RUNNERS followed on 2026-12-30. "Licence" describes the source, not these rules. "Cited only" marks sources whose terms do not allow free reuse.
 
 CVSS is owned by FIRST and used by permission; only the level names are used here, no scores.
 
@@ -37,6 +37,7 @@ CVSS is owned by FIRST and used by permission; only the level names are used her
 | GH-INJECT | Script injections | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/actions/concepts/security/script-injections.md | CC BY 4.0 | search.md |
 | GH-PAGE | Using pagination in the REST API | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/rest/using-the-rest-api/using-pagination-in-the-rest-api.md | CC BY 4.0 | search.md, sequence.md |
 | GH-RATE | Rate limits for the REST API | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/rest/using-the-rest-api/rate-limits-for-the-rest-api.md | CC BY 4.0 | search.md |
+| GH-RUNNERS | GitHub-hosted runners reference | GitHub Docs | https://docs.github.com/en/actions/reference/runners/github-hosted-runners | CC BY 4.0 | search.md |
 | GH-SYNTAX | Workflow syntax for GitHub Actions | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/actions/reference/workflows-and-actions/workflow-syntax.md | CC BY 4.0 | search.md |
 | GH-VALIDATE | Validating webhook deliveries | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/webhooks/using-webhooks/validating-webhook-deliveries.md | CC BY 4.0 | search.md |
 | GH-WEBHOOK | Best practices for using webhooks | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/webhooks/using-webhooks/best-practices-for-using-webhooks.md | CC BY 4.0 | search.md |

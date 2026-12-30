@@ -66,7 +66,7 @@ opengrep und gitleaks sind geplant, die übrigen angebunden.
 | C, C++ | cppcheck, opengrep |
 | Shell | shellcheck |
 | zsh | nur Syntax, mit `zsh -n` |
-| GitHub-Workflows | zizmor, actionlint mit shellcheck |
+| GitHub-Workflows | zizmor, actionlint mit shellcheck, eigene Prüfung auf arm64 per Emulation auf einem x86-Runner |
 | Dockerfile | hadolint |
 | Geheimnisse in allen Dateien | gitleaks |
 

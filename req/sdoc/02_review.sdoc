@@ -1102,3 +1102,26 @@ Kommentar: [Claude] Von the78mole am 30.12.2026 entschieden. Dass ein kleines Mo
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-001
+
+[REQUIREMENT]
+MID: dcdc3f23301e4cc4884e74cb54b2cd55
+UID: REV-070
+STATUS: Verified
+STAGE: Base
+TITLE: Emulated arm64 in workflows
+STATEMENT: >>>
+The service must check without a model whether a job of a GitHub workflow builds or tests for arm64 through emulation on an x86 runner of GitHub, and must give the place to the review as a hint of low severity. Compiling for arm64 without emulation must not be a hint.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole of 30.12.2026. That unknown runners and called workflows give no hint is a proposal by Claude.
+<<<
+COMMENT: >>>
+[DE] Emuliertes arm64 in Workflows
+
+Aussage: Der Dienst muss ohne Modell prüfen, ob ein Job eines GitHub-Workflows für arm64 per Emulation auf einem x86-Runner von GitHub baut oder testet, und muss die Stelle als Hinweis niedriger Stufe an das Review geben. Kompilieren für arm64 ohne Emulation darf kein Hinweis sein.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet. Dass unbekannte Runner und aufgerufene Workflows keinen Hinweis geben, ist ein Vorschlag von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001

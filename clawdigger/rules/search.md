@@ -101,6 +101,7 @@ The rule IDs are for reference. A real defect that no rule covers is still worth
 - **CI-05** Can a check that should protect the branch stay green although it failed or never ran? Look at `continue-on-error`, `|| true`, skipped jobs, and conditions that are always true or always false. [GH-SYNTAX] [GH-COND] [ZIZMOR]
 - **CI-06** Is a new dependency really the intended package? Check for an unusual or invented name, a different registry, and a lock file that does not match the manifest. [ASVS-V15] [PKG-HALLU]
 - **CI-07** Does a Dockerfile place secrets in `ARG`, `ENV` or a copied file, so that they stay in the image? Does the container run as root without need, get the Docker socket or full privileges, or start its program so that it never receives the stop signal? [DOCKER-SECRETS] [DOCKER-BP] [CS-DOCKER] [DOCKER-REF]
+- **CI-08** Does a job build or test for arm64 through emulation (QEMU) on an x86 runner, although a native arm64 runner could do it? Severity low. Compiling for arm64 without emulation is not a finding, and neither is a job on a native runner that takes longer because it does more. [GH-RUNNERS] [OWN]
 
 ## Language-specific pitfalls
 

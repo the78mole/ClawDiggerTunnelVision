@@ -17,7 +17,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from clawdigger import syntax
+from clawdigger import emulation, syntax
 from clawdigger.snapshot import Snapshot
 
 TIMEOUT = 180
@@ -171,6 +171,12 @@ def _syntax(out: str, _err: str):
         yield item["file"], item["line"], SYNTAX, item["text"]
 
 
+def _emulation(out: str, _err: str):
+    for line in out.splitlines():
+        item = _json(line)
+        yield item["file"], item["line"], item["rule"], item["text"]
+
+
 _ZSH_ERROR = re.compile(r"^(?P<file>\./.+?):(?P<line>\d+): (?P<text>.*)$")
 
 
@@ -218,6 +224,7 @@ ANALYSERS = [
     Analyser("syntax", _data, [sys.executable, "-I", syntax.__file__], _syntax, (0,)),
     # "-n" reads the script without running it, "-f" leaves out the start files.
     Analyser("zsh", _zsh, ["zsh", "-f", "-n"], _zsh_errors, one_by_one=True),
+    Analyser("emulation", _workflow, [sys.executable, "-I", emulation.__file__], _emulation, (0,)),
 ]
 
 
