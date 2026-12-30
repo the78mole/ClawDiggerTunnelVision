@@ -929,14 +929,14 @@ STATEMENT: >>>
 The service must show its reviews, the queue, the consumption and the limits on a web page in the home network.
 <<<
 COMMENT: >>>
-[Claude] Derived from the specification by the78mole of 30.12.2026. The page only shows at first. Settings follow later.
+[Claude] Derived from the specification by the78mole of 30.12.2026. The page only showed at first. Pausing repositories followed with REV-049, settings follow later.
 <<<
 COMMENT: >>>
 [DE] Web-Oberfläche
 
 Aussage: Der Dienst muss seine Reviews, die Warteschlange, den Verbrauch und die Limits auf einer Webseite im Heimnetz zeigen.
 
-Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet. Die Seite zeigt zuerst nur an. Einstellungen folgen später.
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet. Die Seite zeigte zuerst nur an. Das Pausieren von Repositories kam mit REV-049, Einstellungen folgen später.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -1102,6 +1102,75 @@ Kommentar: [Claude] Von the78mole am 30.12.2026 entschieden. Dass ein kleines Mo
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-001
+
+[REQUIREMENT]
+MID: 4f754533555547fbb28c6c7094864161
+UID: REV-048
+STATUS: Verified
+STAGE: Base
+TITLE: Repositories on the web page
+STATEMENT: >>>
+The web page must list the repositories in which the service is active, with the cost of their reviews. For each of them it must show which commands and automatic reviews ran how often, who started them and with which models.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole of 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] Repositories auf der Webseite
+
+Aussage: Die Webseite muss die Repositories auflisten, in denen der Dienst aktiv ist, mit den Kosten ihrer Reviews. Zu jedem muss sie zeigen, welche Befehle und automatischen Reviews wie oft liefen, wer sie ausgelöst hat und mit welchen Modellen.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040
+
+[REQUIREMENT]
+MID: 5e76d5a6076a46a3b137264a56193426
+UID: REV-049
+STATUS: Verified
+STAGE: Base
+TITLE: Pause a repository
+STATEMENT: >>>
+The web page must be able to pause single repositories and to end the pause. While a repository is paused, the service must not begin reviews or carry out commands there, and must say so in a comment on a new pull request and on every command of a person who may write commands.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole of 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] Ein Repository pausieren
+
+Aussage: Die Webseite muss einzelne Repositories pausieren und die Pause beenden können. Solange ein Repository pausiert ist, darf der Dienst dort keine Reviews beginnen und keine Befehle ausführen, und er muss das in einem Kommentar sagen: an einem neuen Pull Request und bei jedem Befehl einer Person, die Befehle geben darf.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040
+
+[REQUIREMENT]
+MID: 890958ef9c094643974d303cd5733b39
+UID: REV-050
+STATUS: Agreed
+STAGE: Later
+TITLE: Protection of the changes on the web page
+STATEMENT: >>>
+The web page must protect everything that changes something, such as pausing a repository, against people who only reach its address.
+<<<
+COMMENT: >>>
+[Claude] Requested by the78mole on 30.12.2026, but not to be built yet, because their home network is safe at the moment. Until then, everybody who reaches the page can pause repositories. The page only refuses forms of other web pages.
+<<<
+COMMENT: >>>
+[DE] Schutz der Änderungen auf der Webseite
+
+Aussage: Die Webseite muss alles, was etwas ändert, etwa das Pausieren eines Repositorys, vor Personen schützen, die nur ihre Adresse erreichen.
+
+Kommentar: [Claude] Von the78mole am 30.12.2026 gewünscht, aber noch nicht umzusetzen, weil das eigene Heimnetz momentan sicher ist. Bis dahin kann jeder, der die Seite erreicht, Repositories pausieren. Die Seite lehnt nur Formulare fremder Webseiten ab.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-049
 
 [REQUIREMENT]
 MID: 8925c8e01aa34f5b908453154c056636

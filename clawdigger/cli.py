@@ -85,7 +85,7 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:
     add("checkers", _checkers, "run the static analysers for the service").add_argument(
         "--socket", type=Path, required=True, help="Unix socket to listen on")
     add("analysers", _analysers, "test every static analyser of this computer")
-    page = add("web", _web, "show reviews, queue, consumption and limits on a web page, without any sign-in")
+    page = add("web", _web, "show reviews, queue, repositories and consumption on a web page, without any sign-in")
     page.add_argument("--address", default="127.0.0.1", help="IP address to listen on (default: %(default)s)")
     page.add_argument("--port", type=int, default=web.PORT, help="port to listen on (default: %(default)s)")
     add("status", _status, "show limits and the last jobs").add_argument(

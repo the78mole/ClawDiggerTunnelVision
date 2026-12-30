@@ -214,9 +214,9 @@ request, with the command that starts it all the same.
 
 ### Web page
 
-A page in your network shows the reviews with their findings, the queue, the limits and
-the consumption per day. It only shows and changes nothing. It is off by default. Write
-the address of the computer into the file `.env` next to `compose.yml`:
+A page in your network shows the reviews with their findings, the queue, the limits, the
+consumption per day and the repositories with their cost. It is off by default. Write the
+address of the computer into the file `.env` next to `compose.yml`:
 
 ```sh
 COMPOSE_PROFILES=web
@@ -227,8 +227,21 @@ CLAWDIGGER_WEB_PORT=8080
 After `docker compose up -d`, the page is at `http://192.168.1.20:8080`.
 
 **There is no sign-in:** everyone who reaches this address reads the findings, also those
-of private repositories. Never enter an address that is open to the internet. The page
-runs in a container of its own without keys, which can only read the database.
+of private repositories, and can pause repositories. Never enter an address that is open to
+the internet. The page runs in a container of its own without keys, which can only read the
+database.
+
+*Repositories* lists the repositories of `clawdigger.yml`. *Details* shows which commands ran
+how often, who started them, with which models and at what cost. Reviews that were
+ordered before this was recorded stand there as *not recorded*. There you can also **pause** a repository:
+
+- Nothing new is reviewed. A review that has begun is still finished and written.
+- A new pull request gets a comment that says so once, and so does every command.
+- When you end the pause, the reviews that were left out in open pull requests start by
+  themselves, within the limits. Commands have to be written again.
+
+The comments only appear in repositories in the list `publish`. If you installed ClawDigger
+before the page could pause, take over `compose.yml` once more: the volume `control` is new.
 
 For a name such as `clawdigger.lan` instead of the IP address, add it to
 `clawdigger.yml`: `web: {names: [clawdigger.lan]}`.

@@ -14,7 +14,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from clawdigger.commands import Command
 from clawdigger.provider import Answer, Usage
+
+#: Begins the hidden first line of an answer.
+NOTE_MARK = "<!-- clawdigger:note:"
 
 #: One entry per version of the database. An older file gets the missing ones.
 _SCHEMAS = ("""
@@ -115,6 +119,14 @@ CREATE TABLE texts (
     PRIMARY KEY (language, text)
 ) STRICT;
 """, """
+-- Who caused what. "comment" is the comment with the command, NULL: nobody asked, or it was not recorded.
+ALTER TABLE jobs ADD COLUMN comment INTEGER;
+ALTER TABLE posts ADD COLUMN comment INTEGER;
+ALTER TABLE spending ADD COLUMN comment INTEGER;
+-- Empty if the command was refused, or is older than this column.
+ALTER TABLE commands ADD COLUMN command TEXT NOT NULL DEFAULT '';
+ALTER TABLE commands ADD COLUMN author TEXT NOT NULL DEFAULT '';
+""", """
 -- Pull requests that know since their last review that a limit holds the next one up. "kind" is the kind of note.
 CREATE TABLE told (
     repository TEXT NOT NULL,
@@ -155,6 +167,18 @@ class Job:
     estimate: float
     batch_since: float | None  # start of a review with the Batch API
     deep: bool  # with the better model, and the whole change again
+    comment: int | None  # comment with the command that asked for it, the cost counts for that command
+
+
+@dataclass(frozen=True)
+class Run:
+    """What one command or automatic review cost with one model."""
+
+    command: str
+    author: str
+    number: int  # of the comment, or of the job if there is none
+    model: str | None
+    dollars: float
 
 
 class StoreError(Exception):
@@ -255,13 +279,18 @@ class Store:
     def is_done(self, comment: int) -> bool:
         return self._db.execute("SELECT 1 FROM commands WHERE comment = ?", (comment,)).fetchone() is not None
 
-    def finish_command(self, comment: int, repository: str, number: int, answer: str, now: float) -> None:
+    def finish_command(self, comment: int, repository: str, number: int, answer: str, now: float,
+                       command: str = "", author: str = "") -> None:
+        """``command`` and ``author`` only if the command was carried out."""
         with self._transaction():
-            self._db.execute("INSERT OR IGNORE INTO commands VALUES (?, ?, ?)", (comment, repository, now))
+            self._db.execute("INSERT OR IGNORE INTO commands (comment, repository, at, command, author) "
+                             "VALUES (?, ?, ?, ?, ?)", (comment, repository, now, command, author))
             if answer:
                 self.add_note(repository, number, answer, now)
 
     def add_note(self, repository: str, number: int, text: str, now: float) -> None:
+        """The hidden first line shows whether the answer already stands in the pull request."""
+        text = f"{NOTE_MARK}{secrets.token_hex(8)} -->\n{text}"
         self._db.execute("INSERT INTO notes (repository, number, text, ready_at) VALUES (?, ?, ?, ?)",
                          (repository, number, text, now))
 
@@ -294,9 +323,11 @@ class Store:
     def add_job(
         self, repository: str, number: int, head: str, target: str, title: str, description: str, *,
         now: float, ready_at: float, state: str = "waiting", reason: str = "", requested: bool = False,
-        force: bool = False, author_group: str = "", deep: bool = False,
+        force: bool = False, author_group: str = "", deep: bool = False, comment: int | None = None,
     ) -> int | None:
         """Adds a job and replaces waiting ones of the same pull request.
+
+        One that is skipped replaces no review that has begun and only waits for its next attempt.
 
         Returns ``None`` if this commit already has a job that nobody asked to repeat.
         """
@@ -307,12 +338,13 @@ class Store:
                 return None
             self._db.execute(
                 "UPDATE jobs SET state = 'superseded', reason = 'a newer job replaced it' "
-                "WHERE repository = ? AND number = ? AND state = 'waiting'", (repository, number))
+                "WHERE repository = ? AND number = ? AND state = 'waiting' "
+                "AND (? != 'skipped' OR NOT EXISTS (SELECT 1 FROM answers WHERE job = jobs.id))", (repository, number, state))
             return self._db.execute(
                 "INSERT INTO jobs (repository, number, head, target, title, description, requested, force, state, "
-                "reason, created, ready_at, author_group, deep) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "reason, created, ready_at, author_group, deep, comment) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (repository, number, head, target, title, description, requested, force, state, reason, now, ready_at,
-                 author_group, deep),
+                 author_group, deep, comment),
             ).lastrowid
 
     def latest_job(self, repository: str, number: int) -> Job | None:
@@ -336,15 +368,16 @@ class Store:
             "ORDER BY state != 'running', ready_at, id LIMIT 200")
         return [_job(row) for row in rows]
 
-    def finished(self, limit: int, before: int | None = None) -> list[sqlite3.Row]:
-        """Jobs that ended, the newest first, only with an ID below ``before``."""
+    def finished(self, limit: int, before: int | None = None, repository: str | None = None) -> list[sqlite3.Row]:
+        """Jobs that ended, the newest first, only with an ID below ``before``. Without ``repository``: of all."""
         return self._db.execute(
             "SELECT jobs.id, repository, number, title, state, reason, lines, COALESCE(at, created) AS at, "
             "(SELECT TOTAL(dollars) FROM spending WHERE job = jobs.id) AS dollars, "
             "json_extract(data, '$.verdict') AS verdict, json_array_length(data, '$.findings') AS findings "
             "FROM jobs LEFT JOIN reviews ON reviews.job = jobs.id "
             "WHERE state NOT IN ('before', 'running', 'waiting', 'batch') AND jobs.id < ? "
-            "ORDER BY jobs.id DESC LIMIT ?", (before or 2**62, limit)).fetchall()
+            "AND repository = COALESCE(?, repository) ORDER BY jobs.id DESC LIMIT ?",
+            (before or 2**62, repository, limit)).fetchall()
 
     def next_job(self, now: float) -> Job | None:
         """Takes the oldest job that is ready and marks it as running."""
@@ -371,11 +404,11 @@ class Store:
             (reason, repository, json.dumps(open_pulls))).fetchall()
         return [_job(row) for row in rows]
 
-    def hurry(self, job: Job, now: float) -> bool:
+    def hurry(self, job: Job, now: float, comment: int | None = None) -> bool:
         """A person asks for a review that waits for the Batch API. ``False`` if it is no longer under way."""
         return self._db.execute(
-            "UPDATE jobs SET requested = 1, ready_at = ? "
-            "WHERE id = ? AND batch_since IS NOT NULL AND state IN ('batch', 'running')", (now, job.id)).rowcount > 0
+            "UPDATE jobs SET requested = 1, ready_at = ?, comment = ? "
+            "WHERE id = ? AND batch_since IS NOT NULL AND state IN ('batch', 'running')", (now, comment, job.id)).rowcount > 0
 
     def postpone(self, job: Job, ready_at: float, reason: str, attempts: int | None = None) -> None:
         self._db.execute(
@@ -442,8 +475,9 @@ class Store:
             self.keep_conversation(job, None)
 
     def spend(self, job: Job, model: str, usage: Usage, now: float) -> None:
-        self._db.execute("INSERT INTO spending VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (
-            now, job.id, model, usage.input, usage.output, usage.cache_write, usage.cache_read, usage.cost(model)))
+        self._db.execute("INSERT INTO spending VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+            now, job.id, model, usage.input, usage.output, usage.cache_write, usage.cache_read, usage.cost(model),
+            job.comment))
 
     def spent(self) -> list[tuple[float, float]]:
         return [(row["at"], row["dollars"]) for row in self._db.execute("SELECT at, dollars FROM spending ORDER BY at")]
@@ -454,11 +488,40 @@ class Store:
             "SELECT at, repository, spending.model, input + cache_write + cache_read AS read, output, dollars "
             "FROM spending JOIN jobs ON jobs.id = job WHERE at >= ? ORDER BY at", (since,)).fetchall()
 
+    def totals(self, since: float) -> dict[str, sqlite3.Row]:
+        """Reviews and cost of every repository. ``recent`` is the cost from ``since`` on."""
+        rows = self._db.execute(
+            "SELECT repository, COUNT(reviews.job) AS reviews, COUNT(DISTINCT IIF(reviews.job, number, NULL)) AS pulls, "
+            "TOTAL(cost.dollars) AS dollars, TOTAL(cost.recent) AS recent "
+            "FROM jobs LEFT JOIN reviews ON reviews.job = jobs.id LEFT JOIN "
+            "(SELECT job, SUM(dollars) AS dollars, SUM(IIF(at >= ?, dollars, 0)) AS recent FROM spending GROUP BY job) "
+            "AS cost ON cost.job = jobs.id GROUP BY repository", (since,))
+        return {row["repository"]: row for row in rows}
+
+    def runs(self, repository: str) -> list[Run]:
+        """What ran in a repository, one row per run and model, which is ``None`` if it needed none.
+
+        ``command`` is empty for automatic reviews. ``author`` is empty for them, and if nobody is recorded.
+
+        @relation(REV-048, scope=function)
+        """
+        rows = self._db.execute(
+            "SELECT command, author, commands.comment AS run, 0 AS asked, 0 AS deep, 0 AS force, model, TOTAL(dollars) AS dollars "
+            "FROM commands LEFT JOIN spending ON spending.comment = commands.comment "
+            "WHERE repository = :name AND command != '' GROUP BY commands.comment, model "
+            # A review in batches always began by itself, also if a person has asked for it since then.
+            "UNION ALL SELECT '', '', jobs.id, requested AND batch_since IS NULL, deep, force, spending.model, "
+            "TOTAL(dollars) FROM spending JOIN jobs ON jobs.id = job "
+            "WHERE repository = :name AND spending.comment IS NULL GROUP BY jobs.id, spending.model",
+            {"name": repository})
+        return [Run(str(Command("review", bool(row["deep"]), bool(row["force"]))) if row["asked"] else row["command"],
+                    row["author"], row["run"], row["model"], row["dollars"]) for row in rows]
+
     def keep_review(self, job: Job, model: str, lines: int, dollars: float, data: dict[str, Any], text: str,
                     now: float, publish: bool = False) -> None:
         with self._transaction():
             if publish:
-                self.add_post(job.id, now)
+                self.add_post(job.id, now, job.comment)
             self._db.execute("INSERT OR REPLACE INTO reviews VALUES (?, ?, ?, ?, ?, ?, ?)", (
                 job.id, now, model, lines, dollars, json.dumps(data), text.encode("utf-8", "backslashreplace").decode()))
             self._db.execute("UPDATE jobs SET state = 'done', reason = '' WHERE id = ?", (job.id,))
@@ -493,12 +556,12 @@ class Store:
         """The next attempt to write asks the model again."""
         self._db.execute("UPDATE posts SET guide = NULL WHERE job = ?", (job,))
 
-    def add_post(self, job: int, now: float) -> None:
+    def add_post(self, job: int, now: float, comment: int | None = None) -> None:
         """Also for a second attempt. If the model has given a guide, it is kept."""
         self._db.execute(
-            "INSERT INTO posts (job, ready_at) VALUES (?, ?) ON CONFLICT (job) DO UPDATE "
+            "INSERT INTO posts (job, ready_at, comment) VALUES (?, ?, ?) ON CONFLICT (job) DO UPDATE "
             "SET state = 'waiting', reason = '', attempts = 0, ready_at = excluded.ready_at, "
-            "guide = NULLIF(guide, 'null')", (job, now))
+            "comment = excluded.comment, guide = NULLIF(guide, 'null')", (job, now, comment))
 
     def next_post(self, now: float) -> sqlite3.Row | None:
         """It stays the next one until it is finished or postponed, also after a restart."""
