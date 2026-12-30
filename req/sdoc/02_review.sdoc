@@ -849,3 +849,49 @@ Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet.
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-005
+
+[REQUIREMENT]
+MID: 081a56455a36469bbe1d86bbef0fca50
+UID: REV-037
+STATUS: Verified
+STAGE: Base
+TITLE: Batch API
+STATEMENT: >>>
+The user must be able to choose for each repository whose automatic reviews use the Batch API. By default these must be the reviews for outside contributors only.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] Batch API
+
+Aussage: Der Nutzer muss je Repository wählen können, wessen automatische Reviews die Batch API verwenden. In der Vorgabe müssen das nur die Reviews für Externe sein.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+
+[REQUIREMENT]
+MID: b9cc4910c6a64800b2455381b5a5a6e6
+UID: REV-038
+STATUS: Implemented
+STAGE: Base
+TITLE: Requested reviews start at once
+STATEMENT: >>>
+A review that a person requests must not wait for the Batch API.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] Angeforderte Reviews sofort
+
+Aussage: Ein Review, das eine Person anfordert, darf nicht auf die Batch API warten.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007

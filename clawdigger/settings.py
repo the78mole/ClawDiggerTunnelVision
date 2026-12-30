@@ -64,6 +64,7 @@ class ReviewSettings:
     clean_code: bool = True
     principles: tuple[str, ...] = tuple(PRINCIPLES)
     ignore: tuple[str, ...] = GENERATED
+    batch: tuple[str, ...] = ("outside",)  # whose automatic reviews use the Batch API
 
 
 @dataclass(frozen=True)
@@ -194,6 +195,7 @@ _REVIEW: dict[str, Check] = {
     "effort": _choice(*EFFORTS),
     "clean_code": _CLEAN_CODE,
     "ignore": _list(_GLOB),
+    "batch": _list(_choice(*GROUPS)),
 }
 _ACCOUNT = _integer(1, 10**12)
 _INSTALLATION = _mapping({

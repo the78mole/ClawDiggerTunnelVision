@@ -91,6 +91,7 @@ clean_code:
   principles: [DRY, KISS]   # or "enabled: false"
 ignore: [docs/generated/**] # added to lock files and other generated files
 effort: medium
+batch: [outside]            # whose automatic reviews use the Batch API
 # model: ...                # only those that the installation allows
 # enabled: false            # no reviews in this repository
 ```
@@ -102,6 +103,13 @@ If the file has an error, no review starts, and `clawdigger status` shows the li
 - **Your code goes to Anthropic:** the changes and the files that the model reads.
 - **Limits:** when a window of 5 hours, a week or a month is used up, reviews wait.
   A review that has begun is always finished, so a window can be exceeded a little.
+- **Batch API:** By default, automatic reviews for outside contributors use the Batch
+  API at half the price. Every step of the model is a batch of its own, which mostly
+  takes less than an hour and at most 24. Such a review therefore takes several hours.
+  After a day the rest goes on without batches. `batch` takes `maintainers`,
+  `collaborators` and `outside`, `batch: []` switches it off. `clawdigger review` never
+  waits for batches and also takes a review out of them. Anthropic stores requests and
+  answers of batches for 29 days.
 - **Two containers:** the static analysers read files of strangers. They run in a
   container without network, keys and data.
 - **Restart:** an interrupted review goes on with the answers it already has.

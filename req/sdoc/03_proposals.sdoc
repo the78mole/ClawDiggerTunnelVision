@@ -274,3 +274,26 @@ Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-001
+
+[REQUIREMENT]
+MID: b71885873fcc464c814b4d6d17374c2f
+UID: PROP-012
+STATUS: Proposed
+STAGE: Base
+TITLE: End of batches after a day
+STATEMENT: >>>
+A review that has used the Batch API for more than 24 hours should go on without it.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Ende der Batches nach einem Tag
+
+Aussage: Ein Review, das seit mehr als 24 Stunden die Batch API verwendet, soll ohne sie weiterlaufen.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007

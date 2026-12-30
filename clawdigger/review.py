@@ -191,8 +191,12 @@ def _change(snapshot: Snapshot, description: str, reports: list[analysers.Report
 def review(
     snapshot: Snapshot, provider: Provider, description: str = "",
     settings: ReviewSettings | None = None, run_analysers: Callable[..., list[analysers.Report]] = analysers.run,
+    marker: str = "",
 ) -> Review:
-    """Runs the analysers and all passes. Raises ``ProviderError`` if a pass fails."""
+    """Runs the analysers and all passes. Raises ``ProviderError`` if a pass fails.
+
+    ``marker`` separates foreign text in the prompts. It must be random and unknown to others.
+    """
     settings = settings or ReviewSettings()
     language = settings.language
     reports = run_analysers(snapshot)
@@ -200,7 +204,7 @@ def review(
         provider.model, snapshot.base, snapshot.head,
         sum(len(lines) for lines in snapshot.changed_lines.values()), reports,
     )
-    marker = secrets.token_hex(8)
+    marker = marker or secrets.token_hex(8)
     material = _COMMON.format(marker=marker) + "\n" + _change(snapshot, description, reports, marker)
     access = tools(snapshot)
 

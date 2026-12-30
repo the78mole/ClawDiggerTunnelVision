@@ -92,6 +92,7 @@ clean_code:
   principles: [DRY, KISS]   # oder "enabled: false"
 ignore: [docs/generated/**] # zusätzlich zu Lock- und anderen erzeugten Dateien
 effort: medium
+batch: [outside]            # wessen automatische Reviews über die Batch API laufen
 # model: ...                # nur Modelle, die die Installation erlaubt
 # enabled: false            # keine Reviews in diesem Repository
 ```
@@ -104,6 +105,13 @@ Hat die Datei einen Fehler, startet kein Review, und `clawdigger status` nennt d
 - **Limits:** Ist ein Fenster von 5 Stunden, einer Woche oder einem Monat verbraucht,
   warten Reviews. Ein begonnenes Review läuft immer zu Ende, ein Fenster kann also
   etwas überschritten werden.
+- **Batch API:** Automatische Reviews für Externe laufen in der Vorgabe über die
+  Batch API zum halben Preis. Jeder Schritt des Modells ist ein eigener Batch, meist
+  unter einer Stunde, höchstens 24. Ein Review dauert so mehrere Stunden. Nach einem
+  Tag läuft der Rest ohne Batch weiter. `batch` nimmt `maintainers`, `collaborators`
+  und `outside`, `batch: []` schaltet ab. `clawdigger review` wartet nie auf Batches
+  und holt auch ein laufendes Review aus ihnen heraus. Anthropic speichert Anfragen
+  und Antworten von Batches 29 Tage.
 - **Zwei Container:** Die statischen Prüfer lesen Dateien von Fremden. Sie laufen in
   einem Container ohne Netz, Schlüssel und Daten.
 - **Neustart:** Ein unterbrochenes Review läuft mit den Antworten weiter, die es schon hat.

@@ -2,27 +2,33 @@
 
 from __future__ import annotations
 
+import json
 import os
+import sqlite3
 import subprocess
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import jwt
 import pytest
+from anthropic.types import Message
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from test_review import FakeProvider, commit, decision, finding, git
 
 from clawdigger import analysers, checkers, cli, limits, mirror
 from clawdigger import service as service_module
+from clawdigger import store as store_module
 from clawdigger.analysers import NotInstalledError, OutputError
 from clawdigger.github import GitHub
 from clawdigger.platform import Access, PlatformError, Pull
-from clawdigger.provider import Answer, ProviderError, Usage
+from clawdigger.provider import Answer, BatchProvider, ProviderError, Usage
 from clawdigger.service import Service
 from clawdigger.settings import Limits, Settings, installation
 from clawdigger.store import Store, StoreError
@@ -58,6 +64,54 @@ class FakeGitHub:
         return self.groups.get(account, "outside")
 
 
+def answer(data: dict[str, Any] | None = None) -> Message:
+    """What the model sends: the result, or without ``data`` a wish to read a file."""
+    block = {"type": "text", "text": json.dumps(data)} if data else {
+        "type": "tool_use", "id": "t1", "name": "read_file",
+        "input": {"path": "b.py", "first_line": None, "last_line": None}}
+    return Message.model_validate({
+        "id": "m", "type": "message", "role": "assistant", "model": "claude-sonnet-5-6", "content": [
+            {"type": "thinking", "thinking": "", "signature": "s"}, block],
+        "stop_reason": "end_turn" if data else "tool_use", "stop_sequence": None,
+        "usage": {"input_tokens": 100_000, "output_tokens": 0}})
+
+
+class FakeBatches:
+    """Plays the client of Anthropic. A batch ends when the test says so."""
+
+    def __init__(self) -> None:
+        self.messages = self.batches = self
+        self.sent: list[dict[str, Any]] = []
+        self.direct: list[dict[str, Any]] = []
+        self.states: list[str] = []
+        self.answers: list[Any] = []  # a message, or the type of another result
+
+    def create(self, requests: list[dict[str, Any]]) -> Any:
+        self.sent.append(json.loads(json.dumps(requests[0]["params"], default=lambda block: block.to_dict())))
+        self.states.append("in_progress")
+        return SimpleNamespace(id=str(len(self.states) - 1))
+
+    def retrieve(self, number: str) -> Any:
+        return SimpleNamespace(processing_status=self.states[int(number)])
+
+    def cancel(self, number: str) -> Any:
+        self.states[int(number)] = "canceling"
+        return self.retrieve(number)
+
+    def results(self, number: str) -> Any:
+        assert self.states[int(number)] == "ended"
+        found = self.answers.pop(0)
+        if isinstance(found, str):
+            error = SimpleNamespace(error=SimpleNamespace(message="bad"))
+            return iter([SimpleNamespace(result=SimpleNamespace(type=found, error=error))])
+        return iter([SimpleNamespace(result=SimpleNamespace(type="succeeded", message=found))])
+
+    @contextmanager
+    def stream(self, **request: Any) -> Iterator[Any]:
+        self.direct.append(json.loads(json.dumps(request, default=lambda block: block.to_dict())))
+        yield SimpleNamespace(get_final_message=lambda: self.answers.pop(0))
+
+
 class World:
     def __init__(self, folder: Path, config: str = "") -> None:
         self.origin = folder / "origin" / "a" / "b.git"
@@ -72,11 +126,15 @@ class World:
         self.store = Store(folder / "data" / "clawdigger.sqlite3")
         self.answers: list[Any] = []
         self.models: list[str] = []
+        self.batches = FakeBatches()
         self.service = Service(self.settings, self.github, self.store, self.provider, lambda: self.now)  # type: ignore[arg-type]
         self.service.poll()  # sees the repository for the first time
 
-    def provider(self, model: str, _effort: str, on_usage: Callable[[Usage], None]) -> Any:
+    def provider(self, model: str, _effort: str, on_usage: Callable[[Usage], None], conversation: Any = None,
+                 hurry: bool = False) -> Any:
         world = self
+        if conversation:
+            return BatchProvider(model, "medium", conversation, hurry, client=self.batches, on_usage=on_usage)
 
         class Provider(FakeProvider):
             def ask(self, *args: Any) -> Answer:
@@ -164,7 +222,7 @@ def test_push_during_the_quiet_time_replaces_the_job(world: World) -> None:
 
 def test_only_allowed_people(tmp_path: Path) -> None:
     """@relation(REV-020, REV-031, scope=function)"""
-    world = World(tmp_path, "people: {allow: [8], block: [1]}\n")
+    world = World(tmp_path, "people: {allow: [8], block: [1]}\nreview: {batch: []}\n")
     for number, author in ((1, 1), (2, 2), (3, 8), (4, 9)):
         world.push(number, {f"{number}.py": "a = 1\n"}, author=author)
     world.push(5, {"5.py": "a = 1\n"}, author=8, draft=True)
@@ -283,6 +341,129 @@ def test_estimate_learns_from_finished_reviews() -> None:
     first = limits.estimate("claude-sonnet-5-6", 500, [])
     assert limits.estimate("claude-opus-5-6", 500, []) == pytest.approx(2 * first)
     assert limits.estimate("claude-sonnet-5-6", 500, [(500, 2 * first)] * 3) == pytest.approx(2 * first)
+
+
+# Batch API ---------------------------------------------------------------------
+
+OUTSIDE = "people: {authors: [maintainers, outside]}\n"
+
+
+@pytest.fixture
+def batched(tmp_path: Path) -> World:
+    """A pull request from outside, whose first request waits in a batch."""
+    world = World(tmp_path, OUTSIDE)
+    world.push(1, {"b.py": "a = 1\n"}, author=9)
+    world.round()
+    assert world.states() == [(1, "batch")]
+    return world
+
+
+def test_review_from_outside_runs_in_batches(batched: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-037, REV-014, REV-022, scope=function)"""
+    runs = []
+    check = analysers.run
+    monkeypatch.setattr(analysers, "run", lambda *a, **k: runs.append(1) or check(*a, **k))
+    batched.round(minutes=1)
+    assert (len(batched.batches.sent), runs) == (1, [])
+    batched.batches.answers = [answer(), answer({"findings": [finding()]}), answer(NONE), answer(NONE),
+                               answer({"decisions": [decision(1, "keep")]})]
+    for number in range(5):
+        assert batched.states() == [(1, "batch")]
+        batched.batches.states[number] = "ended"
+        # Everything the service needs is in its database.
+        batched.service = Service(batched.settings, batched.github, batched.store, batched.provider,  # type: ignore[arg-type]
+                                  lambda: batched.now)
+        batched.round(minutes=1)
+    assert batched.states() == [(1, "done")]
+    sent = batched.batches.sent
+    assert sent[1]["messages"][0] == sent[0]["messages"][0]
+    assert sent[1]["messages"][1]["content"] == [block.to_dict() for block in answer().content]
+    assert "a = 1" in sent[1]["messages"][2]["content"][0]["content"]
+    # The same start in every request, otherwise the cache would not help.
+    assert len({json.dumps(request["messages"][0]["content"][0]) for request in sent}) == 1
+    assert sent[0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+    assert batched.batches.direct == []
+    assert batched.store.review(1)["dollars"] == pytest.approx(5 * 0.1)
+    assert sum(dollars for _at, dollars in batched.store.spent()) == pytest.approx(5 * 0.1)
+    assert batched.store.earlier_reviews("claude-sonnet-5-6") == []
+
+
+def test_request_takes_a_review_out_of_the_batch(batched: World) -> None:
+    """@relation(REV-038, scope=function)"""
+    assert batched.service.request("a/b", 1, force=False) == 1
+    batched.round(minutes=0)
+    assert (batched.states(), batched.batches.states) == ([(1, "batch")], ["canceling"])
+    batched.batches.states[0] = "ended"
+    batched.batches.answers = ["canceled", answer(NONE), answer(NONE), answer(NONE)]
+    batched.round(minutes=1)
+    assert batched.states() == [(1, "done")]
+    assert (len(batched.batches.sent), len(batched.batches.direct)) == (1, 3)
+    assert batched.store.review(1)["dollars"] == pytest.approx(3 * 0.2)
+
+
+def test_batches_end_after_a_day(batched: World) -> None:
+    """@relation(PROP-012, scope=function)"""
+    batched.round(minutes=23 * 60)
+    assert batched.batches.states == ["in_progress"]
+    batched.round(minutes=61)
+    assert batched.batches.states == ["canceling"]
+
+
+def test_new_push_does_not_replace_a_review_in_batches(batched: World) -> None:
+    """@relation(REV-022, scope=function)"""
+    batched.push(1, {"b.py": "a = 2\n"}, author=9)
+    batched.round()
+    assert batched.states() == [(1, "batch")]
+
+
+def test_failed_batches_do_not_repeat_forever(batched: World) -> None:
+    """@relation(REV-022, scope=function)"""
+    batched.batches.answers = ["errored"] * 9
+    for _ in range(20):
+        batched.batches.states = ["ended"] * len(batched.batches.states)
+        batched.round(minutes=400)
+        if batched.states() == [(1, "failed")]:
+            break
+        batched.store._db.execute("UPDATE jobs SET batch_since = ?", (batched.now,))
+    assert batched.states() == [(1, "failed")]
+    assert "bad" in batched.store.jobs()[0].reason
+
+
+def test_who_gets_batches(tmp_path: Path) -> None:
+    """@relation(REV-037, REV-038, scope=function)"""
+    world = World(tmp_path, OUTSIDE)
+    commit(world.origin, {".clawdigger.yml": "batch: [maintainers]\n"})
+    world.push(1, {"b.py": "a = 1\n"}, author=1)
+    world.push(2, {"c.py": "a = 1\n"}, author=9)
+    world.answers = [NONE] * 3
+    world.round()
+    assert world.states() == [(1, "batch"), (2, "done")]
+    world.answers = [NONE] * 3
+    world.push(3, {"d.py": "a = 1\n"}, author=1, draft=True)
+    world.service.request("a/b", 3, force=False)
+    world.round()
+    assert world.states()[-1] == (3, "done")
+
+
+def test_waiting_batches_count_for_the_limits(tmp_path: Path) -> None:
+    """@relation(REV-013, scope=function)"""
+    world = World(tmp_path, OUTSIDE + "limits: {five_hours: 0.35}\n")
+    for number in (1, 2, 3):
+        world.push(number, {f"{number}.py": "a = 1\n"}, author=9)
+    world.round()
+    assert world.states() == [(1, "batch"), (2, "batch"), (3, "waiting")]
+
+
+def test_database_of_the_first_version_is_extended(tmp_path: Path) -> None:
+    """@relation(REV-022, scope=function)"""
+    old = sqlite3.connect(tmp_path / "old")
+    old.executescript(store_module._SCHEMAS[0] + "PRAGMA user_version = 1;")
+    old.execute("INSERT INTO jobs (repository, number, head, target, title, description, state, created, ready_at) "
+                "VALUES ('a/b', 1, 'h', 't', 'T', '', 'waiting', 1, 1)")
+    old.commit()
+    old.close()
+    job = Store(tmp_path / "old").next_job(2)
+    assert job is not None and (job.number, job.author_group, job.batch_since) == (1, "", None)
 
 
 # GitHub App ------------------------------------------------------------------
@@ -416,7 +597,7 @@ def test_database_of_another_version_is_refused(tmp_path: Path) -> None:
     store = Store(tmp_path / "x")
     store._db.execute("PRAGMA user_version = 99")
     store.close()
-    with pytest.raises(StoreError, match="another version"):
+    with pytest.raises(StoreError, match="newer version"):
         Store(tmp_path / "x")
 
 

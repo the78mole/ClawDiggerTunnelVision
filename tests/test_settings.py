@@ -35,7 +35,8 @@ def test_repository_changes_the_review_only() -> None:
     """@relation(REV-018, REV-030, scope=function)"""
     settings = installation(SMALL + "review: {language: German}\n")
     assert for_repository(settings, None) == settings.review
-    own = for_repository(settings, "clean_code: {enabled: false}\nignore: [docs/**]\n")
+    own = for_repository(settings, "clean_code: {enabled: false}\nignore: [docs/**]\nbatch: []\n")
+    assert (settings.review.batch, own.batch) == (("outside",), ())
     assert (own.language, own.clean_code) == ("German", False)
     assert own.ignore == (*settings.review.ignore, "docs/**")
     for text in ("limits: {week: 1000}", "people: {allow: [1]}", "model: claude-opus-5-6", "repositories: [a/b]"):

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import secrets
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -15,8 +16,8 @@ from typing import Any
 
 from clawdigger.provider import Answer, Usage
 
-VERSION = 1
-_SCHEMA = """
+#: One entry per version of the database. An older file gets the missing ones.
+_SCHEMAS = ("""
 CREATE TABLE repositories (name TEXT PRIMARY KEY, first_seen REAL NOT NULL) STRICT;
 CREATE TABLE jobs (
     id INTEGER PRIMARY KEY,
@@ -66,10 +67,21 @@ CREATE TABLE reviews (
     text TEXT NOT NULL
 ) STRICT;
 CREATE TABLE signs_of_life (name TEXT PRIMARY KEY, at REAL NOT NULL) STRICT;
-"""
+""", """
+ALTER TABLE jobs ADD COLUMN author_group TEXT NOT NULL DEFAULT '';
+ALTER TABLE jobs ADD COLUMN marker TEXT NOT NULL DEFAULT '';
+ALTER TABLE jobs ADD COLUMN estimate REAL NOT NULL DEFAULT 0;
+ALTER TABLE jobs ADD COLUMN batch_since REAL;
+CREATE TABLE conversations (job INTEGER PRIMARY KEY REFERENCES jobs (id), data TEXT NOT NULL) STRICT;
+""")
+VERSION = len(_SCHEMAS)
 
 #: ``before`` marks pull requests that were open when the service saw the repository first.
-STATES = ("before", "waiting", "running", "done", "skipped", "refused", "superseded", "failed")
+#: ``batch`` waits for the Batch API and is never replaced by a newer job.
+STATES = ("before", "waiting", "running", "batch", "done", "skipped", "refused", "superseded", "failed")
+
+# A review in batches keeps its state, so that no newer job replaces it.
+_WAITING = "CASE WHEN batch_since IS NULL THEN 'waiting' ELSE 'batch' END"
 
 
 @dataclass(frozen=True)
@@ -89,6 +101,10 @@ class Job:
     ready_at: float
     attempts: int
     model: str  # model of the answers kept so far
+    author_group: str  # empty if a person asked for the review
+    marker: str  # separates foreign text in the prompts, the same for the whole review
+    estimate: float
+    batch_since: float | None  # start of a review with the Batch API
 
 
 class StoreError(Exception):
@@ -106,12 +122,12 @@ class Store:
             self._db.execute("PRAGMA foreign_keys = ON")
             with self._transaction():
                 version = self._db.execute("PRAGMA user_version").fetchone()[0]
-                if version == 0:
-                    for statement in _SCHEMA.split(";\n"):
+                if version > VERSION:
+                    raise StoreError(f"{path} was written by a newer version (schema {version}, known {VERSION})")
+                for schema in _SCHEMAS[version:]:
+                    for statement in schema.split(";\n"):
                         self._db.execute(statement)
-                    self._db.execute(f"PRAGMA user_version = {VERSION}")
-                elif version != VERSION:
-                    raise StoreError(f"{path} was written by another version (schema {version}, needed {VERSION})")
+                self._db.execute(f"PRAGMA user_version = {VERSION}")
         except sqlite3.Error as error:
             raise StoreError(f"{path}: {error}") from error
 
@@ -148,7 +164,7 @@ class Store:
     def add_job(
         self, repository: str, number: int, head: str, target: str, title: str, description: str, *,
         now: float, ready_at: float, state: str = "waiting", reason: str = "", requested: bool = False,
-        force: bool = False,
+        force: bool = False, author_group: str = "",
     ) -> int | None:
         """Adds a job and replaces waiting ones of the same pull request.
 
@@ -164,8 +180,9 @@ class Store:
                 "WHERE repository = ? AND number = ? AND state = 'waiting'", (repository, number))
             return self._db.execute(
                 "INSERT INTO jobs (repository, number, head, target, title, description, requested, force, state, "
-                "reason, created, ready_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (repository, number, head, target, title, description, requested, force, state, reason, now, ready_at),
+                "reason, created, ready_at, author_group) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (repository, number, head, target, title, description, requested, force, state, reason, now, ready_at,
+                 author_group),
             ).lastrowid
 
     def latest_job(self, repository: str, number: int) -> Job | None:
@@ -181,7 +198,7 @@ class Store:
     def next_job(self, now: float) -> Job | None:
         """Takes the oldest job that is ready and marks it as running."""
         with self._transaction():
-            job = self._job("WHERE state = 'waiting' AND ready_at <= ? ORDER BY force DESC, id LIMIT 1", now)
+            job = self._job("WHERE state IN ('waiting', 'batch') AND ready_at <= ? ORDER BY force DESC, id LIMIT 1", now)
             if job:
                 self._db.execute("UPDATE jobs SET state = 'running' WHERE id = ?", (job.id,))
         return job
@@ -189,14 +206,20 @@ class Store:
     def finish(self, job: Job, state: str, reason: str = "") -> None:
         self._db.execute("UPDATE jobs SET state = ?, reason = ? WHERE id = ?", (state, reason, job.id))
 
+    def hurry(self, job: Job, now: float) -> bool:
+        """A person asks for a review that waits for the Batch API. ``False`` if it is no longer under way."""
+        return self._db.execute(
+            "UPDATE jobs SET requested = 1, ready_at = ? "
+            "WHERE id = ? AND batch_since IS NOT NULL AND state IN ('batch', 'running')", (now, job.id)).rowcount > 0
+
     def postpone(self, job: Job, ready_at: float, reason: str, attempts: int | None = None) -> None:
         self._db.execute(
-            "UPDATE jobs SET state = 'waiting', ready_at = ?, reason = ?, attempts = ? WHERE id = ?",
+            f"UPDATE jobs SET state = {_WAITING}, ready_at = ?, reason = ?, attempts = ? WHERE id = ?",
             (ready_at, reason, job.attempts if attempts is None else attempts, job.id))
 
     def continue_interrupted(self) -> int:
         """Jobs that ran when the service stopped start again, with the answers they already have."""
-        return self._db.execute("UPDATE jobs SET state = 'waiting' WHERE state = 'running'").rowcount
+        return self._db.execute(f"UPDATE jobs SET state = {_WAITING} WHERE state = 'running'").rowcount
 
     def _job(self, condition: str, *values: object) -> Job | None:
         row = self._db.execute(f"SELECT * FROM jobs {condition}", values).fetchone()  # fixed texts only
@@ -204,20 +227,43 @@ class Store:
 
     # Answers, cost and results -------------------------------------------
 
-    def begin(self, job: Job, model: str) -> None:
-        """Answers of another model do not fit to the rest of the review."""
+    def begin(self, job: Job, model: str, estimate: float, batch_since: float | None) -> Job:
+        """Gives the job as it is then. Answers of another model do not fit to the rest of the review."""
         with self._transaction():
             if job.model != model:
                 self._db.execute("DELETE FROM answers WHERE job = ?", (job.id,))
-                self._db.execute("UPDATE jobs SET model = ? WHERE id = ?", (model, job.id))
+                self._db.execute("DELETE FROM conversations WHERE job = ?", (job.id,))
+                self._db.execute("UPDATE jobs SET model = ?, marker = ?, estimate = ?, batch_since = ? WHERE id = ?",
+                                 (model, secrets.token_hex(8), estimate, batch_since, job.id))
+            begun = self.job(job.id)
+        assert begun is not None
+        return begun
+
+    def reserved(self) -> float:
+        """Dollars that the reviews in batches will probably still cost."""
+        return self._db.execute(
+            "SELECT TOTAL(MAX(0, estimate - (SELECT TOTAL(dollars) FROM spending WHERE job = jobs.id))) "
+            "FROM jobs WHERE state = 'batch'").fetchone()[0]
+
+    def conversation(self, job: Job) -> str | None:
+        row = self._db.execute("SELECT data FROM conversations WHERE job = ?", (job.id,)).fetchone()
+        return row and row["data"]
+
+    def keep_conversation(self, job: Job, data: str | None) -> None:
+        if data is None:
+            self._db.execute("DELETE FROM conversations WHERE job = ?", (job.id,))
+        else:
+            self._db.execute("INSERT OR REPLACE INTO conversations VALUES (?, ?)", (job.id, data))
 
     def answer(self, job: Job, step: int) -> Answer | None:
         row = self._db.execute("SELECT data, usage FROM answers WHERE job = ? AND step = ?", (job.id, step)).fetchone()
         return Answer(json.loads(row["data"]), Usage(**json.loads(row["usage"]))) if row else None
 
     def keep_answer(self, job: Job, step: int, answer: Answer) -> None:
-        self._db.execute("INSERT OR REPLACE INTO answers VALUES (?, ?, ?, ?)",
-                         (job.id, step, json.dumps(answer.data), json.dumps(vars(answer.usage))))
+        with self._transaction():
+            self._db.execute("INSERT OR REPLACE INTO answers VALUES (?, ?, ?, ?)",
+                             (job.id, step, json.dumps(answer.data), json.dumps(vars(answer.usage))))
+            self.keep_conversation(job, None)
 
     def spend(self, job: Job, model: str, usage: Usage, now: float) -> None:
         self._db.execute("INSERT INTO spending VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (
@@ -238,9 +284,10 @@ class Store:
         return self._db.execute("SELECT * FROM reviews WHERE job = ?", (job,)).fetchone()
 
     def earlier_reviews(self, model: str) -> list[tuple[int, float]]:
-        """Lines and cost of the last reviews with this model."""
+        """Lines and cost of the last reviews with this model, without the cheaper batches."""
         rows = self._db.execute(
-            "SELECT lines, dollars FROM reviews WHERE model = ? ORDER BY at DESC LIMIT 20", (model,))
+            "SELECT lines, dollars FROM reviews JOIN jobs ON jobs.id = job "
+            "WHERE reviews.model = ? AND batch_since IS NULL ORDER BY at DESC LIMIT 20", (model,))
         return [(row["lines"], row["dollars"]) for row in rows]
 
 

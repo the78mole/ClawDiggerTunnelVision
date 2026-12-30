@@ -42,6 +42,9 @@ repositories:
 #     principles: [DRY, KISS, BOO, FCOI, IOSP, RCA, SLA, SRP, SOC, SCC, ISP, DIP,
 #                  LSP, POLA, IHP, OCP, TDA, LOD, IRD, YAGNI, COMP]
 #   ignore: []
+#   # Whose automatic reviews use the Batch API: half the price, but the result
+#   # comes after hours. "batch: []" switches it off. Requested reviews never wait.
+#   batch: [outside]
 
 # Seconds between two questions to GitHub, and minutes without a push before a review.
 # poll_seconds: 60
