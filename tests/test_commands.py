@@ -226,7 +226,7 @@ def test_waiting_for_a_limit_is_told_once(tmp_path: Path) -> None:
 
 
 def test_next_push_does_not_repeat_the_limit(tmp_path: Path) -> None:
-    """@relation(REV-027, REV-048, scope=function)"""
+    """@relation(REV-027, REV-051, scope=function)"""
     world = World(tmp_path, "publish: [a/b]\nlimits: {five_hours: 1.3}\n")
     talk = Talk(world)
     found(world)  # costs 0.40 $ and the guide

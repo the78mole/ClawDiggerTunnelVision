@@ -335,7 +335,7 @@ class Service:
         ``force`` is for limits. The review of the next push meets the same limit, which is not told again.
         Who asks for a review always gets the answer.
 
-        @relation(REV-048, scope=function)
+        @relation(REV-051, scope=function)
         """
         if job.repository not in self._settings.publish:
             return
