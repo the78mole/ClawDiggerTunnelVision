@@ -75,6 +75,16 @@ ALTER TABLE jobs ADD COLUMN batch_since REAL;
 CREATE TABLE conversations (job INTEGER PRIMARY KEY REFERENCES jobs (id), data TEXT NOT NULL) STRICT;
 -- Taken back, but the model may have answered already. Then the answer costs money.
 CREATE TABLE cancelled_batches (id TEXT PRIMARY KEY, job INTEGER NOT NULL REFERENCES jobs (id)) STRICT;
+""", """
+-- Reviews that are written to the platform. "guide" is what the model says about the change.
+CREATE TABLE posts (
+    job INTEGER PRIMARY KEY REFERENCES jobs (id),
+    state TEXT NOT NULL DEFAULT 'waiting',
+    reason TEXT NOT NULL DEFAULT '',
+    ready_at REAL NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    guide TEXT
+) STRICT;
 """)
 VERSION = len(_SCHEMAS)
 
@@ -286,8 +296,10 @@ class Store:
         return [(row["at"], row["dollars"]) for row in self._db.execute("SELECT at, dollars FROM spending ORDER BY at")]
 
     def keep_review(self, job: Job, model: str, lines: int, dollars: float, data: dict[str, Any], text: str,
-                    now: float) -> None:
+                    now: float, publish: bool = False) -> None:
         with self._transaction():
+            if publish:
+                self.add_post(job.id, now)
             self._db.execute("INSERT OR REPLACE INTO reviews VALUES (?, ?, ?, ?, ?, ?, ?)", (
                 job.id, now, model, lines, dollars, json.dumps(data), text.encode("utf-8", "backslashreplace").decode()))
             self._db.execute("UPDATE jobs SET state = 'done', reason = '' WHERE id = ?", (job.id,))
@@ -295,6 +307,37 @@ class Store:
 
     def review(self, job: int) -> sqlite3.Row | None:
         return self._db.execute("SELECT * FROM reviews WHERE job = ?", (job,)).fetchone()
+
+    # Writing to the platform ----------------------------------------------
+
+    def add_post(self, job: int, now: float) -> None:
+        """Also for a second attempt. The guide that the model wrote is kept."""
+        self._db.execute(
+            "INSERT INTO posts (job, ready_at) VALUES (?, ?) ON CONFLICT (job) DO UPDATE "
+            "SET state = 'waiting', reason = '', attempts = 0, ready_at = excluded.ready_at", (job, now))
+
+    def next_post(self, now: float) -> sqlite3.Row | None:
+        """It stays the next one until it is finished or postponed, also after a restart."""
+        return self._db.execute(
+            "SELECT * FROM posts WHERE state = 'waiting' AND ready_at <= ? ORDER BY job LIMIT 1", (now,)).fetchone()
+
+    def post(self, job: int) -> sqlite3.Row | None:
+        return self._db.execute("SELECT * FROM posts WHERE job = ?", (job,)).fetchone()
+
+    def has_newer_post(self, job: Job) -> bool:
+        return self._db.execute(
+            "SELECT 1 FROM posts JOIN jobs ON jobs.id = job WHERE repository = ? AND number = ? AND jobs.id > ?",
+            (job.repository, job.number, job.id)).fetchone() is not None
+
+    def keep_guide(self, job: Job, guide: dict[str, Any]) -> None:
+        self._db.execute("UPDATE posts SET guide = ? WHERE job = ?", (json.dumps(guide), job.id))
+
+    def finish_post(self, job: int, state: str, reason: str = "") -> None:
+        self._db.execute("UPDATE posts SET state = ?, reason = ? WHERE job = ?", (state, reason, job))
+
+    def postpone_post(self, job: int, ready_at: float, reason: str) -> None:
+        self._db.execute("UPDATE posts SET ready_at = ?, reason = ?, attempts = attempts + 1 WHERE job = ?",
+                         (ready_at, reason, job))
 
     def earlier_reviews(self, model: str) -> list[tuple[int, float]]:
         """Lines and cost of the last reviews with this model, without the cheaper batches."""

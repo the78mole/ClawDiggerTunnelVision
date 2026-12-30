@@ -18,6 +18,9 @@ PRICES = {
     "claude-opus-5-5": (4.0, 20.0, 0.20),
     "claude-fable-5-2": (8.0, 40.0, 0.20),
 }
+#: Models that only write the reviewer's guide, for short prompts and for prompts of more than LONG_PROMPT tokens.
+SMALL_PRICES = {"claude-haiku-5-5": ((0.10, 0.50, 0.01), (0.50, 2.50, 0.05))}
+LONG_PROMPT = 100_000
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 MAX_TURNS = 40
 MAX_TOKENS = 32_000
@@ -51,7 +54,11 @@ class Usage:
         self.saved += other.saved
 
     def cost(self, model: str) -> float:
-        price_in, price_out, price_read = PRICES[model]
+        if model in SMALL_PRICES:
+            prompt = self.input + self.cache_write + self.cache_read
+            price_in, price_out, price_read = SMALL_PRICES[model][prompt > LONG_PROMPT * max(1, self.calls)]
+        else:
+            price_in, price_out, price_read = PRICES[model]
         return (
             self.input * price_in + (self.cache_write * 1.25 + self.cache_write_hour * 0.75) * price_in
             + self.cache_read * price_read + self.output * price_out
@@ -108,7 +115,7 @@ class AnthropicProvider:
 
         ``on_usage`` hears of the tokens after every call, also if the review fails later.
         """
-        if model not in PRICES:
+        if model not in PRICES and model not in SMALL_PRICES:
             raise ValueError(f"no price known for {model}, known: {', '.join(PRICES)}")
         self.model = model
         self.effort = effort
@@ -126,7 +133,8 @@ class AnthropicProvider:
         while talk.turns <= MAX_TURNS:
             if self.max_cost is not None and self._spent >= self.max_cost:
                 raise ProviderError(f"cost limit of {self.max_cost:.2f} $ reached", usage)
-            talk.request["tool_choice"] = {"type": "none" if talk.turns == MAX_TURNS else "auto"}
+            if tools:  # without tools, the API refuses a choice
+                talk.request["tool_choice"] = {"type": "none" if talk.turns == MAX_TURNS else "auto"}
             try:
                 message, batched = self._send(talk)
             except anthropic.AnthropicError as error:

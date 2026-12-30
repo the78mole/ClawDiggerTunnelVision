@@ -6,8 +6,9 @@ ClawDigger läuft mit Docker Compose auf arm64 und amd64. Du brauchst einen Rech
 der immer an ist, eine eigene GitHub App und einen API-Schlüssel von Anthropic. Ein
 offener Port ist nicht nötig: Der Dienst fragt GitHub einmal pro Minute.
 
-> Bisher veröffentlicht der Dienst nichts auf GitHub. Er prüft neue Pull Requests und
-> legt das Ergebnis in seiner eigenen Datenbank ab.
+> Zunächst legt der Dienst seine Ergebnisse nur in der eigenen Datenbank ab. In Pull
+> Requests schreibt er, sobald du die Repositories nennst, siehe
+> [In Pull Requests schreiben](#in-pull-requests-schreiben).
 
 ## 1. GitHub App anlegen
 
@@ -24,7 +25,7 @@ Web-Adresse.
    | Recht | Zugriff |
    | --- | --- |
    | Contents | Read-only |
-   | Pull requests | Read-only |
+   | Pull requests | Read and write (Read-only reicht, solange nichts gepostet wird) |
    | Metadata | Read-only (setzt GitHub selbst) |
 
 5. *Where can this GitHub App be installed?*: *Only on this account*.
@@ -101,6 +102,34 @@ batch: [outside]            # wessen automatische Reviews über die Batch API la
 ```
 
 Hat die Datei einen Fehler, startet kein Review, und `clawdigger status` nennt die Zeile.
+
+### In Pull Requests schreiben
+
+```yaml
+publish: [besitzer/name]   # in clawdigger.yml
+```
+
+Starte den Dienst danach neu: `docker compose up -d --force-recreate`. In diesen
+Repositories erscheint jedes fertige Review im Pull Request:
+
+- **Reviewer's Guide:** ein Kommentar, der die Änderung beschreibt, mit Ergebnis,
+  Prüfern, Kosten und Tokens. Das nächste Review des Pull Requests ersetzt ihn.
+- **Review:** die Befunde als Kommentare an den Zeilen. Ohne Befunde gibt es keines. Es
+  gibt nie frei und blockiert nie.
+
+Die App braucht *Pull requests: Read and write*. Änderst du das Recht später, musst du es
+auf GitHub für die Installation bestätigen. Der Dienst nutzt das Schreibrecht nur für diese
+Kommentare, alles andere läuft mit einem Token, das nur lesen kann. Klappt das Schreiben
+nicht, versucht er es noch viermal. `clawdigger status` nennt den Grund.
+
+Ein früheres Review lässt sich nachträglich schreiben, ohne ein neues zu bezahlen:
+
+```sh
+docker compose exec service clawdigger publish 3               # schreibt das Review von Auftrag 3
+```
+
+Alle, die das Repository lesen können, sehen dann Befunde und Kosten. Die Beschreibung
+schreibt ein kleines Modell (`guide.model`, rund ein Cent je Review).
 
 ### Anforderungen in StrictDoc
 

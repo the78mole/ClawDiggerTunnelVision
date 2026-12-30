@@ -100,7 +100,7 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
 
 | Path | Content |
 | --- | --- |
-| [`clawdigger`](clawdigger) | The service in Python. So far it publishes nothing on GitHub |
+| [`clawdigger`](clawdigger) | The service in Python. It writes only into the repositories that you name |
 | [`deploy`](deploy) | Docker Compose file, example of the settings, list of the analysers in the image |
 | [`docs`](docs) | [Installation guide](docs/installation.md) and logo |
 | [`clawdigger/rules`](clawdigger/rules) | The review rules with their sources |

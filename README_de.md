@@ -102,7 +102,7 @@ clawdigger dry-run --language German --repo ../projekt --base "$(git -C ../proje
 
 | Pfad | Inhalt |
 | --- | --- |
-| [`clawdigger`](clawdigger) | Der Dienst in Python. Bisher veröffentlicht er nichts auf GitHub |
+| [`clawdigger`](clawdigger) | Der Dienst in Python. Er schreibt nur in die Repositories, die du nennst |
 | [`deploy`](deploy) | Docker-Compose-Datei, Beispiel der Einstellungen, Liste der Prüfer im Image |
 | [`docs`](docs) | [Installationsanleitung](docs/installation_de.md) und Logo |
 | [`clawdigger/rules`](clawdigger/rules) | Die Prüfregeln mit ihren Quellen (englisch) |

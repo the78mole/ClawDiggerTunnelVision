@@ -15,6 +15,15 @@ anthropic:
 repositories:
   - owner/name
 
+# In these repositories the service writes a guide and a review into the pull request.
+# The app needs the permission "Pull requests: Read and write" there. Without this
+# line, the results only stand in the database.
+# publish: []
+
+# Model that describes the change in the guide. It costs about a cent.
+# guide:
+#   model: claude-haiku-5-5
+
 # Whose pull requests are reviewed: maintainers, collaborators, outside.
 # Single accounts by number: gh api users/NAME --jq .id
 # people:

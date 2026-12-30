@@ -20,7 +20,7 @@ from typing import Any
 
 import yaml
 
-from clawdigger.provider import EFFORTS, PRICES
+from clawdigger.provider import EFFORTS, PRICES, SMALL_PRICES
 
 #: Address of the public GitHub.
 GITHUB = "https://github.com"
@@ -85,6 +85,8 @@ class Settings:
     app_id: int
     private_key_file: Path
     repositories: tuple[str, ...]
+    publish: tuple[str, ...] = ()  # repositories in which the service writes comments
+    guide_model: str = "claude-haiku-5-5"
     url: str = GITHUB
     model_key_file: Path | None = None
     data: Path = Path("/data")
@@ -208,6 +210,8 @@ _INSTALLATION = _mapping({
     }, required=("app_id", "private_key_file")),
     "anthropic": _mapping({"api_key_file": _text}, required=("api_key_file",)),
     "repositories": _list(_pattern(_REPOSITORY, "a repository as owner/name"), minimum=1),
+    "publish": _list(_pattern(_REPOSITORY, "a repository as owner/name")),
+    "guide": _mapping({"model": _choice(*SMALL_PRICES, *PRICES)}),
     "data": _text,
     "checkers": _text,
     "poll_seconds": _integer(20, 3600),
@@ -262,13 +266,19 @@ def installation(text: str) -> Settings:
     models = found.get("models", (review.model,))
     if review.model not in models:
         raise SettingsError(f"review.model {review.model} is missing in the list of models")
+    publish = found.get("publish", ())
+    if unknown := [name for name in publish if name not in found["repositories"]]:
+        raise SettingsError(f"publish: {unknown[0]} is missing in the list of repositories")
     values: dict[str, Any] = {
+        "publish": publish,
         "app_id": github["app_id"], "private_key_file": Path(github["private_key_file"]),
         "repositories": found["repositories"], "models": models, "review": review,
         "limits": Limits(**found.get("limits", {})), **people,
     }
     if "anthropic" in found:
         values["model_key_file"] = Path(found["anthropic"]["api_key_file"])
+    if "model" in found.get("guide", {}):
+        values["guide_model"] = found["guide"]["model"]
     if "url" in github:
         values["url"] = github["url"]
     values |= {key: Path(found[key]) for key in ("data", "checkers") if key in found}

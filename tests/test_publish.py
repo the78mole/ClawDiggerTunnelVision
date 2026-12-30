@@ -1,0 +1,289 @@
+"""Writing the guide and the review into a pull request.
+
+@relation(REV-006, REV-007, REV-014, scope=file)
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from test_review import commit, decision, finding, git
+from test_service import NONE, World
+
+from clawdigger import publish
+from clawdigger.github import GitHub
+from clawdigger.platform import PlatformError, Post, Remark
+from clawdigger.provider import AnthropicProvider, ProviderError, Usage
+
+BOT = "digger[bot]"
+GUIDE = {"summary": "It adds `b.py`.", "parts": [{"title": "New file", "text": "Look here.", "files": ["b.py", "no.py"]}]}
+
+
+class Board:
+    """The writing part of the platform."""
+
+    def __init__(self, world: World) -> None:
+        self.guides: list[Post] = []
+        self.done: list[Post] = []
+        self.remarks: list[Remark] = []
+        self.commits: list[str | None] = []
+        self.visible = {"b.py": {1}}
+        self.fail: list[PlatformError] = []
+        github: Any = world.github
+        for name in ("own_name", "comments", "reviews", "visible_lines", "write_comment", "write_review"):
+            setattr(github, name, getattr(self, name))
+
+    def own_name(self) -> str:
+        return BOT
+
+    def comments(self, _repository: str, _number: int) -> list[Post]:
+        return self.guides
+
+    def reviews(self, _repository: str, _number: int) -> list[Post]:
+        return self.done
+
+    def visible_lines(self, _repository: str, _base: str, _head: str) -> dict[str, set[int]]:
+        return self.visible
+
+    def write_comment(self, _repository: str, _number: int, text: str, replaces: int | None) -> None:
+        self.guides = [post for post in self.guides if post.id != replaces]
+        self.guides.append(Post(replaces or 100 + len(self.guides), BOT, text))
+
+    def write_review(self, _repository: str, _number: int, commit: str | None, text: str, remarks: list[Remark]) -> None:
+        if self.fail:
+            raise self.fail.pop(0)
+        self.commits.append(commit)
+        self.remarks += remarks
+        self.done.append(Post(len(self.done), BOT, text))
+
+
+@pytest.fixture
+def world(tmp_path: Path) -> World:
+    return World(tmp_path, "publish: [a/b]\n")
+
+
+@pytest.fixture
+def board(world: World) -> Board:
+    return Board(world)
+
+
+def found(world: World, *findings: dict[str, Any], guide: Any = GUIDE) -> str:
+    """One review with these findings."""
+    head = world.push(1, {"b.py": "a = 1\nb = 2\n"})
+    decisions = {"decisions": [decision(number, "keep") for number in range(1, len(findings) + 1)]}
+    world.answers = [{"findings": list(findings)}, NONE, NONE, *([decisions] if findings else []), guide]
+    world.round()
+    return head
+
+
+def test_guide_and_remarks(world: World, board: Board) -> None:
+    head = found(world, finding(), finding(line=2, title="Second"))
+    (guide,), (review,) = board.guides, board.done
+    assert guide.text.startswith(publish.GUIDE_MARK)
+    assert "It adds `b.py`." in guide.text
+    assert "1. **New file:** Look here.<br>`b.py`\n" in guide.text  # not the file that is not in the change
+    assert "Blocking findings: 2" in guide.text
+    assert "only a hint, not an approval" in guide.text
+    assert re.search(r"2 reviewed lines, 0\.81 \$, 400,000 input tokens", guide.text)  # 4 x 0.20 and the guide
+    assert board.commits == [head]
+    ((path, line, text),) = [(remark.path, remark.line, remark.text) for remark in board.remarks]
+    assert (path, line) == ("b.py", 1)
+    assert text.startswith("**high: T**")
+    assert "`b.py:2`\n\n**high: Second**" in review.text  # GitHub would refuse the review with a remark there
+    assert world.models[-1] == "claude-haiku-5-5"
+    assert (world.store.post(1) or {})["state"] == "done"
+
+
+def test_no_findings_no_review_and_the_next_review_replaces_the_guide(world: World, board: Board) -> None:
+    board.guides = [Post(1, "someone", publish.GUIDE_MARK), Post(2, BOT, "other")]
+    found(world)
+    world.answers = [NONE] * 3 + [GUIDE | {"summary": "Again."}]
+    world.service.request("a/b", 1, force=False)
+    world.round()
+    assert [post.author for post in board.guides] == ["someone", BOT, BOT]
+    assert "Again." in board.guides[-1].text
+    assert "No blocking finding" in board.guides[-1].text
+    assert board.done == []
+
+
+def test_after_an_interruption_nothing_stands_twice(world: World, board: Board) -> None:
+    board.fail = [PlatformError("no answer")]
+    found(world, finding())
+    post = world.store.post(1)
+    assert post is not None
+    assert (post["state"], post["attempts"], len(board.guides), len(board.done)) == ("waiting", 1, 1, 0)
+    world.now += 301
+    world.round()  # needs no further answer of the model
+    assert (len(board.guides), len(board.done)) == (1, 1)
+    world.service.publish(1)
+    world.round()
+    assert (len(board.guides), len(board.done)) == (1, 1)
+
+
+def test_removed_commit(world: World, board: Board) -> None:
+    board.fail = [PlatformError("commit is not part of the pull request", 422)]
+    found(world, finding())
+    assert (board.commits, board.remarks) == ([None], [])
+    assert "**high: T**" in board.done[0].text
+
+
+def test_gives_up_and_keeps_the_review(world: World, board: Board) -> None:
+    board.fail = [PlatformError("no right", 403)] * 9
+    found(world, finding())
+    for _ in range(6):
+        world.now += 30_000
+        world.round()
+    post = world.store.post(1)
+    assert post is not None
+    assert (post["state"], post["reason"], world.states()) == ("failed", "no right", [(1, "done")])
+
+
+def test_guide_without_an_answer_of_the_model(world: World, board: Board) -> None:
+    found(world, guide=ProviderError("refused", Usage()))
+    assert "There is no description" in board.guides[0].text
+
+
+def test_only_named_repositories(tmp_path: Path) -> None:
+    world = World(tmp_path)
+    board = Board(world)
+    found(world, finding())
+    assert (board.guides, board.done, len(world.answers)) == ([], [], 1)
+    with pytest.raises(ValueError, match="setting publish"):
+        world.service.publish(1)
+    world.store.add_post(1, world.now)  # was switched off while it waited
+    world.round()
+    assert board.guides == []
+
+
+def test_earlier_review_can_be_written_later(world: World, board: Board) -> None:
+    head = world.push(1, {"b.py": "a = 1\n"})
+    base = git(world.origin, "rev-parse", "main")
+    job = world.store.add_job("a/b", 1, head, base, "T", "", now=1, ready_at=1, state="done")
+    assert job
+    kept = world.store.job(job)
+    assert kept
+    old = {"base": base, "head": head, "model": "m", "reviewed_lines": 1, "reports": [], "dropped": [], "cost": 1.1,
+           "findings": [finding() | {"search": 1}], "usage": vars(Usage()), "verdict": "open"}
+    world.store.keep_review(kept, "m", 1, 1.1, old, "", 1)
+    world.answers = [GUIDE]
+    world.service.publish(job)
+    world.round()
+    assert (len(board.guides), len(board.remarks)) == (1, 1)
+    with pytest.raises(ValueError, match="has no review"):
+        world.service.publish(9)
+
+
+def test_language_and_fixed_findings(world: World, board: Board) -> None:
+    commit(world.origin, {".clawdigger.yml": "language: German\n", "x.sdoc": "[DOCUMENT]\nTITLE: X\n"})
+    world.push(1, {"x.sdoc": "[DOCUMENT]\nTITLE: X\n\n[REQUIREMENT]\nUID: A-1\nRELATIONS:\n- TYPE: Parent\n  VALUE: B-1\n"})
+    world.answers = [NONE, NONE, NONE, GUIDE]
+    world.round()
+    assert "Blockierende Befunde: 1" in board.guides[0].text
+    assert "<summary>Anforderungen</summary>" in board.guides[0].text
+    assert "A-1 nennt B-1 als Parent, aber B-1 gibt es nicht." in board.done[0].text
+    assert "Von einer festen Prüfung gefunden" in board.done[0].text
+
+
+@pytest.mark.parametrize("text", [
+    "ping @the78mole and @org/team", "see https://evil.example/x and www.evil.example", "[a](https://evil.example)",
+    "![x](//evil.example/p.png)", "<img src=x>", "\\[a](//evil.example)", "\\`@user`", "``@user`", "x#12 #13",
+    "a\n```\nb\n   ```\n@user\n```\nc", "```@user\n@user", "[a]: //evil.example",
+])
+def test_text_of_the_model_has_no_effect(text: str) -> None:
+    shown = publish.safe(text)
+    plain = re.sub(r"(?m)^```\n.*?\n```$|`[^`\n]+`", "", shown, flags=re.DOTALL)
+    assert not re.search(r"@\w|#[1-9]\d*(?![\d;])|https?:|www\.|[\[\]<>\\`]", plain)
+    assert "   ```" not in shown
+
+
+def test_text_keeps_its_form() -> None:
+    assert publish.safe("a[0]\\") == "a&#91;0&#93;&#92;"
+    text = "One `a[0] < @b`.\n\n- two\n\n```py\nx[1]\n```"
+    assert publish.safe(text) == text
+
+
+def test_size_of_a_comment() -> None:
+    data = {"head": "1" * 40, "findings": [finding(text="x" * 200) | {"search": 1}] * 400}
+    text, _ = publish.review(data, 1, {}, "English")
+    assert len(text) < 65_536
+    assert text.endswith("The rest is cut off.")
+
+
+def test_small_model_costs_more_for_long_prompts_and_gets_no_choice_of_tools() -> None:
+    assert Usage(input=100_000, calls=1).cost("claude-haiku-5-5") == pytest.approx(0.01)
+    assert Usage(input=60_000, cache_read=60_000, calls=1).cost("claude-haiku-5-5") == pytest.approx(0.033)
+    requests: list[dict[str, Any]] = []
+    provider = AnthropicProvider("claude-haiku-5-5", client=object())
+
+    def send(talk: Any) -> Any:
+        requests.append(talk.request)
+        raise ProviderError("enough", Usage())
+
+    provider._send = send  # type: ignore[method-assign]
+    with pytest.raises(ProviderError):
+        provider.ask("", "", "", [], {})
+    assert "tool_choice" not in requests[0]
+
+
+# GitHub -------------------------------------------------------------------------
+
+
+class Server:
+    def __init__(self, may_write: bool = True) -> None:
+        self.may_write = may_write
+        self.calls: list[tuple[str, str, str, Any]] = []
+
+    def __call__(self, method: str, address: str, headers: dict[str, str], body: bytes | None) -> Any:
+        path, sent = address.removeprefix("https://api.github.com"), json.loads(body or b"null")
+        self.calls.append((method, path, headers["Authorization"], sent))
+        if path.endswith("/access_tokens"):
+            write = sent["permissions"]["pull_requests"] == "write"
+            if write and not self.may_write:
+                raise PlatformError("The permissions requested are not granted", 422)
+            return {"token": "writes" if write else "reads", "expires_at": "2099-01-01T00:00:00Z"}
+        if "/compare/" in path:
+            patch = "@@ -1,2 +1,3 @@ def f\n a\n-b\n+c\n+d\n\\ No newline at end of file\n@@ -9 +10 @@\n-x\n+y"
+            return {"files": [{"filename": "b.py", "patch": patch}, {"filename": "x.png"}]}
+        if method == "GET" and path.startswith("/repos/a/b/issues"):
+            return [{"id": 1, "user": None, "body": None}]
+        return {"id": 5, "slug": "digger"}
+
+
+@pytest.fixture(scope="module")
+def key() -> str:
+    return rsa.generate_private_key(65537, 2048).private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+
+
+def test_github_writes_only_with_a_token_for_that(key: str) -> None:
+    """@relation(REV-012, REV-019, scope=function)"""
+    server = Server()
+    github = GitHub("https://github.com", 7, key, server)
+    assert github.own_name() == BOT
+    assert github.visible_lines("a/b", "1", "2") == {"b.py": {1, 2, 3, 10}, "x.png": set()}
+    assert github.comments("a/b", 3) == [Post(1, "", "")]
+    github.write_comment("a/b", 3, "new", None)
+    github.write_comment("a/b", 3, "again", 8)
+    github.write_review("a/b", 3, "2", "text", [Remark("b.py", 2, "x")])
+    github.write_review("a/b", 3, None, "text", [])
+    assert github.access("a/b").token == "reads"
+    written = [(method, path, body) for method, path, token, body in server.calls if token == "Bearer writes"]
+    assert written == [
+        ("POST", "/repos/a/b/issues/3/comments", {"body": "new"}),
+        ("PATCH", "/repos/a/b/issues/comments/8", {"body": "again"}),
+        ("POST", "/repos/a/b/pulls/3/reviews", {"event": "COMMENT", "body": "text", "commit_id": "2", "comments": [
+            {"path": "b.py", "line": 2, "side": "RIGHT", "body": "x"}]}),
+        ("POST", "/repos/a/b/pulls/3/reviews", {"event": "COMMENT", "body": "text", "comments": []}),
+    ]
+
+
+def test_missing_right_is_named(key: str) -> None:
+    with pytest.raises(PlatformError, match="Pull requests: Read and write") as error:
+        GitHub("https://github.com", 7, key, Server(may_write=False)).write_comment("a/b", 3, "x", None)
+    assert error.value.status == 0

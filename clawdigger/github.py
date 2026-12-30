@@ -1,4 +1,4 @@
-"""Reads from GitHub as a GitHub App. This module has no function that writes.
+"""Talks to GitHub as a GitHub App. It writes comments and reviews, and nothing else.
 
 @relation(REV-019, scope=file)
 """
@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import urllib.error
 import urllib.request
@@ -16,11 +17,14 @@ from urllib.parse import quote, urlsplit
 
 import jwt
 
-from clawdigger.platform import Access, PlatformError, Pull
+from clawdigger.platform import Access, PlatformError, Post, Pull, Remark
 from clawdigger.settings import GITHUB
 
 #: The token gets no more than this, even if the app has more rights.
 PERMISSIONS = {"contents": "read", "metadata": "read", "pull_requests": "read"}
+#: Only for the few requests that write comments. git and all other requests get the token above.
+WRITING = {"metadata": "read", "pull_requests": "write"}
+_HUNK = re.compile(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 #: Also known to older versions of GitHub Enterprise Server.
 API_VERSION = "2022-11-28"
 _MAX_PAGES = 20
@@ -62,33 +66,41 @@ class GitHub:
         self._app_id = app_id
         self._key = private_key
         self._send = send
-        self._tokens: dict[str, tuple[str, float]] = {}
+        self._tokens: dict[tuple[str, bool], tuple[str, float]] = {}
+        self._name = ""
 
     def access(self, repository: str) -> Access:
         return Access(f"{self._url}/{repository}.git", "x-access-token", self.token(repository))
 
-    def token(self, repository: str) -> str:
-        """A token that can only read this one repository. It is valid for an hour."""
-        token, until = self._tokens.get(repository, ("", 0.0))
+    def token(self, repository: str, write: bool = False) -> str:
+        """A token for this one repository that can only read, or also write comments. It is valid for an hour."""
+        token, until = self._tokens.get((repository, write), ("", 0.0))
         if time.time() < until - 300:
             return token
-        now = int(time.time())
-        try:
-            proof = jwt.encode({"iat": now - 60, "exp": now + 540, "iss": str(self._app_id)}, self._key, "RS256")
-        except (ValueError, TypeError, jwt.PyJWTError) as error:
-            raise PlatformError(f"the private key of the GitHub App is not usable: {error}") from error
+        proof = self._proof()
         installation = self._call("GET", f"/repos/{repository}/installation", proof)
-        body = {"repositories": [repository.split("/")[1]], "permissions": PERMISSIONS}
+        body = {"repositories": [repository.split("/")[1]], "permissions": WRITING if write else PERMISSIONS}
         answer = self._call("POST", f"/app/installations/{installation['id']}/access_tokens", proof, body)
         until = datetime.fromisoformat(answer["expires_at"]).timestamp()
-        self._tokens[repository] = answer["token"], until
+        self._tokens[repository, write] = answer["token"], until
         return answer["token"]
 
+    def _proof(self) -> str:
+        """Shows for some minutes that the request comes from the app."""
+        now = int(time.time())
+        try:
+            return jwt.encode({"iat": now - 60, "exp": now + 540, "iss": str(self._app_id)}, self._key, "RS256")
+        except (ValueError, TypeError, jwt.PyJWTError) as error:
+            raise PlatformError(f"the private key of the GitHub App is not usable: {error}") from error
+
     def open_pulls(self, repository: str) -> list[Pull]:
-        found: list[Pull] = []
+        return [_pull(item) for item in self._pages(repository, "/pulls?state=open&sort=created&direction=desc&")]
+
+    def _pages(self, repository: str, path: str) -> list[dict[str, Any]]:
+        found: list[dict[str, Any]] = []
         for page in range(1, _MAX_PAGES + 1):
-            items = self._get(repository, f"/pulls?state=open&sort=created&direction=desc&per_page=100&page={page}")
-            found += [_pull(item) for item in items]
+            items = self._get(repository, f"{path}per_page=100&page={page}")
+            found += items
             if len(items) < 100:
                 break
         return found
@@ -120,6 +132,47 @@ class GitHub:
             return "collaborators"
         return "outside"
 
+    # Comments and reviews ------------------------------------------------
+
+    def own_name(self) -> str:
+        if not self._name:
+            self._name = f"{self._call('GET', '/app', self._proof())['slug']}[bot]"
+        return self._name
+
+    def comments(self, repository: str, number: int) -> list[Post]:
+        return [_post(item) for item in self._pages(repository, f"/issues/{number}/comments?")]
+
+    def reviews(self, repository: str, number: int) -> list[Post]:
+        return [_post(item) for item in self._pages(repository, f"/pulls/{number}/reviews?")]
+
+    def visible_lines(self, repository: str, base: str, head: str) -> dict[str, set[int]]:
+        files = self._get(repository, f"/compare/{base}...{head}?per_page=1").get("files") or []
+        return {item["filename"]: _visible(item.get("patch") or "") for item in files}
+
+    def write_comment(self, repository: str, number: int, text: str, replaces: int | None) -> None:
+        method, path = ("PATCH", f"comments/{replaces}") if replaces else ("POST", f"{number}/comments")
+        self._write(repository, method, f"/issues/{path}", {"body": text})
+
+    def write_review(self, repository: str, number: int, commit: str | None, text: str, remarks: list[Remark]) -> None:
+        """The event is always ``COMMENT``: this service gives no approval.
+
+        @relation(REV-012, scope=function)
+        """
+        comments = [{"path": remark.path, "line": remark.line, "side": "RIGHT", "body": remark.text}
+                    for remark in remarks]
+        self._write(repository, "POST", f"/pulls/{number}/reviews",
+                    {"event": "COMMENT", "body": text, "comments": comments} | ({"commit_id": commit} if commit else {}))
+
+    def _write(self, repository: str, method: str, path: str, body: dict[str, Any]) -> None:
+        try:
+            token = self.token(repository, write=True)
+        except PlatformError as error:
+            if error.status != 422:
+                raise
+            raise PlatformError(f"the GitHub App may not write in {repository}: it needs the permission "
+                                f"\"Pull requests: Read and write\" ({error})") from error
+        self._call(method, f"/repos/{repository}{path}", token, body)
+
     def _get(self, repository: str, path: str) -> Any:
         return self._call("GET", f"/repos/{repository}{path}", self.token(repository))
 
@@ -127,6 +180,21 @@ class GitHub:
         headers = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}",
                    "User-Agent": "clawdigger", "X-GitHub-Api-Version": API_VERSION}
         return self._send(method, self._api + path, headers, json.dumps(body).encode() if body else None)
+
+
+def _post(item: dict[str, Any]) -> Post:
+    return Post(item["id"], (item.get("user") or {}).get("login", ""), item.get("body") or "")
+
+
+def _visible(patch: str) -> set[int]:
+    lines, number = set(), 0
+    for line in patch.split("\n"):
+        if match := _HUNK.match(line):
+            number = int(match[1])
+        elif line.startswith(("+", " ")):
+            lines.add(number)
+            number += 1
+    return lines
 
 
 def _pull(item: dict[str, Any]) -> Pull:

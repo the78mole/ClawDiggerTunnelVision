@@ -40,6 +40,24 @@ class Access:
     token: str
 
 
+@dataclass(frozen=True)
+class Remark:
+    """A comment on one line of the new version of a file."""
+
+    path: str
+    line: int
+    text: str
+
+
+@dataclass(frozen=True)
+class Post:
+    """A comment or review that already stands in a pull request."""
+
+    id: int
+    author: str
+    text: str
+
+
 class Platform(Protocol):
     def open_pulls(self, repository: str) -> list[Pull]: ...
 
@@ -51,3 +69,20 @@ class Platform(Protocol):
         """``maintainers``, ``collaborators`` or ``outside``."""
 
     def access(self, repository: str) -> Access: ...
+
+    # Only these functions write, and only for repositories in ``publish``.
+
+    def own_name(self) -> str:
+        """The author of what this service writes."""
+
+    def comments(self, repository: str, number: int) -> list[Post]: ...
+
+    def reviews(self, repository: str, number: int) -> list[Post]: ...
+
+    def visible_lines(self, repository: str, base: str, head: str) -> dict[str, set[int]]:
+        """Lines of the new files that the platform shows in the change. Only they can get a remark."""
+
+    def write_comment(self, repository: str, number: int, text: str, replaces: int | None) -> None: ...
+
+    def write_review(self, repository: str, number: int, commit: str | None, text: str, remarks: list[Remark]) -> None:
+        """A review that neither approves nor blocks. ``commit`` is ``None`` if it is no longer in the pull request."""

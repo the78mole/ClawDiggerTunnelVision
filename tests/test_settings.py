@@ -106,6 +106,15 @@ def test_ignored_files_are_left_out_of_the_change(repo: Path) -> None:  # noqa: 
     assert "1\tx" in part.read("docs/a/b.md")
 
 
+def test_publishing_is_off_until_a_repository_is_named() -> None:
+    """@relation(REV-007, REV-030, scope=function)"""
+    assert installation(SMALL).publish == ()
+    with pytest.raises(SettingsError, match="x/y is missing"):
+        installation(SMALL + "publish: [x/y]\n")
+    with pytest.raises(SettingsError, match="unknown setting"):
+        for_repository(installation(SMALL), "publish: [a/b]\n")
+
+
 def test_example_file_shows_the_defaults() -> None:
     """@relation(REV-030, REV-035, scope=function)"""
     text = (Path(__file__).parent.parent / "deploy" / "clawdigger.example.yml").read_text(encoding="utf-8")

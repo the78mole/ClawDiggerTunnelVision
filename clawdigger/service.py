@@ -1,11 +1,13 @@
 """The service: asks GitHub for pull requests, keeps a queue and works it off.
 
-It writes only to its own database. Nothing is published on GitHub.
+It writes to its own database, and comments to the repositories in ``publish``.
 """
 
 from __future__ import annotations
 
+import json
 import logging
+import secrets
 import threading
 import time
 from collections.abc import Callable
@@ -13,7 +15,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, Protocol
 
-from clawdigger import analysers, checkers, limits, mirror, output
+from clawdigger import analysers, checkers, guide, limits, mirror, output, publish
 from clawdigger.platform import Platform, PlatformError, Pull
 from clawdigger.provider import (
     Answer,
@@ -204,6 +206,8 @@ class Service:
         """Takes one job from the queue. Gives ``False`` if none is ready."""
         self._store.sign_of_life("work", self._clock())
         self._settle()
+        if self._publish_next():
+            return True
         job = self._store.next_job(self._clock())
         if job is None:
             return False
@@ -220,6 +224,94 @@ class Service:
             log.error("%s: %s", name, error if known else repr(error), exc_info=not known)
             self._later(job, f"{type(error).__name__}: {error}")
         return True
+
+    # Writing to GitHub ----------------------------------------------------
+
+    def publish(self, number: int) -> None:
+        """Writes a finished review once more, or one from before the repository was in ``publish``."""
+        job = self._store.job(number)
+        if job is None or self._store.review(number) is None:
+            raise ValueError(f"job {number} has no review")
+        if job.repository not in self._settings.publish:
+            raise ValueError(f"{job.repository} is not in the setting publish")
+        if self._store.has_newer_post(job):
+            raise ValueError(f"a newer review of {job.repository}#{job.number} stands there already")
+        self._store.add_post(number, self._clock())
+
+    def _publish_next(self) -> bool:
+        """Failures do not touch the review, which stays in the database.
+
+        @relation(REV-006, REV-007, scope=function)
+        """
+        post = self._store.next_post(self._clock())
+        if post is None:
+            return False
+        job = self._store.job(post["job"])
+        assert job is not None
+        name = f"{job.repository}#{job.number}"
+        if job.repository not in self._settings.publish:
+            self._store.finish_post(job.id, "off", "the repository is not in the setting publish")
+        elif self._store.has_newer_post(job):
+            self._store.finish_post(job.id, "superseded", "a newer review replaced it")
+        else:
+            try:
+                self._publish(job, name)
+            except Exception as error:  # the queue must go on, whatever one job does
+                known = isinstance(error, (PlatformError, mirror.MirrorError, SnapshotError))
+                log.error("%s: not written: %s", name, error if known else repr(error), exc_info=not known)
+                if post["attempts"] >= len(RETRIES):
+                    self._store.finish_post(job.id, "failed", str(error))
+                else:
+                    self._store.postpone_post(job.id, self._clock() + RETRIES[post["attempts"]], str(error))
+            else:
+                self._store.finish_post(job.id, "done")
+                log.info("%s: guide and review of job %d are written", name, job.id)
+        return True
+
+    def _publish(self, job: Job, name: str) -> None:
+        """After an interruption, what already stands in the pull request is not written again."""
+        found = self._store.review(job.id)
+        assert found is not None
+        data = json.loads(found["data"])
+        folder = self._fetch(job)
+        settings = self._settings_of(folder, job)
+        described = self._guide(job, name, folder, data["base"], settings)
+        own = self._platform.own_name()
+        standing = [post.id for post in self._platform.comments(job.repository, job.number)
+                    if post.author == own and post.text.startswith(publish.GUIDE_MARK)]
+        self._platform.write_comment(job.repository, job.number, publish.guide(data, described, settings.language),
+                                     standing[0] if standing else None)
+        mark = publish.review_mark(job.id)
+        if not data["findings"] or any(post.author == own and post.text.startswith(mark)
+                                       for post in self._platform.reviews(job.repository, job.number)):
+            return
+        visible = self._platform.visible_lines(job.repository, job.target, job.head)
+        text, remarks = publish.review(data, job.id, visible, settings.language)
+        try:
+            self._platform.write_review(job.repository, job.number, job.head, text, remarks)
+        except PlatformError as error:
+            if error.status != 422:
+                raise
+            # GitHub refuses a commit that a forced push has removed. Then everything goes into the text.
+            log.warning("%s: %s, the remarks go into the text", name, error)
+            text, _ = publish.review(data, job.id, {}, settings.language)
+            self._platform.write_review(job.repository, job.number, None, text, [])
+
+    def _guide(self, job: Job, name: str, folder: Path, base: str, settings: ReviewSettings) -> dict[str, Any] | None:
+        post = self._store.post(job.id)
+        if post and post["guide"]:
+            return json.loads(post["guide"])
+        model = self._settings.guide_model
+        provider = self._provider(model, "medium",
+                                  lambda usage: self._store.spend(job, model, usage, self._clock()))
+        try:
+            found = guide.ask(provider, Snapshot.open(folder, base, job.head, settings.ignore),
+                              f"{job.title}\n\n{job.description}", settings.language, secrets.token_hex(8))
+        except ProviderError as error:
+            log.warning("%s: no description of the change: %s", name, error)
+            return None
+        self._store.keep_guide(job, found)
+        return found
 
     def _settle(self) -> None:
         """Counts what cancelled batches cost all the same."""
@@ -248,10 +340,13 @@ class Service:
         else:
             self._store.postpone(job, self._clock() + RETRIES[job.attempts], reason, job.attempts + 1)
 
-    def _review(self, job: Job, name: str) -> None:
-        folder = mirror.fetch(
+    def _fetch(self, job: Job) -> Path:
+        return mirror.fetch(
             self._settings.data / "repositories" / f"{job.repository}.git",
             self._platform.access(job.repository), [job.target, job.head])
+
+    def _review(self, job: Job, name: str) -> None:
+        folder = self._fetch(job)
         settings = self._settings_of(folder, job)
         if job.batch_since is not None:  # its batch belongs to the model it began with
             settings = replace(settings, model=job.model)
@@ -290,7 +385,7 @@ class Service:
         result = review(snapshot, KeepingProvider(inner, self._store, job), f"{job.title}\n\n{job.description}",
                         settings, lambda shown: analysers.run(shown, check=self._check), job.marker)
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, output.data(result),
-                                output.markdown(result), self._clock())
+                                output.markdown(result), self._clock(), job.repository in self._settings.publish)
         log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)
 
     def _settings_of(self, folder: Path, job: Job) -> ReviewSettings:
@@ -327,7 +422,8 @@ def serve(settings: Settings, platform: Platform, provider: NewProvider, stop: t
     store = Store(path)
     threading.Thread(target=work, name="work", daemon=True).start()
     service = Service(settings, platform, store, provider)
-    log.info("started with %d repositories, publishes nothing", len(settings.repositories))
+    log.info("started with %d repositories, writes comments in: %s", len(settings.repositories),
+             ", ".join(settings.publish) or "none")
     while not stop.is_set():
         try:
             service.poll()

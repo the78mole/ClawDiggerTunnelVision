@@ -6,8 +6,8 @@ ClawDigger runs with Docker Compose on arm64 and amd64. You need a computer that
 always on, your own GitHub App and an API key of Anthropic. No port has to be open:
 the service asks GitHub once a minute.
 
-> So far the service publishes nothing on GitHub. It reviews new pull requests and
-> keeps the result in its own database.
+> At first, the service only keeps its results in its own database. It writes into pull
+> requests as soon as you name the repositories, see [Write into pull requests](#write-into-pull-requests).
 
 ## 1. Create the GitHub App
 
@@ -24,7 +24,7 @@ web address.
    | Permission | Access |
    | --- | --- |
    | Contents | Read-only |
-   | Pull requests | Read-only |
+   | Pull requests | Read and write (Read-only is enough as long as nothing is published) |
    | Metadata | Read-only (set by GitHub) |
 
 5. *Where can this GitHub App be installed?*: *Only on this account*.
@@ -100,6 +100,34 @@ batch: [outside]            # whose automatic reviews use the Batch API
 ```
 
 If the file has an error, no review starts, and `clawdigger status` shows the line.
+
+### Write into pull requests
+
+```yaml
+publish: [owner/name]      # in clawdigger.yml
+```
+
+Restart the service afterwards: `docker compose up -d --force-recreate`. In these
+repositories, every finished review appears in the pull request:
+
+- **Reviewer's guide:** one comment that describes the change, with the result, the
+  analysers, the cost and the tokens. The next review of the pull request replaces it.
+- **Review:** the findings as comments on the lines. Without findings there is none. It
+  never approves and never blocks.
+
+The app needs *Pull requests: Read and write*. If you change the permission later, GitHub
+asks you to accept it for the installation. The service only uses the right to write for
+these comments, everything else works with a token that can only read. If writing fails,
+the service tries again four times. `clawdigger status` names the reason.
+
+A review from before can be written later, without a new one:
+
+```sh
+docker compose exec service clawdigger publish 3               # writes the review of job 3
+```
+
+Everyone who can read the repository then sees the findings and the cost. A small model
+writes the description (`guide.model`, about a cent per review).
 
 ### Requirements in StrictDoc
 

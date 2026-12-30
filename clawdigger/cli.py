@@ -83,7 +83,7 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:
             command.add_argument("--config", type=Path, default=CONFIG, help=f"settings file (default: {CONFIG})")
         return command
 
-    add("serve", _serve, "run the service: ask GitHub for pull requests and review them, without publishing")
+    add("serve", _serve, "run the service: ask GitHub for pull requests and review them")
     add("checkers", _checkers, "run the static analysers for the service").add_argument(
         "--socket", type=Path, required=True, help="Unix socket to listen on")
     add("analysers", _analysers, "test every static analyser of this computer")
@@ -92,6 +92,8 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:
     add("show", _show, "show the review of a job").add_argument("job", type=int)
     request = add("review", _request, "add a pull request to the queue")
     request.add_argument("pull", help="owner/name#number")
+    add("publish", _publish, "write the finished review of a job to its pull request, without a new review").add_argument(
+        "job", type=int)
     request.add_argument("--force", action="store_true", help="start also if a limit is reached")
 
 
@@ -170,6 +172,9 @@ def _status(args: argparse.Namespace) -> int:
         more = f"{found['dollars']:.2f} $, {found['lines']} lines" if found else job.reason
         if job.state == "waiting":
             more = f"from {_time(job.ready_at)} {more}"
+        post = store.post(job.id)
+        if post and post["state"] != "done":
+            more += f", not written ({post['state']}): {post['reason']}"
         print(f"{job.id:>5}  {job.repository}#{job.number}  {job.head[:10]}  {job.state}  {_clean(more)}")
     return 0
 
@@ -192,6 +197,14 @@ def _request(args: argparse.Namespace) -> int:
     store = _store(settings)
     asker = service.Service(settings, _platform(settings), store, service.new_provider(None))
     print(f"job {asker.request(match[1], int(match[2]), args.force)}")
+    return 0
+
+
+def _publish(args: argparse.Namespace) -> int:
+    settings = _settings(args)
+    store = _store(settings)
+    service.Service(settings, _platform(settings), store, service.new_provider(None)).publish(args.job)
+    print(f"job {args.job} is written next, see the log of the service")
     return 0
 
 
