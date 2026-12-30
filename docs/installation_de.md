@@ -192,7 +192,7 @@ den Anfang einer Zeile in die Unterhaltung des Pull Requests:
 
 | Befehl | Wirkung |
 |---|---|
-| `@clawdigger review` | prüft das Neue, oder die ganze Änderung, wenn es noch kein Review gab |
+| `@clawdigger review` | prüft das Neue. Gab es noch kein Review oder keinen neuen Commit, liest es die ganze Änderung, zu vollen Kosten |
 | `@clawdigger review deep` | liest die ganze Änderung noch einmal mit dem besseren Modell (`deep.model`) |
 | `@clawdigger review force` | wie `review`, auch über die Limits hinaus. `review deep force` geht auch |
 | `@clawdigger guide` | schreibt den Reviewer's Guide neu |

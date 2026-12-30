@@ -55,7 +55,11 @@ your own computer there is the [dry run](#dry-run). Some parts are [still to com
   changes the defaults there.
 - **Any language:** reviews are in English unless the `.clawdigger.yml` of the
   repository names another language.
-- **Web page for your network:** reviews, queue, consumption and limits,
+- **[Review of a whole repository](docs/installation.md#review-of-a-whole-repository):**
+  started on the web page, after you have seen the expected cost. The result becomes an
+  issue. In a public repository, possible security holes only go into a private draft.
+- **Web page for your network:** reviews, queue, limits and consumption, also the cost of
+  every repository. There you can pause a repository. The page is
   [off by default](docs/installation.md#web-page), because it has no sign-in.
 - **Safe with code from strangers:** code from pull requests is never
   executed, and the model gets no keys. The analysers run in a container without
@@ -70,7 +74,7 @@ only maintainers may do so. The bot has the name of your GitHub App.
 
 | Command | Effect |
 | --- | --- |
-| `@clawdigger review` | reviews what is new, or the whole change if there was no review yet |
+| `@clawdigger review` | reviews what is new. Without an earlier review or without a new commit, it reads the whole change, at full cost |
 | `@clawdigger review deep` | reads the whole change again with the better model |
 | `@clawdigger review force` | the same as `review`, also beyond the limits |
 | `@clawdigger guide` | writes the reviewer's guide again |

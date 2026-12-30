@@ -188,7 +188,7 @@ beginning of a line in the conversation of the pull request:
 
 | Command | Effect |
 |---|---|
-| `@clawdigger review` | reviews what is new, or the whole change if there was no review yet |
+| `@clawdigger review` | reviews what is new. Without an earlier review or without a new commit, it reads the whole change, at full cost |
 | `@clawdigger review deep` | reads the whole change again with the better model (`deep.model`) |
 | `@clawdigger review force` | the same as `review`, also beyond the limits. `review deep force` works, too |
 | `@clawdigger guide` | writes the reviewer's guide again |

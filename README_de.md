@@ -57,7 +57,12 @@ beschreibt die [Installationsanleitung](docs/installation_de.md). Für eine einz
   in einem Repository ändert dort die Vorgaben.
 - **Jede Sprache:** Reviews sind auf Englisch, außer die `.clawdigger.yml` des
   Repositorys nennt eine andere Sprache.
-- **Webseite für dein Netz:** Reviews, Warteschlange, Verbrauch und Limits,
+- **[Review eines ganzen Repositorys](docs/installation_de.md#review-eines-ganzen-repositorys):**
+  Du startest es auf der Webseite, nachdem du die voraussichtlichen Kosten gesehen hast.
+  Das Ergebnis wird ein Issue. In einem öffentlichen Repository kommen mögliche
+  Sicherheitslücken nur in einen privaten Entwurf.
+- **Webseite für dein Netz:** Reviews, Warteschlange, Limits und Verbrauch, auch die Kosten
+  je Repository. Dort kannst du ein Repository pausieren. Die Seite ist
   [als Vorgabe aus](docs/installation_de.md#webseite), weil sie keine Anmeldung hat.
 - **Sicher bei fremdem Code:** Code aus Pull Requests wird nie ausgeführt, und
   das Modell bekommt keine Schlüssel. Die Prüfer laufen in einem Container ohne
@@ -72,7 +77,7 @@ dürfen das nur Maintainer. Der Bot heißt wie deine GitHub App.
 
 | Befehl | Wirkung |
 | --- | --- |
-| `@clawdigger review` | prüft das Neue, oder die ganze Änderung, wenn es noch kein Review gab |
+| `@clawdigger review` | prüft das Neue. Gab es noch kein Review oder keinen neuen Commit, liest es die ganze Änderung, zu vollen Kosten |
 | `@clawdigger review deep` | liest die ganze Änderung noch einmal mit dem besseren Modell |
 | `@clawdigger review force` | wie `review`, auch über die Limits hinaus |
 | `@clawdigger guide` | schreibt den Reviewer's Guide neu |
