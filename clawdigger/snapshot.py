@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from pathlib import Path
 
@@ -52,11 +52,14 @@ class Snapshot:
     head: str
     #: Patterns of files whose change is left out. They can still be read.
     ignore: tuple[str, ...] = ()
+    #: Commit of an earlier review. Then only what is new since then counts as the change, and
+    #: only in files and lines that belong to the pull request, not what came from the target branch.
+    since: str = ""
 
     @classmethod
-    def open(cls, repo: Path, base: str, head: str, ignore: tuple[str, ...] = ()) -> Snapshot:
-        """Resolves both names to commits. ``base`` must be the merge base."""
-        return cls(repo, _resolve(repo, base), _resolve(repo, head), ignore)
+    def open(cls, repo: Path, base: str, head: str, ignore: tuple[str, ...] = (), since: str = "") -> Snapshot:
+        """Resolves the names to commits. ``base`` must be the merge base."""
+        return cls(repo, _resolve(repo, base), _resolve(repo, head), ignore, _resolve(repo, since) if since else "")
 
     def _git(self, *args: str) -> bytes:
         return _git(self.repo, *args)
@@ -102,29 +105,45 @@ class Snapshot:
     @cached_property
     def changed_files(self) -> list[str]:
         """Changed files that still exist, also with special characters in the name."""
-        raw = self._git("diff", "--name-only", "-z", "--no-renames", "--diff-filter=d", *self._range)
-        return [name.decode("utf-8", "surrogateescape") for name in raw.split(b"\0") if name]
+        return [path for path in self.touched_files if path in self.tree]
 
-    @property
+    @cached_property
     def _range(self) -> tuple[str, ...]:
         """Arguments for "git diff": both commits and the files that count."""
+        if self.since:
+            # Without any path, git would take all files. Nothing below ".git" can be in a commit.
+            return self.since, self.head, "--", *([f":(literal){path}" for path in self.touched_files] or [":(literal).git/"])
         return self.base, self.head, "--", ".", *(f":(exclude,glob){pattern}" for pattern in self.ignore)
 
     @cached_property
     def touched_files(self) -> list[str]:
         """Changed files, also deleted ones."""
-        raw = self._git("diff", "--name-only", "-z", "--no-renames", *self._range)
+        if self.since:
+            moved = set(self.moved_files)
+            return [path for path in replace(self, since="").touched_files if path in moved]
+        return self._names(*self._range)
+
+    @cached_property
+    def moved_files(self) -> list[str]:
+        """Every file that differs from the earlier review, also through the target branch."""
+        return self._names(self.since or self.base, self.head)
+
+    def _names(self, *which: str) -> list[str]:
+        raw = self._git("diff", "--name-only", "-z", "--no-renames", *which)
         return [name.decode("utf-8", "surrogateescape") for name in raw.split(b"\0") if name]
 
     @cached_property
     def changed_lines(self) -> dict[str, set[int]]:
         """Numbers of the added or changed lines of every file in ``head``."""
-        return {path: self._lines_of(path) for path in self.changed_files}
+        found = {path: self._lines_of(path, self.base) for path in self.changed_files}
+        if self.since:
+            found = {path: lines & self._lines_of(path, self.since) for path, lines in found.items()}
+        return found
 
-    def _lines_of(self, path: str) -> set[int]:
+    def _lines_of(self, path: str, base: str) -> set[int]:
         diff = self._git(
             "diff", "--unified=0", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color",
-            self.base, self.head, "--", f":(literal){path}",
+            base, self.head, "--", f":(literal){path}",
         )
         lines: set[int] = set()
         for line in split_lines(diff):

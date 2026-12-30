@@ -66,6 +66,7 @@ class ReviewSettings:
     ignore: tuple[str, ...] = GENERATED
     need_parent: tuple[str, ...] | None = None  # patterns of UIDs, None: judged by the other requirements
     batch: tuple[str, ...] = ("outside",)  # whose automatic reviews use the Batch API
+    after_push: bool = True  # whether a push after a review starts another one
 
 
 @dataclass(frozen=True)
@@ -201,6 +202,7 @@ _REVIEW: dict[str, Check] = {
     "ignore": _list(_GLOB),
     "requirements": _mapping({"need_parent": _list(_pattern(re.compile(r"\S+"), "a pattern of UIDs, such as SYS-*"))}),
     "batch": _list(_choice(*GROUPS)),
+    "after_push": _bool,
 }
 _ACCOUNT = _integer(1, 10**12)
 _INSTALLATION = _mapping({

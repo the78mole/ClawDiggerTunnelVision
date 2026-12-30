@@ -241,6 +241,10 @@ class Store:
     def latest_job(self, repository: str, number: int) -> Job | None:
         return self._job("WHERE repository = ? AND number = ? ORDER BY id DESC LIMIT 1", repository, number)
 
+    def has_job(self, repository: str, number: int, head: str) -> bool:
+        return self._db.execute("SELECT 1 FROM jobs WHERE repository = ? AND number = ? AND head = ?",
+                                (repository, number, head)).fetchone() is not None
+
     def job(self, number: int) -> Job | None:
         return self._job("WHERE id = ?", number)
 
@@ -372,6 +376,12 @@ class Store:
     def review(self, job: int) -> sqlite3.Row | None:
         return self._db.execute("SELECT * FROM reviews WHERE job = ?", (job,)).fetchone()
 
+    def earlier_review(self, job: Job) -> sqlite3.Row | None:
+        """The last review of the same pull request before this job."""
+        return self._db.execute(
+            "SELECT reviews.* FROM reviews JOIN jobs ON jobs.id = job WHERE repository = ? AND number = ? "
+            "AND jobs.id < ? ORDER BY jobs.id DESC LIMIT 1", (job.repository, job.number, job.id)).fetchone()
+
     # Writing to the platform ----------------------------------------------
 
     def add_post(self, job: int, now: float) -> None:
@@ -393,6 +403,13 @@ class Store:
         return self._db.execute(
             "SELECT 1 FROM posts JOIN jobs ON jobs.id = job WHERE repository = ? AND number = ? AND jobs.id > ?",
             (job.repository, job.number, job.id)).fetchone() is not None
+
+    def last_written(self, job: Job) -> int:
+        """The last review before this one that stands in the pull request, or 0."""
+        return self._db.execute(
+            "SELECT COALESCE(MAX(jobs.id), 0) FROM posts JOIN jobs ON jobs.id = job "
+            "WHERE repository = ? AND number = ? AND jobs.id < ? AND posts.state = 'done'",
+            (job.repository, job.number, job.id)).fetchone()[0]
 
     def keep_guide(self, job: Job, guide: dict[str, Any] | None) -> None:
         """``None``: the model gave no answer, and the next attempts do not ask it again."""

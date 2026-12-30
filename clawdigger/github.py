@@ -17,7 +17,7 @@ from urllib.parse import quote, urlsplit
 
 import jwt
 
-from clawdigger.platform import Access, PlatformError, Post, Pull, Remark
+from clawdigger.platform import Access, Placed, PlatformError, Post, Pull, Remark
 from clawdigger.settings import GITHUB
 
 #: The token gets no more than this, even if the app has more rights.
@@ -145,6 +145,10 @@ class GitHub:
     def reviews(self, repository: str, number: int) -> list[Post]:
         return [_post(item) for item in self._pages(repository, f"/pulls/{number}/reviews?")]
 
+    def remarks(self, repository: str, number: int) -> list[Placed]:
+        return [Placed(**vars(_post(item)), path=item["path"], line=item.get("original_line") or 0)
+                for item in self._pages(repository, f"/pulls/{number}/comments?")]
+
     def visible_lines(self, repository: str, base: str, head: str) -> dict[str, set[int]]:
         files = self._get(repository, f"/compare/{base}...{head}?per_page=1").get("files") or []
         return {item["filename"]: _visible(item.get("patch") or "") for item in files}
@@ -152,6 +156,9 @@ class GitHub:
     def write_comment(self, repository: str, number: int, text: str, replaces: int | None) -> None:
         method, path = ("PATCH", f"comments/{replaces}") if replaces else ("POST", f"{number}/comments")
         self._write(repository, method, f"/issues/{path}", {"body": text})
+
+    def rewrite_remark(self, repository: str, remark: int, text: str) -> None:
+        self._write(repository, "PATCH", f"/pulls/comments/{remark}", {"body": text})
 
     def write_review(self, repository: str, number: int, commit: str | None, text: str, remarks: list[Remark]) -> None:
         """The event is always ``COMMENT``: this service gives no approval.

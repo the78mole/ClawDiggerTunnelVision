@@ -21,7 +21,7 @@ def fetch(folder: Path, access: Access, commits: list[str]) -> Path:
     if not (folder / "HEAD").exists():
         folder.mkdir(parents=True, exist_ok=True)
         _git(folder, {}, "init", "-q", "--bare")
-    missing = [sha for sha in dict.fromkeys(commits) if not _has(folder, sha)]
+    missing = [sha for sha in dict.fromkeys(commits) if not has(folder, sha)]
     if missing:
         # The token is neither in the arguments, which every process can see, nor in a file.
         login = base64.b64encode(f"{access.user}:{access.token}".encode()).decode()
@@ -36,7 +36,7 @@ def merge_base(folder: Path, target: str, head: str) -> str:
     return _git(folder, {}, "merge-base", target, head)
 
 
-def _has(folder: Path, sha: str) -> bool:
+def has(folder: Path, sha: str) -> bool:
     """Whether the commit was fetched completely, with its history."""
     try:
         _git(folder, {}, "show-ref", "--verify", "--quiet", f"refs/commits/{sha}")

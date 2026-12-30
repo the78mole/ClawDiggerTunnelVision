@@ -95,6 +95,7 @@ effort: medium
 requirements:
   need_parent: [SYS-*]      # StrictDoc: requirements with these UIDs need a parent
 batch: [outside]            # whose automatic reviews use the Batch API
+after_push: true            # review the new part after every push
 # model: ...                # only those that the installation allows
 # enabled: false            # no reviews in this repository
 ```
@@ -128,6 +129,21 @@ docker compose exec service clawdigger publish 3               # writes the revi
 
 Everyone who can read the repository then sees the findings and the cost. A small model
 writes the description (`guide.model`, about a cent per review).
+
+### After a push
+
+A push after a review starts another one, again when nothing was pushed for five minutes.
+It reads only the new part, without what came from the target branch, and looks at every
+finding that still stands:
+
+- **Fixed:** the comment on the line gets the note "Fixed with commit …" with the reason, and
+  the finding is folded up. The conversation on GitHub stays open: an app can only close it with
+  the right to write code (*Contents: Read and write*), which ClawDigger does not ask for.
+- **Still open:** no second comment. The finding counts in the reviewer's guide.
+- **New findings:** they come as another review.
+
+Pushes with only generated files or data start no review. `after_push: false` switches these
+reviews off. A single one is then possible with `clawdigger review owner/name#34`.
 
 ### Web page
 

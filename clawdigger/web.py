@@ -58,7 +58,8 @@ _GERMAN = {
     "{} findings": "{} Befunde", "{} finding": "{} Befund", "Findings": "Befunde", "Clean code": "Clean Code",
     "None.": "Keine.", "Static analysers": "Statische Prüfer", "Analyser": "Prüfer", "Files": "Dateien",
     "Messages": "Meldungen", "ran": "gelaufen", "not installed": "nicht installiert",
-    "Requirements": "Anforderungen", "Left out": "Weggelassen", "Reason": "Grund", "Finding": "Befund",
+    "Requirements": "Anforderungen", "Left out": "Weggelassen", "Fixed since the last review": "Seit der letzten Prüfung behoben",
+    "Stands since job {}.": "Offen seit Auftrag {}.", "Reason": "Grund", "Finding": "Befund",
     "critical": "kritisch", "high": "hoch", "medium": "mittel", "low": "niedrig",
     "First reported by {}.": "Zuerst gemeldet von {}.", "Model": "Modell", "Commit": "Commit",
     "Input tokens": "Tokens Eingabe", "of them from the cache": "davon aus dem Cache",
@@ -212,6 +213,10 @@ class Page:
             chosen = [self._finding(found, blob) for found in data["findings"] if found["kind"] == kind]
             none = f'<p class="quiet">{self._t("None.")}</p>'
             parts.append(f"<h2>{self._t(title)}</h2>" + ("".join(chosen) or none))
+        if data.get("fixed"):
+            rows = [[f"{_e(item['finding']['title'])}<br>{self._place(item['finding'], blob)}", _text(item["reason"])]
+                    for item in data["fixed"]]
+            parts.append(f"<h2>{self._t('Fixed since the last review')}</h2>" + self._table(("Finding", "Reason"), rows))
         if data.get("requirements"):
             tree = _e("\n".join(data["requirements"]))
             parts.append(f'<h2>{self._t("Requirements")}</h2><div class="wide"><pre>{tree}</pre></div>')
@@ -237,6 +242,8 @@ class Page:
         rule = f' <span class="quiet">{_e(found["rule"])}</span>' if found["rule"] else ""
         source = (f'<p class="quiet">{self._t("First reported by {}.", found["analyser"])}</p>'
                   if found["analyser"] else "")
+        if found.get("origin"):
+            source += f'<p class="quiet">{self._t("Stands since job {}.", found["origin"]["job"])}</p>'
         return (f'<div class="card finding"><h3>{level}{_text(found["title"])}</h3>'
                 f'{self._place(found, blob)}{rule}<p>{_text(found["text"])}</p>{source}</div>')
 

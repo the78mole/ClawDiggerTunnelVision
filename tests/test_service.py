@@ -188,9 +188,101 @@ def test_new_pull_request_is_reviewed_once(world: World) -> None:
     assert (found["lines"], round(found["dollars"], 2)) == (1, 0.80)
     assert "[high] T" in found["text"]
     assert sum(dollars for _at, dollars in world.store.spent()) == pytest.approx(0.80)
-    world.push(1, {"b.py": "a = 2\n"})
     world.round()
     assert world.states() == [(1, "done")]
+
+
+OPEN = {"number": 1, "state": "open", "reason": "still there", "path": "b.py", "line": 2}
+FIXED = OPEN | {"state": "fixed", "reason": "gone"}
+
+
+def review_of(world: World, job: int) -> dict[str, Any]:
+    found = world.store.review(job)
+    assert found is not None
+    return json.loads(found["data"])
+
+
+def first_review(world: World) -> str:
+    """One finding in ``b.py`` stands."""
+    head = world.push(1, {"b.py": "a = 1\n", "c.py": "c = 1\n"})
+    world.answers = [{"findings": [finding()]}, NONE, NONE, {"decisions": [decision(1, "keep")]}]
+    world.round()
+    return head
+
+
+def test_push_after_a_review(world: World) -> None:
+    """@relation(REV-001, REV-005, scope=function)"""
+    first = first_review(world)
+    world.push(1, {"b.py": "x = 0\na = 1\n"})
+    world.answers = [{"findings": [finding(title="New")]}, NONE, NONE, {"decisions": [decision(1, "keep")]},
+                     {"decisions": [OPEN]}]
+    world.round()
+    assert world.states() == [(1, "done"), (1, "done")]
+    data = review_of(world, 2)
+    assert (data["since"], data["reviewed_lines"], data["fixed"]) == (first, 1, [])
+    assert [(f["title"], f["line"], f["origin"]) for f in data["findings"]] == [
+        ("New", 1, None), ("T", 2, {"job": 1, "path": "b.py", "line": 1})]
+    world.push(1, {"c.py": "c = 2\n"})
+    world.answers = [NONE, NONE, NONE, {"decisions": [FIXED | {"number": 2}]}]  # the first one stays without a decision
+    world.round()
+    data = review_of(world, 3)
+    assert [(f["title"], f["origin"]["job"]) for f in data["findings"]] == [("New", 2)]
+    assert [(item["finding"]["title"], item["reason"]) for item in data["fixed"]] == [("T", "gone")]
+    assert data["base"] == git(world.origin, "rev-parse", "main")
+
+
+def test_push_without_a_new_part(world: World) -> None:
+    """@relation(REV-005, REV-014, scope=function)"""
+    first = first_review(world)
+    commit(world.origin, {"main.py": "m = 1\n"})
+    git(world.origin, "checkout", "-q", "pr1")
+    git(world.origin, "merge", "-q", "main")
+    git(world.origin, "checkout", "-q", "main")
+    world.push(1, {"uv.lock": "x\n"})  # with what came from the target branch
+    world.round()
+    assert world.states() == [(1, "done"), (1, "skipped")]
+    assert "nothing new" in world.store.jobs()[0].reason
+    git(world.origin, "checkout", "-q", "pr1")
+    git(world.origin, "rm", "-q", "b.py")
+    world.push(1, {"uv.lock": "y\n"})
+    world.answers = [{"decisions": [FIXED]}]  # only the look at the finding, no search
+    world.round()
+    data = review_of(world, 3)
+    assert (data["since"], data["findings"], len(data["fixed"])) == (first, [], 1)
+
+
+def test_push_whose_earlier_commit_is_lost(world: World) -> None:
+    """@relation(REV-005, scope=function)"""
+    first = first_review(world)
+    git(world.settings.data / "repositories" / "a" / "b.git", "update-ref", "-d", f"refs/commits/{first}")
+    world.push(1, {"c.py": "c = 2\n"})
+    world.answers = [NONE, NONE, NONE, {"decisions": [FIXED]}]
+    world.round()
+    data = review_of(world, 2)
+    assert (data["since"], data["reviewed_lines"], len(data["fixed"])) == ("", 2, 1)
+
+
+def test_commit_from_before_starts_no_review(world: World) -> None:
+    first = first_review(world)
+    world.push(1, {"c.py": "c = 2\n"})
+    world.answers = [NONE, NONE, NONE, {"decisions": [OPEN]}]
+    world.round()
+    world.github.pulls = [replace(world.github.pulls[0], head=first)]
+    world.round()
+    assert world.states() == [(1, "done"), (1, "done")]
+
+
+def test_reviews_after_a_push_can_be_switched_off(tmp_path: Path) -> None:
+    """@relation(REV-005, scope=function)"""
+    world = World(tmp_path, "review: {after_push: false}\n")
+    first_review(world)
+    world.push(1, {"c.py": "c = 2\n"})
+    world.round()
+    assert world.states() == [(1, "done"), (1, "skipped")]
+    world.answers = [NONE, NONE, NONE, {"decisions": [OPEN]}]
+    world.service.request("a/b", 1, force=False)
+    world.round()
+    assert world.states()[-1] == (1, "done")
 
 
 def test_pull_requests_from_before_the_start_are_left_out(tmp_path: Path) -> None:

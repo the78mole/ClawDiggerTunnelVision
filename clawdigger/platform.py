@@ -58,6 +58,14 @@ class Post:
     text: str
 
 
+@dataclass(frozen=True)
+class Placed(Post):
+    """A comment on a line of a file. ``line`` is the one it was written for."""
+
+    path: str
+    line: int
+
+
 class Platform(Protocol):
     def open_pulls(self, repository: str) -> list[Pull]: ...
 
@@ -79,10 +87,15 @@ class Platform(Protocol):
 
     def reviews(self, repository: str, number: int) -> list[Post]: ...
 
+    def remarks(self, repository: str, number: int) -> list[Placed]: ...
+
     def visible_lines(self, repository: str, base: str, head: str) -> dict[str, set[int]]:
         """Lines of the new files that the platform shows in the change. Only they can get a remark."""
 
     def write_comment(self, repository: str, number: int, text: str, replaces: int | None) -> None: ...
+
+    def rewrite_remark(self, repository: str, remark: int, text: str) -> None:
+        """Replaces the text of a comment on a line that this service has written."""
 
     def write_review(self, repository: str, number: int, commit: str | None, text: str, remarks: list[Remark]) -> None:
         """A review that neither approves nor blocks. ``commit`` is ``None`` if it is no longer in the pull request."""

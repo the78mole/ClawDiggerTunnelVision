@@ -58,6 +58,7 @@ class Site:
         self.store.keep_review(job, "claude-sonnet-5-6", 1464, 2.01, {
             "verdict": "open" if findings else "clear", "usage": vars(usage), "findings": list(findings),
             "dropped": [{"finding": finding(), "reason": EVIL}], "requirements": [EVIL],
+            "fixed": [{"finding": finding(title="Mended"), "reason": EVIL}],
             "reports": [{"tool": "ruff", "files": 1, "state": "ran", "messages": [message]}]}, "", at)
         return job
 

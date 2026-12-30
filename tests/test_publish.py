@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +19,7 @@ from test_service import NONE, World
 
 from clawdigger import publish
 from clawdigger.github import GitHub
-from clawdigger.platform import PlatformError, Post, Remark
+from clawdigger.platform import Placed, PlatformError, Post, Remark
 from clawdigger.provider import AnthropicProvider, ProviderError, Usage
 
 BOT = "digger[bot]"
@@ -37,8 +38,11 @@ class Board:
         self.fail: list[PlatformError] = []
         self.unknown = False  # whether the commit is gone
         github: Any = world.github
-        for name in ("own_name", "comments", "reviews", "visible_lines", "write_comment", "write_review"):
+        for name in ("own_name", "comments", "reviews", "visible_lines", "write_comment", "write_review",
+                     "rewrite_remark"):
             setattr(github, name, getattr(self, name))
+        github.remarks = lambda _repository, _number: self.placed
+        self.placed: list[Placed] = []
 
     def own_name(self) -> str:
         return BOT
@@ -58,11 +62,16 @@ class Board:
         self.guides = [post for post in self.guides if post.id != replaces]
         self.guides.append(Post(replaces or 100 + len(self.guides), BOT, text))
 
+    def rewrite_remark(self, _repository: str, remark: int, text: str) -> None:
+        self.placed = [replace(post, text=text) if post.id == remark else post for post in self.placed]
+
     def write_review(self, _repository: str, _number: int, commit: str | None, text: str, remarks: list[Remark]) -> None:
         if self.fail:
             raise self.fail.pop(0)
         self.commits.append(commit)
         self.remarks += remarks
+        self.placed += [Placed(len(self.placed) + n, BOT, remark.text, remark.path, remark.line)
+                        for n, remark in enumerate(remarks)]
         self.done.append(Post(len(self.done), BOT, text))
 
 
@@ -127,6 +136,56 @@ def test_after_an_interruption_nothing_stands_twice(world: World, board: Board) 
     world.service.publish(1)
     world.round()
     assert (len(board.guides), len(board.done)) == (1, 1)
+
+
+def later(world: World, number: int, *states: str, new: tuple[dict[str, Any], ...] = ()) -> None:
+    """A push and its review. ``states`` are those of the findings that stand."""
+    world.push(1, {"b.py": "a = 1\nb = 2\n" + "c = 3\n" * number})
+    looks = [{"number": n, "state": state, "reason": "See `b.py`, @user", "path": "b.py", "line": 1}
+             for n, state in enumerate(states, 1)]
+    decisions = [{"decisions": [decision(n, "keep") for n in range(1, len(new) + 1)]}] if new else []
+    world.answers = [{"findings": list(new)}, NONE, NONE, *decisions, *([{"decisions": looks}] if looks else []), GUIDE]
+    world.round()
+    assert world.answers == []
+
+
+def test_fixed_findings_are_marked(world: World, board: Board) -> None:
+    """@relation(REV-005, scope=function)"""
+    found(world, finding(), finding(title="Second"))
+    board.placed.append(replace(board.placed[0], id=9, author="someone"))
+    later(world, 1, "fixed", "open", new=(finding(title="Third"),))
+    first, second, foreign, third = board.placed
+    assert first.text.startswith(publish.FIXED_MARK)
+    assert "Fixed with commit" in first.text
+    assert "**high: T**" in first.text  # folded
+    assert "@user" not in first.text
+    assert (foreign.text.startswith("**high: T**"), second.text[:16], third.text[:15]) == (True, "**high: Second**", "**high: Third**")
+    assert "### Fixed since the last review\n\n- ✓ **T** (`b.py`): See `b.py`" in board.guides[0].text
+    assert "Only the part since commit" in board.guides[0].text
+    assert "1 of them from earlier reviews" in board.guides[0].text
+    assert "Blocking findings: 2" in board.guides[0].text
+    later(world, 2, "open", "open")
+    assert (len(board.done), len(board.guides), len(board.placed)) == (2, 1, 4)  # nothing new, so no further review
+
+
+def test_the_right_one_of_two_equal_findings_is_marked_once() -> None:
+    old = finding() | {"search": 1, "origin": {"job": 1, "path": "b.py", "line": 7}}
+    data = {"head": "2" * 40, "fixed": [{"finding": old, "reason": "gone"}]}
+    placed = [Placed(1, BOT, "**high: T**\n\nText", "b.py", 1), Placed(2, BOT, "**high: T**\n\nText", "b.py", 7)]
+    ((number, text),) = publish.fixed_remarks(data, placed, "German")
+    assert (number, "Behoben mit Commit 222222222222" in text) == (2, True)
+    assert publish.fixed_remarks(data, [placed[0], replace(placed[1], text=text)], "German") == []
+
+
+def test_findings_that_were_never_written_come_with_the_next_review(world: World, board: Board) -> None:
+    board.fail = [PlatformError("no right", 403)]
+    found(world, finding())
+    later(world, 1, "open")  # replaces the review that could not be written
+    assert [remark.text[:11] for remark in board.remarks] == ["**high: T**"]
+    later(world, 2, "open")
+    assert len(board.remarks) == 1
+    later(world, 3, "fixed")
+    assert board.placed[0].text.startswith(publish.FIXED_MARK)
 
 
 @pytest.mark.parametrize("unknown", [True, False])
@@ -285,6 +344,8 @@ class Server:
         if "/compare/" in path:
             patch = "@@ -1,2 +1,3 @@ def f\n a\n-b\n+c\n+d\n\\ No newline at end of file\n@@ -9 +10 @@\n-x\n+y"
             return {"files": [{"filename": "b.py", "patch": patch}, {"filename": "x.png"}]}
+        if method == "GET" and "/pulls/3/comments" in path:
+            return [{"id": 4, "user": {"login": BOT}, "body": "x", "path": "b.py", "original_line": 2, "line": None}]
         if method == "GET" and path.startswith("/repos/a/b/issues"):
             return [{"id": 1, "user": None, "body": None}]
         return {"id": 5, "slug": "digger"}
@@ -303,6 +364,8 @@ def test_github_writes_only_with_a_token_for_that(key: str) -> None:
     assert github.own_name() == BOT
     assert github.visible_lines("a/b", "1", "2") == {"b.py": {1, 2, 3, 10}, "x.png": set()}
     assert github.comments("a/b", 3) == [Post(1, "", "")]
+    assert github.remarks("a/b", 3) == [Placed(4, BOT, "x", "b.py", 2)]
+    github.rewrite_remark("a/b", 4, "fixed")
     github.write_comment("a/b", 3, "new", None)
     github.write_comment("a/b", 3, "again", 8)
     github.write_review("a/b", 3, "2", "text", [Remark("b.py", 2, "x")])
@@ -310,6 +373,7 @@ def test_github_writes_only_with_a_token_for_that(key: str) -> None:
     assert github.access("a/b").token == "reads"
     written = [(method, path, body) for method, path, token, body in server.calls if token == "Bearer writes"]
     assert written == [
+        ("PATCH", "/repos/a/b/pulls/comments/4", {"body": "fixed"}),
         ("POST", "/repos/a/b/issues/3/comments", {"body": "new"}),
         ("PATCH", "/repos/a/b/issues/comments/8", {"body": "again"}),
         ("POST", "/repos/a/b/pulls/3/reviews", {"event": "COMMENT", "body": "text", "commit_id": "2", "comments": [

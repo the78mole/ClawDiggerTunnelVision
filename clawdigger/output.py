@@ -18,6 +18,7 @@ def markdown(review: Review) -> str:
         "# Review", "",
         f"**{_VERDICT[review.verdict]}**", "",
         f"Commit `{review.head[:12]}`, {review.reviewed_lines} reviewed lines, model `{review.model}`, "
+        f"{f'only the part since `{review.since[:12]}`, ' if review.since else ''}"
         f"{review.cost:.2f} $, {usage.input + usage.cache_write + usage.cache_read} input tokens "
         f"({usage.cache_read} of them from the cache), {usage.output} output tokens, {usage.calls} calls",
         "", "## Static analysers", "",
@@ -30,6 +31,8 @@ def markdown(review: Review) -> str:
         for finding in chosen:
             level = "" if kind == "clean_code" else f"[{finding.severity}] "
             rule = f" ({finding.rule})" if finding.rule else ""
+            if finding.origin:
+                rule += f", stands since job {finding.origin['job']}"
             if finding.search == 0:
                 lines += [f"### {level}{finding.title}", "", f"`{finding.path}:{finding.line}`{rule}", "",
                           "Found by a fixed check of the requirements, without the model.", ""]
@@ -41,6 +44,10 @@ def markdown(review: Review) -> str:
                       f"`{finding.path}:{finding.line}`{rule}", "", finding.text + source, ""]
         if not chosen:
             lines.append("None.")
+    if review.fixed:
+        lines += ["", "## Fixed since the earlier review", ""]
+        lines += [f"- `{f.finding.path}:{f.finding.line}` {f.finding.title}" + (f": {f.reason}" if f.reason else "")
+                  for f in review.fixed]
     if review.requirements:
         lines += ["", "## Requirements", "", "```text", *review.requirements, "```"]
     if review.dropped:

@@ -27,7 +27,7 @@ from clawdigger.provider import (
     Tool,
     Usage,
 )
-from clawdigger.review import review
+from clawdigger.review import Finding, review
 from clawdigger.settings import (
     DATA,
     REPO_FILE,
@@ -158,8 +158,9 @@ class Service:
             return
         for pull in pulls:
             latest = self._store.latest_job(repository, pull.number)
-            # One review per pull request. The review of later pushes comes with the comments on GitHub.
-            if pull.draft or (latest and (latest.head == pull.head or latest.state in ("before", "running", "batch", "done"))):
+            # A review that runs is finished first. The next look then finds the push.
+            if (pull.draft or (latest and latest.state in ("before", "running", "batch"))
+                    or self._store.has_job(repository, pull.number, pull.head)):
                 continue
             allowed, group = self._may_be_reviewed(repository, pull)
             self._add(repository, pull, state="waiting" if allowed else "skipped",
@@ -241,7 +242,7 @@ class Service:
     def _publish_next(self) -> bool:
         """Failures do not touch the review, which stays in the database.
 
-        @relation(REV-006, REV-007, scope=function)
+        @relation(REV-005, REV-006, REV-007, scope=function)
         """
         post = self._store.next_post(self._clock())
         if post is None:
@@ -281,13 +282,18 @@ class Service:
                     if post.author == own and post.text.startswith(publish.GUIDE_MARK)]
         self._platform.write_comment(job.repository, job.number, publish.guide(data, described, settings.language),
                                      standing[0] if standing else None)
+        written = self._store.last_written(job)
+        if data.get("fixed") and written:
+            placed = [post for post in self._platform.remarks(job.repository, job.number) if post.author == own]
+            for number, text in publish.fixed_remarks(data, placed, settings.language):
+                self._platform.rewrite_remark(job.repository, number, text)
         mark = publish.review_mark(job.id)
-        if not data["findings"] or any(post.author == own and post.text.startswith(mark)
+        if not publish.new_findings(data, written) or any(post.author == own and post.text.startswith(mark)
                                        for post in self._platform.reviews(job.repository, job.number)):
             return
         try:
             visible = self._platform.visible_lines(job.repository, job.target, job.head)
-            text, remarks = publish.review(data, job.id, visible, settings.language)
+            text, remarks = publish.review(data, job.id, visible, settings.language, written)
             self._platform.write_review(job.repository, job.number, job.head, text, remarks)
         except PlatformError as error:
             if error.status not in (404, 422):
@@ -295,7 +301,7 @@ class Service:
             # GitHub does not know or refuses a commit that a forced push has removed. Then everything goes
             # into the text.
             log.warning("%s: %s, the remarks go into the text", name, error)
-            text, _ = publish.review(data, job.id, {}, settings.language)
+            text, _ = publish.review(data, job.id, {}, settings.language, written)
             self._platform.write_review(job.repository, job.number, None, text, [])
 
     def _guide(self, job: Job, name: str, folder: Path, base: str, settings: ReviewSettings) -> dict[str, Any] | None:
@@ -352,9 +358,14 @@ class Service:
         if job.batch_since is not None:  # its batch belongs to the model it began with
             settings = replace(settings, model=job.model)
         base = mirror.merge_base(folder, job.target, job.head)
-        snapshot = Snapshot.open(folder, base, job.head, settings.ignore)
-        if not replace(snapshot, ignore=(*settings.ignore, *DATA)).touched_files:
-            raise NotReviewed("skipped", "only generated or ignored files and data")
+        since, earlier = self._earlier(job, folder)
+        if not (settings.after_push or job.requested) and self._store.earlier_review(job):
+            raise NotReviewed("skipped", "reviews after a push are switched off")
+        snapshot = Snapshot.open(folder, base, job.head, settings.ignore, since)
+        if not replace(snapshot, ignore=(*settings.ignore, *DATA)).touched_files and not (
+                since and {finding.path for finding in earlier} & set(snapshot.moved_files)):
+            raise NotReviewed("skipped", "only generated or ignored files and data" if not since else
+                              "nothing new since the last review, except generated or ignored files and data")
         lines = sum(len(numbers) for numbers in snapshot.changed_lines.values())
         dollars = limits.estimate(settings.model, lines, self._store.earlier_reviews(settings.model))
         # A review that has begun is always finished, whatever it costs.
@@ -384,10 +395,27 @@ class Service:
         if isinstance(inner, BatchProvider):
             inner.check()  # before the analysers run again
         result = review(snapshot, KeepingProvider(inner, self._store, job), f"{job.title}\n\n{job.description}",
-                        settings, lambda shown: analysers.run(shown, check=self._check), job.marker)
+                        settings, lambda shown: analysers.run(shown, check=self._check), job.marker, earlier)
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, output.data(result),
                                 output.markdown(result), self._clock(), job.repository in self._settings.publish)
         log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)
+
+    def _earlier(self, job: Job, folder: Path) -> tuple[str, list[Finding]]:
+        """Commit and open findings of the last review of the pull request.
+
+        @relation(REV-005, scope=function)
+        """
+        row = self._store.earlier_review(job)
+        if row is None:
+            return "", []
+        data = json.loads(row["data"])
+        if data["head"] == job.head:  # a person wants the same commit reviewed from the start
+            return "", []
+        found = [Finding(**item) for item in data["findings"]]
+        found = [finding if finding.origin else replace(
+            finding, origin={"job": row["job"], "path": finding.path, "line": finding.line}) for finding in found]
+        # Without the old commit, for example with a new folder for the data, the whole change is read again.
+        return data["head"] if mirror.has(folder, data["head"]) else "", found
 
     def _settings_of(self, folder: Path, job: Job) -> ReviewSettings:
         """@relation(REV-018, PROP-006, scope=function)"""

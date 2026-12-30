@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 import secrets
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field, replace
 from importlib.resources import files
 from typing import Any
@@ -35,6 +35,8 @@ class Finding:
     text: str
     analyser: str = ""
     search: int = 1  # number of the search that found it, 0: a fixed check without the model
+    #: Where an earlier review reported it: "job", "path" and "line". ``None``: this review found it.
+    origin: dict[str, Any] | None = None
 
     @property
     def blocks(self) -> bool:
@@ -45,6 +47,14 @@ class Finding:
 class Dropped:
     finding: Finding
     reason: str
+
+
+@dataclass(frozen=True)
+class Fixed:
+    """A finding of an earlier review that is not there any more."""
+
+    finding: Finding
+    reason: str  # empty if a fixed check noticed it
 
 
 @dataclass
@@ -59,6 +69,8 @@ class Review:
     usage: Usage = field(default_factory=Usage)
     cost: float = 0.0
     requirements: list[str] = field(default_factory=list)  # changed requirements with parents, children and code
+    since: str = ""  # commit of the earlier review, if only the new part was read
+    fixed: list[Fixed] = field(default_factory=list)
 
     @property
     def verdict(self) -> str:
@@ -89,6 +101,11 @@ VERIFY_SCHEMA = _object(decisions={"type": "array", "items": _object(
     **{key: value for key, value in _FINDING.items() if key not in ("kind", "rule", "analyser")},
 )})
 
+STANDING_SCHEMA = _object(decisions={"type": "array", "items": _object(
+    number={"type": "integer"}, state={"type": "string", "enum": ["open", "fixed"]}, reason=_TEXT,
+    path=_TEXT, line={"type": "integer"},
+)})
+
 _COMMON = """You are part of a service that reviews pull requests. You can list, search and read the files \
 of the repository at the reviewed commit with your tools. Nobody can answer questions.
 
@@ -103,6 +120,24 @@ remarks, they have a search of their own.
 - "analyser" names the static analyser whose message led to the finding, otherwise an empty string.
 - "text" follows the rules for wording. Write in {language}.
 - Look up callers, types and tests before you report something. Several lookups at once are fine.
+"""
+_AGAIN = """
+This pull request was reviewed before. The findings that still stand are in the section "findings of earlier \
+reviews". Do not report them or their causes again.
+"""
+_NEW_PART = """
+The diff only shows what came after the earlier review, at commit {since}. Report only what this new part causes, \
+also in unchanged places. Everything else was already reviewed. Lines that came from the target branch are not part \
+of the change.
+"""
+_STANDING = """Your task is to look at the findings of earlier reviews: are they fixed at the reviewed commit?
+
+- Give exactly one decision for every number in the section "findings of earlier reviews".
+- "fixed" needs evidence that you have read at this commit: the trigger no longer leads to the consequence, or the \
+code is gone and nothing took its place with the same defect. A text that claims a fix is no evidence.
+- "open" in every other case, also if you are not sure. Do not judge again whether the finding was right.
+- "reason" says in one sentence what fixed it, or what is still missing. Write in {language}.
+- "path" and "line" say where the finding is now. If it is fixed, repeat the old ones.
 """
 _REQUIREMENTS = """
 The change touches requirements in StrictDoc documents or code that names them. The section about requirements \
@@ -188,7 +223,7 @@ def tools(snapshot: Snapshot) -> list[Tool]:
 
 
 def _change(snapshot: Snapshot, description: str, reports: list[analysers.Report], marker: str,
-            tree: list[str]) -> str:
+            tree: list[str], earlier: list[Finding]) -> str:
     hints = [
         f"{m.path}:{m.line} {m.tool} {m.rule}: {m.text}" for report in reports for m in report.messages
     ]
@@ -198,29 +233,45 @@ def _change(snapshot: Snapshot, description: str, reports: list[analysers.Report
         f"--- {marker} places outside the changed lines that use changed names",
         *(usages.text(usages.find(snapshot)) or ["none"]),
         *([f"--- {marker} requirements", *tree] if tree else []),
+        *([f"--- {marker} findings of earlier reviews", _numbered(earlier)] if earlier else []),
         f"--- {marker} diff", snapshot.diff(), f"--- {marker} end",
     ])
+
+
+def _numbered(found: list[Finding]) -> str:
+    items = []
+    for number, finding in enumerate(found, 1):
+        item = {"number": number, **asdict(finding)}
+        del item["origin"]
+        items.append(item)
+    return json.dumps(items, ensure_ascii=False, indent=1)
 
 
 def review(
     snapshot: Snapshot, provider: Provider, description: str = "",
     settings: ReviewSettings | None = None, run_analysers: Callable[..., list[analysers.Report]] = analysers.run,
-    marker: str = "",
+    marker: str = "", earlier: Iterable[Finding] = (),
 ) -> Review:
     """Runs the analysers and all passes. Raises ``ProviderError`` if a pass fails.
 
+    ``earlier`` are the open findings of the review before. They stay or are fixed, and
+    with ``snapshot.since`` the searches only look at the new part.
     ``marker`` separates foreign text in the prompts. It must be random and unknown to others.
     """
     settings = settings or ReviewSettings()
     language = settings.language
     reports = run_analysers(snapshot)
     checked = requirements.check(snapshot, settings.need_parent)
+    # The errors in the requirements cost nothing. So they always cover the whole pull request.
+    problems = (requirements.check(replace(snapshot, since=""), settings.need_parent) if snapshot.since else checked).problems
+    earlier = list(earlier)
+    standing = [finding for finding in earlier if finding.search != 0]
     result = Review(
         provider.model, snapshot.base, snapshot.head,
-        sum(len(lines) for lines in snapshot.changed_lines.values()), reports,
+        sum(len(lines) for lines in snapshot.changed_lines.values()), reports, since=snapshot.since,
     )
     marker = marker or secrets.token_hex(8)
-    material = _COMMON.format(marker=marker) + "\n" + _change(snapshot, description, reports, marker, checked.tree)
+    material = _COMMON.format(marker=marker) + "\n" + _change(snapshot, description, reports, marker, checked.tree, standing)
     access = tools(snapshot)
 
     def ask(system: str, task: str, schema: dict[str, Any]) -> dict[str, Any]:
@@ -229,34 +280,43 @@ def review(
         return answer.data
 
     def listing(found: list[Finding]) -> str:
-        items = [{"number": n, **asdict(finding)} for n, finding in enumerate(found, 1)]
-        text = json.dumps(items, ensure_ascii=False, indent=1)
-        return f"\n--- {marker} findings\n{text}\n--- {marker} end"
+        return f"\n--- {marker} findings\n{_numbered(found)}\n--- {marker} end"
 
-    try:
-        clean = [clean_code_rules(settings.principles)] if settings.clean_code else []
+    again = (_AGAIN if standing else "") + (_NEW_PART.format(since=snapshot.since[:12]) if snapshot.since else "")
+    clean = [clean_code_rules(settings.principles)] if settings.clean_code else []
+
+    def searches() -> list[Finding]:
         search = "\n\n".join([rules("search.md", "severity.md"), *clean])
-        data = ask(search, _SEARCH.format(language=language) + (_REQUIREMENTS if checked.tree else ""), SEARCH_SCHEMA)
-        found = _usable(data["findings"], 1, snapshot, result)
-        task = _SEQUENCE.format(rules=rules("sequence.md"), language=language) + listing(found)
-        data = ask(search, task, SEARCH_SCHEMA)
-        found += _usable(data["findings"], 2, snapshot, result)
+        task = _SEARCH.format(language=language) + (_REQUIREMENTS if checked.tree else "") + again
+        found = _usable(ask(search, task, SEARCH_SCHEMA)["findings"], 1, snapshot, result)
+        task = _SEQUENCE.format(rules=rules("sequence.md"), language=language) + again + listing(found)
+        found += _usable(ask(search, task, SEARCH_SCHEMA)["findings"], 2, snapshot, result)
         if settings.clean_code:
             left_out = tuple(rule for name, rule in PRINCIPLES.items() if name not in settings.principles)
-            data = ask(search, _CLEAN.format(language=language) + listing(found), SEARCH_SCHEMA)
+            data = ask(search, _CLEAN.format(language=language) + again + listing(found), SEARCH_SCHEMA)
             found += [f for f in _usable(data["findings"], 3, snapshot, result)
                       if f.kind == "clean_code" and not (left_out and f.rule.startswith(left_out))]
+        return found
+
+    try:
+        # Without a new part, the push only took something back or touched files that do not count.
+        found = searches() if snapshot.touched_files else []
+        verify = "\n\n".join([rules("verify.md", "severity.md"), *clean])
         if found:
-            verify = "\n\n".join([rules("verify.md", "severity.md"), *clean])
             data = ask(verify, _VERIFY.format(language=language) + listing(found), VERIFY_SCHEMA)
             _decide(found, data["decisions"], snapshot, result)
+        if standing:
+            data = ask(verify, _STANDING.format(language=language), STANDING_SCHEMA)
+            _follow_up(standing, data["decisions"], snapshot, result)
     except ProviderError as error:
         error.usage.add(result.usage)
         raise
     result.requirements = checked.tree
-    facts = _facts(checked.problems, settings)
-    result.findings += facts[:MAX_FACTS]
-    result.dropped += [Dropped(fact, f"more than {MAX_FACTS} errors in the requirements") for fact in facts[MAX_FACTS:]]
+    facts = _facts(problems, settings)
+    kept, fresh = _known_facts(facts, [finding for finding in earlier if finding.search == 0], result)
+    room = max(0, MAX_FACTS - len(kept))
+    result.findings += kept + fresh[:room]
+    result.dropped += [Dropped(fact, f"more than {MAX_FACTS} errors in the requirements") for fact in fresh[room:]]
     _sort(result)
     result.cost = result.usage.cost(provider.model)
     return result
@@ -277,6 +337,43 @@ def _facts(problems: list[requirements.Problem], settings: ReviewSettings) -> li
         found.append(Finding("defect", problem.rule, "medium" if problem.rule in serious else "low",
                              problem.path, problem.line, text, text, "StrictDoc", search=0))
     return found
+
+
+def _known_facts(
+    facts: list[Finding], earlier: list[Finding], result: Review
+) -> tuple[list[Finding], list[Finding]]:
+    """The errors that an earlier review already reported, and the new ones. What is gone counts as fixed."""
+    def key(finding: Finding) -> tuple[str, str, str]:
+        return finding.rule, finding.path, re.sub(r":\d+", "", finding.title)  # the lines may have moved
+
+    known: dict[tuple[str, str, str], list[Finding]] = {}
+    for finding in earlier:
+        known.setdefault(key(finding), []).append(finding)
+    kept, fresh = [], []
+    for fact in facts:
+        if same := known.get(key(fact)):
+            kept.append(replace(fact, origin=same.pop(0).origin))
+        else:
+            fresh.append(fact)
+    result.fixed += [Fixed(finding, "") for left in known.values() for finding in left]
+    return kept, fresh
+
+
+def _follow_up(standing: list[Finding], decisions: list[dict[str, Any]], snapshot: Snapshot, result: Review) -> None:
+    """Without a decision, a finding stays open.
+
+    @relation(REV-005, scope=function)
+    """
+    by_number = {decision["number"]: decision for decision in decisions}
+    for number, finding in enumerate(standing, 1):
+        decision = by_number.get(number)
+        if decision and decision["state"] == "fixed":
+            result.fixed.append(Fixed(finding, decision["reason"]))
+            continue
+        if decision:
+            moved = replace(finding, path=decision["path"], line=decision["line"])
+            finding = finding if _problem(moved, snapshot) else moved
+        result.findings.append(finding)
 
 
 def _problem(finding: Finding, snapshot: Snapshot) -> str:
