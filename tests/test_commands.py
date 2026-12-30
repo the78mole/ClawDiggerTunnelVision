@@ -1,0 +1,231 @@
+"""Commands in comments.
+
+@relation(REV-009, scope=file)
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from test_publish import BOT, GUIDE, Board, found
+from test_review import decision, finding
+from test_service import NONE, World
+
+from clawdigger.commands import Command, parse
+from clawdigger.github import GitHub
+from clawdigger.platform import PlatformError, Spoken
+
+COMMENT = "@digger review"
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    (COMMENT, Command("review")),
+    ("Thanks!\r\n  @Digger  REVIEW Deep force.\r\n", Command("review", deep=True, force=True)),
+    ("@digger[bot]: guide", Command("guide")),
+    ("@digger resolve\n@digger review", Command("resolve")),
+    ("@digger", Command("help")),
+    ("@digger review everything please", Command("help")),
+    ("@digger guide deep", Command("help")),
+    ("Ask @digger review", None),
+    ("> @digger review", None),
+    ("```\n@digger review\n```", None),
+    ("~~~~\n~~~\n@digger review\n~~~~\nx", None),
+    ("```\nx\n```\n@digger review", Command("review")),
+    ("@digger-two review", None),
+    ("@diggers review", None),
+    ("    @digger review", None),
+])
+def test_parse(text: str, expected: Command | None) -> None:
+    assert parse(text, "digger") == expected
+
+
+class Talk(Board):
+    """Also has comments of people."""
+
+    def __init__(self, world: World) -> None:
+        super().__init__(world)
+        self.spoken: list[Spoken] = []
+        self.world = world
+        github: Any = world.github
+        github.spoken = lambda _repository, since: [post for post in self.spoken if post.updated >= since]
+        world.service.poll()  # from now on it listens
+
+    def say(self, text: str, author: int = 1) -> None:
+        number = 1000 + len(self.spoken)
+        at = f"2027-01-{len(self.spoken) + 16:02}T00:00:00Z"
+        self.spoken.append(Spoken(number, f"user{author}", text, 1, author, at, at))
+
+    @property
+    def answers(self) -> list[str]:
+        return [post.text for post in self.guides if "clawdigger:guide" not in post.text]
+
+
+@pytest.fixture
+def world(tmp_path: Path) -> World:
+    return World(tmp_path, "publish: [a/b]\n")
+
+
+@pytest.fixture
+def talk(world: World) -> Talk:
+    return Talk(world)
+
+
+def test_review_on_command_is_done_once(world: World, talk: Talk) -> None:
+    """@relation(REV-001, REV-009, scope=function)"""
+    found(world, finding())
+    talk.say(COMMENT)
+    world.answers = [{"findings": [finding(title="Second")]}, NONE, NONE, {"decisions": [decision(1, "keep")]}, GUIDE]
+    world.round()
+    assert world.states() == [(1, "done"), (1, "done")]
+    review = world.store.review(2)
+    assert review is not None
+    assert [f["title"] for f in json.loads(review["data"])["findings"]] == ["Second", "T"]  # no second comment for T
+    assert len(talk.placed) == 2
+    assert talk.answers == [f"The review of commit {world.github.pulls[0].head[:12]} is ordered (job 2)."]
+    world.round()
+    world.store.set_comments_until("a/b", "2027-01-01T00:00:00Z")
+    world.round()  # sees the comment again
+    assert len(world.states()) == 2
+
+
+def test_deep_review(world: World, talk: Talk) -> None:
+    """@relation(REV-009, REV-016, REV-032, scope=function)"""
+    found(world, finding())
+    world.push(1, {"c.py": "c = 1\n"})
+    talk.say("@digger review deep")
+    look = {"number": 1, "state": "open", "reason": "x", "path": "b.py", "line": 1}
+    world.answers = [NONE, NONE, NONE, {"decisions": [look]}, GUIDE]
+    world.round()
+    review = world.store.review(world.store.jobs()[0].id)
+    assert review is not None
+    assert (review["model"], review["lines"], json.loads(review["data"])["since"]) == ("claude-opus-5-6", 3, "")
+
+
+def test_only_named_groups(tmp_path: Path) -> None:
+    """@relation(REV-020, REV-032, scope=function)"""
+    world = World(tmp_path, "publish: [a/b]\npeople: {commands: [maintainers, collaborators], block: [1]}\n")
+    talk = Talk(world)
+    world.push(1, {"b.py": "a = 1\n"}, author=9)
+    for author in (1, 9):
+        talk.say(COMMENT, author)
+    talk.say("@digger review deep", 2)
+    talk.spoken.append(replace(talk.spoken[0], id=7, author=BOT, author_id=2))
+    world.round()
+    assert talk.answers == ["You may not start a deep review here."]
+    assert world.states() == [(1, "skipped")]
+
+
+def test_old_comments_do_not_count(world: World) -> None:
+    talk = Talk(world)
+    world.push(1, {"b.py": "a = 1\n"}, author=9)
+    talk.spoken = [Spoken(1, "user1", COMMENT, 1, 1, "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z")]
+    world.round()
+    talk.spoken = [replace(talk.spoken[0], updated="2027-02-01T00:00:00Z")]  # only edited now
+    world.round()
+    assert world.states() == [(1, "skipped")]
+
+
+def test_guide_resolve_and_help(world: World, talk: Talk) -> None:
+    """@relation(REV-009, REV-041, scope=function)"""
+    world.push(1, {"b.py": "a = 1\nb = 2\n"}, author=9)
+    talk.say("@digger guide")
+    world.round()
+    assert talk.answers == ["There is no review yet. Start one with `@digger review`."]
+    talk.say(COMMENT)
+    world.answers = [{"findings": [finding()]}, NONE, NONE, {"decisions": [decision(1, "keep")]}, GUIDE]
+    world.round()
+    talk.say("@digger guide")
+    world.answers = [GUIDE | {"summary": "Again."}]
+    world.round()
+    assert any("Again." in post.text for post in talk.guides)
+    talk.say("@digger resolve")
+    talk.may_close = False
+    world.round()
+    assert "Contents: Read and write" in talk.answers[-1]
+    talk.say("@digger resolve")
+    talk.may_close = True
+    world.round()
+    assert talk.answers[-1] == "Closed conversations: 1."
+    assert "Findings: 0 open, 1 done" in talk.done[0].text
+    assert "closed by `digger[bot]`" in talk.done[0].text
+    talk.say("@digger what can you do?")
+    world.round()
+    assert "- `@digger review deep`: " in talk.answers[-1]
+
+
+def test_limits_are_told_and_force_overrides_them(tmp_path: Path) -> None:
+    """@relation(REV-026, REV-027, scope=function)"""
+    world = World(tmp_path, "publish: [a/b]\nlimits: {five_hours: 0.1}\n")
+    talk = Talk(world)
+    world.push(1, {"b.py": "a = 1\n"})
+    world.round()
+    assert world.states() == [(1, "refused")]
+    (answer,) = talk.answers
+    assert answer.startswith("No review: the estimate of 0.30 $ is above the whole limit of 0.10 $")
+    assert answer.endswith("`@digger review force` starts it all the same.")
+    talk.say("@digger review force")
+    world.answers = [NONE, NONE, NONE, GUIDE]
+    world.round()
+    assert world.states()[-1] == (1, "done")
+
+
+def test_waiting_for_a_limit_is_told_once(tmp_path: Path) -> None:
+    """@relation(REV-027, scope=function)"""
+    world = World(tmp_path, "publish: [a/b]\nlimits: {five_hours: 1}\n")
+    talk = Talk(world)
+    found(world)  # costs 0.40 $ and the guide
+    world.push(2, {"c.py": "\n".join(f"a{n} = 1" for n in range(900))})
+    for _ in range(3):
+        world.round()
+    assert world.states()[-1] == (2, "waiting")
+    (answer,) = talk.answers
+    assert answer.startswith("The review waits about 5 h: ")
+
+
+def test_answer_is_written_later_and_errors_are_named(world: World, talk: Talk) -> None:
+    write = talk.write_comment
+    github: Any = world.github
+    errors = [PlatformError("down", 502)]
+
+    def failing(*given: Any) -> None:
+        if errors:
+            raise errors.pop()
+        write(*given)
+
+    github.write_comment = failing
+    talk.say("@digger help")
+    world.round()
+    assert talk.answers == []
+    world.round()
+    assert len(talk.answers) == 1
+    ask, states = github.pull, [404, 502]
+
+    def pull(repository: str, number: int) -> Any:
+        if states:
+            raise PlatformError("no", states.pop())
+        return ask(repository, number)
+
+    github.pull = pull
+    talk.say(COMMENT)
+    world.round()  # 502: tries again
+    assert len(talk.answers) == 1
+    world.round()
+    assert talk.answers[-1] == "GitHub refused: 404"
+
+
+def test_github_gives_comments_of_pull_requests_only() -> None:
+    def send(_method: str, address: str, _headers: Any, _body: Any) -> Any:
+        if "/issues/comments" in address:
+            assert "since=2027-01-01T00%3A00%3A00Z&" in address
+            more = {"user": {"login": "x", "id": 5}, "body": "b", "created_at": "c", "updated_at": "u"}
+            return [{"id": 1, "html_url": "https://github.com/a/b/pull/3#issuecomment-1"} | more,
+                    {"id": 2, "html_url": "https://github.com/a/b/issues/4#issuecomment-2"} | more]
+        return {"id": 1, "token": "x", "expires_at": "2099-01-01T00:00:00Z"}
+
+    github = GitHub("https://github.com", 7, "", send)
+    github._proof = lambda: "proof"  # type: ignore[method-assign]
+    assert github.spoken("a/b", "2027-01-01T00:00:00Z") == [Spoken(1, "x", "b", 3, 5, "c", "u")]

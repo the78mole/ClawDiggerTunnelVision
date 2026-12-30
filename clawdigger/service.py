@@ -7,16 +7,34 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import secrets
 import threading
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
-from clawdigger import analysers, checkers, guide, limits, mirror, output, publish
-from clawdigger.platform import Conversation, Platform, PlatformError, Post, Pull
+from clawdigger import (
+    analysers,
+    checkers,
+    commands,
+    guide,
+    limits,
+    mirror,
+    output,
+    publish,
+)
+from clawdigger.platform import (
+    Conversation,
+    Platform,
+    PlatformError,
+    Post,
+    Pull,
+    Spoken,
+)
 from clawdigger.provider import (
     Answer,
     AnthropicProvider,
@@ -51,6 +69,9 @@ BATCH_POLL = 30
 #: Seconds until a review looks again whether the batches have left enough of a limit.
 RESERVED_POLL = 600
 
+#: Seconds from which a pull request is told that its review waits for a limit.
+LONG_WAIT = 900
+
 #: Seconds until a review with batches goes on without them.
 BATCH_PATIENCE = 24 * 3600.0
 
@@ -58,9 +79,10 @@ BATCH_PATIENCE = 24 * 3600.0
 class NotReviewed(Exception):  # no error, but the reason why there is no review
     """The pull request gets no review. ``state`` is the state of the job."""
 
-    def __init__(self, state: str, reason: str) -> None:
+    def __init__(self, state: str, reason: str, over_limit: bool = False) -> None:
         super().__init__(reason)
         self.state = state
+        self.over_limit = over_limit
 
 
 class NewProvider(Protocol):
@@ -142,6 +164,8 @@ class Service:
         for repository in self._settings.repositories:
             try:
                 self._poll(repository)
+                if repository in self._settings.publish:
+                    self._listen(repository)
             except (PlatformError, KeyError, TypeError) as error:
                 log.error("%s: %s", repository, error if isinstance(error, PlatformError) else repr(error))
         self._store.sign_of_life("poll", self._clock())
@@ -180,15 +204,115 @@ class Service:
         group = self._platform.group(repository, pull.author, pull.author_id)
         return named or group in settings.authors, group
 
-    def request(self, repository: str, number: int, force: bool) -> int:
+    # Commands in comments --------------------------------------------------
+
+    def _listen(self, repository: str) -> None:
+        """Carries out the commands in new comments. What was written before the first look does not count."""
+        since = self._store.comments_until(repository)
+        if not since:
+            now = datetime.fromtimestamp(self._clock(), UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+            self._store.set_comments_until(repository, now)
+            return
+        start, slug = since, self._platform.own_name().removesuffix("[bot]")
+        for comment in self._platform.spoken(repository, since):
+            command = commands.parse(comment.text, slug)
+            # What was changed later does not count either, or an old comment could start something.
+            if command and comment.created >= start and comment.author != self._platform.own_name() and not self._store.is_done(comment.id):
+                answer = self._obey(repository, comment, command, slug)
+                self._store.finish_command(comment.id, repository, comment.number, answer, self._clock())
+            since = max(since, comment.updated)
+        self._store.set_comments_until(repository, since)
+
+    def _obey(self, repository: str, comment: Spoken, command: commands.Command, slug: str) -> str:
+        """Gives the answer. People who may not write commands get none, or everybody could make the bot write.
+
+        @relation(REV-009, REV-020, REV-027, REV-032, scope=function)
+        """
+        t = publish.Texts(self._settings.review.language)
+        name = f"{repository}#{comment.number}"
+        group = "" if comment.author_id in self._settings.block else self._platform.group(
+            repository, comment.author, comment.author_id)
+        if group not in self._settings.commands:
+            log.info("%s: %s may not use commands: %s", name, comment.author, command)
+            return ""
+        log.info("%s: %s asks for: %s", name, comment.author, command)
+        if command.deep and group not in self._settings.deep:
+            return t("You may not start a deep review here.")
+        try:
+            if command.name == "review":
+                job = self._store.job(self.request(repository, comment.number, command.force, command.deep))
+                assert job is not None
+                return t("The review of commit {} is ordered (job {}).", job.head[:12], job.id)
+            if command.name == "help":
+                return _help(t, slug)
+            last = self._store.last_review(repository, comment.number)
+            if last is None:
+                return t("There is no review yet. Start one with `{}`.", f"@{slug} review")
+            closed = self._close_all(repository, comment.number, t) if command.name == "resolve" else ""
+            self._store.add_post(last, self._clock())  # also brings the list of findings up to date
+            if command.name == "guide":
+                self._store.forget_guide(last)
+            return closed or t("The guide is written again.")
+        except PlatformError as error:
+            if not 400 <= error.status < 500:
+                raise  # the next look tries again
+            log.warning("%s: %s: %s", name, command, error)
+            return t("GitHub refused: {}", error.status)
+
+    def _close_all(self, repository: str, number: int, t: publish.Texts) -> str:
+        own = self._platform.own_name()
+        mine = {post.id for post in self._platform.remarks(repository, number) if post.author == own}
+        count = 0
+        for comment, talk in self._platform.conversations(repository, number).items():
+            if comment in mine and not talk.closed:
+                try:
+                    self._platform.close_conversation(repository, talk.id)
+                except PlatformError as error:
+                    if error.status != 403:
+                        raise
+                    log.warning("%s#%d: %s", repository, number, error)
+                    return t("The conversations stay open: {}.",
+                             t('the GitHub App needs the permission "Contents: Read and write" for this'))
+                count += 1
+        return t("Closed conversations: {}.", count)
+
+    def _tell(self, job: Job, text: str, *values: object, force: bool = False) -> None:
+        """Writes into the pull request why there is no review, or not yet."""
+        if job.repository not in self._settings.publish:
+            return
+        t = publish.Texts(self._settings.review.language)
+        answer = t(text, *values)
+        if force:
+            slug = self._platform.own_name().removesuffix("[bot]")
+            answer += f" {t('`{}` starts it all the same.', f'@{slug} {commands.Command('review', job.deep, True)}')}"
+        self._store.add_note(job.repository, job.number, answer, self._clock())
+
+    def _write_note(self) -> bool:
+        note = self._store.next_note(self._clock())
+        if note is None:
+            return False
+        try:
+            self._platform.write_comment(note["repository"], note["number"], note["text"], None)
+        except PlatformError as error:
+            log.error("%s#%d: answer not written: %s", note["repository"], note["number"], error)
+            if note["attempts"] < len(RETRIES):
+                self._store.postpone_note(note["id"], self._clock() + RETRIES[note["attempts"]])
+                return True
+        self._store.remove_note(note["id"])
+        return True
+
+    def request(self, repository: str, number: int, force: bool, deep: bool = False) -> int:
         """Adds a job by hand, also for a pull request that was already reviewed or merged."""
         if repository not in self._settings.repositories:
             raise ValueError(f"{repository} is not in the list of repositories")
         pull = self._platform.pull(repository, number)
         latest = self._store.latest_job(repository, number)
-        if latest and latest.head == pull.head and self._store.hurry(latest, self._clock()):
-            return latest.id  # goes on at once with what the batches have found
-        job = self._add(repository, pull, ready_at=self._clock(), requested=True, force=force)
+        if latest and latest.head == pull.head and latest.deep == deep:
+            if self._store.hurry(latest, self._clock()):
+                return latest.id  # goes on at once with what the batches have found
+            if latest.state == "running" or (latest.state == "waiting" and latest.requested and latest.force >= force):
+                return latest.id
+        job = self._add(repository, pull, ready_at=self._clock(), requested=True, force=force, deep=deep)
         assert job is not None  # only automatic jobs can be refused as duplicates
         return job
 
@@ -208,7 +332,7 @@ class Service:
         """Takes one job from the queue. Gives ``False`` if none is ready."""
         self._store.sign_of_life("work", self._clock())
         self._settle()
-        if self._publish_next():
+        if self._write_note() or self._publish_next():
             return True
         job = self._store.next_job(self._clock())
         if job is None:
@@ -219,6 +343,8 @@ class Service:
         except NotReviewed as decision:
             log.info("%s: %s, %s", name, decision.state, decision)
             self._store.finish(job, decision.state, str(decision))
+            if job.requested or decision.state == "refused":
+                self._tell(job, "No review: {}.", publish.safe(str(decision)), force=decision.over_limit)
         except BatchWaiting:
             self._store.postpone(job, self._clock() + BATCH_POLL, "waits for the Batch API")
         except Exception as error:  # the queue must go on, whatever one job does
@@ -420,6 +546,8 @@ class Service:
     def _later(self, job: Job, reason: str) -> None:
         if job.attempts >= len(RETRIES):
             self._store.finish(job, "failed", reason)
+            if job.requested:
+                self._tell(job, "No review: {}.", publish.safe(reason.partition(":")[0]))  # the rest is in the log
         else:
             self._store.postpone(job, self._clock() + RETRIES[job.attempts], reason, job.attempts + 1)
 
@@ -431,10 +559,12 @@ class Service:
     def _review(self, job: Job, name: str) -> None:
         folder = self._fetch(job)
         settings = self._settings_of(folder, job)
+        if job.deep:
+            settings = replace(settings, model=self._settings.deep_model)
         if job.batch_since is not None:  # its batch belongs to the model it began with
             settings = replace(settings, model=job.model)
         base = mirror.merge_base(folder, job.target, job.head)
-        since, earlier = self._earlier(job, folder)
+        since, earlier, look_again = self._earlier(job, folder)
         if not (settings.after_push or job.requested) and self._store.earlier_review(job):
             raise NotReviewed("skipped", "reviews after a push are switched off")
         snapshot = Snapshot.open(folder, base, job.head, settings.ignore, since)
@@ -458,7 +588,10 @@ class Service:
                 decision = limits.Decision(False, now + RESERVED_POLL, "reviews in batches may need the rest of a limit")
         if not decision.start:
             if decision.ready_at is None:
-                raise NotReviewed("refused", decision.reason)
+                raise NotReviewed("refused", decision.reason, over_limit=True)
+            if not job.reason and decision.ready_at - now > LONG_WAIT:
+                self._tell(job, "The review waits about {} h: {}.", math.ceil((decision.ready_at - now) / 3600),
+                           decision.reason, force=True)
             log.info("%s: waits, %s", name, decision.reason)
             self._store.postpone(job, decision.ready_at, decision.reason)
             return
@@ -471,28 +604,28 @@ class Service:
         if isinstance(inner, BatchProvider):
             inner.check()  # before the analysers run again
         result = review(snapshot, KeepingProvider(inner, self._store, job), f"{job.title}\n\n{job.description}",
-                        settings, lambda shown: analysers.run(shown, check=self._check), job.marker, earlier)
+                        settings, lambda shown: analysers.run(shown, check=self._check), job.marker, earlier, look_again)
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, output.data(result),
                                 output.markdown(result), self._clock(), job.repository in self._settings.publish)
         log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)
 
-    def _earlier(self, job: Job, folder: Path) -> tuple[str, list[Finding]]:
-        """Commit and open findings of the last review of the pull request.
+    def _earlier(self, job: Job, folder: Path) -> tuple[str, list[Finding], bool]:
+        """Commit and open findings of the last review of the pull request, and whether they can be fixed by now.
 
         @relation(REV-005, scope=function)
         """
         row = self._store.earlier_review(job)
         if row is None:
-            return "", []
+            return "", [], False
         data = json.loads(row["data"])
-        if data["head"] == job.head:  # a person wants the same commit reviewed from the start
-            return "", []
         found = [Finding(**item | {"key": tuple(item.get("key", ()))}) for item in data["findings"]]
         found = [finding if finding.origin else replace(finding, origin={
             "job": row["job"], "number": number, "path": finding.path, "line": finding.line})
             for number, finding in enumerate(found)]
-        # Without the old commit, for example with a new folder for the data, the whole change is read again.
-        return data["head"] if mirror.has(folder, data["head"]) else "", found
+        new = data["head"] != job.head
+        # The whole change is read again if a person asks for the same commit or a deep review, or if the old
+        # commit is lost, for example with a new folder for the data.
+        return data["head"] if new and not job.deep and mirror.has(folder, data["head"]) else "", found, new
 
     def _settings_of(self, folder: Path, job: Job) -> ReviewSettings:
         """@relation(REV-018, PROP-006, scope=function)"""
@@ -505,6 +638,14 @@ class Service:
         if not settings.enabled:
             raise NotReviewed("skipped", f"switched off in {REPO_FILE}")
         return settings
+
+
+def _help(t: publish.Texts, slug: str) -> str:
+    lines = [("review", "review what is new"), ("review deep", "the whole change again with the better model"),
+             ("review force", "also beyond the limits"), ("guide", "write the guide again"),
+             ("resolve", "close all conversations of this bot")]
+    return "\n".join([t("Commands, each at the beginning of a line:"), "",
+                      *(f"- `@{slug} {command}`: {t(text)}" for command, text in lines)])
 
 
 def serve(settings: Settings, platform: Platform, provider: NewProvider, stop: threading.Event) -> None:

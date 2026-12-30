@@ -25,7 +25,7 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: ed27a472ed4e4d44872c7df5a38246b8
 UID: REV-001
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: Triggers
 STATEMENT: >>>
@@ -209,7 +209,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: f760509583054244826a3e319e4723e8
 UID: REV-009
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: Commands
 STATEMENT: >>>
@@ -370,7 +370,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: a1736ce661ab440d8d35359cabbd9c82
 UID: REV-016
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: Choice of the models
 STATEMENT: >>>
@@ -623,7 +623,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: f016219508e94c24880313857c5837a2
 UID: REV-027
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: Override by command
 STATEMENT: >>>
@@ -738,7 +738,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: f7e89abc6c80405e84a07f07b5820eb1
 UID: REV-032
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: Who may start deep reviews
 STATEMENT: >>>
@@ -949,7 +949,7 @@ STATUS: Verified
 STAGE: Base
 TITLE: Close conversations of fixed findings
 STATEMENT: >>>
-If the GitHub App may write code, the service must close the conversation of a fixed finding. It must use this right for nothing else.
+If the GitHub App may write code, the service must close the conversation of a fixed finding. It must use this right only to close conversations.
 <<<
 COMMENT: >>>
 [Claude] Derived from a request by the78mole of 30.12.2026.
@@ -957,7 +957,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Unterhaltungen behobener Befunde schließen
 
-Aussage: Darf die GitHub App Code schreiben, muss der Dienst die Unterhaltung eines behobenen Befunds schließen. Er darf dieses Recht für nichts anderes nutzen.
+Aussage: Darf die GitHub App Code schreiben, muss der Dienst die Unterhaltung eines behobenen Befunds schließen. Er darf dieses Recht nur zum Schließen von Unterhaltungen nutzen.
 
 Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
 <<<

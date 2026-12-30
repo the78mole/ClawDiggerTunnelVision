@@ -28,7 +28,7 @@ from clawdigger import service as service_module
 from clawdigger import store as store_module
 from clawdigger.analysers import NotInstalledError, OutputError
 from clawdigger.github import GitHub
-from clawdigger.platform import Access, PlatformError, Pull
+from clawdigger.platform import Access, PlatformError, Pull, Spoken
 from clawdigger.provider import Answer, BatchProvider, ProviderError, Usage
 from clawdigger.service import Service
 from clawdigger.settings import Limits, Settings, installation
@@ -59,6 +59,9 @@ class FakeGitHub:
 
     def newest_commit(self, _repository: str, branch: str) -> str:
         return git(self.origin, "rev-parse", branch)
+
+    def spoken(self, _repository: str, _since: str) -> list[Spoken]:
+        return []
 
     def group(self, _repository: str, _login: str, account: int) -> str:
         self.asked.append(account)

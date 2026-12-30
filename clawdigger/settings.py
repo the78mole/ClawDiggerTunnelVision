@@ -88,6 +88,7 @@ class Settings:
     repositories: tuple[str, ...]
     publish: tuple[str, ...] = ()  # repositories in which the service writes comments
     guide_model: str = "claude-haiku-5-5"
+    deep_model: str = "claude-opus-5-6"
     url: str = GITHUB
     model_key_file: Path | None = None
     data: Path = Path("/data")
@@ -97,6 +98,8 @@ class Settings:
     authors: tuple[str, ...] = ("maintainers",)
     allow: tuple[int, ...] = ()
     block: tuple[int, ...] = ()
+    commands: tuple[str, ...] = ("maintainers",)  # groups that may write commands in comments
+    deep: tuple[str, ...] = ("maintainers",)  # groups that may also start a deep review
     models: tuple[str, ...] = ("claude-sonnet-5-6",)
     web_names: tuple[str, ...] = ()  # names besides the IP address under which the web page answers
     limits: Limits = field(default_factory=Limits)
@@ -215,11 +218,13 @@ _INSTALLATION = _mapping({
     "repositories": _list(_pattern(_REPOSITORY, "a repository as owner/name"), minimum=1),
     "publish": _list(_pattern(_REPOSITORY, "a repository as owner/name")),
     "guide": _mapping({"model": _choice(*SMALL_PRICES, *PRICES)}),
+    "deep": _mapping({"model": _choice(*PRICES)}),
     "data": _text,
     "checkers": _text,
     "poll_seconds": _integer(20, 3600),
     "quiet_minutes": _integer(0, 1440),
-    "people": _mapping({"authors": _list(_choice(*GROUPS)), "allow": _list(_ACCOUNT), "block": _list(_ACCOUNT)}),
+    "people": _mapping({"authors": _list(_choice(*GROUPS)), "allow": _list(_ACCOUNT), "block": _list(_ACCOUNT),
+                        "commands": _list(_choice(*GROUPS)), "deep": _list(_choice(*GROUPS))}),
     "models": _list(_choice(*PRICES), minimum=1),
     "limits": _mapping({"five_hours": _dollars, "week": _dollars, "month": _dollars,
                         "month_starts_on": _integer(1, 28)}),
@@ -283,6 +288,8 @@ def installation(text: str) -> Settings:
         values["model_key_file"] = Path(found["anthropic"]["api_key_file"])
     if "model" in found.get("guide", {}):
         values["guide_model"] = found["guide"]["model"]
+    if "model" in found.get("deep", {}):
+        values["deep_model"] = found["deep"]["model"]
     if "names" in found.get("web", {}):
         values["web_names"] = found["web"]["names"]
     if "url" in github:

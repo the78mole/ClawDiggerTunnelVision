@@ -85,6 +85,21 @@ CREATE TABLE posts (
     attempts INTEGER NOT NULL DEFAULT 0,
     guide TEXT
 ) STRICT;
+""", """
+ALTER TABLE jobs ADD COLUMN deep INTEGER NOT NULL DEFAULT 0;
+-- Comments up to this time were read, as the platform writes the time.
+ALTER TABLE repositories ADD COLUMN comments_until TEXT NOT NULL DEFAULT '';
+-- Comments whose command was carried out.
+CREATE TABLE commands (comment INTEGER PRIMARY KEY, repository TEXT NOT NULL, at REAL NOT NULL) STRICT;
+-- Short answers that wait to be written into a pull request.
+CREATE TABLE notes (
+    id INTEGER PRIMARY KEY,
+    repository TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    ready_at REAL NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0
+) STRICT;
 """)
 VERSION = len(_SCHEMAS)
 
@@ -117,6 +132,7 @@ class Job:
     marker: str  # separates foreign text in the prompts, the same for the whole review
     estimate: float
     batch_since: float | None  # start of a review with the Batch API
+    deep: bool  # with the better model, and the whole change again
 
 
 class StoreError(Exception):
@@ -203,7 +219,38 @@ class Store:
         return self._db.execute("SELECT 1 FROM repositories WHERE name = ?", (repository,)).fetchone() is not None
 
     def add_repository(self, repository: str, now: float) -> None:
-        self._db.execute("INSERT OR IGNORE INTO repositories VALUES (?, ?)", (repository, now))
+        self._db.execute("INSERT OR IGNORE INTO repositories (name, first_seen) VALUES (?, ?)", (repository, now))
+
+    # Commands in comments --------------------------------------------------
+
+    def comments_until(self, repository: str) -> str:
+        row = self._db.execute("SELECT comments_until FROM repositories WHERE name = ?", (repository,)).fetchone()
+        return row["comments_until"] if row else ""
+
+    def set_comments_until(self, repository: str, until: str) -> None:
+        self._db.execute("UPDATE repositories SET comments_until = ? WHERE name = ?", (until, repository))
+
+    def is_done(self, comment: int) -> bool:
+        return self._db.execute("SELECT 1 FROM commands WHERE comment = ?", (comment,)).fetchone() is not None
+
+    def finish_command(self, comment: int, repository: str, number: int, answer: str, now: float) -> None:
+        with self._transaction():
+            self._db.execute("INSERT OR IGNORE INTO commands VALUES (?, ?, ?)", (comment, repository, now))
+            if answer:
+                self.add_note(repository, number, answer, now)
+
+    def add_note(self, repository: str, number: int, text: str, now: float) -> None:
+        self._db.execute("INSERT INTO notes (repository, number, text, ready_at) VALUES (?, ?, ?, ?)",
+                         (repository, number, text, now))
+
+    def next_note(self, now: float) -> sqlite3.Row | None:
+        return self._db.execute("SELECT * FROM notes WHERE ready_at <= ? ORDER BY id LIMIT 1", (now,)).fetchone()
+
+    def postpone_note(self, note: int, ready_at: float) -> None:
+        self._db.execute("UPDATE notes SET ready_at = ?, attempts = attempts + 1 WHERE id = ?", (ready_at, note))
+
+    def remove_note(self, note: int) -> None:
+        self._db.execute("DELETE FROM notes WHERE id = ?", (note,))
 
     def sign_of_life(self, name: str, now: float) -> None:
         self._db.execute("INSERT OR REPLACE INTO signs_of_life VALUES (?, ?)", (name, now))
@@ -217,7 +264,7 @@ class Store:
     def add_job(
         self, repository: str, number: int, head: str, target: str, title: str, description: str, *,
         now: float, ready_at: float, state: str = "waiting", reason: str = "", requested: bool = False,
-        force: bool = False, author_group: str = "",
+        force: bool = False, author_group: str = "", deep: bool = False,
     ) -> int | None:
         """Adds a job and replaces waiting ones of the same pull request.
 
@@ -233,9 +280,9 @@ class Store:
                 "WHERE repository = ? AND number = ? AND state = 'waiting'", (repository, number))
             return self._db.execute(
                 "INSERT INTO jobs (repository, number, head, target, title, description, requested, force, state, "
-                "reason, created, ready_at, author_group) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "reason, created, ready_at, author_group, deep) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (repository, number, head, target, title, description, requested, force, state, reason, now, ready_at,
-                 author_group),
+                 author_group, deep),
             ).lastrowid
 
     def latest_job(self, repository: str, number: int) -> Job | None:
@@ -392,6 +439,15 @@ class Store:
 
     # Writing to the platform ----------------------------------------------
 
+    def last_review(self, repository: str, number: int) -> int | None:
+        row = self._db.execute("SELECT MAX(jobs.id) AS id FROM reviews JOIN jobs ON jobs.id = job "
+                               "WHERE repository = ? AND number = ?", (repository, number)).fetchone()
+        return row["id"]
+
+    def forget_guide(self, job: int) -> None:
+        """The next attempt to write asks the model again."""
+        self._db.execute("UPDATE posts SET guide = NULL WHERE job = ?", (job,))
+
     def add_post(self, job: int, now: float) -> None:
         """Also for a second attempt. If the model has given a guide, it is kept."""
         self._db.execute(
@@ -439,4 +495,4 @@ class Store:
 
 
 def _job(row: sqlite3.Row | dict[str, Any]) -> Job:
-    return Job(**{**dict(row), "requested": bool(row["requested"]), "force": bool(row["force"])})
+    return Job(**{**dict(row), "requested": bool(row["requested"]), "force": bool(row["force"]), "deep": bool(row["deep"])})

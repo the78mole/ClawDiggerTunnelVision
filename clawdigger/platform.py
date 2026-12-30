@@ -67,6 +67,16 @@ class Placed(Post):
 
 
 @dataclass(frozen=True)
+class Spoken(Post):
+    """A comment in the conversation of a pull request."""
+
+    number: int  # of the pull request
+    author_id: int
+    created: str  # times as the platform writes them, which can be compared as texts
+    updated: str
+
+
+@dataclass(frozen=True)
 class Conversation:
     id: str
     closed: bool
@@ -84,6 +94,9 @@ class Platform(Protocol):
         """``maintainers``, ``collaborators`` or ``outside``."""
 
     def access(self, repository: str) -> Access: ...
+
+    def spoken(self, repository: str, since: str) -> list[Spoken]:
+        """Comments of all pull requests that were written or changed since then, the oldest first."""
 
     # Only these functions write, and only for repositories in ``publish``.
 

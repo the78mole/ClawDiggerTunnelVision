@@ -63,6 +63,21 @@ _GERMAN = {
     "closed by hand": "von Hand geschlossen", "line {}": "Zeile {}",
     "Without a comment on a line": "Ohne Kommentar an einer Zeile",
     "The list of findings is in the newest review.": "Die Liste der Befunde steht im neuesten Review.",
+    "The review of commit {} is ordered (job {}).": "Das Review zu Commit {} ist beauftragt (Auftrag {}).",
+    "The guide is written again.": "Der Guide wird neu geschrieben.",
+    "There is no review yet. Start one with `{}`.": "Es gibt noch kein Review. Starte eines mit `{}`.",
+    "Closed conversations: {}.": "Geschlossene Unterhaltungen: {}.",
+    "The conversations stay open: {}.": "Die Unterhaltungen bleiben offen: {}.",
+    "the GitHub App needs the permission \"Contents: Read and write\" for this":
+        "Die GitHub App braucht dafür das Recht „Contents: Read and write“",
+    "GitHub refused: {}": "GitHub hat abgelehnt: {}",
+    "You may not start a deep review here.": "Ein tiefes Review darfst du hier nicht starten.",
+    "Commands, each at the beginning of a line:": "Befehle, jeweils am Anfang einer Zeile:",
+    "review what is new": "Neues prüfen", "the whole change again with the better model": "die ganze Änderung noch einmal mit dem besseren Modell",
+    "also beyond the limits": "auch über die Limits hinaus", "write the guide again": "den Guide neu schreiben",
+    "close all conversations of this bot": "alle Unterhaltungen dieses Bots schließen",
+    "No review: {}.": "Kein Review: {}.", "The review waits about {} h: {}.": "Das Review wartet rund {} h: {}.",
+    "`{}` starts it all the same.": "`{}` startet es trotzdem.",
     "The rest is cut off.": "Der Rest ist abgeschnitten.", "{} more lines": "{} weitere Zeilen",
 }
 

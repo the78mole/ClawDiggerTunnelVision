@@ -95,6 +95,7 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:
     request.add_argument("pull", help="owner/name#number")
     add("publish", _publish, "write the finished review of a job to its pull request, without a new review").add_argument(
         "job", type=int)
+    request.add_argument("--deep", action="store_true", help="the whole change again with the better model")
     request.add_argument("--force", action="store_true", help="start also if a limit is reached")
 
 
@@ -204,7 +205,7 @@ def _request(args: argparse.Namespace) -> int:
     settings = _settings(args)
     store = _store(settings)
     asker = service.Service(settings, _platform(settings), store, service.new_provider(None))
-    print(f"job {asker.request(match[1], int(match[2]), args.force)}")
+    print(f"job {asker.request(match[1], int(match[2]), args.force, args.deep)}")
     return 0
 
 

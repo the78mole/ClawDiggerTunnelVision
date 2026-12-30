@@ -253,11 +253,13 @@ def review(
     snapshot: Snapshot, provider: Provider, description: str = "",
     settings: ReviewSettings | None = None, run_analysers: Callable[..., list[analysers.Report]] = analysers.run,
     marker: str = "", earlier: Iterable[Finding] = (),
+    look_again: bool = True,
 ) -> Review:
     """Runs the analysers and all passes. Raises ``ProviderError`` if a pass fails.
 
     ``earlier`` are the open findings of the review before. They stay or are fixed, and
-    with ``snapshot.since`` the searches only look at the new part.
+    with ``snapshot.since`` the searches only look at the new part. Without ``look_again``
+    they all stay, because the commit is the same.
     ``marker`` separates foreign text in the prompts. It must be random and unknown to others.
     """
     settings = settings or ReviewSettings()
@@ -307,7 +309,9 @@ def review(
         if found:
             data = ask(verify, _VERIFY.format(language=language) + listing(found), VERIFY_SCHEMA)
             _decide(found, data["decisions"], snapshot, result)
-        if standing:
+        if not look_again:
+            result.findings += standing
+        elif standing:
             data = ask(verify, _STANDING.format(language=language), STANDING_SCHEMA)
             _follow_up(standing, data["decisions"], snapshot, result)
     except ProviderError as error:

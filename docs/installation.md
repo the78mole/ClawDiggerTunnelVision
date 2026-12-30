@@ -146,7 +146,7 @@ finding that still stands:
   this after the next review.
 
 Pushes with only generated files or data start no review. `after_push: false` switches these
-reviews off. A single one is then possible with `clawdigger review owner/name#34`.
+reviews off. A single one is then possible with `@clawdigger review` in the pull request.
 
 **Close conversations (optional):** GitHub only lets an app resolve a conversation if it may
 write code. If you want that, set *Contents: Read and write* in the app and accept it for the
@@ -154,6 +154,33 @@ installation. The service uses this right for nothing else: git and all other re
 their smaller tokens. But whoever gets hold of the private key of the app could then push code.
 Protect your main branch with a rule that also holds for apps. Without the right, the
 conversations stay open.
+
+### Commands in a pull request
+
+In the repositories under `publish`, the service also reads comments. Write the command at the
+beginning of a line in the conversation of the pull request:
+
+| Command | Effect |
+|---|---|
+| `@clawdigger review` | reviews what is new, or the whole change if there was no review yet |
+| `@clawdigger review deep` | reads the whole change again with the better model (`deep.model`) |
+| `@clawdigger review force` | the same as `review`, also beyond the limits. `review deep force` works, too |
+| `@clawdigger guide` | writes the reviewer's guide again |
+| `@clawdigger resolve` | closes all open conversations of the service, needs the right above |
+| `@clawdigger help` | lists the commands |
+
+- **Name:** the bot has the name of your GitHub App as it stands in its address
+  `github.com/apps/NAME`. GitHub may not suggest it while you type. It works all the same.
+- **Who:** only maintainers. `people.commands` and `people.deep` in `clawdigger.yml` also take
+  `collaborators` and `outside`. Everybody in these groups can spend your money, `force`
+  included. Commands of all others are ignored without an answer.
+- **When:** the service looks once a minute and answers with a comment. Reviews on command do not
+  wait for batches and also take drafts and pull requests of people who are not reviewed otherwise.
+- **Where:** comments on a line of code and texts of reviews are not read, nor are commands
+  that were added to a comment later.
+
+If a review does not fit into the limits or has to wait for them, the service says so in the pull
+request, with the command that starts it all the same.
 
 ### Web page
 

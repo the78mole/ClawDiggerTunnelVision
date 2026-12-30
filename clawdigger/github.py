@@ -25,6 +25,7 @@ from clawdigger.platform import (
     Post,
     Pull,
     Remark,
+    Spoken,
 )
 from clawdigger.settings import GITHUB
 
@@ -159,6 +160,14 @@ class GitHub:
 
     def comments(self, repository: str, number: int) -> list[Post]:
         return [_post(item) for item in self._pages(repository, f"/issues/{number}/comments?")]
+
+    def spoken(self, repository: str, since: str) -> list[Spoken]:
+        found = []
+        for item in self._pages(repository, f"/issues/comments?sort=updated&direction=asc&since={quote(since)}&"):
+            if match := re.search(r"/pull/(\d+)#", item.get("html_url") or ""):  # not an issue
+                found.append(Spoken(**vars(_post(item)), number=int(match[1]), author_id=(item.get("user") or {}).get("id", 0),
+                                    created=item["created_at"], updated=item["updated_at"]))
+        return found
 
     def reviews(self, repository: str, number: int) -> list[Post]:
         return [_post(item) for item in self._pages(repository, f"/pulls/{number}/reviews?")]

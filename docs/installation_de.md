@@ -148,7 +148,7 @@ Dienst nach jedem Befund, der noch offen ist:
   erledigt. Die Liste zeigt das nach dem nächsten Review.
 
 Pushes nur mit erzeugten Dateien oder Daten starten kein Review. `after_push: false`
-schaltet diese Reviews aus. Ein einzelnes geht dann mit `clawdigger review owner/name#34`.
+schaltet diese Reviews aus. Ein einzelnes geht dann mit `@clawdigger review` im Pull Request.
 
 **Unterhaltungen schließen (freiwillig):** GitHub lässt eine App eine Unterhaltung nur dann
 schließen, wenn sie Code schreiben darf. Möchtest du das, stelle in der App *Contents: Read and
@@ -156,6 +156,34 @@ write* ein und bestätige es für die Installation. Der Dienst nutzt dieses Rech
 anderes: git und alle übrigen Anfragen behalten ihre kleineren Tokens. Wer an den privaten
 Schlüssel der App kommt, könnte dann aber Code hochladen. Schütze deinen Hauptbranch mit einer
 Regel, die auch für Apps gilt. Ohne das Recht bleiben die Unterhaltungen offen.
+
+### Befehle im Pull Request
+
+In den Repositories unter `publish` liest der Dienst auch Kommentare. Schreibe den Befehl an
+den Anfang einer Zeile in die Unterhaltung des Pull Requests:
+
+| Befehl | Wirkung |
+|---|---|
+| `@clawdigger review` | prüft das Neue, oder die ganze Änderung, wenn es noch kein Review gab |
+| `@clawdigger review deep` | liest die ganze Änderung noch einmal mit dem besseren Modell (`deep.model`) |
+| `@clawdigger review force` | wie `review`, auch über die Limits hinaus. `review deep force` geht auch |
+| `@clawdigger guide` | schreibt den Reviewer's Guide neu |
+| `@clawdigger resolve` | schließt alle offenen Unterhaltungen des Dienstes, braucht das Recht von oben |
+| `@clawdigger help` | listet die Befehle auf |
+
+- **Name:** Der Bot heißt wie deine GitHub App in ihrer Adresse `github.com/apps/NAME`. GitHub
+  schlägt ihn beim Tippen vielleicht nicht vor. Er funktioniert trotzdem.
+- **Wer:** nur Maintainer. `people.commands` und `people.deep` in `clawdigger.yml` nehmen auch
+  `collaborators` und `outside`. Alle in diesen Gruppen können dein Geld ausgeben, auch mit
+  `force`. Befehle von anderen übergeht der Dienst ohne Antwort.
+- **Wann:** Der Dienst sieht einmal je Minute nach und antwortet mit einem Kommentar. Reviews auf
+  Befehl warten nicht auf Batches und prüfen auch Entwürfe und Pull Requests von Personen, die
+  sonst nicht geprüft werden.
+- **Wo:** Kommentare an einer Codezeile und Texte von Reviews liest er nicht, auch keine Befehle,
+  die erst später in einen Kommentar geschrieben wurden.
+
+Passt ein Review nicht in die Limits oder muss es darauf warten, sagt der Dienst das im Pull
+Request und nennt den Befehl, der es trotzdem startet.
 
 ### Webseite
 
