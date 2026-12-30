@@ -78,6 +78,19 @@ STATEMENT: >>>
 The service must search with a Claude model that only reads the diff and the code, and with open source checkers that fit the language of the changed files.
 <<<
 COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Suche mit Claude und statischer Analyse
+
+Aussage: Der Dienst muss mit einem Claude-Modell suchen, das Diff und Code nur liest, und mit Open-Source-Prüfern, die zur Sprache der geänderten Dateien passen.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
 [REQUIREMENT]
 MID: dcdc3f23301e4cc4884e74cb54b2cd55
 UID: REV-070
@@ -96,19 +109,6 @@ COMMENT: >>>
 Aussage: Der Dienst muss ohne Modell prüfen, ob ein Job eines GitHub-Workflows für arm64 per Emulation auf einem x86-Runner von GitHub baut oder testet, und muss die Stelle als Hinweis niedriger Stufe an das Review geben. Kompilieren für arm64 ohne Emulation darf kein Hinweis sein.
 
 Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet. Dass unbekannte Runner und aufgerufene Workflows keinen Hinweis geben, ist ein Vorschlag von Claude.
-<<<
-RELATIONS:
-- TYPE: Parent
-  VALUE: UR-001
-
-[Claude] Derived from the specification by the78mole of 29.12.2026.
-<<<
-COMMENT: >>>
-[DE] Suche mit Claude und statischer Analyse
-
-Aussage: Der Dienst muss mit einem Claude-Modell suchen, das Diff und Code nur liest, und mit Open-Source-Prüfern, die zur Sprache der geänderten Dateien passen.
-
-Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
 <<<
 RELATIONS:
 - TYPE: Parent
