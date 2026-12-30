@@ -7,21 +7,22 @@
 [![Build](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/the78mole/ClawDiggerTunnelVision?label=release)](https://github.com/the78mole/ClawDiggerTunnelVision/releases/latest)
 [![GitHub Pages](https://img.shields.io/github/deployments/the78mole/ClawDiggerTunnelVision/github-pages?label=pages)](https://the78mole.github.io/ClawDiggerTunnelVision/)
+[![CodeQL](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/the78mole/ClawDiggerTunnelVision/badge)](https://scorecard.dev/viewer/?uri=github.com/the78mole/ClawDiggerTunnelVision)
 [![License: MIT](https://img.shields.io/github/license/the78mole/ClawDiggerTunnelVision)](LICENSE)
 [![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen.svg)](https://renovatebot.com)
 
 Self-hosted service that reviews GitHub pull requests with the Claude API and
-open source static analysis. It writes a reviewer's guide, inline comments and
-a check run with a verdict. Everyone can run it themselves, with their own
+open source static analysis. It writes a reviewer's guide, comments on the lines
+and a check run with the result. Everyone can run it themselves, with their own
 GitHub App and their own API key.
 
-**Status:** In preparation. The service already runs: it reviews new pull requests
-and keeps the results to itself. It does not write to GitHub yet. How to set it up is
+**Status:** The service is in use and still young. It reviews new pull requests and
+every later push, answers commands and writes into the repositories that you name. How to set it up is
 described in the [installation guide](docs/installation.md). For a single change on
-your own computer there is the [dry run](#dry-run). What is still to come is described in the
-[requirements](https://the78mole.github.io/ClawDiggerTunnelVision/requirements/).
+your own computer there is the [dry run](#dry-run). Some parts are [still to come](#still-to-come).
 
-## What it is meant to do
+## What it does
 
 - **Real analysers and a language model together:** the service brings open
   source static analysers and picks them by the language of the changed files.
@@ -33,23 +34,67 @@ your own computer there is the [dry run](#dry-run). What is still to come is des
   duplicate UIDs, missing parents, circles and requirements that no code names
   any more. The model gets the tree around every changed requirement.
 - **Few false alarms:** a counter-check tries to refute every finding before it
-  is published. Rejections with a reason are remembered.
+  is published.
 - **Open rules:** the [review rules](clawdigger/rules) are part of the
   repository, every one with its source. They also cover clean code.
-- **Controlled cost:** limits for 5 hours and for a week. A review that has
-  started is always finished. Every comment names the cost, the tokens and the
-  number of reviewed lines.
-- **Your choice of models:** one model each for the reviewer's guide, the
-  review and the deep review, from Anthropic or from a server of your own, for
-  example vLLM.
+- **Reviews in the pull request:** a guide that describes the change, a list of the
+  findings by severity, a comment on each line, and the state among the checks. It
+  never approves and never blocks a merge.
+- **Review after a push:** only the new part is read again. Fixed findings are marked,
+  and their conversations closed if the app has the right to do so.
+- **[Commands](#commands):** start a review, a deep review or a new guide with a comment.
+- **Controlled cost:** limits for 5 hours, a week and a month. A review that has
+  started is always finished. Every guide names the cost, the tokens and the
+  number of reviewed lines. Reviews for outside contributors use the Batch API at
+  half the price by default.
+- **Your choice of models:** one Claude model each for the reviewer's guide, the
+  review and the deep review.
 - **Your rules for people and repositories:** you decide whose pull requests are
-  reviewed and who may start a deep review. A file in the repository changes the
-  defaults. Pull requests from strangers can get a preliminary check with a
-  cheap model.
+  reviewed and who may give commands or start a deep review. The file
+  [`.clawdigger.yml`](docs/installation.md#settings-in-a-repository) in a repository
+  changes the defaults there.
+- **Any language:** reviews are in English unless the `.clawdigger.yml` of the
+  repository names another language.
+- **[Review of a whole repository](docs/installation.md#review-of-a-whole-repository):**
+  started on the web page, after you have seen the expected cost. The result becomes an
+  issue. In a public repository, possible security holes only go into a private draft.
+- **Web page for your network:** reviews, queue, limits and consumption, also the cost of
+  every repository. There you can pause a repository. The page is
+  [off by default](docs/installation.md#web-page), because it has no sign-in.
 - **Safe with code from strangers:** code from pull requests is never
-  executed, and the model gets no keys.
-- **Self-hosted:** Docker Compose on arm64 and amd64, one SQLite file, with a
-  webhook or without an open port.
+  executed, and the model gets no keys. The analysers run in a container without
+  network and keys.
+- **Self-hosted:** Docker Compose on arm64 and amd64, one SQLite file. No port has
+  to be open to the internet.
+
+### Commands
+
+Write them at the beginning of a line in the conversation of a pull request. By default,
+only maintainers may do so. The bot has the name of your GitHub App.
+
+| Command | Effect |
+| --- | --- |
+| `@clawdigger review` | reviews what is new. Without an earlier review or without a new commit, it reads the whole change, at full cost |
+| `@clawdigger review deep` | reads the whole change again with the better model |
+| `@clawdigger review force` | the same as `review`, also beyond the limits |
+| `@clawdigger guide` | writes the reviewer's guide again |
+| `@clawdigger resolve` | closes all open conversations of the service |
+| `@clawdigger help` | lists the commands |
+
+The [installation guide](docs/installation.md#commands-in-a-pull-request) has the details.
+
+### Still to come
+
+- Models from other providers or from a server of your own, for example vLLM.
+- A preliminary check of pull requests from strangers with a cheap model.
+- Remembering findings that were rejected with a reason.
+- A verdict that also takes the CI into account.
+- Webhooks. Until then the service asks GitHub once a minute.
+- The analysers opengrep and gitleaks.
+- GitLab, once the service has proved itself on GitHub.
+
+The [requirements](https://the78mole.github.io/ClawDiggerTunnelVision/requirements/)
+describe all of this and its state.
 
 ### Static analysers
 
@@ -148,6 +193,11 @@ GitHub Pages:
 
 For a pull request the workflow builds everything but publishes nothing. The
 overview page is attached to the run as artifact `site`.
+
+The workflow [`OpenSSF Scorecard`](.github/workflows/scorecard.yml) rates the security
+practice of this repository after every push to `main` and once a week. The badge above
+leads to the result. [`CodeQL`](.github/workflows/codeql.yml) searches the code and the
+workflows for security flaws, also in every pull request.
 
 ### Overview page
 

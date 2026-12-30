@@ -145,7 +145,8 @@ writes the description (`guide.model`, about a cent per review).
 With the permission *Checks: Read and write*, every review in the repositories under `publish`
 also appears among the checks of its commit, under the name `ClawDigger`: first waiting, then
 running, at the end with the result and the number of open findings. So you see that the service
-is at work before it writes. The state follows within a minute.
+is at work before it writes. The state follows within a minute. A waiting review shows in how many
+minutes it starts, or how long it has been waiting if others are first. A push starts the time again.
 
 The entry is green without open blocking findings and otherwise neutral. Neither blocks a merge,
 and green is not an approval. If a review fails or is refused, the entry is neutral, too.
@@ -164,8 +165,9 @@ finding that still stands:
   conversation, see below.
 - **Still open:** no second comment. The finding stays in the list of the newest review.
 - **New findings:** they come as another review, which then has the list.
-- **Closed by hand:** a conversation that a person has resolved counts as done. The list shows
-  this after the next review.
+- **Closed by hand:** a conversation that a person has resolved counts as done. The list, the
+  result and the entry among the checks show this after a minute or two, without another review.
+  The same holds if somebody opens the conversation again.
 
 **Cost:** reading the code around a change costs more than the change itself. A push of up to 400
 new lines therefore gets one search and one counter-check, instead of three searches as in the first
@@ -188,7 +190,7 @@ beginning of a line in the conversation of the pull request:
 
 | Command | Effect |
 |---|---|
-| `@clawdigger review` | reviews what is new, or the whole change if there was no review yet |
+| `@clawdigger review` | reviews what is new. Without an earlier review or without a new commit, it reads the whole change, at full cost |
 | `@clawdigger review deep` | reads the whole change again with the better model (`deep.model`) |
 | `@clawdigger review force` | the same as `review`, also beyond the limits. `review deep force` works, too |
 | `@clawdigger guide` | writes the reviewer's guide again |

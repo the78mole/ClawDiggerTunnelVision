@@ -21,8 +21,8 @@ is no fixed deadline.
 ## Scope
 
 The service holds an API key and the private key of a GitHub App, and it reads
-code from strangers. So far the repository only contains a scaffold without
-network access. Relevant are mainly:
+code from strangers. It writes into pull requests, and with an optional right it could
+also write code. Relevant are mainly:
 
 - ways for the content of a pull request to run code, to reach a key or to
   steer the review,
