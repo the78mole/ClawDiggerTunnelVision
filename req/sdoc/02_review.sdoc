@@ -1248,7 +1248,7 @@ STATUS: Verified
 STAGE: Base
 TITLE: Time of waiting among the checks
 STATEMENT: >>>
-The check run of a waiting review must show the time until the review starts, or how long the review has been waiting if its time has come.
+The check run of a waiting review must show the time until the review starts or, if that time has come, how long the review has been waiting since then.
 <<<
 COMMENT: >>>
 [Claude] Derived from a request by the78mole on 30.12.2026.
@@ -1256,7 +1256,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Wartezeit bei den Checks
 
-Aussage: Der Check-Run eines wartenden Reviews muss die Zeit bis zum Start zeigen, oder wie lange das Review schon wartet, wenn seine Zeit gekommen ist.
+Aussage: Der Check-Run eines wartenden Reviews muss die Zeit bis zum Start zeigen, oder, wenn diese Zeit gekommen ist, wie lange das Review seitdem wartet.
 
 Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
 <<<

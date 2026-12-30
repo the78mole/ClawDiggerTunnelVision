@@ -131,7 +131,7 @@ def test_refused_commit_and_failure_of_the_platform(world: World, checks: Checks
      ("completed", "success", "Open findings: 2. This is only a hint, not an approval.")),
 ])
 def test_states(row: dict[str, Any], expected: tuple[str, str, str]) -> None:
-    empty = {"state": "done", "reason": "", "attempts": 0, "created": 0, "ready_at": 0, "post": None, "verdict": "",
+    empty = {"state": "done", "reason": "", "attempts": 0, "ready_at": 0, "post": None, "verdict": "",
              "pending": 0}
     check = publish.check(empty | row, Texts("English"), 60)
     assert check is not None
@@ -146,10 +146,10 @@ def test_states(row: dict[str, Any], expected: tuple[str, str, str]) -> None:
     ({"ready_at": 1000 + 11 * 60}, "The review starts in about 15 min"),
     ({"ready_at": 1000 + 5 * 3600, "reason": "0.10 $ are left"}, "Next attempt in about 5 h"),
     ({"ready_at": 1120, "attempts": 1}, "Next attempt in about 2 min"),
-    ({"ready_at": 900}, "The review has been waiting for 7 min"),
+    ({"ready_at": 580}, "The review has been waiting for 7 min"),
 ])
 def test_time_of_waiting(row: dict[str, Any], title: str) -> None:
-    waiting = {"state": "waiting", "reason": "", "attempts": 0, "created": 600, "post": None, "verdict": "", "pending": 0}
+    waiting = {"state": "waiting", "reason": "", "attempts": 0, "post": None, "verdict": "", "pending": 0}
     check = publish.check(waiting | row, Texts("English"), 1000)
     assert check is not None
     assert check.title == title
@@ -160,7 +160,7 @@ def test_time_of_waiting_is_brought_up_to_date(world: World, checks: Checks) -> 
     world.push(1, {"b.py": "a = 1\n"})
     for seconds, title, calls in ((0, "The review starts in about 5 min", 1), (1, "The review starts in about 5 min", 1),
                                   (180, "The review starts in about 2 min", 2),
-                                  (180, "The review has been waiting for 7 min", 3)):
+                                  (180, "The review has been waiting for 2 min", 3)):
         world.now += seconds
         world.service.poll()
         assert (checks.states()[0][3], checks.calls) == (title, calls)

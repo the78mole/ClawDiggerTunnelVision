@@ -702,7 +702,7 @@ class Store:
         Those that ended without one stay without it, or an update of the service would add many old ones.
         """
         return self._db.execute(
-            "SELECT jobs.id, number, head, jobs.state, jobs.reason, jobs.attempts, jobs.created, jobs.ready_at, "
+            "SELECT jobs.id, number, head, jobs.state, jobs.reason, jobs.attempts, jobs.ready_at, "
             "posts.state AS post, verdict, pending, run, shown FROM jobs LEFT JOIN posts ON posts.job = jobs.id LEFT JOIN checks ON checks.job = jobs.id "
             "WHERE repository = ? AND number > 0 AND (run > 0 OR run IS NULL AND (jobs.state IN ('waiting', 'running', 'batch') "
             "OR jobs.state = 'done' AND posts.state = 'waiting' AND verdict = '')) ORDER BY jobs.id",

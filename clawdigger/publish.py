@@ -344,8 +344,8 @@ def _duration(seconds: float) -> str:
 
 def _waits(row: Mapping[str, Any], t: Texts, now: float) -> str:
     """@relation(REV-055, scope=function)"""
-    if row["ready_at"] <= now:  # others are first
-        return t("The review has been waiting for {}", _duration(now - row["created"]))
+    if row["ready_at"] <= now:  # Others are first. The job can be much older, from before a pause or while closed.
+        return t("The review has been waiting for {}", _duration(now - row["ready_at"]))
     text = "Next attempt in about {}" if row["attempts"] or row["reason"] else "The review starts in about {}"
     return t(text, _duration(row["ready_at"] - now))
 
