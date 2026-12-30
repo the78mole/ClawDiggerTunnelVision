@@ -29,7 +29,8 @@ Web-Adresse.
 
 5. *Where can this GitHub App be installed?*: *Only on this account*.
 6. *Create GitHub App*. Auf der nächsten Seite die *App ID* notieren.
-7. *Private keys*, *Generate a private key*. Der Browser speichert eine `.pem`-Datei.
+7. *Credentials*, *Key pairs*, *New key*. Der Browser speichert eine `.pem`-Datei. Ohne
+   diesen Schlüssel lässt GitHub die App nicht installieren.
 8. Links *Install App*, dein Konto wählen, dann *Only select repositories* und die
    Repositorys, die geprüft werden sollen.
 
