@@ -52,16 +52,21 @@ exist yet. What it is meant to do is described in the
 | Language or file | Analysers |
 | --- | --- |
 | Python | ruff, opengrep |
-| TypeScript, JavaScript | oxlint, opengrep |
+| TypeScript, JavaScript, scripts in Vue, Svelte and Astro | oxlint, opengrep |
+| HTML with its scripts and styles, CSS | biome |
+| JSON, YAML, XML | syntax only, with the parsers of Python |
 | Rust, Go | opengrep |
 | C, C++ | cppcheck, opengrep |
 | Shell | shellcheck |
-| GitHub workflows | zizmor, actionlint |
+| zsh | syntax only, with `zsh -n` |
+| GitHub workflows | zizmor, actionlint with shellcheck |
 | Dockerfile | hadolint |
 | Secrets in all files | gitleaks |
 
 They only read the code. Tools that execute code from the repository, such as
-clippy or ESLint with its plugins, are not started.
+clippy or ESLint with its plugins, are not started. Formatting and style are left
+to pre-commit and CI. A syntax error is reported only if the file was readable
+before the change, and never for a template.
 
 ## Dry run
 
@@ -78,8 +83,8 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
   no further call once 2 $ are spent. The last call can exceed the limit a little.
 - **Your code goes to Anthropic:** the model gets the diff and every file that it reads.
 - **Analysers:** the dry run uses ruff, shellcheck, zizmor, actionlint, hadolint,
-  oxlint and cppcheck if they are installed. The result says which ones did not
-  run. opengrep and gitleaks are not connected yet.
+  oxlint, cppcheck, biome and zsh if they are installed. The result says which
+  ones did not run. opengrep and gitleaks are not connected yet.
 
 ## Layout
 

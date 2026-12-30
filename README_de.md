@@ -52,16 +52,21 @@ arbeitet, gibt es noch nicht. Was er können soll, beschreiben die
 | Sprache oder Datei | Prüfer |
 | --- | --- |
 | Python | ruff, opengrep |
-| TypeScript, JavaScript | oxlint, opengrep |
+| TypeScript, JavaScript, Skripte in Vue, Svelte und Astro | oxlint, opengrep |
+| HTML samt Skripten und Styles, CSS | biome |
+| JSON, YAML, XML | nur Syntax, mit den Parsern von Python |
 | Rust, Go | opengrep |
 | C, C++ | cppcheck, opengrep |
 | Shell | shellcheck |
-| GitHub-Workflows | zizmor, actionlint |
+| zsh | nur Syntax, mit `zsh -n` |
+| GitHub-Workflows | zizmor, actionlint mit shellcheck |
 | Dockerfile | hadolint |
 | Geheimnisse in allen Dateien | gitleaks |
 
 Sie lesen den Code nur. Werkzeuge, die Code aus dem Repository ausführen, etwa
-clippy oder ESLint mit Plugins, startet der Dienst nicht.
+clippy oder ESLint mit Plugins, startet der Dienst nicht. Formatierung und Stil
+bleiben bei pre-commit und CI. Einen Syntaxfehler meldet er nur, wenn die Datei vor
+der Änderung lesbar war, und nie bei einer Vorlage.
 
 ## Trockenlauf
 
@@ -80,8 +85,8 @@ clawdigger dry-run --language German --repo ../projekt --base "$(git -C ../proje
   letzte Aufruf kann das Limit etwas überschreiten.
 - **Dein Code geht an Anthropic:** Das Modell bekommt den Diff und jede Datei, die es liest.
 - **Prüfer:** Der Trockenlauf nutzt ruff, shellcheck, zizmor, actionlint,
-  hadolint, oxlint und cppcheck, wenn sie installiert sind. Das Ergebnis nennt
-  die, die nicht liefen. opengrep und gitleaks sind noch nicht angebunden.
+  hadolint, oxlint, cppcheck, biome und zsh, wenn sie installiert sind. Das
+  Ergebnis nennt die, die nicht liefen. opengrep und gitleaks sind noch nicht angebunden.
 
 ## Aufbau
 

@@ -165,7 +165,7 @@ def _change(snapshot: Snapshot, description: str, reports: list[analysers.Report
     ]
     return "\n".join([
         f"--- {marker} description", clean_description(description),
-        f"--- {marker} messages of static analysers on changed lines", *(hints or ["none"]),
+        f"--- {marker} messages of static analysers on changed lines, and syntax errors of changed files", *(hints or ["none"]),
         f"--- {marker} places outside the changed lines that use changed names",
         *(usages.text(usages.find(snapshot)) or ["none"]),
         f"--- {marker} diff", snapshot.diff(), f"--- {marker} end",

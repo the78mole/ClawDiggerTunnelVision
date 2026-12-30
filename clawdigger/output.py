@@ -20,7 +20,7 @@ def markdown(review: Review) -> str:
         f"{review.cost:.2f} $, {usage.input + usage.cache_write + usage.cache_read} input tokens "
         f"({usage.cache_read} of them from the cache), {usage.output} output tokens, {usage.calls} calls",
         "", "## Static analysers", "",
-        "| Analyser | Files | State | Messages on changed lines |", "| --- | --- | --- | --- |",
+        "| Analyser | Files | State | Messages |", "| --- | --- | --- | --- |",
         *(f"| {r.tool} | {r.files} | {r.state} | {len(r.messages)} |" for r in review.reports),
     ]
     for title, kind in (("Findings", "defect"), ("Clean code", "clean_code")):

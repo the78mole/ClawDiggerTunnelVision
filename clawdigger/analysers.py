@@ -1,8 +1,8 @@
 """Runs the static analysers on the changed files of a commit.
 
-The files are written to an empty directory. Configuration files of the pull
-request are not written, so that they cannot silence a message. Only messages
-on changed lines are kept.
+Every analyser gets an empty directory with only the files it checks. It sees no
+configuration file of the pull request, which could silence a message. Only
+messages on changed lines are kept, and errors that make a file unreadable.
 """
 
 from __future__ import annotations
@@ -11,15 +11,19 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+from clawdigger import syntax
 from clawdigger.snapshot import Snapshot
 
 TIMEOUT = 180
 MAX_FILE = 2_000_000
+#: Rule name of an error that makes the whole file unreadable.
+SYNTAX = "syntax"
 
 
 @dataclass(frozen=True)
@@ -53,6 +57,8 @@ class Analyser:
     parse: Callable[[str, str], Iterable[tuple[str, int, str, str]]]
     #: Exit codes of a complete run, with and without messages.
     exit_codes: tuple[int, ...] = (0, 1)
+    #: The program checks only the first file of a call.
+    one_by_one: bool = False
 
 
 def _suffix(*endings: str) -> Callable[[str], bool]:
@@ -66,6 +72,28 @@ def _workflow(path: str) -> bool:
 def _dockerfile(path: str) -> bool:
     name = PurePosixPath(path).name.lower()
     return name == "dockerfile" or name.startswith("dockerfile.") or name.endswith(".dockerfile")
+
+
+_WEB = (".html", ".htm", ".css")
+_ZSH_NAMES = (".zshrc", ".zshenv", ".zprofile", ".zlogin", ".zlogout")
+_SHEBANG = re.compile(rb"#![^\n]*?\b(zsh|bash|dash|ksh|sh)\b")
+
+
+def _zsh(path: str) -> bool:
+    return path.endswith((".zsh", *(f"/{name}" for name in _ZSH_NAMES))) or path in _ZSH_NAMES
+
+
+def _data(path: str) -> bool:
+    # actionlint reports syntax errors in workflows.
+    return PurePosixPath(path).suffix.lower() in syntax.CHECKS and not _workflow(path)
+
+
+def _kind(snapshot: Snapshot, path: str) -> str:
+    """The path, with the ending that fits the first line of a shell script."""
+    if (PurePosixPath(path).suffix.lower() in ("", ".sh", ".bash")
+            and (match := _SHEBANG.match(snapshot.content(path)[:200]))):
+        return path + (".zsh" if match[1] == b"zsh" else ".sh")
+    return path
 
 
 def _json(text: str) -> object:
@@ -90,9 +118,23 @@ def _hadolint(out: str, _err: str):
         yield item["file"], item["line"], item["code"], item["message"]
 
 
+_IN_SCRIPT = re.compile(r"shellcheck reported issue in this script: (SC\d+):(\w+):(\d+):\d+: (.*)", re.DOTALL)
+_LITERAL_BLOCK = re.compile(r"\brun:\s*\|[-+\d]*\s*(?:#.*)?$")
+
+
 def _actionlint(out: str, _err: str):
     for item in _json(out) or []:
-        yield item["filepath"], item["line"], item["kind"], item["message"]
+        line, rule, text = item["line"], item["kind"], item["message"]
+        if rule == "runner-label":  # New labels and those of own runners are unknown to actionlint.
+            continue
+        if match := _IN_SCRIPT.match(text):
+            rule, level, row, text = match.groups()
+            if level not in ("error", "warning"):
+                continue
+            # The line is that of "run:", the row counts inside the script.
+            if _LITERAL_BLOCK.search(item.get("snippet", "").split("\n")[0]):
+                line += int(row)
+        yield item["filepath"], line, rule, text
 
 
 def _zizmor(out: str, _err: str):
@@ -110,6 +152,28 @@ def _oxlint(out: str, _err: str):
     for item in _json(out)["diagnostics"]:
         for label in item["labels"][:1]:
             yield item["filename"], label["span"]["line"], item.get("code", ""), item["message"]
+
+
+def _biome(out: str, _err: str):
+    for item in _json(out)["diagnostics"]:
+        rule = item["category"]
+        place = item["location"]
+        yield place["path"], place["start"]["line"], SYNTAX if rule == "parse" else rule, item["message"]
+
+
+def _syntax(out: str, _err: str):
+    for line in out.splitlines():
+        item = _json(line)
+        yield item["file"], item["line"], SYNTAX, item["text"]
+
+
+_ZSH_ERROR = re.compile(r"^(?P<file>\./.+?):(?P<line>\d+): (?P<text>.*)$")
+
+
+def _zsh_errors(_out: str, err: str):
+    for line in err.splitlines():
+        if match := _ZSH_ERROR.match(line):
+            yield match["file"], int(match["line"]), SYNTAX, match["text"]
 
 
 _CPPCHECK = re.compile(r"^(?P<file>.+?)\t(?P<line>\d+)\t(?P<id>\S+)\t(?P<text>.*)$")
@@ -136,15 +200,36 @@ ANALYSERS = [
     Analyser("zizmor", _workflow,
              ["zizmor", "--offline", "--no-config", "--no-ignores", "--no-exit-codes", "--format=json"], _zizmor),
     Analyser("actionlint", _workflow,
-             ["actionlint", "-shellcheck=", "-pyflakes=", "-format", "{{json .}}"], _actionlint),
+             ["actionlint", "-pyflakes=", "-format", "{{json .}}"], _actionlint),
     Analyser("hadolint", _dockerfile, ["hadolint", "--no-fail", "--disable-ignore-pragma", "--format=json"], _hadolint),
-    Analyser("oxlint", _suffix(".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"),
+    Analyser("oxlint", _suffix(".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".svelte", ".astro"),
              ["oxlint", "-c", "{config}/oxlint.json", "--format=json"], _oxlint),
     Analyser("cppcheck", _suffix(".c"), [*_CPPCHECK_CALL, "--language=c"], _cppcheck, (0,)),
     # Headers are read as C++, because C++ in a header read as C is a syntax error.
     Analyser("cppcheck", _suffix(".cc", ".cpp", ".cxx", ".h", ".hpp"),
              [*_CPPCHECK_CALL, "--language=c++"], _cppcheck, (0,)),
+    # Also checks the scripts and styles inside HTML.
+    Analyser("biome", _suffix(*_WEB),
+             ["biome", "lint", "--config-path={config}", "--reporter=json", "--max-diagnostics=none"], _biome),
+    Analyser("syntax", _data, [sys.executable, "-I", syntax.__file__], _syntax, (0,)),
+    # "-n" reads the script without running it, "-f" leaves out the start files.
+    Analyser("zsh", _zsh, ["zsh", "-f", "-n"], _zsh_errors, one_by_one=True),
 ]
+
+
+_CONFIG = {
+    "oxlint.json": {"categories": {"correctness": "warn", "suspicious": "warn"}},
+    "biome.json": {
+        "files": {"maxSize": MAX_FILE},
+        "css": {"parser": {"tailwindDirectives": True}},
+        "linter": {"rules": {
+            "recommended": False, "suspicious": {"recommended": True},
+            # A script in a page can be used by other scripts and by "onclick".
+            "correctness": {"recommended": True, "noUnusedVariables": "off",
+                            "noUnusedFunctionParameters": "off", "noUnusedImports": "off"},
+        }},
+    },
+}
 
 
 def run(snapshot: Snapshot, analysers: list[Analyser] = ANALYSERS) -> list[Report]:
@@ -153,68 +238,98 @@ def run(snapshot: Snapshot, analysers: list[Analyser] = ANALYSERS) -> list[Repor
         path for path in snapshot.changed_files
         if snapshot.tree[path].regular and snapshot.tree[path].size <= MAX_FILE
     ]
+    kinds = {path: _kind(snapshot, path) for path in files}
     reports = []
     with tempfile.TemporaryDirectory(prefix="clawdigger-") as name:
-        source, config = Path(name, "source"), Path(name, "config")
-        source.mkdir()
+        config = Path(name, "config")
         config.mkdir()
-        (config / "oxlint.json").write_text(
-            '{"categories": {"correctness": "warn", "suspicious": "warn"}}', encoding="utf-8")
-        for analyser in analysers:
-            chosen = [path for path in files if analyser.applies(path)]
-            if chosen:
-                _write(snapshot, chosen, source)
-                reports.append(_run_one(analyser, chosen, snapshot, source, config))
+        for file, content in _CONFIG.items():
+            (config / file).write_text(json.dumps(content), encoding="utf-8")
+        for number, analyser in enumerate(analysers):
+            if chosen := [path for path in files if analyser.applies(kinds[path])]:
+                reports.append(_report(analyser, chosen, snapshot, Path(name, str(number)), config))
     return reports
 
 
 # These analysers have no option to ignore comments that switch off rules. The
 # pull request must not decide what is reported about it.
-_DIRECTIVE = re.compile(rb"shellcheck(?=[ \t][^\n]*\bdisable=)|(?:oxlint|eslint)(?=-disable)")
+_DIRECTIVE = re.compile(rb"shellcheck(?=[ \t][^\n]*\bdisable=)|(?:oxlint|eslint)(?=-disable)|biome(?=-ignore)")
 
 
 def _disarm(match: re.Match[bytes]) -> bytes:
     return b"x" * len(match[0])
 
 
-def _write(snapshot: Snapshot, paths: list[str], root: Path) -> None:
-    for path in paths:
+def _write(files: dict[str, bytes], root: Path) -> None:
+    root.mkdir(parents=True)
+    for path, content in files.items():
         target = root / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(_DIRECTIVE.sub(_disarm, snapshot.content(path)))
+        target.write_bytes(_DIRECTIVE.sub(_disarm, content))
 
 
-def _run_one(
-    analyser: Analyser, paths: list[str], snapshot: Snapshot, source: Path, config: Path
-) -> Report:
+def _report(analyser: Analyser, paths: list[str], snapshot: Snapshot, root: Path, config: Path) -> Report:
     report = Report(analyser.name, len(paths))
-    program = shutil.which(analyser.command[0])
-    if program is None:
+    if shutil.which(analyser.command[0]) is None:
         report.state = "not installed"
         return report
-    options = [part.replace("{config}", str(config)) for part in analyser.command[1:]]
-    # "./" keeps a file named like an option from being read as one.
-    command = [program, *options, *(f"./{path}" for path in paths)]
+    head = {path: snapshot.content(path) for path in paths}
     try:
-        result = subprocess.run(command, cwd=source, capture_output=True, text=True,
-                                errors="surrogateescape", check=False, timeout=TIMEOUT)
-        if result.returncode not in analyser.exit_codes:
-            raise OutputError(f"exit code {result.returncode}: {result.stderr.strip()[:300]}")
-        found = list(analyser.parse(result.stdout, result.stderr))
+        found = _call(analyser, head, root / "head", config)
+        unreadable = {path for path, line, rule, _text in found
+                      if rule == SYNTAX and line not in snapshot.changed_lines.get(path, ())}
+        broken_before = _broken_before(analyser, unreadable, snapshot, root / "base", config)
     except subprocess.TimeoutExpired:
         report.state = f"stopped after {TIMEOUT} s"
         return report
     except (OutputError, KeyError, TypeError) as error:
         report.state = f"failed: {error}"
         return report
-    seen = set()
-    for file, line, rule, text in found:
-        path = _relative(file, source)
+    seen, with_error = set(), set()
+    for path, line, rule, text in found:
+        if rule == SYNTAX:
+            # One missing character often gives many errors. Templates are only
+            # readable after they are filled in.
+            if path in broken_before or path in with_error or syntax.template(head.get(path, b"")):
+                continue
+            with_error.add(path)
+        elif line not in snapshot.changed_lines.get(path, ()):
+            continue
         message = Message(analyser.name, path, line, rule, text)
-        if line in snapshot.changed_lines.get(path, ()) and message not in seen:
+        if message not in seen:
             seen.add(message)
             report.messages.append(message)
     return report
+
+
+def _broken_before(
+    analyser: Analyser, paths: set[str], snapshot: Snapshot, root: Path, config: Path
+) -> set[str]:
+    """The files that had a syntax error already before the change."""
+    before = {path: content for path in sorted(paths) if (content := snapshot.base_content(path)) is not None}
+    if not before:
+        return set()
+    return {path for path, _line, rule, _text in _call(analyser, before, root, config) if rule == SYNTAX}
+
+
+def _call(
+    analyser: Analyser, files: dict[str, bytes], source: Path, config: Path
+) -> list[tuple[str, int, str, str]]:
+    """All messages about the files, with the paths of the repository."""
+    _write(files, source)
+    program = shutil.which(analyser.command[0]) or analyser.command[0]
+    options = [part.replace("{config}", str(config)) for part in analyser.command[1:]]
+    # "./" keeps a file named like an option from being read as one.
+    names = [f"./{path}" for path in files]
+    found = []
+    for chosen in [[name] for name in names] if analyser.one_by_one else [names]:
+        result = subprocess.run([program, *options, *chosen], cwd=source, capture_output=True, text=True,
+                                errors="surrogateescape", check=False, timeout=TIMEOUT)
+        if result.returncode not in analyser.exit_codes:
+            raise OutputError(f"exit code {result.returncode}: {result.stderr.strip()[:300]}")
+        found += [(_relative(file, source), line, rule, text)
+                  for file, line, rule, text in analyser.parse(result.stdout, result.stderr)]
+    return found
 
 
 def _relative(file: str, source: Path) -> str:

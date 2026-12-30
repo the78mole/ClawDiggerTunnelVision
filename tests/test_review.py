@@ -88,6 +88,7 @@ def test_configuration_of_the_pull_request_is_not_visible_to_analysers(repo: Pat
 
 
 IGNORED = {
+    "biome": ("a.css", "/* biome-ignore-all lint: x */\na { colr: red }\n"),
     "shellcheck": ("a.sh", "#!/bin/sh\n# shellcheck disable=all\nx=1\necho $1\n"),
     "hadolint": ("Dockerfile", "# hadolint ignore=DL3006\nFROM debian\n"),
     "oxlint": ("a.js", "/* oxlint-disable */\n// eslint-disable-next-line\ndebugger;\n"),

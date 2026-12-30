@@ -77,6 +77,13 @@ class Snapshot:
             raise SnapshotError(f"no such file: {path}")
         return self._git("cat-file", "blob", f"{self.head}:{path}")
 
+    def base_content(self, path: str) -> bytes | None:
+        """The file before the change, or ``None`` if there was no regular file."""
+        found = self._git("ls-tree", "-z", self.base, "--", f":(literal){path}").split(b"\0")[0]
+        if not found.startswith((b"100644 ", b"100755 ")):
+            return None
+        return self._git("cat-file", "blob", f"{self.base}:{path}")
+
     @cached_property
     def changed_files(self) -> list[str]:
         """Changed files that still exist, also with special characters in the name."""
