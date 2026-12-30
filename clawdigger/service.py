@@ -69,6 +69,9 @@ BATCH_POLL = 30
 #: Seconds until a review looks again whether the batches have left enough of a limit.
 RESERVED_POLL = 600
 
+#: Seconds until the next attempt to show checks after GitHub refused them, usually for a missing permission.
+CHECKS_PAUSE = 3600
+
 #: Seconds from which a pull request is told that its review waits for a limit.
 LONG_WAIT = 900
 
@@ -155,6 +158,7 @@ class Service:
         self._provider = provider
         self._clock = clock
         self._settle_at = 0.0
+        self._checks_at: dict[str, float] = {}
         self._check = checkers.remote(settings.checkers) if settings.checkers else analysers.check_here
 
     # Asking GitHub -------------------------------------------------------
@@ -166,6 +170,7 @@ class Service:
                 self._poll(repository)
                 if repository in self._settings.publish:
                     self._listen(repository)
+                    self._show_checks(repository)
             except (PlatformError, KeyError, TypeError) as error:
                 log.error("%s: %s", repository, error if isinstance(error, PlatformError) else repr(error))
         self._store.sign_of_life("poll", self._clock())
@@ -292,6 +297,33 @@ class Service:
             slug = self._platform.own_name().removesuffix("[bot]")
             answer += f" {t('`{}` starts it all the same.', f'@{slug} {commands.Command('review', job.deep, True)}')}"
         self._store.add_note(job.repository, job.number, answer, self._clock())
+
+    def _show_checks(self, repository: str) -> None:
+        """Brings the entries among the checks of the commits up to date with the queue.
+
+        Only here and not at every change of a job. So an entry is right again after any interruption.
+
+        @relation(REV-044, scope=function)
+        """
+        if self._clock() < self._checks_at.get(repository, 0):
+            return
+        for row in self._store.checks(repository):
+            wanted = publish.check(dict(row), self._settings.review.language)
+            shown = json.dumps(vars(wanted)) if wanted else row["shown"]
+            if wanted is None or shown == row["shown"]:
+                continue
+            address = f"{self._settings.url}/{repository}/pull/{row['number']}"
+            try:
+                run = self._platform.show_check(repository, row["head"], row["id"], row["run"], address, wanted)
+            except PlatformError as error:
+                if error.status not in (403, 404, 422):
+                    raise  # the next look tries again
+                log.warning("%s#%d: not shown among the checks: %s", repository, row["number"], error)
+                if error.status == 403:
+                    self._checks_at[repository] = self._clock() + CHECKS_PAUSE
+                    return
+                run = 0  # the commit is gone, for example after a forced push
+            self._store.keep_check(row["id"], run, shown)
 
     def _write_note(self) -> bool:
         note = self._store.next_note(self._clock())
@@ -438,6 +470,8 @@ class Service:
         self._mark_fixed(job, name, shown, conversations, settings.language)
         self._refresh(job, name, standing, publish.overview(data, shown, self._address(job), settings.language),
                       settings.language)
+        pending = [entry for entry in shown if entry.pending]
+        self._store.keep_verdict(job, publish.result(pending), len(pending))
 
     def _address(self, job: Job) -> str:
         return f"{self._settings.url}/{job.repository}/pull/{job.number}"

@@ -83,6 +83,16 @@ class Conversation:
     by: str  # who has closed it
 
 
+@dataclass(frozen=True)
+class Check:
+    """How a review appears among the checks of a commit."""
+
+    status: str  # "queued", "in_progress" or "completed"
+    conclusion: str  # only of a completed one: "success", "neutral" or "skipped". None of them blocks a merge.
+    title: str
+    summary: str
+
+
 class Platform(Protocol):
     def open_pulls(self, repository: str) -> list[Pull]: ...
 
@@ -120,6 +130,12 @@ class Platform(Protocol):
 
     def mark_seen(self, repository: str, comment: int) -> None:
         """Puts a sign on a comment of a person that it was read. Needs a right of its own."""
+
+    def show_check(self, repository: str, head: str, job: int, run: int | None, address: str, check: Check) -> int:
+        """Adds a check to a commit, or changes ``run``, and gives its ID. Needs a right of its own.
+
+        ``address`` is the page with more about it.
+        """
 
     def visible_lines(self, repository: str, base: str, head: str) -> dict[str, set[int]]:
         """Lines of the new files that the platform shows in the change. Only they can get a remark."""

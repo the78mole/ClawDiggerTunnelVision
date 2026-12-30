@@ -19,6 +19,7 @@ import jwt
 
 from clawdigger.platform import (
     Access,
+    Check,
     Conversation,
     Placed,
     PlatformError,
@@ -37,6 +38,8 @@ WRITING = {"metadata": "read", "pull_requests": "write"}
 CLOSING = {"contents": "write", "metadata": "read", "pull_requests": "write"}
 #: For GitHub, a reaction to a comment belongs to the issues, also in a pull request. Used for nothing else.
 REACTING = {"issues": "write", "metadata": "read"}
+#: Only for the entry among the checks of a commit.
+CHECKING = {"checks": "write", "metadata": "read"}
 _HUNK = re.compile(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 #: Also known to older versions of GitHub Enterprise Server.
 API_VERSION = "2022-11-28"
@@ -246,6 +249,19 @@ class GitHub:
         """
         token = self._token_for(repository, REACTING, "Issues", 403)
         self._call("POST", f"/repos/{repository}/issues/comments/{comment}/reactions", token, {"content": "eyes"})
+
+    def show_check(self, repository: str, head: str, job: int, run: int | None, address: str, check: Check) -> int:
+        """@relation(REV-044, scope=function)"""
+        token = self._token_for(repository, CHECKING, "Checks", 403)
+        # GitHub sets the status "completed" itself.
+        state = {"conclusion": check.conclusion} if check.conclusion else {"status": check.status}
+        body = {"name": "ClawDigger", "external_id": str(job), "details_url": address,
+                "output": {"title": check.title, "summary": check.summary}} | state
+        path = f"/repos/{repository}/check-runs"
+        if run:
+            self._call("PATCH", f"{path}/{run}", token, body)
+            return run
+        return self._call("POST", path, token, body | {"head_sha": head})["id"]
 
     def _write(self, repository: str, method: str, path: str, body: dict[str, Any]) -> None:
         token = self._token_for(repository, WRITING, "Pull requests")

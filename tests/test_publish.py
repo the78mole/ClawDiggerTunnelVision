@@ -39,7 +39,8 @@ class Board:
         self.unknown = False  # whether the commit is gone
         github: Any = world.github
         for name in ("own_name", "comments", "reviews", "visible_lines", "write_comment", "write_review",
-                     "rewrite_remark", "rewrite_review", "conversations", "close_conversation", "mark_seen"):
+                     "rewrite_remark", "rewrite_review", "conversations", "close_conversation", "mark_seen",
+                     "show_check"):
             setattr(github, name, getattr(self, name))
         github.remarks = lambda _repository, _number: self.placed
         self.placed: list[Placed] = []
@@ -67,6 +68,9 @@ class Board:
 
     def mark_seen(self, _repository: str, comment: int) -> None:
         self.seen.append(comment)
+
+    def show_check(self, *_given: Any) -> int:
+        return 1
 
     def rewrite_remark(self, _repository: str, remark: int, text: str) -> None:
         self.placed = [replace(post, text=text) if post.id == remark else post for post in self.placed]
@@ -447,7 +451,9 @@ def test_small_model_costs_more_for_long_prompts_and_gets_no_choice_of_tools() -
 
 
 class Server:
-    def __init__(self, may_write: bool = True, may_close: bool = True, may_react: bool = True) -> None:
+    def __init__(self, may_write: bool = True, may_close: bool = True, may_react: bool = True,
+                 may_check: bool = True) -> None:
+        self.may_check = may_check
         self.may_react = may_react
         self.may_close = may_close
         self.may_write = may_write
@@ -461,6 +467,10 @@ class Server:
                 if not self.may_react:
                     raise PlatformError("The permissions requested are not granted", 422)
                 return {"token": "reacts", "expires_at": "2099-01-01T00:00:00Z"}
+            if sent["permissions"].get("checks") == "write":
+                if not self.may_check:
+                    raise PlatformError("The permissions requested are not granted", 422)
+                return {"token": "checks", "expires_at": "2099-01-01T00:00:00Z"}
             write = sent["permissions"]["pull_requests"] == "write"
             closes = sent["permissions"].get("contents") == "write"
             if (write and not self.may_write) or (closes and not self.may_close):

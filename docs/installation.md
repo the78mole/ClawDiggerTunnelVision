@@ -26,6 +26,7 @@ web address.
    | Contents | Read-only |
    | Pull requests | Read and write (Read-only is enough as long as nothing is published) |
    | Issues | Read and write (optional, only for the 👀 on [commands](#commands-in-a-pull-request)) |
+   | Checks | Read and write (optional, shows the [state of a review](#state-among-the-checks)) |
    | Metadata | Read-only (set by GitHub) |
 
 5. *Where can this GitHub App be installed?*: *Only on this account*.
@@ -131,6 +132,19 @@ docker compose exec service clawdigger publish 3               # writes the revi
 
 Everyone who can read the repository then sees the findings and the cost. A small model
 writes the description (`guide.model`, about a cent per review).
+
+### State among the checks
+
+With the permission *Checks: Read and write*, every review in the repositories under `publish`
+also appears among the checks of its commit, under the name `ClawDigger`: first waiting, then
+running, at the end with the result and the number of open findings. So you see that the service
+is at work before it writes. The state follows within a minute.
+
+The entry is green without open blocking findings and otherwise neutral. Neither blocks a merge,
+and green is not an approval. If a review fails or is refused, the entry is neutral, too.
+
+If you add the permission later, accept it for the installation. The service notices it within an
+hour. Without it, everything else works all the same.
 
 ### After a push
 

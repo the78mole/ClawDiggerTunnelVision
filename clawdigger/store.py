@@ -100,6 +100,12 @@ CREATE TABLE notes (
     ready_at REAL NOT NULL,
     attempts INTEGER NOT NULL DEFAULT 0
 ) STRICT;
+""", """
+-- Result and number of open findings, as they stand in the pull request.
+ALTER TABLE posts ADD COLUMN verdict TEXT NOT NULL DEFAULT '';
+ALTER TABLE posts ADD COLUMN pending INTEGER NOT NULL DEFAULT 0;
+-- Entries among the checks of a commit. "run" is their ID on the platform, 0 if it refused the entry.
+CREATE TABLE checks (job INTEGER PRIMARY KEY REFERENCES jobs (id), run INTEGER NOT NULL, shown TEXT NOT NULL) STRICT;
 """)
 VERSION = len(_SCHEMAS)
 
@@ -478,6 +484,24 @@ class Store:
     def keep_guide(self, job: Job, guide: dict[str, Any] | None) -> None:
         """``None``: the model gave no answer, and the next attempts do not ask it again."""
         self._db.execute("UPDATE posts SET guide = ? WHERE job = ?", (json.dumps(guide), job.id))
+
+    def keep_verdict(self, job: Job, verdict: str, pending: int) -> None:
+        self._db.execute("UPDATE posts SET verdict = ?, pending = ? WHERE job = ?", (verdict, pending, job.id))
+
+    def checks(self, repository: str) -> list[sqlite3.Row]:
+        """Jobs that have an entry among the checks or should get one, the oldest first.
+
+        Those that ended without one stay without it, or an update of the service would add many old ones.
+        """
+        return self._db.execute(
+            "SELECT jobs.id, number, head, jobs.state, jobs.reason, jobs.attempts, posts.state AS post, verdict, "
+            "pending, run, shown FROM jobs LEFT JOIN posts ON posts.job = jobs.id LEFT JOIN checks ON checks.job = jobs.id "
+            "WHERE repository = ? AND (run > 0 OR run IS NULL AND (jobs.state IN ('waiting', 'running', 'batch') "
+            "OR jobs.state = 'done' AND posts.state = 'waiting' AND verdict = '')) ORDER BY jobs.id",
+            (repository,)).fetchall()
+
+    def keep_check(self, job: int, run: int, shown: str) -> None:
+        self._db.execute("INSERT OR REPLACE INTO checks VALUES (?, ?, ?)", (job, run, shown))
 
     def finish_post(self, job: int, state: str, reason: str = "") -> None:
         self._db.execute("UPDATE posts SET state = ?, reason = ? WHERE job = ?", (state, reason, job))

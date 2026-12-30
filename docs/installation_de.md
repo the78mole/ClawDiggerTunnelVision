@@ -27,6 +27,7 @@ Web-Adresse.
    | Contents | Read-only |
    | Pull requests | Read and write (Read-only reicht, solange nichts gepostet wird) |
    | Issues | Read and write (freiwillig, nur für das 👀 an [Befehlen](#befehle-im-pull-request)) |
+   | Checks | Read and write (freiwillig, zeigt den [Zustand eines Reviews](#zustand-bei-den-checks)) |
    | Metadata | Read-only (setzt GitHub selbst) |
 
 5. *Where can this GitHub App be installed?*: *Only on this account*.
@@ -133,6 +134,20 @@ docker compose exec service clawdigger publish 3               # schreibt das Re
 
 Alle, die das Repository lesen können, sehen dann Befunde und Kosten. Die Beschreibung
 schreibt ein kleines Modell (`guide.model`, rund ein Cent je Review).
+
+### Zustand bei den Checks
+
+Mit dem Recht *Checks: Read and write* erscheint jedes Review in den Repositories unter `publish`
+auch bei den Checks seines Commits, unter dem Namen `ClawDigger`: erst wartend, dann laufend, am
+Ende mit dem Ergebnis und der Zahl der offenen Befunde. So siehst du schon vor dem Review, dass
+der Dienst arbeitet. Der Zustand folgt innerhalb einer Minute.
+
+Der Eintrag ist grün, wenn kein blockierender Befund offen ist, sonst neutral. Beides hält keinen
+Merge auf, und Grün ist keine Freigabe. Scheitert ein Review oder wird es abgelehnt, ist der
+Eintrag ebenfalls neutral.
+
+Ergänzt du das Recht später, bestätige es für die Installation. Der Dienst bemerkt es innerhalb
+einer Stunde. Ohne das Recht funktioniert alles andere genauso.
 
 ### Nach einem Push
 

@@ -16,7 +16,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from clawdigger.platform import Conversation, Placed, Remark
+from clawdigger.platform import Check, Conversation, Placed, Remark
 from clawdigger.review import SEVERITIES
 
 #: GitHub refuses comments with more than 65536 characters.
@@ -78,6 +78,14 @@ _GERMAN = {
     "close all conversations of this bot": "alle Unterhaltungen dieses Bots schließen",
     "No review: {}.": "Kein Review: {}.", "The review waits about {} h: {}.": "Das Review wartet rund {} h: {}.",
     "`{}` starts it all the same.": "`{}` startet es trotzdem.",
+    "The review waits": "Das Review wartet", "It starts by itself.": "Es startet von selbst.",
+    "An attempt failed. The next one starts by itself.": "Ein Versuch ist fehlgeschlagen. Der nächste startet von selbst.",
+    "The review is running": "Das Review läuft", "The result comes into the pull request.": "Das Ergebnis kommt in den Pull Request.",
+    "The review is finished and is being written": "Das Review ist fertig und wird geschrieben", "No review": "Kein Review",
+    "Replaced by a newer review": "Durch ein neueres Review ersetzt",
+    "The review failed": "Das Review ist fehlgeschlagen",
+    "The review could not be written": "Das Review ließ sich nicht schreiben",
+    "The log of the service has the reason.": "Den Grund nennt das Log des Dienstes.",
     "The rest is cut off.": "Der Rest ist abgeschnitten.", "{} more lines": "{} weitere Zeilen",
 }
 
@@ -346,6 +354,51 @@ def new_remarks(data: Mapping[str, Any], job: int, visible: Mapping[str, set[int
             if not _stands(found, written) and found["line"] in visible.get(found["path"], ())]
 
 
+_SIGNS = {"Changes recommended": "🔴", "Only small remarks": "🟡", "No open findings": "🟢"}
+
+
+def result(pending: list[Entry]) -> str:
+    """The result in one of the texts from ``_SIGNS``."""
+    if _blocking(entry.found for entry in pending):
+        return "Changes recommended"
+    return "Only small remarks" if pending else "No open findings"
+
+
+def check(row: Mapping[str, Any], language: str) -> Check | None:
+    """What a row of ``Store.checks`` looks like among the checks of the commit. ``None``: it has no place there.
+
+    It never blocks a merge, and errors are not named, because their texts are meant for the log.
+
+    @relation(REV-044, scope=function)
+    """
+    t = Texts(language)
+    newer = Check("completed", "skipped", t("Replaced by a newer review"), t("Replaced by a newer review"))
+    log = t("The log of the service has the reason.")
+    state, post = row["state"], row["post"]
+    if state == "waiting":
+        text = t("An attempt failed. The next one starts by itself.") if row["attempts"] else (
+            safe(row["reason"]) or t("It starts by itself."))
+        return Check("queued", "", t("The review waits"), text)
+    if state in ("running", "batch"):
+        return Check("in_progress", "", t("The review is running"), t("The result comes into the pull request."))
+    if state in ("skipped", "refused"):
+        return Check("completed", "skipped" if state == "skipped" else "neutral", t("No review"), safe(row["reason"]))
+    if state == "superseded":
+        return newer
+    if state == "failed":
+        return Check("completed", "neutral", t("The review failed"), log)
+    if row["verdict"]:
+        conclusion = "neutral" if row["verdict"] == "Changes recommended" else "success"
+        return Check("completed", conclusion, t(row["verdict"]),
+                     f"{t('Open findings: {}', row['pending'])}. {t('This is only a hint, not an approval.')}")
+    if post == "waiting":
+        return Check("in_progress", "", t("The review is finished and is being written"),
+                     t("The result comes into the pull request."))
+    if post == "failed":
+        return Check("completed", "neutral", t("The review could not be written"), log)
+    return newer if post == "superseded" else None
+
+
 def overview(data: Mapping[str, Any], found: Iterable[Entry], pull: str, language: str,
              writing: Iterable[Remark] = ()) -> str:
     """Text of the newest review: the result, a list of all findings, and in full those without a comment on a line.
@@ -359,10 +412,7 @@ def overview(data: Mapping[str, Any], found: Iterable[Entry], pull: str, languag
     pending = [entry for entry in found if entry.pending]
     done = [entry for entry in found if not entry.pending]
     on_lines = {(comment.path, comment.line, comment.text) for comment in writing}
-    if _blocking(entry.found for entry in pending):
-        verdict = f"🔴 {t('Changes recommended')}"
-    else:
-        verdict = f"🟡 {t('Only small remarks')}" if pending else f"🟢 {t('No open findings')}"
+    verdict = f"{_SIGNS[result(pending)]} {t(result(pending))}"
     new = sum(entry.state == "new" for entry in pending)
     counts = [t("{} open", len(pending)) + (f" ({t('{} new', new)})" if new else ""), t("{} done", len(done))]
     lines = [f"### {verdict}", "", f"{t('Findings')}: {', '.join(counts)}. {t('Commit')} {data['head'][:12]}. "

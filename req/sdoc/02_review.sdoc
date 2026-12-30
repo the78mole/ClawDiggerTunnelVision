@@ -1010,3 +1010,26 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet. Be
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-001
+
+[REQUIREMENT]
+MID: 73e2040257894e4b8926ae669ac52d81
+UID: REV-044
+STATUS: Verified
+STAGE: Base
+TITLE: State of a review among the checks
+STATEMENT: >>>
+The service must show in a check run whether a review waits, runs or is finished, and its result at the end. The check run must not block a merge. Without the permission for it, the rest of the service must work as before.
+<<<
+COMMENT: >>>
+[Claude] Agreed by the78mole on 30.12.2026. The verdict of REV-008, which also looks at the CI, is not part of it.
+<<<
+COMMENT: >>>
+[DE] Zustand eines Reviews bei den Checks
+
+Aussage: Der Dienst muss in einem Check-Run zeigen, ob ein Review wartet, läuft oder fertig ist, und am Ende sein Ergebnis. Der Check-Run darf keinen Merge blockieren. Ohne das Recht dafür muss der übrige Dienst wie bisher funktionieren.
+
+Kommentar: [Claude] Von the78mole am 30.12.2026 bestätigt. Das Urteil aus REV-008, das auch die CI betrachtet, gehört nicht dazu.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
