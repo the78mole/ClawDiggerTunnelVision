@@ -1240,3 +1240,26 @@ Kommentar: [Claude] Aus einem Hinweis von the78mole vom 30.12.2026 abgeleitet.
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-042
+
+[REQUIREMENT]
+MID: ba746c58a23543b498b41f13a9f1b9e7
+UID: REV-055
+STATUS: Verified
+STAGE: Base
+TITLE: Time of waiting among the checks
+STATEMENT: >>>
+The check run of a waiting review must show the time until the review starts, or how long the review has been waiting if its time has come.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] Wartezeit bei den Checks
+
+Aussage: Der Check-Run eines wartenden Reviews muss die Zeit bis zum Start zeigen, oder wie lange das Review schon wartet, wenn seine Zeit gekommen ist.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-044

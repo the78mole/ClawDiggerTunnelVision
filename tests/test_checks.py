@@ -58,7 +58,7 @@ def checks(world: World) -> Checks:
 def test_from_the_queue_to_the_result(world: World, checks: Checks) -> None:
     head = world.push(1, {"b.py": "a = 1\nb = 2\n"})
     world.service.poll()
-    assert checks.runs == [(head, 1, Check("queued", "", "The review waits", "It starts by itself."))]
+    assert checks.runs == [(head, 1, Check("queued", "", "The review starts in about 5 min", "It starts by itself."))]
     job = world.store.next_job(world.now + 3600)
     assert job is not None
     world.service.poll()
@@ -80,7 +80,7 @@ def test_new_push_replaces_a_waiting_review(world: World, checks: Checks) -> Non
     head = world.push(1, {"b.py": "a = 2\n"})
     world.service.poll()
     assert checks.states() == [(1, "completed", "skipped", "Replaced by a newer review"),
-                               (2, "queued", "", "The review waits")]
+                               (2, "queued", "", "The review starts in about 5 min")]
     assert checks.runs[1][0] == head
 
 
@@ -106,7 +106,7 @@ def test_works_without_the_permission(world: World, checks: Checks, caplog: pyte
     world.now += 3600
     world.push(1, {"b.py": "a = 3\n"})
     world.service.poll()
-    assert checks.states() == [(2, "queued", "", "The review waits")]  # the first one ended without an entry
+    assert checks.states() == [(2, "queued", "", "The review starts in about 5 min")]  # the first one ended without an entry
 
 
 def test_refused_commit_and_failure_of_the_platform(world: World, checks: Checks) -> None:
@@ -131,11 +131,39 @@ def test_refused_commit_and_failure_of_the_platform(world: World, checks: Checks
      ("completed", "success", "Open findings: 2. This is only a hint, not an approval.")),
 ])
 def test_states(row: dict[str, Any], expected: tuple[str, str, str]) -> None:
-    empty = {"state": "done", "reason": "", "attempts": 0, "post": None, "verdict": "", "pending": 0}
-    check = publish.check(empty | row, Texts("English"))
+    empty = {"state": "done", "reason": "", "attempts": 0, "created": 0, "ready_at": 0, "post": None, "verdict": "",
+             "pending": 0}
+    check = publish.check(empty | row, Texts("English"), 60)
     assert check is not None
     assert (check.status, check.conclusion, check.summary) == expected
-    assert publish.check(empty, Texts("English")) is None
+    assert publish.check(empty, Texts("English"), 60) is None
+
+
+@pytest.mark.parametrize(("row", "title"), [
+    ({"ready_at": 1300}, "The review starts in about 5 min"),
+    ({"ready_at": 1001}, "The review starts in about 1 min"),
+    ({"ready_at": 1000 + 3600}, "The review starts in about 60 min"),
+    ({"ready_at": 1000 + 11 * 60}, "The review starts in about 15 min"),
+    ({"ready_at": 1000 + 5 * 3600, "reason": "0.10 $ are left"}, "Next attempt in about 5 h"),
+    ({"ready_at": 1120, "attempts": 1}, "Next attempt in about 2 min"),
+    ({"ready_at": 900}, "The review has been waiting for 7 min"),
+])
+def test_time_of_waiting(row: dict[str, Any], title: str) -> None:
+    waiting = {"state": "waiting", "reason": "", "attempts": 0, "created": 600, "post": None, "verdict": "", "pending": 0}
+    check = publish.check(waiting | row, Texts("English"), 1000)
+    assert check is not None
+    assert check.title == title
+
+
+def test_time_of_waiting_is_brought_up_to_date(world: World, checks: Checks) -> None:
+    """@relation(REV-055, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"})
+    for seconds, title, calls in ((0, "The review starts in about 5 min", 1), (1, "The review starts in about 5 min", 1),
+                                  (180, "The review starts in about 2 min", 2),
+                                  (180, "The review has been waiting for 7 min", 3)):
+        world.now += seconds
+        world.service.poll()
+        assert (checks.states()[0][3], checks.calls) == (title, calls)
 
 
 def test_github(key: str) -> None:  # noqa: F811

@@ -10,6 +10,7 @@ links, images and HTML.
 from __future__ import annotations
 
 import html
+import math
 import re
 from collections import Counter
 from collections.abc import Iterable, Mapping
@@ -333,7 +334,23 @@ def result(pending: list[Entry]) -> str:
     return "Only small remarks" if pending else "No open findings"
 
 
-def check(row: Mapping[str, Any], t: Texts) -> Check | None:
+def _duration(seconds: float) -> str:
+    """Coarse for a long time, so that the text does not change every minute."""
+    minutes = max(1, math.ceil(seconds / 60))
+    if minutes > 90:
+        return f"{math.ceil(minutes / 60)} h"
+    return f"{minutes if minutes <= 10 else 5 * math.ceil(minutes / 5)} min"
+
+
+def _waits(row: Mapping[str, Any], t: Texts, now: float) -> str:
+    """@relation(REV-055, scope=function)"""
+    if row["ready_at"] <= now:  # others are first
+        return t("The review has been waiting for {}", _duration(now - row["created"]))
+    text = "Next attempt in about {}" if row["attempts"] or row["reason"] else "The review starts in about {}"
+    return t(text, _duration(row["ready_at"] - now))
+
+
+def check(row: Mapping[str, Any], t: Texts, now: float) -> Check | None:
     """What a row of ``Store.checks`` looks like among the checks of the commit. ``None``: it has no place there.
 
     It never blocks a merge, and errors are not named, because their texts are meant for the log.
@@ -346,7 +363,7 @@ def check(row: Mapping[str, Any], t: Texts) -> Check | None:
     if state == "waiting":
         text = t("An attempt failed. The next one starts by itself.") if row["attempts"] else (
             safe(row["reason"]) or t("It starts by itself."))
-        return Check("queued", "", t("The review waits"), text)
+        return Check("queued", "", _waits(row, t, now), text)
     if state in ("running", "batch"):
         return Check("in_progress", "", t("The review is running"), t("The result comes into the pull request."))
     if state in ("skipped", "refused"):

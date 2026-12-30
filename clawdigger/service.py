@@ -11,7 +11,7 @@ import math
 import secrets
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -235,16 +235,19 @@ class Service:
     def _follow(self, repository: str, pulls: list[Pull]) -> None:
         """Writes the list of findings again after somebody has closed or opened a conversation.
 
-        GitHub does not say so in the list of pull requests, so every one with findings is asked. No model is.
+        GitHub does not say so in the list of pull requests, so every one with findings is asked for. This asks no model.
 
         @relation(REV-054, scope=function)
         """
         for pull in pulls:
             shown = self._store.last_list(repository, pull.number)
-            if shown and _closed(self._platform.conversations(repository, pull.number)) != json.loads(shown["closed"]):
+            if shown is None or shown["conversations"] == "{}":
+                continue
+            before = json.loads(shown["conversations"] or "null")
+            if before is None or before != _closed(before, self._platform.conversations(repository, pull.number)):
                 log.info("%s#%d: conversations were closed or opened, the list of findings is written again",
                          repository, pull.number)
-                self._store.add_post(shown["job"], self._clock())
+                self._store.renew_post(shown["job"], self._clock())
 
     def _may_be_reviewed(self, repository: str, pull: Pull) -> tuple[bool, str]:
         """Also gives the group of the author, which decides about batches.
@@ -555,7 +558,7 @@ class Service:
             # What is finished keeps its language, or a new setting would write all old entries again.
             language = before.get("language", "English") if before.get("status") == "completed" else (
                 self._language(repository))
-            wanted = publish.check(dict(row), self._texts(language))
+            wanted = publish.check(dict(row), self._texts(language), self._clock())
             shown = json.dumps(vars(wanted) | {"language": language}) if wanted else ""
             if wanted is None or json.loads(shown) == {"language": language} | before:
                 continue
@@ -739,7 +742,9 @@ class Service:
         self._refresh(job, name, standing, publish.overview(data, shown, self._address(job), t), t)
         pending = [entry for entry in shown if entry.pending]
         self._store.keep_verdict(job, publish.result(pending), len(pending))
-        self._store.keep_closed(job, _closed(conversations))
+        # What is fixed looks the same in the list, whatever happens to its conversation.
+        self._store.keep_conversations(job, _closed(
+            (str(entry.remark.id) for entry in shown if entry.remark and entry.state != "fixed"), conversations))
 
     def _address(self, job: Job) -> str:
         return f"{self._settings.url}/{job.repository}/pull/{job.number}"
@@ -780,7 +785,6 @@ class Service:
                     may_close = False
                 else:
                     noted = closed = True
-                    conversations[entry.remark.id] = replace(talk, closed=True)
             if noted and closed:
                 self._platform.rewrite_remark(job.repository, entry.remark.id, publish.remark(entry, t, True))
 
@@ -977,8 +981,9 @@ class Service:
         return settings
 
 
-def _closed(conversations: dict[int, Conversation]) -> list[int]:
-    return sorted(comment for comment, talk in conversations.items() if talk.closed)
+def _closed(comments: Iterable[str], conversations: dict[int, Conversation]) -> dict[str, bool]:
+    """Whether the conversations of these comments are closed. Keys of JSON are texts."""
+    return {comment: int(comment) in conversations and conversations[int(comment)].closed for comment in comments}
 
 
 def _help(t: publish.Texts, slug: str) -> str:

@@ -63,7 +63,9 @@ _GERMAN = {
     "ClawDigger is paused for this repository and has not carried out the command. Write it again when the pause ends.":
         "ClawDigger ist für dieses Repository pausiert und hat den Befehl nicht ausgeführt. "
         "Schreib ihn nach dem Ende der Pause noch einmal.",
-    "The review waits": "Das Review wartet", "It starts by itself.": "Es startet von selbst.",
+    "The review has been waiting for {}": "Das Review wartet seit {}",
+    "The review starts in about {}": "Das Review startet in etwa {}", "Next attempt in about {}": "Nächster Versuch in etwa {}",
+    "It starts by itself.": "Es startet von selbst.",
     "An attempt failed. The next one starts by itself.": "Ein Versuch ist fehlgeschlagen. Der nächste startet von selbst.",
     "The review is running": "Das Review läuft", "The result comes into the pull request.": "Das Ergebnis kommt in den Pull Request.",
     "The review is finished and is being written": "Das Review ist fertig und wird geschrieben", "No review": "Kein Review",

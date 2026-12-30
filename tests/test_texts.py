@@ -92,7 +92,7 @@ def test_translated_once_for_checks_and_reviews(world: World) -> None:
     commit(world.origin, {".clawdigger.yml": "language: French\n"})
     world.push(1, {"b.py": "a = 1\n"})
     world.service.poll()
-    assert checks.states()[0][3] == "The review waits"  # no translation yet
+    assert checks.states()[0][3] == "The review starts in about 5 min"  # no translation yet
     world.answers = [french(world), {"findings": [finding()]}, NONE, NONE, {"decisions": [decision(1, "keep")]}, GUIDE]
     world.round()
     world.service.poll()

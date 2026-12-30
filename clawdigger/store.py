@@ -151,8 +151,9 @@ CREATE TABLE parts (
     PRIMARY KEY (job, number)
 ) STRICT;
 """, """
--- Closed conversations as the list of findings shows them, by the numbers of their first comments.
-ALTER TABLE posts ADD COLUMN closed TEXT NOT NULL DEFAULT '[]';
+-- Whether the conversations are closed, as the list of findings shows it, by the numbers of their first comments.
+-- Empty: not recorded.
+ALTER TABLE posts ADD COLUMN conversations TEXT NOT NULL DEFAULT '';
 """)
 VERSION = len(_SCHEMAS)
 
@@ -662,10 +663,13 @@ class Store:
             (job.repository, job.number, job.id)).fetchone() is not None
 
     def last_written(self, job: Job) -> int:
-        """The last review before this one that stands in the pull request, or 0."""
+        """The last review before this one that stands in the pull request, or 0.
+
+        With a result it was written, also if it should have been written again when a newer one came.
+        """
         return self._db.execute(
             "SELECT COALESCE(MAX(jobs.id), 0) FROM posts JOIN jobs ON jobs.id = job "
-            "WHERE repository = ? AND number = ? AND jobs.id < ? AND posts.state = 'done'",
+            "WHERE repository = ? AND number = ? AND jobs.id < ? AND (posts.state = 'done' OR verdict <> '')",
             (job.repository, job.number, job.id)).fetchone()[0]
 
     def keep_guide(self, job: Job, guide: dict[str, Any] | None) -> None:
@@ -675,14 +679,19 @@ class Store:
     def keep_verdict(self, job: Job, verdict: str, pending: int) -> None:
         self._db.execute("UPDATE posts SET verdict = ?, pending = ? WHERE job = ?", (verdict, pending, job.id))
 
-    def keep_closed(self, job: Job, closed: list[int]) -> None:
-        self._db.execute("UPDATE posts SET closed = ? WHERE job = ?", (json.dumps(closed), job.id))
+    def keep_conversations(self, job: Job, closed: dict[str, bool]) -> None:
+        self._db.execute("UPDATE posts SET conversations = ? WHERE job = ?", (json.dumps(closed), job.id))
+
+    def renew_post(self, job: int, now: float) -> None:
+        """Writes the lists again. Unlike ``add_post``, this never asks a model."""
+        self._db.execute("UPDATE posts SET state = 'waiting', reason = '', attempts = 0, ready_at = ? WHERE job = ?",
+                         (now, job))
 
     def last_list(self, repository: str, number: int) -> sqlite3.Row | None:
-        """The newest list of findings of a pull request: ``job`` and ``closed``. ``None``: it has none, or it is
-        written just now."""
+        """The newest list of findings of a pull request: ``job`` and ``conversations``. ``None``: it has none,
+        or it is written just now."""
         row = self._db.execute(
-            "SELECT job, posts.state, closed, json_array_length(reviews.data, '$.findings') AS findings "
+            "SELECT job, posts.state, conversations, json_array_length(reviews.data, '$.findings') AS findings "
             "FROM posts JOIN jobs ON jobs.id = posts.job JOIN reviews USING (job) "
             "WHERE repository = ? AND number = ? ORDER BY posts.job DESC LIMIT 1", (repository, number)).fetchone()
         return row if row and row["state"] == "done" and row["findings"] else None
@@ -693,8 +702,8 @@ class Store:
         Those that ended without one stay without it, or an update of the service would add many old ones.
         """
         return self._db.execute(
-            "SELECT jobs.id, number, head, jobs.state, jobs.reason, jobs.attempts, posts.state AS post, verdict, "
-            "pending, run, shown FROM jobs LEFT JOIN posts ON posts.job = jobs.id LEFT JOIN checks ON checks.job = jobs.id "
+            "SELECT jobs.id, number, head, jobs.state, jobs.reason, jobs.attempts, jobs.created, jobs.ready_at, "
+            "posts.state AS post, verdict, pending, run, shown FROM jobs LEFT JOIN posts ON posts.job = jobs.id LEFT JOIN checks ON checks.job = jobs.id "
             "WHERE repository = ? AND number > 0 AND (run > 0 OR run IS NULL AND (jobs.state IN ('waiting', 'running', 'batch') "
             "OR jobs.state = 'done' AND posts.state = 'waiting' AND verdict = '')) ORDER BY jobs.id",
             (repository,)).fetchall()
