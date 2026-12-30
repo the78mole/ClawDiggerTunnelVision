@@ -16,6 +16,7 @@ from test_service import NONE, World
 from clawdigger import publish
 from clawdigger.github import GitHub
 from clawdigger.platform import Check, PlatformError
+from clawdigger.texts import Texts
 
 
 class Checks(Board):
@@ -131,10 +132,10 @@ def test_refused_commit_and_failure_of_the_platform(world: World, checks: Checks
 ])
 def test_states(row: dict[str, Any], expected: tuple[str, str, str]) -> None:
     empty = {"state": "done", "reason": "", "attempts": 0, "post": None, "verdict": "", "pending": 0}
-    check = publish.check(empty | row, "English")
+    check = publish.check(empty | row, Texts("English"))
     assert check is not None
     assert (check.status, check.conclusion, check.summary) == expected
-    assert publish.check(empty, "English") is None
+    assert publish.check(empty, Texts("English")) is None
 
 
 def test_github(key: str) -> None:  # noqa: F811

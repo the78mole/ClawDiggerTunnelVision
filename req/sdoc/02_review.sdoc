@@ -1058,6 +1058,52 @@ RELATIONS:
   VALUE: UR-001
 
 [REQUIREMENT]
+MID: fd67757118464346b3975881b76c4409
+UID: REV-046
+STATUS: Verified
+STAGE: Base
+TITLE: A conversation for every finding
+STATEMENT: >>>
+The service must write a new finding as a comment on the file if its line is outside the part of the change that the platform shows, so that the finding has a conversation of its own that can be resolved. Only findings in files that the pull request does not change may stand in the text of the review alone.
+<<<
+COMMENT: >>>
+[Claude] Derived from a question by the78mole of 30.12.2026 about a finding without a comment.
+<<<
+COMMENT: >>>
+[DE] Eine Unterhaltung für jeden Befund
+
+Aussage: Der Dienst muss einen neuen Befund als Kommentar an die Datei schreiben, wenn seine Zeile außerhalb des Teils der Änderung liegt, den die Plattform anzeigt, damit der Befund eine eigene Unterhaltung hat, die sich auflösen lässt. Nur Befunde in Dateien, die der Pull Request nicht ändert, dürfen allein im Text des Reviews stehen.
+
+Kommentar: [Claude] Aus einer Frage von the78mole vom 30.12.2026 zu einem Befund ohne Kommentar abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: 1278a94f1ab44753b5d29a31bc128d46
+UID: REV-047
+STATUS: Verified
+STAGE: Base
+TITLE: Language of the reviews
+STATEMENT: >>>
+The service must write reviews, checks and answers in English, unless the configuration file of the repository names another language. The installation must not change the language. In every other language the fixed texts must be translated, too.
+<<<
+COMMENT: >>>
+[Claude] Decided by the78mole on 30.12.2026. That a small model translates the fixed texts once, and that they are English until then, is a proposal by Claude.
+<<<
+COMMENT: >>>
+[DE] Sprache der Reviews
+
+Aussage: Der Dienst muss Reviews, Checks und Antworten auf Englisch schreiben, außer die Konfigurationsdatei des Repositorys nennt eine andere Sprache. Die Installation darf die Sprache nicht ändern. In jeder anderen Sprache müssen auch die festen Texte übersetzt sein.
+
+Kommentar: [Claude] Von the78mole am 30.12.2026 entschieden. Dass ein kleines Modell die festen Texte einmal übersetzt und sie bis dahin Englisch sind, ist ein Vorschlag von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
 MID: 76a6d0f181994e78ae478d75bb5ff40d
 UID: REV-060
 STATUS: Verified

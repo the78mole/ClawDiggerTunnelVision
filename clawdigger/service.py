@@ -33,6 +33,7 @@ from clawdigger.platform import (
     PlatformError,
     Post,
     Pull,
+    Remark,
     Spoken,
 )
 from clawdigger.provider import (
@@ -57,6 +58,7 @@ from clawdigger.settings import (
 )
 from clawdigger.snapshot import Snapshot, SnapshotError
 from clawdigger.store import Job, Store
+from clawdigger.texts import Texts, translate
 
 log = logging.getLogger("clawdigger")
 
@@ -68,6 +70,9 @@ BATCH_POLL = 30
 
 #: Seconds until a review looks again whether the batches have left enough of a limit.
 RESERVED_POLL = 600
+
+#: Seconds until the language of a repository is read again for checks and answers.
+LANGUAGE_AGE = 600
 
 #: Seconds until the next attempt to show checks after GitHub refused them, usually for a missing permission.
 CHECKS_PAUSE = 3600
@@ -163,6 +168,7 @@ class Service:
         self._clock = clock
         self._settle_at = 0.0
         self._checks_at: dict[str, float] = {}
+        self._languages: dict[str, tuple[str, float]] = {}
         self._check = checkers.remote(settings.checkers) if settings.checkers else analysers.check_here
 
     # Asking GitHub -------------------------------------------------------
@@ -218,6 +224,33 @@ class Service:
         group = self._platform.group(repository, pull.author, pull.author_id)
         return named or group in settings.authors, group
 
+    # Languages --------------------------------------------------------------
+
+    def _language(self, repository: str) -> str:
+        """The language of checks and answers. The file of the default branch decides, as no job may have run yet."""
+        language, until = self._languages.get(repository, ("English", 0.0))
+        if self._clock() >= until:
+            try:
+                language = for_repository(self._settings, self._platform.file(repository, REPO_FILE)).language
+            except (PlatformError, SettingsError) as error:
+                log.warning("%s: the language stays %s: %s", repository, language, error)
+            self._languages[repository] = language, self._clock() + LANGUAGE_AGE
+        return language
+
+    def _texts(self, language: str, job: Job | None = None) -> Texts:
+        """With a job, missing texts are translated, which counts for this job."""
+        texts = Texts(language, self._store.texts(language))
+        if job and texts.missing:
+            model = self._settings.guide_model
+            provider = self._provider(model, "medium",
+                                      lambda usage: self._store.spend(job, model, usage, self._clock()))
+            try:
+                self._store.keep_texts(language, translate(provider, language, texts.missing))
+            except ProviderError as error:
+                log.warning("the fixed texts stay English instead of %s for now: %s", language, error)
+            texts = Texts(language, self._store.texts(language))
+        return texts
+
     # Commands in comments --------------------------------------------------
 
     def _listen(self, repository: str) -> None:
@@ -244,7 +277,7 @@ class Service:
 
         @relation(REV-009, REV-020, REV-027, REV-032, REV-043, scope=function)
         """
-        t = publish.Texts(self._settings.review.language)
+        t = self._texts(self._language(repository))
         name = f"{repository}#{comment.number}"
         group = "" if comment.author_id in self._settings.block else self._platform.group(
             repository, comment.author, comment.author_id)
@@ -300,7 +333,7 @@ class Service:
         """Writes into the pull request why there is no review, or not yet."""
         if job.repository not in self._settings.publish:
             return
-        t = publish.Texts(self._settings.review.language)
+        t = self._texts(self._language(job.repository))
         answer = t(text, *values)
         if force:
             slug = self._platform.own_name().removesuffix("[bot]")
@@ -317,9 +350,13 @@ class Service:
         if self._clock() < self._checks_at.get(repository, 0):
             return
         for row in self._store.checks(repository):
-            wanted = publish.check(dict(row), self._settings.review.language)
-            shown = json.dumps(vars(wanted)) if wanted else row["shown"]
-            if wanted is None or shown == row["shown"]:
+            before = json.loads(row["shown"] or "{}")
+            # What is finished keeps its language, or a new setting would write all old entries again.
+            language = before.get("language", "English") if before.get("status") == "completed" else (
+                self._language(repository))
+            wanted = publish.check(dict(row), self._texts(language))
+            shown = json.dumps(vars(wanted) | {"language": language}) if wanted else ""
+            if wanted is None or json.loads(shown) == {"language": language} | before:
                 continue
             address = f"{self._settings.url}/{repository}/pull/{row['number']}"
             try:
@@ -453,6 +490,7 @@ class Service:
         data = json.loads(review["data"])
         folder = self._fetch(job)
         settings = self._settings_of(folder, job)
+        t = self._texts(settings.language, job)
         described = self._guide(job, name, folder, data["base"], settings)
         own = self._platform.own_name()
         written = self._store.last_written(job)
@@ -471,14 +509,13 @@ class Service:
         guides = [post.id for post in self._platform.comments(job.repository, job.number)
                   if post.author == own and post.text.startswith(publish.GUIDE_MARK)]
         self._platform.write_comment(job.repository, job.number,
-                                     publish.guide(data, described, settings.language, shown), guides[0] if guides else None)
+                                     publish.guide(data, described, t, shown), guides[0] if guides else None)
         if publish.new_findings(data, written) and not any(
                 post.text.startswith(publish.review_mark(job.id)) for post in standing):
-            self._write_review(job, name, data, shown, written, settings.language)
+            self._write_review(job, name, data, found, written, t)
             shown, standing = found(), reviews()
-        self._mark_fixed(job, name, shown, conversations, settings.language)
-        self._refresh(job, name, standing, publish.overview(data, shown, self._address(job), settings.language),
-                      settings.language)
+        self._mark_fixed(job, name, shown, conversations, t)
+        self._refresh(job, name, standing, publish.overview(data, shown, self._address(job), t), t)
         pending = [entry for entry in shown if entry.pending]
         self._store.keep_verdict(job, publish.result(pending), len(pending))
 
@@ -493,7 +530,7 @@ class Service:
             return {}
 
     def _mark_fixed(self, job: Job, name: str, shown: list[Entry], conversations: dict[int, Conversation],
-                    language: str) -> None:
+                    t: Texts) -> None:
         """Also makes up for what an earlier attempt could not do. What a person has opened again stays open.
 
         Without the right to close conversations, the note in the comment has to do.
@@ -510,7 +547,7 @@ class Service:
             talk = conversations.get(entry.remark.id)
             closed = talk is not None and talk.closed
             if not noted:  # first, or a failure below would leave a closed conversation without a reason
-                self._platform.rewrite_remark(job.repository, entry.remark.id, publish.remark(entry, language, closed))
+                self._platform.rewrite_remark(job.repository, entry.remark.id, publish.remark(entry, t, closed))
             if talk and not closed and may_close:
                 try:
                     self._platform.close_conversation(job.repository, talk.id)
@@ -522,15 +559,19 @@ class Service:
                 else:
                     noted = closed = True
             if noted and closed:
-                self._platform.rewrite_remark(job.repository, entry.remark.id, publish.remark(entry, language, True))
+                self._platform.rewrite_remark(job.repository, entry.remark.id, publish.remark(entry, t, True))
 
-    def _write_review(self, job: Job, name: str, data: dict[str, Any], shown: list[Entry], written: int,
-                      language: str) -> None:
+    def _write_review(self, job: Job, name: str, data: dict[str, Any], found: Callable[[], list[Entry]],
+                      written: int, t: Texts) -> None:
         mark = publish.review_mark(job.id)
+        shown = found()
         try:
             visible = self._platform.visible_lines(job.repository, job.target, job.head)
-            remarks = publish.new_remarks(data, job.id, visible, written, language)
-            text = publish.overview(data, shown, self._address(job), language, remarks)
+            if self._write_file_remarks(job, name, publish.file_remarks(
+                    data, job.id, visible, shown, written, f"{self._settings.url}/{job.repository}", t)):
+                shown = found()  # with their addresses
+            remarks = publish.new_remarks(data, job.id, visible, shown, written, t)
+            text = publish.overview(data, shown, self._address(job), t, remarks)
             self._platform.write_review(job.repository, job.number, job.head, f"{mark}\n{text}", remarks)
         except PlatformError as error:
             if error.status not in (404, 422):
@@ -538,15 +579,26 @@ class Service:
             # GitHub does not know or refuses a commit that a forced push has removed. Then everything goes
             # into the text.
             log.warning("%s: %s, the remarks go into the text", name, error)
-            text = publish.overview(data, shown, self._address(job), language)
+            text = publish.overview(data, shown, self._address(job), t)
             self._platform.write_review(job.repository, job.number, None, f"{mark}\n{text}", [])
 
-    def _refresh(self, job: Job, name: str, standing: list[Post], text: str, language: str) -> None:
+    def _write_file_remarks(self, job: Job, name: str, remarks: list[Remark]) -> bool:
+        """What GitHub refuses goes into the text of the review."""
+        for remark in remarks:
+            try:
+                self._platform.write_file_remark(job.repository, job.number, job.head, remark)
+            except PlatformError as error:
+                if error.status not in (404, 422):
+                    raise
+                log.warning("%s: no comment on %s: %s", name, remark.path, error)
+        return bool(remarks)
+
+    def _refresh(self, job: Job, name: str, standing: list[Post], text: str, t: Texts) -> None:
         """The newest review shows the state of now, also if this job found nothing new. The others point to it."""
         if not standing:
             return
         newest = max(standing, key=lambda post: post.id)
-        pointer = publish.replaced(f"{self._address(job)}#pullrequestreview-{newest.id}", language)
+        pointer = publish.replaced(f"{self._address(job)}#pullrequestreview-{newest.id}", t)
         for post in standing:
             wanted = f"{post.text.splitlines()[0]}\n{text if post is newest else pointer}"
             if post.text.replace("\r\n", "\n").strip() == wanted.strip():
@@ -660,7 +712,7 @@ class Service:
             inner.check()  # before the analysers run again
         result = review(snapshot, KeepingProvider(inner, self._store, job), f"{job.title}\n\n{job.description}",
                         settings, lambda shown: analysers.run(shown, check=self._check, packs=settings.rules),
-                        job.marker, earlier, look_again)
+                        job.marker, earlier, look_again, self._texts(settings.language, job))
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, output.data(result),
                                 output.markdown(result), self._clock(), job.repository in self._settings.publish)
         log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)

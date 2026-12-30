@@ -22,6 +22,7 @@ from clawdigger import analysers, kicad, requirements, usages
 from clawdigger.provider import Provider, ProviderError, Tool, Usage
 from clawdigger.settings import PACKS, PRINCIPLES, ReviewSettings
 from clawdigger.snapshot import Snapshot, split_lines
+from clawdigger.texts import Texts
 
 SEVERITIES = ("critical", "high", "medium", "low")
 BLOCKING = SEVERITIES[:3]
@@ -309,7 +310,7 @@ def review(
     snapshot: Snapshot, provider: Provider, description: str = "",
     settings: ReviewSettings | None = None, run_analysers: Callable[..., list[analysers.Report]] = analysers.run,
     marker: str = "", earlier: Iterable[Finding] = (),
-    look_again: bool = True,
+    look_again: bool = True, texts: Texts | None = None,
 ) -> Review:
     """Runs the analysers and all passes. Raises ``ProviderError`` if a pass fails.
 
@@ -386,7 +387,7 @@ def review(
         error.usage.add(result.usage)
         raise
     result.requirements = checked.tree
-    facts = _facts(problems, settings)
+    facts = _facts(problems, settings, texts or Texts(language))
     kept, fresh = _known_facts(facts, [finding for finding in earlier if finding.search == 0], result)
     room = max(0, MAX_FACTS - len(kept))
     result.findings += kept + fresh[:room]
@@ -396,7 +397,7 @@ def review(
     return result
 
 
-def _facts(problems: list[requirements.Problem], settings: ReviewSettings) -> list[Finding]:
+def _facts(problems: list[requirements.Problem], settings: ReviewSettings, t: Texts) -> list[Finding]:
     """Errors in the tree of requirements. The model has no say in them.
 
     @relation(REV-039, scope=function)
@@ -407,7 +408,7 @@ def _facts(problems: list[requirements.Problem], settings: ReviewSettings) -> li
         serious.add("without-parent")
     found = []
     for problem in problems:
-        text = problem.text(settings.language)
+        text = problem.text(t)
         found.append(Finding("defect", problem.rule, "medium" if problem.rule in serious else "low",
                              problem.path, problem.line, text, text, "StrictDoc", search=0, key=problem.key))
     return found

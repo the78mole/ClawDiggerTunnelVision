@@ -23,6 +23,7 @@ from pathlib import PurePosixPath
 
 from clawdigger.analysers import MAX_FILE
 from clawdigger.snapshot import Snapshot, split_lines
+from clawdigger.texts import Texts
 
 MAX_DOCUMENTS = 1000
 MAX_SHOWN = 30  # changed requirements with their tree
@@ -36,28 +37,16 @@ _ITEM = re.compile(r"(?:- |  )([A-Z]+): (.+)")
 #: Blocks that hold no requirement.
 _NO_REQUIREMENT = {"DOCUMENT", "GRAMMAR", "DOCUMENT_FROM_FILE", "SECTION", "TEXT"}
 _MARKER = re.compile(r"@relation\(([^()]{1,500})\)")
-#: Text of every kind of problem.
+#: Text of every kind of problem. The German one is in ``texts``.
 TEXTS = {
-    "English": {
-        "syntax": "StrictDoc cannot read this document: a line is neither a node nor a field, or a text has no end (<<<).",
-        "duplicate-uid": "The UID {0} also exists at {1}.",
-        "missing-target": "{0} names {1} as {2}, but {1} does not exist.",
-        "cycle": "The parents form a circle: {0}.",
-        "without-parent": "{0} has no parent, although requirements of this level need one.",
-        "lost-parent": "{0} has no parent any more. Before the change it was {1}.",
-        "without-code": "No code names {0} any more. Before the change it was {1}.",
-        "unknown-requirement": "The code names the requirement {0}, which does not exist.",
-    },
-    "German": {
-        "syntax": "StrictDoc kann dieses Dokument nicht lesen: Eine Zeile ist weder Knoten noch Feld, oder ein Text hat kein Ende (<<<).",
-        "duplicate-uid": "Die UID {0} gibt es auch in {1}.",
-        "missing-target": "{0} nennt {1} als {2}, aber {1} gibt es nicht.",
-        "cycle": "Die Parents bilden einen Kreis: {0}.",
-        "without-parent": "{0} hat keinen Parent, obwohl Anforderungen dieser Ebene einen brauchen.",
-        "lost-parent": "{0} hat keinen Parent mehr. Vor der Änderung war es {1}.",
-        "without-code": "Kein Code nennt {0} noch. Vor der Änderung war es {1}.",
-        "unknown-requirement": "Der Code nennt die Anforderung {0}, die es nicht gibt.",
-    },
+    "syntax": "StrictDoc cannot read this document: a line is neither a node nor a field, or a text has no end (<<<).",
+    "duplicate-uid": "The UID {0} also exists at {1}.",
+    "missing-target": "{0} names {1} as {2}, but {1} does not exist.",
+    "cycle": "The parents form a circle: {0}.",
+    "without-parent": "{0} has no parent, although requirements of this level need one.",
+    "lost-parent": "{0} has no parent any more. Before the change it was {1}.",
+    "without-code": "No code names {0} any more. Before the change it was {1}.",
+    "unknown-requirement": "The code names the requirement {0}, which does not exist.",
 }
 #: What looks like a real UID and not like an example in a comment or a test.
 _UID = re.compile(r"(?=.*\d)[\w.:/-]{2,100}")
@@ -115,9 +104,8 @@ class Problem:
     #: What fills the gaps of the text in ``TEXTS``.
     values: tuple[str, ...] = ()
 
-    def text(self, language: str) -> str:
-        texts = TEXTS["German" if language.lower().startswith(("german", "deutsch")) else "English"]
-        return texts[self.rule].format(*self.values)
+    def text(self, t: Texts) -> str:
+        return t(TEXTS[self.rule], *self.values)
 
     @property
     def rule(self) -> str:
