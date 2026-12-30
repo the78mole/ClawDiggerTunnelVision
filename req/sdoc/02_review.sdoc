@@ -1159,14 +1159,14 @@ STATEMENT: >>>
 The web page must protect everything that changes something, such as pausing a repository, against people who only reach its address.
 <<<
 COMMENT: >>>
-[Claude] Requested by the78mole on 30.12.2026, but not to be built yet, because their home network is safe at the moment. Until then, everybody who reaches the page can pause repositories. The page only refuses forms of other web pages.
+[Claude] Requested by the78mole on 30.12.2026, but not to be built yet, because their home network is safe at the moment. Until then, everybody who reaches the page can pause repositories and start reviews of whole repositories, which cost money up to the limits. The page only refuses forms of other web pages.
 <<<
 COMMENT: >>>
 [DE] Schutz der Änderungen auf der Webseite
 
 Aussage: Die Webseite muss alles, was etwas ändert, etwa das Pausieren eines Repositorys, vor Personen schützen, die nur ihre Adresse erreichen.
 
-Kommentar: [Claude] Von the78mole am 30.12.2026 gewünscht, aber noch nicht umzusetzen, weil das eigene Heimnetz momentan sicher ist. Bis dahin kann jeder, der die Seite erreicht, Repositories pausieren. Die Seite lehnt nur Formulare fremder Webseiten ab.
+Kommentar: [Claude] Von the78mole am 30.12.2026 gewünscht, aber noch nicht umzusetzen, weil das eigene Heimnetz momentan sicher ist. Bis dahin kann jeder, der die Seite erreicht, Repositories pausieren und Reviews ganzer Repositories starten, die bis zu den Limits Geld kosten. Die Seite lehnt nur Formulare fremder Webseiten ab.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -1194,3 +1194,49 @@ Kommentar: [Claude] Aus einer Meldung von the78mole vom 30.12.2026 über einen z
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-003
+
+[REQUIREMENT]
+MID: 5a5e2774995348d081c19b8437a16e0d
+UID: REV-052
+STATUS: Verified
+STAGE: Base
+TITLE: Review of a whole repository
+STATEMENT: >>>
+The web page must be able to start a review of all files of a repository as they are now, with one button for the normal and one for the deep review. Before it starts, the web page must show the expected cost, and the review must only start when a person confirms it.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 30.12.2026. The estimate and the confirmation are an addition by Claude.
+<<<
+COMMENT: >>>
+[DE] Review eines ganzen Repositorys
+
+Aussage: Die Webseite muss ein Review aller Dateien eines Repositorys in ihrem jetzigen Stand starten können, mit je einem Knopf für das normale und das tiefe Review. Vor dem Start muss sie die voraussichtlichen Kosten zeigen, und das Review darf erst starten, wenn eine Person das bestätigt.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet. Schätzung und Bestätigung sind eine Ergänzung von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040
+
+[REQUIREMENT]
+MID: 3f1c54a3ec3847f48c012eba05ec3e41
+UID: REV-053
+STATUS: Verified
+STAGE: Base
+TITLE: Findings of a whole repository on GitHub
+STATEMENT: >>>
+The service must write the result of a review of a whole repository to GitHub if the repository is in the list publish. Findings that could be security holes must not stand there in public, but in a confidential place. The public text must only say that there are such findings. If there is no confidential place, they must only stand on the web page.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 30.12.2026, who named critical holes and proposed a private gist or the security area of GitHub. When in doubt, a finding counts as confidential.
+<<<
+COMMENT: >>>
+[DE] Befunde eines ganzen Repositorys auf GitHub
+
+Aussage: Der Dienst muss das Ergebnis eines Reviews des ganzen Repositorys auf GitHub schreiben, wenn das Repository in der Liste publish steht. Befunde, die Sicherheitslücken sein könnten, dürfen dort nicht öffentlich stehen, sondern an einem vertraulichen Ort. Der öffentliche Text darf nur sagen, dass es solche Befunde gibt. Gibt es keinen vertraulichen Ort, dürfen sie nur auf der Webseite stehen.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet, der kritische Lücken nannte und einen privaten Gist oder den Sicherheitsbereich von GitHub vorschlug. Im Zweifel gilt ein Befund als vertraulich.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-052

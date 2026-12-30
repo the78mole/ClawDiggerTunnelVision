@@ -633,3 +633,36 @@ def test_missing_right_is_named(key: str) -> None:
     with pytest.raises(PlatformError, match="Pull requests: Read and write") as error:
         GitHub("https://github.com", 7, key, Server(may_write=False)).write_comment("a/b", 3, "x", None)
     assert error.value.status == 0
+
+
+def test_issue_and_advisory_stand_once(key: str) -> None:
+    """@relation(REV-053, PROP-018, scope=function)"""
+    calls: list[tuple[str, str, Any]] = []
+    rights = {"issues": "write"}
+    issues: list[dict[str, Any]] = [{"number": 3, "id": 900, "user": {"login": "x"}, "body": "<!-- m -->"}]
+    drafts: list[dict[str, Any]] = []
+
+    def server(method: str, address: str, _headers: dict[str, str], body: bytes | None) -> Any:
+        path, sent = address.removeprefix("https://api.github.com"), json.loads(body or b"null")
+        calls.append((method, path, sent))
+        if path.endswith("/access_tokens"):
+            return {"token": "x", "expires_at": "2099-01-01T00:00:00Z"}
+        if method == "GET" and "/issues?" in path:
+            return issues
+        if method == "GET" and "/security-advisories?" in path:
+            return drafts
+        return {"id": 5, "slug": "digger", "permissions": rights, "number": 8, "html_url": "new"}
+
+    github = GitHub("https://github.com", 7, key, server)
+    assert github.write_issue("a/b", "T", "<!-- m --> x", "<!-- m -->", 0) == 8  # the other one is of a stranger
+    issues.append({"number": 7, "id": 901, "user": {"login": BOT}, "body": "<!-- m --> x"})
+    assert github.write_issue("a/b", "T", "<!-- m --> x", "<!-- m -->", 0) == 7
+    assert calls[-1] == ("PATCH", "/repos/a/b/issues/7", {"title": "T", "body": "<!-- m --> x"})
+    with pytest.raises(PlatformError, match="Repository security advisories: Read and write") as error:
+        github.write_advisory("a/b", "T", "<!-- m --> x", "<!-- m -->", "high")
+    assert error.value.status == 403
+    rights["repository_advisories"] = "write"
+    assert github.write_advisory("a/b", "T", "<!-- m --> x", "<!-- m -->", "high") == "new"
+    assert calls[-1][2]["vulnerabilities"] == [{"package": {"ecosystem": "other", "name": "b"}}]
+    drafts.append({"description": "<!-- m --> x", "html_url": "old"})
+    assert github.write_advisory("a/b", "T", "<!-- m --> x", "<!-- m -->", "high") == "old"

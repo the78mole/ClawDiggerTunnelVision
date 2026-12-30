@@ -103,6 +103,9 @@ class Platform(Protocol):
 
     def newest_commit(self, repository: str, branch: str) -> str: ...
 
+    def default_commit(self, repository: str) -> str:
+        """The newest commit of the default branch."""
+
     def group(self, repository: str, login: str, account: int) -> str:
         """``maintainers``, ``collaborators`` or ``outside``."""
 
@@ -138,6 +141,15 @@ class Platform(Protocol):
         """Adds a check to a commit, or changes ``run``, and gives its ID. Needs a right of its own.
 
         ``address`` is the page with more about it.
+        """
+
+    def write_issue(self, repository: str, title: str, text: str, mark: str, number: int) -> int:
+        """Gives its number. It replaces issue ``number``, or if this is 0 a recent one that starts with ``mark``."""
+
+    def write_advisory(self, repository: str, title: str, text: str, mark: str, severity: str) -> str:
+        """A private draft about security holes. Gives its address, also if one that starts with ``mark`` exists.
+
+        Needs a right of its own, and the platform does not have such drafts for every repository.
         """
 
     def visible_lines(self, repository: str, base: str, head: str) -> dict[str, set[int]]:

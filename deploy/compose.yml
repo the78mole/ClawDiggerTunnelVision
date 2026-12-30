@@ -20,7 +20,7 @@ services:
       TZ: ${TZ:-Europe/Berlin}
     volumes:
       - data:/data
-      - control:/control:ro
+      - control:/control  # takes the orders of the web page away
       - socket:/run/clawdigger
       - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
       - ./secrets:/run/secrets:ro

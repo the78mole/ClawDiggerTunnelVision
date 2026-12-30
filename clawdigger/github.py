@@ -37,9 +37,11 @@ PERMISSIONS = {"contents": "read", "metadata": "read", "pull_requests": "read"}
 WRITING = {"metadata": "read", "pull_requests": "write"}
 #: GitHub closes conversations only for those who may write code. This token is used for nothing else.
 CLOSING = {"contents": "write", "metadata": "read", "pull_requests": "write"}
-#: For a reaction, if ``WRITING`` is not enough. GitHub only documents "issues" for it, but refuses that alone in a
-#: pull request.
-REACTING = {"issues": "write", "metadata": "read", "pull_requests": "write"}
+#: For GitHub, a reaction to a comment belongs to the issues, also in a pull request. Also for issues themselves.
+REACTING = {"issues": "write", "metadata": "read"}
+#: For a reaction in a pull request, if ``WRITING`` is not enough. GitHub only documents "issues" for it, but refuses
+#: that alone there.
+SEEING = REACTING | {"pull_requests": "write"}
 #: Only for the entry among the checks of a commit.
 CHECKING = {"checks": "write", "metadata": "read"}
 _HUNK = re.compile(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
@@ -150,6 +152,9 @@ class GitHub:
 
     def newest_commit(self, repository: str, branch: str) -> str:
         return str(self._get(repository, f"/git/ref/heads/{quote(branch)}")["object"]["sha"])
+
+    def default_commit(self, repository: str) -> str:
+        return str(self._get(repository, "/commits/HEAD")["sha"])
 
     def group(self, repository: str, login: str, account: int) -> str:
         """Group of a person by the role in the repository. Without a clear answer: ``outside``.
@@ -271,7 +276,7 @@ class GitHub:
         except PlatformError as error:
             if error.status != 403:
                 raise
-            token = self._token_for(repository, REACTING, "Issues", 403)
+            token = self._token_for(repository, SEEING, "Issues", 403)
             self._call("POST", f"/repos/{repository}{path}", token, {"content": "eyes"})
 
     def show_check(self, repository: str, head: str, job: int, run: int | None, address: str, check: Check) -> int:
@@ -286,6 +291,38 @@ class GitHub:
             self._call("PATCH", f"{path}/{run}", token, body)
             return run
         return self._call("POST", path, token, body | {"head_sha": head})["id"]
+
+    def write_issue(self, repository: str, title: str, text: str, mark: str, number: int) -> int:
+        """@relation(REV-053, scope=function)"""
+        token = self._token_for(repository, REACTING, "Issues", 403)
+        path = f"/repos/{repository}/issues"
+        if not number:
+            recent = self._call("GET", f"{path}?state=all&sort=created&direction=desc&per_page=100", token)
+            own = self.own_name()
+            number = next((post.id for post in (_post(item | {"id": item["number"]}) for item in recent)
+                           if post.author == own and post.text.startswith(mark)), 0)
+        body = {"title": title, "body": text}
+        if number:
+            self._call("PATCH", f"{path}/{number}", token, body)
+            return number
+        return self._call("POST", path, token, body)["number"]
+
+    def write_advisory(self, repository: str, title: str, text: str, mark: str, severity: str) -> str:
+        """@relation(REV-053, PROP-018, scope=function)"""
+        granted = self._call("GET", f"/repos/{repository}/installation", self._proof()).get("permissions") or {}
+        # GitHub does not document the name of this right for tokens, but tells it once somebody has given it.
+        right = next((name for name, access in granted.items() if name.endswith("advisories") and access == "write"), "")
+        if not right:
+            raise PlatformError("the GitHub App has no permission \"Repository security advisories: Read and write\" in "
+                                f"{repository}", 403)
+        token = self.token(repository, {"metadata": "read", right: "write"})
+        path = f"/repos/{repository}/security-advisories"
+        for item in self._call("GET", f"{path}?state=draft&sort=created&direction=desc&per_page=100", token):
+            if (item.get("description") or "").startswith(mark):
+                return item["html_url"]
+        name = {"ecosystem": "other", "name": repository.split("/")[1]}
+        return self._call("POST", path, token, {"summary": title, "description": text, "severity": severity,
+                                                "vulnerabilities": [{"package": name}]})["html_url"]
 
     def _write(self, repository: str, method: str, path: str, body: dict[str, Any]) -> None:
         token = self._token_for(repository, WRITING, "Pull requests")

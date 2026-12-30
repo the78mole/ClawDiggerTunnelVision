@@ -1,0 +1,404 @@
+"""Review of a whole repository, from the order on the web page to the result.
+
+@relation(REV-052, PROP-017, scope=file)
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from test_commands import Talk
+from test_review import commit, decision, finding, git
+from test_service import NONE, World
+
+from clawdigger import output, publish, whole
+from clawdigger.control import Control
+from clawdigger.platform import PlatformError
+from clawdigger.provider import Answer, ProviderError, Usage
+from clawdigger.review import Finding, Review, review
+from clawdigger.settings import ReviewSettings
+from clawdigger.snapshot import Snapshot
+from clawdigger.texts import Texts
+
+KEEP = {"decisions": [decision(1, "keep")]}
+
+
+class Whole(World):
+    def __init__(self, folder: Path, config: str = "") -> None:
+        super().__init__(folder, "publish: [a/b]\n" + config)
+        self.settings.control.mkdir()
+        self.talk = Talk(self)
+        self.issues: list[tuple[str, str, str, int]] = []
+        self.advisories: list[tuple[str, ...]] = []
+        self.refuse: list[PlatformError] = []  # for advisories
+        self.fail: list[PlatformError] = []  # for issues
+        github: Any = self.github
+        github.write_issue, github.write_advisory = self.write_issue, self.write_advisory
+        self.control = Control(self.settings.control)
+
+    def write_issue(self, _repository: str, *issue: Any) -> int:
+        if self.fail:
+            raise self.fail.pop(0)
+        self.issues.append(issue)
+        return 12
+
+    def write_advisory(self, _repository: str, *advisory: str) -> str:
+        if self.refuse:
+            raise self.refuse.pop(0)
+        self.advisories.append(advisory)
+        return "https://github.com/a/b/security/advisories/GHSA-1"
+
+    def order(self, order: str) -> None:
+        self.control.give_order("a/b", order)
+        self.service.orders()
+        assert self.control.order("a/b") == ""
+
+    def work(self) -> None:
+        while self.service.work():
+            pass
+
+    def job(self) -> Any:
+        return self.store.latest_job("a/b", 0)
+
+    def data(self) -> dict[str, Any]:
+        row = self.store.review(self.job().id)
+        assert row is not None
+        return json.loads(row["data"])
+
+
+@pytest.fixture
+def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Whole:
+    monkeypatch.setattr(whole, "PART_LINES", 2)
+    world = Whole(tmp_path)
+    commit(world.origin, {"b.py": "b = 1\nbb = 2\n", "c.csv": "1\n", "uv.lock": "x\n"})  # with a.py: two parts
+    return world
+
+
+def test_parts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    git(tmp_path, "init", "-q")
+    (tmp_path / "bin").write_bytes(b"\0\1")
+    head = commit(tmp_path, {"a.py": "1\n" * 5, "b/c ü.py": "1\n2", "b/d.py": "1\n", "big.txt": "x" * 500, "e.svg": "x\n",
+                             "empty": "", "gen.py": "1\n"})
+    monkeypatch.setattr(whole, "PART_LINES", 3)
+    monkeypatch.setattr(whole, "MAX_FILE", 400)
+    settings = ReviewSettings(ignore=("gen.py",))
+    parts, left_out = whole.split(whole.snapshot(tmp_path, head, settings))
+    assert parts == [whole.Part(("a.py",), 5), whole.Part(("b/c ü.py", "b/d.py"), 3)]
+    assert left_out == ["big.txt"]
+    shown = whole.snapshot(tmp_path, head, settings, parts[1].files)
+    assert shown.changed_lines == {"b/c ü.py": {1, 2}, "b/d.py": {1}}
+    assert "a.py" not in shown.diff()
+    assert "a.py" in shown.list()
+
+
+def test_nothing_starts_before_the_estimate_is_confirmed(world: Whole) -> None:
+    world.order("standard")
+    job = world.job()
+    assert (job.state, job.head, job.estimate > 1.4) == ("offered", git(world.origin, "rev-parse", "main"), True)
+    world.round()
+    assert world.models == []
+    world.order("deep")  # another estimate replaces the first one
+    assert [job.state for job in world.store.jobs()] == ["offered", "skipped"]
+    world.order(f"start {job.id}")  # from a page that is out of date
+    assert world.job().state == "offered"
+    world.order(f"stop {world.job().id}")
+    assert (world.job().state, world.store.open_whole("a/b")) == ("skipped", None)
+    assert world.store.spent() == []
+
+
+def test_whole_repository_is_reviewed_in_parts(world: Whole) -> None:
+    world.order("deep")
+    world.order(f"start {world.job().id}")
+    world.answers = [{"findings": [finding(path="a.py")]}, NONE, NONE, KEEP,
+                     {"findings": [finding(path="b.py", severity="low")]}, NONE, NONE, KEEP]
+    world.service.work()
+    assert (world.job().state, world.store.parts(world.job())["done"]) == ("waiting", 1)
+    world.order("standard")  # one after the other
+    assert len(world.store.jobs()) == 1
+    world.work()
+    data = world.data()
+    assert [found["path"] for found in data["findings"]] == ["a.py", "b.py"]
+    assert (data["parts"], data["verdict"], data["reviewed_lines"]) == ({"done": 2, "total": 2}, "open", 3)
+    assert set(world.models) == {"claude-opus-5-6"}
+    assert data["cost"] == pytest.approx(world.store.cost(world.job()))
+    assert world.store.next_note(world.now) is None
+    ((title, text, mark, _),) = world.issues
+    assert title.startswith("ClawDigger: review of the whole repository, commit ")
+    assert text.startswith(mark)
+    assert f"[`a.py`, line 1](https://github.com/a/b/blob/{world.job().head}/a.py#L1)" in text
+    assert text.index("`a.py`") < text.index("`b.py`")  # the worst first
+    assert "security" not in text
+    assert world.advisories == []
+    assert world.store.checks("a/b") == []
+    assert {(run.command, run.author) for run in world.store.runs("a/b")} == {("whole deep", "")}
+    assert world.store.totals(0)["a/b"]["pulls"] == 0
+
+
+HOLE = {"rule": "SEC-01", "severity": "low", "title": "Hole", "text": "Bad"}
+
+
+def review_all(world: Whole, *findings: dict[str, Any]) -> None:
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    keep = {"decisions": [decision(number, "keep") for number in range(1, len(findings) + 1)]}
+    world.answers = [{"findings": list(findings)}, NONE, NONE, *([keep] if findings else []), NONE, NONE, NONE]
+    world.work()
+
+
+def test_security_holes_are_confidential(world: Whole) -> None:
+    """@relation(REV-053, scope=function)"""
+    world.fail = [PlatformError("no answer")]
+    review_all(world, finding(path="a.py", title="Harmless"), finding(path="a.py", **HOLE))
+    assert (len(world.advisories), len(world.issues)) == (1, 0)
+    world.now += 301
+    world.work()
+    ((_, draft, mark, severity),), ((_, issue, _, _),) = world.advisories, world.issues  # the draft only once
+    assert (draft.startswith(mark), severity) == (True, "low")
+    assert ("Hole" in draft, "Harmless" in draft) == (True, False)
+    assert ("Hole" in issue, "SEC-01" in issue, "Harmless" in issue) == (False, False, True)
+    assert "Findings: 1." in issue
+    assert "(https://github.com/a/b/security/advisories/GHSA-1)" in issue
+
+
+def test_without_the_permission_holes_only_stand_on_the_web_page(world: Whole) -> None:
+    """@relation(REV-053, scope=function)"""
+    world.refuse = [PlatformError("no permission", 403)]
+    review_all(world, finding(path="a.py", **HOLE))
+    ((_, issue, _, _),) = world.issues
+    assert "They only stand on the web page" in issue
+    assert "Hole" not in issue
+    assert tuple(world.store.whole_result(world.job())) [:3] == (12, "", "no permission")
+    world.service.publish(world.job().id)  # after somebody has given the permission
+    world.work()
+    assert [number for *_, number in world.issues] == [0, 12]
+    assert "GHSA-1" in world.issues[1][1]
+    assert world.store.whole_result(world.job())["refused"] == ""
+
+
+def test_draft_that_fails_for_now_holds_back_the_issue(world: Whole) -> None:
+    """@relation(REV-053, scope=function)"""
+    world.refuse = [PlatformError("too many requests", 429)]
+    review_all(world, finding(path="a.py", **HOLE))
+    assert world.issues == []
+    world.now += 301
+    world.work()
+    assert "GHSA-1" in world.issues[0][1]
+
+
+def test_only_repositories_in_publish_get_an_issue(world: Whole) -> None:
+    object.__setattr__(world.settings, "publish", ())
+    review_all(world)
+    assert (world.job().state, world.issues) == ("done", [])
+
+
+@pytest.mark.parametrize(("more", "secret"), [
+    ({}, False), ({"severity": "critical"}, True), ({"rule": "SEC-10", "severity": "low"}, True), ({"rule": "S608"}, True),
+    ({"rule": "SEQ-01"}, False), ({"analyser": "zizmor"}, True), ({"text": "An attacker can read it."}, True),
+    ({"security": True, "text": "Ein Angreifer liest alles."}, True), ({"rule": "ERR-05"}, True),
+    ({"text": "The check can be bypassed."}, True), ({"kind": "clean_code", "severity": "none", "text": "the secret is named twice"}, False)])
+def test_what_is_confidential(more: dict[str, Any], secret: bool) -> None:
+    """@relation(REV-053, scope=function)"""
+    found = {"kind": "defect", "rule": "COR-01", "severity": "high", "title": "T", "text": "Text", "analyser": ""} | more
+    assert publish.confidential(found) is secret
+
+
+def test_issue_has_a_limit(world: Whole) -> None:
+    review_all(world)
+    many = [finding(path=f"a{number}.py", text="<" * 3000) | {"kind": "defect", "analyser": "", "search": 1}
+            for number in range(20)]
+    data = world.data() | {"findings": many, "left_out": [f"b{number}" for number in range(12)]}
+    text = publish.whole_issue(data, "<!-- m -->", "", "https://github.com/a/b", Texts("English"))
+    assert len(text) < 65_536
+    assert "The rest is cut off." in text
+    assert "`b9`, 2 more" in text
+    assert text.endswith("</sub>")
+
+
+def test_pull_requests_come_first(world: Whole) -> None:
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    world.push(1, {"d.py": "d = 1\n"})
+    world.service.poll()
+    world.now += 600
+    world.answers = [NONE, NONE, NONE]
+    world.service.work()
+    assert world.states() == [(0, "waiting"), (1, "done")]
+
+
+def test_stop_keeps_what_is_finished(world: Whole) -> None:
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    world.answers = [NONE, NONE, NONE]
+    world.service.work()
+    world.order(f"stop {world.job().id}")
+    world.work()
+    assert (world.job().state, world.data()["parts"]) == ("done", {"done": 1, "total": 2})
+    assert world.data()["ended"] == "stopped on the web page"
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    world.order(f"stop {world.job().id}")
+    world.work()
+    assert (world.job().state, world.job().reason) == ("skipped", "stopped on the web page")
+
+
+def test_stop_still_finishes_a_part_that_waits_for_its_next_attempt(world: Whole) -> None:
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    world.answers = [NONE, ProviderError("down", Usage())]
+    world.service.work()
+    assert world.job().state == "waiting"
+    world.order(f"stop {world.job().id}")
+    world.work()
+    assert world.job().state == "waiting"  # not before the time of the next attempt
+    world.now += 30_000
+    world.answers = [NONE, NONE]
+    world.work()
+    assert (world.job().state, world.data()["parts"]) == ("done", {"done": 1, "total": 2})
+
+
+def test_stop_during_the_first_call_of_a_part_still_finishes_it(world: Whole) -> None:
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    world.store.next_job(world.now)
+    assert world.job().state == "running"
+    world.order(f"stop {world.job().id}")
+    part = world.store.next_part(world.job())
+    assert part is not None
+    world.store.keep_part(world.job(), part["number"], {}, world.now)
+    assert world.store.next_part(world.job()) is None
+
+
+@pytest.mark.parametrize("finished", [0, 1])
+@pytest.mark.parametrize("fails", [False, True])
+def test_stop_during_the_fetch_begins_nothing(world: Whole, monkeypatch: pytest.MonkeyPatch, finished: int, fails: bool) -> None:
+    """@relation(REV-052, scope=function)"""
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    world.answers = [NONE, NONE, NONE] * finished
+    for _ in range(finished):
+        world.service.work()
+    fetch, asked = world.service._fetch, len(world.models)
+
+    def stopped(job: Any) -> Path:
+        monkeypatch.setattr(world.service, "_fetch", fetch)
+        world.order(f"stop {job.id}")
+        if fails:
+            raise PlatformError("not there for now", 502)
+        return fetch(job)
+
+    monkeypatch.setattr(world.service, "_fetch", stopped)
+    world.service.work()
+    world.now += 3600
+    world.work()
+    assert len(world.models) == asked
+    assert world.job().state == ("done" if finished else "skipped")
+    assert world.store.parts(world.job())["done"] == finished
+
+
+def test_counter_check_can_add_the_mark_for_a_hole(world: Whole) -> None:
+    """@relation(REV-053, scope=function)"""
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    marks = {"decisions": [decision(1, "keep", security=True), decision(2, "keep", security=False)]}
+    world.answers = [{"findings": [finding(path="a.py", title="Lücke", security=False),
+                                   finding(path="a.py", title="Weitere", security=True)]}, NONE, NONE, marks, NONE, NONE, NONE]
+    world.work()
+    assert [found["security"] for found in world.data()["findings"]] == [True, True]
+    assert "Lücke" not in world.issues[0][1]
+
+
+def test_orders_wait_if_they_cannot_be_removed(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Otherwise every look would make a new estimate."""
+    monkeypatch.setattr(Control, "possible", False)
+    world.control.give_order("a/b", "standard")
+    for _ in range(3):
+        world.service.orders()
+    assert world.store.jobs() == []
+
+
+def test_only_other_parts_can_repeat_a_finding(tmp_path: Path) -> None:
+    git(tmp_path, "init", "-q")
+    head = commit(tmp_path, {"a.py": "a = 1\n"})
+    shown = whole.snapshot(tmp_path, head, ReviewSettings())
+
+    def part(*titles: str) -> dict[str, Any]:
+        found = [Finding(**finding(path="a.py", title=title), security=title == "Three") for title in titles]
+        return output.data(Review("m", shown.base, head, 1, findings=found, reports=[]))
+
+    result = whole.combine([part("One", "Two"), part("Three")], shown, ReviewSettings(), Texts("English"))
+    assert [(found.title, found.security) for found in result.findings] == [("One", True), ("Two", False)]
+    assert [dropped.finding.title for dropped in result.dropped] == ["Three"]
+
+
+def test_failure_in_a_part_keeps_the_others(world: Whole) -> None:
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    world.answers = [NONE, NONE, NONE, NONE, *[ProviderError("down", Usage()) for _ in range(5)]]
+    for _ in range(6):
+        world.work()
+        world.now += 30_000
+    assert world.answers == []
+    assert world.data()["ended"] == "ProviderError: down"
+    assert (world.job().state, world.data()["parts"]) == ("done", {"done": 1, "total": 2})
+
+
+def test_limits_hold_between_parts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(whole, "PART_LINES", 2)
+    world = Whole(tmp_path, "limits: {five_hours: 1}\n")
+    commit(world.origin, {"b.py": "b = 1\nbb = 2\n"})
+    world.order("standard")
+    world.order(f"start {world.job().id}")
+    world.answers = [NONE, NONE, NONE]
+    world.work()
+    assert world.job().state == "waiting"
+    assert "are left (5 hours)" in world.job().reason
+    world.now = world.job().ready_at + 1
+    world.control.pause("a/b")
+    world.work()
+    assert (world.job().state, world.job().reason) == ("waiting", "the repository is paused")
+    world.control.end_pause("a/b")
+    world.now += 601
+    world.answers = [NONE, NONE, NONE]
+    world.work()
+    assert world.job().state == "done"
+
+
+def test_order_that_fails_is_shown(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(_repository: str) -> str:
+        raise PlatformError("no access", 404)
+
+    monkeypatch.setattr(world.github, "default_commit", fail, raising=False)
+    world.order("deep")
+    assert (world.job().state, world.job().reason) == ("failed", "PlatformError: no access")
+
+
+def test_requirements_are_checked_once(tmp_path: Path) -> None:
+    git(tmp_path, "init", "-q")
+    text = "[DOCUMENT]\nTITLE: T\n\n" + "".join(
+        f"[REQUIREMENT]\nUID: R-{n}\nSTATEMENT: x\nRELATIONS:\n- TYPE: Parent\n  VALUE: X-{n}\n\n" for n in (1, 2))
+    head = commit(tmp_path, {"r.sdoc": text, "a.py": "a = 1\n"})
+    settings = ReviewSettings()
+    asked = []
+
+    class Provider:
+        model = "claude-sonnet-5-6"
+
+        def ask(self, _system: str, material: str, task: str, *_more: Any) -> Answer:
+            asked.append((material, task))
+            return Answer(NONE, Usage())
+
+    done = [output.data(review(whole.snapshot(tmp_path, head, settings, [path]), Provider(), settings=settings,
+                               run_analysers=lambda _shown: [])) for path in ("a.py", "r.sdoc")]
+    assert [data["findings"] for data in done] == [[], []]
+    assert all("The whole repository is reviewed as it is" in task for _, task in asked)
+    result = whole.combine(done, whole.snapshot(tmp_path, head, settings), settings, Texts("English"))
+    assert [found.rule for found in result.findings] == ["missing-target", "missing-target"]
+
+
+def test_empty_tree_is_the_one_of_git(tmp_path: Path) -> None:
+    git(tmp_path, "init", "-q")
+    head = commit(tmp_path, {"a": "1\n"})
+    assert git(tmp_path, "mktree", "--missing") == Snapshot.whole(tmp_path, head).base
