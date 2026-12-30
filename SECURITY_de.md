@@ -21,8 +21,8 @@ möglich, eine feste Frist gibt es nicht.
 ## Was dazugehört
 
 Der Dienst hält einen API-Schlüssel und den privaten Schlüssel einer GitHub App
-und liest fremden Code. Bisher enthält das Repository nur ein Gerüst ohne
-Netzwerkzugriff. Relevant sind vor allem:
+und liest fremden Code. Er schreibt in Pull Requests und könnte mit einem
+optionalen Recht auch Code schreiben. Relevant sind vor allem:
 
 - Wege, auf denen der Inhalt eines Pull Requests Code ausführt, an einen
   Schlüssel gelangt oder das Review lenkt,
