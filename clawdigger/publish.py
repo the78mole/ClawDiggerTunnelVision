@@ -214,28 +214,54 @@ def _stands(found: Mapping[str, Any], written: int) -> bool:
     return bool(origin) and origin["job"] <= written
 
 
-def fixed_remarks(data: Mapping[str, Any], remarks: Iterable[Placed], language: str) -> list[tuple[int, str]]:
-    """Comments of this service on findings that are fixed now: their ID and their new text.
+def _finding_mark(job: int, number: int) -> str:
+    """Names a finding by the review that found it and its place there."""
+    return f"<!-- clawdigger:finding:{job}-{number} -->"
+
+
+_MARKED = re.compile(rf"(?:{re.escape(FIXED_MARK)}\n)?(<!-- clawdigger:finding:\d+-\d+ -->)")
+
+
+def comment_of(found: Mapping[str, Any], remarks: Iterable[Placed]) -> Placed | None:
+    """The comment on a line that belongs to a finding of an earlier review.
+
+    ``None``: it stands in the text of a review, or somebody has deleted it.
+    """
+    origin = found["origin"]
+    for remark in remarks:
+        if match := _MARKED.match(remark.text):
+            if "number" in origin and match[1] == _finding_mark(origin["job"], origin["number"]):
+                return remark
+        # Comments of the first version have no mark. Their place is that of the first review.
+        elif (remark.path, remark.line) == (origin["path"], origin["line"]) and (
+                f": {_line(found['title'])}**\n" in f"{remark.text}\n"):
+            return remark
+    return None
+
+
+def fixed_remarks(fixed: Iterable[tuple[str, Mapping[str, Any]]], remarks: Iterable[Placed],
+                  language: str) -> list[tuple[int, str]]:
+    """Comments of this service on fixed findings that do not say so yet: their ID and their new text.
+
+    ``fixed`` are commits and what was fixed with them.
 
     @relation(REV-005, PROP-015, scope=function)
     """
     t = Texts(language)
     left = sorted(remarks, key=lambda remark: remark.text.startswith(FIXED_MARK))  # those last
     changed = []
-    for item in data.get("fixed", ()):
+    for commit, item in fixed:
         found = item["finding"]
-        origin = found["origin"]
-        same = [remark for remark in left if f": {_line(found['title'])}**\n" in f"{remark.text}\n"
-                and remark.path in (origin["path"], found["path"])]
-        if not same:
-            continue  # it stands in the text of the review, or somebody has deleted it
-        chosen = next((remark for remark in same if remark.line == origin["line"]), same[0])
+        chosen = comment_of(found, left)
+        if chosen is None:
+            continue
         left.remove(chosen)
         if chosen.text.startswith(FIXED_MARK):
-            continue  # by an attempt that was interrupted
+            continue
+        mark = _MARKED.match(chosen.text)
         reason = f": {_line(item['reason'])}" if item["reason"] else ""
         changed.append((chosen.id, "\n".join([
-            FIXED_MARK, f"**✓ {t('Fixed with commit {}', data['head'][:12])}**{reason}",
+            FIXED_MARK, *([mark[1]] if mark else []), f"**✓ {t('Fixed with commit {}', commit[:12])}**{reason}",
             _details(t("The finding"), _finding(found, t))])))
     return changed
 
@@ -246,10 +272,13 @@ def review(data: Mapping[str, Any], job: int, visible: Mapping[str, set[int]], l
     t = Texts(language)
     remarks: list[Remark] = []
     others: list[str] = []
-    for found in new_findings(data, written):
+    for number, found in enumerate(data["findings"]):
+        if _stands(found, written):
+            continue
         text = _finding(found, t)
         if found["line"] in visible.get(found["path"], ()):
-            remarks.append(Remark(found["path"], found["line"], text))
+            origin = found.get("origin") or {"job": job, "number": number}  # an earlier review may not have written it
+            remarks.append(Remark(found["path"], found["line"], f"{_finding_mark(origin['job'], origin.get('number', 0))}\n{text}"))
         else:
             others.append(f"{'\n---\n\n' if others else ''}{_code(found['path'])}, {found['line']}\n\n{text}")
     lines = [review_mark(job), f"**{t('Review of commit {}', data['head'][:12])}**"]

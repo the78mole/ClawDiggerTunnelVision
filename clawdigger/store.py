@@ -382,6 +382,14 @@ class Store:
             "SELECT reviews.* FROM reviews JOIN jobs ON jobs.id = job WHERE repository = ? AND number = ? "
             "AND jobs.id < ? ORDER BY jobs.id DESC LIMIT 1", (job.repository, job.number, job.id)).fetchone()
 
+    def earlier_fixed(self, job: Job) -> list[tuple[str, dict[str, Any]]]:
+        """Commit and finding of everything that earlier reviews of the pull request found fixed, the newest first."""
+        rows = self._db.execute(
+            "SELECT jobs.head, value FROM reviews JOIN jobs ON jobs.id = job, json_each(data, '$.fixed') "
+            "WHERE repository = ? AND number = ? AND jobs.id < ? ORDER BY jobs.id DESC",
+            (job.repository, job.number, job.id))
+        return [(row["head"], json.loads(row["value"])) for row in rows]
+
     # Writing to the platform ----------------------------------------------
 
     def add_post(self, job: int, now: float) -> None:

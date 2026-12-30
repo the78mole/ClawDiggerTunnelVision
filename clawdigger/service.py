@@ -283,9 +283,11 @@ class Service:
         self._platform.write_comment(job.repository, job.number, publish.guide(data, described, settings.language),
                                      standing[0] if standing else None)
         written = self._store.last_written(job)
-        if data.get("fixed") and written:
+        # Also those of earlier reviews, whose attempt to write may have failed.
+        fixed = [(data["head"], item) for item in data.get("fixed", ())] + self._store.earlier_fixed(job)
+        if fixed and written:
             placed = [post for post in self._platform.remarks(job.repository, job.number) if post.author == own]
-            for number, text in publish.fixed_remarks(data, placed, settings.language):
+            for number, text in publish.fixed_remarks(fixed, placed, settings.language):
                 self._platform.rewrite_remark(job.repository, number, text)
         mark = publish.review_mark(job.id)
         if not publish.new_findings(data, written) or any(post.author == own and post.text.startswith(mark)
@@ -412,8 +414,9 @@ class Service:
         if data["head"] == job.head:  # a person wants the same commit reviewed from the start
             return "", []
         found = [Finding(**item | {"key": tuple(item.get("key", ()))}) for item in data["findings"]]
-        found = [finding if finding.origin else replace(
-            finding, origin={"job": row["job"], "path": finding.path, "line": finding.line}) for finding in found]
+        found = [finding if finding.origin else replace(finding, origin={
+            "job": row["job"], "number": number, "path": finding.path, "line": finding.line})
+            for number, finding in enumerate(found)]
         # Without the old commit, for example with a new folder for the data, the whole change is read again.
         return data["head"] if mirror.has(folder, data["head"]) else "", found
 

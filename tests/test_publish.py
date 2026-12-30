@@ -106,7 +106,7 @@ def test_guide_and_remarks(world: World, board: Board) -> None:
     assert board.commits == [head]
     ((path, line, text),) = [(remark.path, remark.line, remark.text) for remark in board.remarks]
     assert (path, line) == ("b.py", 1)
-    assert text.startswith("**high: T**")
+    assert text.startswith("<!-- clawdigger:finding:1-0 -->\n**high: T**")
     assert "`b.py`, 2\n\n**high: Second**" in review.text  # GitHub would refuse the review with a remark there
     assert world.models[-1] == "claude-haiku-5-5"
     assert (world.store.post(1) or {})["state"] == "done"
@@ -159,7 +159,8 @@ def test_fixed_findings_are_marked(world: World, board: Board) -> None:
     assert "Fixed with commit" in first.text
     assert "**high: T**" in first.text  # folded
     assert "@user" not in first.text
-    assert (foreign.text.startswith("**high: T**"), second.text[:16], third.text[:15]) == (True, "**high: Second**", "**high: Third**")
+    assert [post.text.splitlines()[1] for post in (foreign, second, third)] == [
+        "**high: T**", "**high: Second**", "**high: Third**"]
     assert "### Fixed since the last review\n\n- ✓ **T** (`b.py`): See `b.py`" in board.guides[0].text
     assert "Only the part since commit" in board.guides[0].text
     assert "1 of them from earlier reviews" in board.guides[0].text
@@ -170,18 +171,45 @@ def test_fixed_findings_are_marked(world: World, board: Board) -> None:
 
 def test_the_right_one_of_two_equal_findings_is_marked_once() -> None:
     old = finding() | {"search": 1, "origin": {"job": 1, "path": "b.py", "line": 7}}
-    data = {"head": "2" * 40, "fixed": [{"finding": old, "reason": "gone"}]}
+    data = [("2" * 40, {"finding": old, "reason": "gone"})]
     placed = [Placed(1, BOT, "**high: T**\n\nText", "b.py", 1), Placed(2, BOT, "**high: T**\n\nText", "b.py", 7)]
     ((number, text),) = publish.fixed_remarks(data, placed, "German")
     assert (number, "Behoben mit Commit 222222222222" in text) == (2, True)
     assert publish.fixed_remarks(data, [placed[0], replace(placed[1], text=text)], "German") == []
+    marked = [replace(post, line=7, text=f"<!-- clawdigger:finding:1-{number} -->\n{post.text}")
+              for number, post in enumerate(placed)]
+    old["origin"] |= {"number": 1}
+    ((number, text),) = publish.fixed_remarks(data, marked, "German")
+    assert (number, publish.fixed_remarks(data, [marked[0], replace(marked[1], text=text)], "German")) == (2, [])
+    old["origin"] |= {"number": 2}  # this one had no comment on a line
+    assert publish.fixed_remarks(data, marked, "German") == []
+
+
+def test_note_that_could_not_be_written_comes_with_the_next_review(world: World, board: Board) -> None:
+    """@relation(REV-005, scope=function)"""
+    found(world, finding())
+    github: Any = world.github
+    write, errors = board.rewrite_remark, [PlatformError("no answer")]
+
+    def failing(*given: Any) -> None:
+        if errors:
+            raise errors.pop()
+        write(*given)
+
+    github.rewrite_remark = failing
+    later(world, 1, "fixed", new=(finding(title="New"),))
+    fixed_by = world.github.pulls[0].head[:12]
+    assert not board.placed[0].text.startswith(publish.FIXED_MARK)
+    later(world, 2, "open")  # knows nothing of the fixed one
+    assert f"Fixed with commit {fixed_by}" in board.placed[0].text
 
 
 def test_findings_that_were_never_written_come_with_the_next_review(world: World, board: Board) -> None:
     board.fail = [PlatformError("no right", 403)]
     found(world, finding())
     later(world, 1, "open")  # replaces the review that could not be written
-    assert [remark.text[:11] for remark in board.remarks] == ["**high: T**"]
+    assert [remark.text.splitlines()[:2] for remark in board.remarks] == [
+        ["<!-- clawdigger:finding:1-0 -->", "**high: T**"]]
     later(world, 2, "open")
     assert len(board.remarks) == 1
     later(world, 3, "fixed")

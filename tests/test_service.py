@@ -221,7 +221,7 @@ def test_push_after_a_review(world: World) -> None:
     data = review_of(world, 2)
     assert (data["since"], data["reviewed_lines"], data["fixed"]) == (first, 1, [])
     assert [(f["title"], f["line"], f["origin"]) for f in data["findings"]] == [
-        ("New", 1, None), ("T", 2, {"job": 1, "path": "b.py", "line": 1})]
+        ("New", 1, None), ("T", 2, {"job": 1, "number": 0, "path": "b.py", "line": 1})]
     world.push(1, {"c.py": "c = 2\n"})
     world.answers = [NONE, NONE, NONE, {"decisions": [FIXED | {"number": 2}]}]  # the first one stays without a decision
     world.round()
