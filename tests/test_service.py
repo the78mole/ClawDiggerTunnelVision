@@ -34,7 +34,7 @@ from clawdigger.service import Service
 from clawdigger.settings import Limits, Settings, installation
 from clawdigger.store import Store, StoreError
 
-CONFIG = "github: {{app_id: 1, private_key_file: /k}}\nrepositories: [a/b]\ndata: {data}\nquiet_minutes: 5\n"
+CONFIG = "github: {{app_id: 1, private_key_file: /k}}\nrepositories: [a/b]\ndata: {data}\ncontrol: {data}/control\nquiet_minutes: 5\n"
 NONE: dict[str, Any] = {"findings": []}
 DAY = 24 * 3600.0
 
@@ -62,6 +62,9 @@ class FakeGitHub:
 
     def newest_commit(self, _repository: str, branch: str) -> str:
         return git(self.origin, "rev-parse", branch)
+
+    def default_commit(self, _repository: str) -> str:
+        return git(self.origin, "rev-parse", "main")
 
     def spoken(self, _repository: str, _since: str) -> list[Spoken]:
         return []

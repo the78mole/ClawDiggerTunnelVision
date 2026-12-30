@@ -58,6 +58,11 @@ _GERMAN = {
     "close all conversations of this bot": "alle Unterhaltungen dieses Bots schließen",
     "No review: {}.": "Kein Review: {}.", "The review waits about {} h: {}.": "Das Review wartet rund {} h: {}.",
     "`{}` starts it all the same.": "`{}` startet es trotzdem.",
+    "ClawDigger is paused for this repository. When the pause ends, it looks at this pull request by itself.":
+        "ClawDigger ist für dieses Repository pausiert. Endet die Pause, sieht es sich diesen Pull Request von selbst an.",
+    "ClawDigger is paused for this repository and has not carried out the command. Write it again when the pause ends.":
+        "ClawDigger ist für dieses Repository pausiert und hat den Befehl nicht ausgeführt. "
+        "Schreib ihn nach dem Ende der Pause noch einmal.",
     "The review waits": "Das Review wartet", "It starts by itself.": "Es startet von selbst.",
     "An attempt failed. The next one starts by itself.": "Ein Versuch ist fehlgeschlagen. Der nächste startet von selbst.",
     "The review is running": "Das Review läuft", "The result comes into the pull request.": "Das Ergebnis kommt in den Pull Request.",
@@ -67,6 +72,17 @@ _GERMAN = {
     "The review could not be written": "Das Review ließ sich nicht schreiben",
     "The log of the service has the reason.": "Den Grund nennt das Log des Dienstes.",
     "The rest is cut off.": "Der Rest ist abgeschnitten.", "{} more lines": "{} weitere Zeilen",
+    # Whole repositories
+    "review of the whole repository, commit {}": "Review des ganzen Repositorys, Commit {}",
+    "There are also findings that could be security holes. They stand in a [private draft of a security advisory]({}).":
+        "Es gibt außerdem Befunde, die Sicherheitslücken sein könnten. Sie stehen in einem "
+        "[privaten Entwurf einer Security Advisory]({}).",
+    "There are also findings that could be security holes. They only stand on the web page of ClawDigger.":
+        "Es gibt außerdem Befunde, die Sicherheitslücken sein könnten. Sie stehen nur auf der Webseite von ClawDigger.",
+    "Only {} of {} parts were reviewed.": "Geprüft wurden nur {} von {} Teilen.",
+    "Not reviewed, too large": "Nicht geprüft, zu groß", "{} more": "{} weitere",
+    "A language model has found this. Check each finding before you publish anything.":
+        "Das hat ein Sprachmodell gefunden. Prüfe jeden Befund, bevor du etwas veröffentlichst.",
     # Problems of requirements
     "StrictDoc cannot read this document: a line is neither a node nor a field, or a text has no end (<<<).":
         "StrictDoc kann dieses Dokument nicht lesen: Eine Zeile ist weder Knoten noch Feld, oder ein Text hat kein Ende (<<<).",

@@ -26,8 +26,9 @@ Web-Adresse.
    | --- | --- |
    | Contents | Read-only |
    | Pull requests | Read and write (Read-only reicht, solange nichts gepostet wird) |
-   | Issues | Read and write (freiwillig, nur für das 👀 an [Befehlen](#befehle-im-pull-request)) |
+   | Issues | Read and write (freiwillig, für das 👀 an [Befehlen](#befehle-im-pull-request) und das Ergebnis eines [ganzen Repositorys](#review-eines-ganzen-repositorys)) |
    | Checks | Read and write (freiwillig, zeigt den [Zustand eines Reviews](#zustand-bei-den-checks)) |
+   | Repository security advisories | Read and write (freiwillig, für mögliche Sicherheitslücken in einem [ganzen Repository](#review-eines-ganzen-repositorys)) |
    | Metadata | Read-only (setzt GitHub selbst) |
 
 5. *Where can this GitHub App be installed?*: *Only on this account*.
@@ -219,7 +220,7 @@ Request und nennt den Befehl, der es trotzdem startet.
 ### Webseite
 
 Eine Seite in deinem Netz zeigt die Reviews mit ihren Befunden, die Warteschlange, die
-Limits und den Verbrauch je Tag. Sie zeigt nur an und ändert nichts. Als Vorgabe ist sie
+Limits, den Verbrauch je Tag und die Repositories mit ihren Kosten. Als Vorgabe ist sie
 aus. Trage die Adresse des Rechners in die Datei `.env` neben `compose.yml` ein:
 
 ```sh
@@ -231,11 +232,54 @@ CLAWDIGGER_WEB_PORT=8080
 Nach `docker compose up -d` steht die Seite unter `http://192.168.1.20:8080`.
 
 **Es gibt keine Anmeldung:** Wer diese Adresse erreicht, liest die Befunde, auch die aus
-privaten Repositories. Trage nie eine Adresse ein, die im Internet offen ist. Die Seite
-läuft in einem eigenen Container ohne Schlüssel, der die Datenbank nur lesen kann.
+privaten Repositories, kann Repositories pausieren und
+[Reviews ganzer Repositorys](#review-eines-ganzen-repositorys) starten, die bis zu deinen Limits Geld kosten. Trage nie eine Adresse ein, die im
+Internet offen ist. Die Seite läuft in einem eigenen Container ohne Schlüssel, der die
+Datenbank nur lesen kann.
+
+*Repositories* zeigt die Repositories aus `clawdigger.yml`. Unter *Details* steht, welche
+Befehle wie oft liefen, wer sie ausgelöst hat, mit welchen Modellen und zu welchen Kosten.
+Reviews, die angefordert wurden, bevor das festgehalten wurde, stehen dort als *nicht
+festgehalten*.
+Dort kannst du ein Repository auch **pausieren**:
+
+- Neues wird nicht geprüft. Ein begonnenes Review läuft noch zu Ende und wird geschrieben.
+- Ein neuer Pull Request bekommt einmal einen Kommentar, der das sagt, ebenso jeder Befehl.
+- Beendest du die Pause, starten die ausgelassenen Reviews offener Pull Requests von selbst,
+  im Rahmen der Limits. Befehle müssen noch einmal geschrieben werden.
+
+Die Kommentare erscheinen nur in Repositories aus der Liste `publish`. Hast du ClawDigger
+installiert, bevor die Seite pausieren oder ganze Repositorys prüfen konnte, übernimm
+`compose.yml` noch einmal: Die Webseite und der Dienst schreiben beide in das Volume `control`.
 
 Für einen Namen wie `clawdigger.lan` statt der IP-Adresse ergänze in `clawdigger.yml`:
 `web: {names: [clawdigger.lan]}`.
+
+### Review eines ganzen Repositorys
+
+Auf der Seite eines Repositorys bereiten *Standard* und *Deep* ein Review aller Dateien in ihrem
+jetzigen Stand vor. *Deep* nutzt das Modell aus `deep.model`. Zuerst siehst du die
+voraussichtlichen Kosten, und nichts startet, bevor du sie bestätigst.
+
+- Das Review läuft in Teilen von rund 2000 Zeilen. Die Limits gelten vor jedem Teil. Sind sie
+  verbraucht, wartet es und läuft von selbst weiter. Ein großes Repository kann also mehrere
+  Tage dauern.
+- Reviews von Pull Requests kommen zwischen zwei Teilen zuerst dran, teilen sich aber dieselben
+  Limits.
+- Beendest du es, werden die fertigen Teile zum Ergebnis.
+- Daten, erzeugte Dateien, Zeichnungen und Dateien über 400 kB bleiben außen vor.
+
+In Repositories aus der Liste `publish` wird das Ergebnis ein **Issue**. In einem öffentlichen
+Repository kann es jeder lesen. Befunde, die Sicherheitslücken sein könnten, stehen darum nicht
+darin: Das Issue sagt nur, dass es welche gibt. Im Zweifel zählt ein Befund dazu. Sie kommen in
+einen privaten Entwurf unter *Security*, *Advisories*, den nur Administratoren des Repositorys
+und von ihnen hinzugefügte Personen lesen. Dafür braucht die App *Repository security advisories:
+Read and write*. Ohne dieses Recht und in privaten Repositories, für die GitHub solche Entwürfe
+nicht anbietet, stehen diese Befunde nur auf der Webseite.
+
+Ergänzt du das Recht später, bestätige es auch für die Installation. Danach schreibt
+`docker compose exec service clawdigger publish AUFTRAG` den Entwurf und bringt das Issue auf den
+neuen Stand. Die Nummer des Auftrags steht in der Adresse seiner Seite.
 
 ### Anforderungen in StrictDoc
 
