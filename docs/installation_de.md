@@ -58,7 +58,8 @@ sudo chown -R 10001 secrets && sudo chmod 500 secrets && sudo chmod 400 secrets/
 ```
 
 In `clawdigger.yml` trägst du App-ID und Repositorys ein. Alles andere hat Vorgaben,
-die in der Datei erklärt sind. Für deutsche Befunde setzt du `review.language: German`.
+die in der Datei erklärt sind. Reviews sind auf Englisch, solange ein Repository in
+seiner `.clawdigger.yml` keine andere Sprache nennt.
 
 **Eigener GitHub Enterprise Server:** Lege die App dort an und setze `github.url` auf
 seine Adresse. Ohne diese Zeile nutzt der Dienst github.com. Mit einem echten Server
@@ -92,7 +93,7 @@ Die Datei `.clawdigger.yml` in einem Repository ändert das Review dort. Gelesen
 sie nur aus dem Ziel-Branch, nie aus dem Pull Request.
 
 ```yaml
-language: German            # Sprache der Befunde
+language: German            # Vorgabe: English, jede Sprache mit ihrem englischen Namen
 clean_code:
   principles: [DRY, KISS]   # oder "enabled: false"
 ignore: [docs/generated/**] # zusätzlich zu Lock- und anderen erzeugten Dateien
@@ -104,6 +105,10 @@ after_push: true            # nach jedem Push den neuen Teil prüfen
 # model: ...                # nur Modelle, die die Installation erlaubt
 # enabled: false            # keine Reviews in diesem Repository
 ```
+
+Für andere Sprachen als Deutsch und Englisch übersetzt das Modell des Guides beim ersten
+Review einmal die festen Texte wie Überschriften und Checks. Bis dahin sind sie Englisch,
+die Bilder der Schweregrade bleiben es. `review.language` in `clawdigger.yml` wirkt nicht mehr.
 
 Hat die Datei einen Fehler, startet kein Review, und `clawdigger status` nennt die Zeile.
 

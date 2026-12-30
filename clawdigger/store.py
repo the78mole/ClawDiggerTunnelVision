@@ -106,6 +106,14 @@ ALTER TABLE posts ADD COLUMN verdict TEXT NOT NULL DEFAULT '';
 ALTER TABLE posts ADD COLUMN pending INTEGER NOT NULL DEFAULT 0;
 -- Entries among the checks of a commit. "run" is their ID on the platform, 0 if it refused the entry.
 CREATE TABLE checks (job INTEGER PRIMARY KEY REFERENCES jobs (id), run INTEGER NOT NULL, shown TEXT NOT NULL) STRICT;
+""", """
+-- Fixed texts in languages that are not part of the program. "text" is the English one.
+CREATE TABLE texts (
+    language TEXT NOT NULL,
+    text TEXT NOT NULL,
+    translation TEXT NOT NULL,
+    PRIMARY KEY (language, text)
+) STRICT;
 """)
 VERSION = len(_SCHEMAS)
 
@@ -516,6 +524,15 @@ class Store:
 
     def keep_check(self, job: int, run: int, shown: str) -> None:
         self._db.execute("INSERT OR REPLACE INTO checks VALUES (?, ?, ?)", (job, run, shown))
+
+    def texts(self, language: str) -> dict[str, str]:
+        return {row["text"]: row["translation"] for row in self._db.execute(
+            "SELECT text, translation FROM texts WHERE language = ?", (language.lower(),))}
+
+    def keep_texts(self, language: str, translated: dict[str, str]) -> None:
+        with self._transaction():
+            self._db.executemany("INSERT OR REPLACE INTO texts VALUES (?, ?, ?)",
+                                 [(language.lower(), *pair) for pair in translated.items()])
 
     def finish_post(self, job: int, state: str, reason: str = "") -> None:
         self._db.execute("UPDATE posts SET state = ?, reason = ? WHERE job = ?", (state, reason, job))

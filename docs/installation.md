@@ -56,7 +56,8 @@ sudo chown -R 10001 secrets && sudo chmod 500 secrets && sudo chmod 400 secrets/
 ```
 
 In `clawdigger.yml`, enter the app ID and the repositories. All other settings have
-defaults that the file explains.
+defaults that the file explains. Reviews are in English unless a repository names another
+language in its `.clawdigger.yml`.
 
 **Own GitHub Enterprise Server:** create the app there and set `github.url` to its
 address. Without this line the service uses github.com. This has not been tested with
@@ -90,7 +91,7 @@ The file `.clawdigger.yml` in a repository changes the review there. It is only 
 from the target branch, never from the pull request.
 
 ```yaml
-language: German            # language of the findings
+language: German            # default: English, every language by its English name
 clean_code:
   principles: [DRY, KISS]   # or "enabled: false"
 ignore: [docs/generated/**] # added to lock files and other generated files
@@ -102,6 +103,10 @@ after_push: true            # review the new part after every push
 # model: ...                # only those that the installation allows
 # enabled: false            # no reviews in this repository
 ```
+
+For languages other than English and German, the model of the guide translates the fixed texts
+once at the first review, such as headings and checks. Until then they are English, and the
+pictures of the severities stay so. `review.language` in `clawdigger.yml` has no effect any more.
 
 If the file has an error, no review starts, and `clawdigger status` shows the line.
 

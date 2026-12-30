@@ -14,6 +14,7 @@ from clawdigger import requirements
 from clawdigger.output import markdown
 from clawdigger.review import MAX_FACTS, review
 from clawdigger.settings import ReviewSettings
+from clawdigger.texts import Texts
 
 CONFIG = "raise SystemExit('never run')\n"
 
@@ -42,7 +43,7 @@ def repo(tmp_path: Path) -> Path:
 
 def found(repo: Path, files: dict[str, str], patterns: tuple[str, ...] | None = None) -> list[tuple[str, str]]:
     result = requirements.check(change(repo, files), patterns)
-    return [(problem.rule, problem.text("English")) for problem in result.problems]
+    return [(problem.rule, problem.text(Texts("English"))) for problem in result.problems]
 
 
 def rules(repo: Path, files: dict[str, str], patterns: tuple[str, ...] | None = None) -> set[str]:

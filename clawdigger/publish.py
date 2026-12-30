@@ -19,6 +19,7 @@ from urllib.parse import quote
 
 from clawdigger.platform import Check, Conversation, Placed, Remark
 from clawdigger.review import SEVERITIES
+from clawdigger.texts import Texts
 
 #: GitHub refuses comments with more than 65536 characters.
 MAX_BODY = 60_000
@@ -36,74 +37,6 @@ CLOSED_MARK = "<!-- clawdigger:closed -->"
 _HOME = "https://github.com/the78mole/ClawDiggerTunnelVision"
 #: Pictures of the levels, from this repository. Without access to it, GitHub shows their names.
 BADGES = "https://raw.githubusercontent.com/the78mole/ClawDiggerTunnelVision/main/docs/badges"
-
-_GERMAN = {
-    "Reviewer's guide": "Reviewer's Guide", "No blocking finding": "Kein blockierender Befund",
-    "Blocking findings: {}": "Blockierende Befunde: {}", "Findings": "Befunde", "none": "keine",
-    "Clean code remarks": "Hinweise zu Clean Code",
-    "This is only a hint, not an approval.": "Das ist nur ein Hinweis, keine Freigabe.",
-    "In this order": "In dieser Reihenfolge", "Static analysers": "Statische Prüfer", "Requirements": "Anforderungen",
-    "Analyser": "Prüfer", "Files": "Dateien", "State": "Zustand", "Messages": "Meldungen", "Confirmed": "Bestätigt",
-    "ran": "gelaufen", "not installed": "nicht installiert",
-    "The description covers only the first part of this large change.":
-        "Die Beschreibung umfasst nur den ersten Teil dieser großen Änderung.",
-    "There is no description, because the model gave no answer.":
-        "Die Beschreibung fehlt, weil das Modell nicht geantwortet hat.",
-    "critical": "kritisch", "high": "hoch", "medium": "mittel", "low": "niedrig",
-    "Clean code": "Clean Code", "First reported by {}.": "Zuerst gemeldet von {}.",
-    "Found by a fixed check, without the model.": "Von einer festen Prüfung gefunden, ohne das Modell.",
-    "Commit {}, {} reviewed lines, {} $, {} input tokens ({} from the cache), {} output tokens, model {}.":
-        "Commit {}, {} geprüfte Zeilen, {} $, {} Tokens Eingabe ({} aus dem Cache), {} Tokens Ausgabe, Modell {}.",
-    "Written by [ClawDigger]({}) with a language model, which can be wrong.":
-        "Geschrieben von [ClawDigger]({}) mit einem Sprachmodell, das sich irren kann.",
-    "Only the part since commit {} was reviewed.": "Geprüft wurde nur der Teil seit Commit {}.",
-    "Fixed with commit {}": "Behoben mit Commit {}", "Changes recommended": "Änderungen empfohlen",
-    "Only small remarks": "Nur kleine Hinweise", "No open findings": "Keine offenen Befunde",
-    "Open findings: {}": "Offene Befunde: {}", "Done: {}": "Erledigt: {}", "{} open": "{} offen", "{} new": "{} neu",
-    "{} done": "{} erledigt", "new": "neu", "still open": "weiter offen", "closed by {}": "geschlossen von {}",
-    "closed by hand": "von Hand geschlossen", "line {}": "Zeile {}",
-    "Without a comment of its own": "Ohne eigenen Kommentar",
-    "not in the part of the change that GitHub shows": "nicht in dem Teil der Änderung, den GitHub anzeigt",
-    "The list of findings is in the newest review.": "Die Liste der Befunde steht im neuesten Review.",
-    "The review of commit {} is ordered (job {}).": "Das Review zu Commit {} ist beauftragt (Auftrag {}).",
-    "The guide is written again.": "Der Guide wird neu geschrieben.",
-    "There is no review yet. Start one with `{}`.": "Es gibt noch kein Review. Starte eines mit `{}`.",
-    "Closed conversations: {}.": "Geschlossene Unterhaltungen: {}.",
-    "The conversations stay open: {}.": "Die Unterhaltungen bleiben offen: {}.",
-    "the GitHub App needs the permission \"Contents: Read and write\" for this":
-        "Die GitHub App braucht dafür das Recht „Contents: Read and write“",
-    "GitHub refused: {}": "GitHub hat abgelehnt: {}",
-    "You may not start a deep review here.": "Ein tiefes Review darfst du hier nicht starten.",
-    "Commands, each at the beginning of a line:": "Befehle, jeweils am Anfang einer Zeile:",
-    "review what is new": "Neues prüfen", "the whole change again with the better model": "die ganze Änderung noch einmal mit dem besseren Modell",
-    "also beyond the limits": "auch über die Limits hinaus", "write the guide again": "den Guide neu schreiben",
-    "close all conversations of this bot": "alle Unterhaltungen dieses Bots schließen",
-    "No review: {}.": "Kein Review: {}.", "The review waits about {} h: {}.": "Das Review wartet rund {} h: {}.",
-    "`{}` starts it all the same.": "`{}` startet es trotzdem.",
-    "The review waits": "Das Review wartet", "It starts by itself.": "Es startet von selbst.",
-    "An attempt failed. The next one starts by itself.": "Ein Versuch ist fehlgeschlagen. Der nächste startet von selbst.",
-    "The review is running": "Das Review läuft", "The result comes into the pull request.": "Das Ergebnis kommt in den Pull Request.",
-    "The review is finished and is being written": "Das Review ist fertig und wird geschrieben", "No review": "Kein Review",
-    "Replaced by a newer review": "Durch ein neueres Review ersetzt",
-    "The review failed": "Das Review ist fehlgeschlagen",
-    "The review could not be written": "Das Review ließ sich nicht schreiben",
-    "The log of the service has the reason.": "Den Grund nennt das Log des Dienstes.",
-    "The rest is cut off.": "Der Rest ist abgeschnitten.", "{} more lines": "{} weitere Zeilen",
-}
-
-
-class Texts:
-    """The fixed texts in the language of the review: German, or else English."""
-
-    def __init__(self, language: str) -> None:
-        self.german = language.lower().startswith(("german", "deutsch"))
-
-    def __call__(self, text: str, *values: object) -> str:
-        return (_GERMAN.get(text, text) if self.german else text).format(*values)
-
-    def number(self, value: float, digits: int = 0) -> str:
-        text = f"{value:,.{digits}f}"
-        return text.translate(str.maketrans(",.", ".,")) if self.german else text
 
 
 def safe(text: str) -> str:
@@ -172,13 +105,12 @@ def _details(title: str, body: str, unfolded: bool = False) -> str:
     return f"\n<details{' open' if unfolded else ''}><summary>{title}</summary>\n\n{body}\n\n</details>"
 
 
-def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, language: str,
+def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, t: Texts,
           found: Iterable[Entry] | None = None) -> str:
     """The comment that every later review of the pull request replaces. ``review`` is from ``output.data``.
 
     Findings that a person has closed do not count. ``found`` tells which ones.
     """
-    t = Texts(language)
     findings = review["findings"] if found is None else [entry.found for entry in found if entry.pending]
     # The result and the cost always have their place. The rest gets what they leave.
     lines = [GUIDE_MARK, f"## {t('Reviewer\'s guide')}", ""]
@@ -232,7 +164,7 @@ def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, langua
 
 
 def t_state(state: str, t: Texts) -> str:
-    return t(state) if state in _GERMAN else state
+    return t(state) if state in ("ran", "not installed") else state
 
 
 def review_mark(job: int) -> str:
@@ -327,7 +259,7 @@ def entries(data: Mapping[str, Any], job: int, earlier: Iterable[tuple[str, Mapp
     return [*(entry for entry in found if entry.pending), *(entry for entry in found if not entry.pending), *now, *before]
 
 
-def remark(entry: Entry, language: str, closed: bool = False) -> str:
+def remark(entry: Entry, t: Texts, closed: bool = False) -> str:
     """Text of a comment on a line: unfolded as long as the finding is open.
 
     ``closed``: whether the conversation of the fixed finding is closed.
@@ -335,7 +267,7 @@ def remark(entry: Entry, language: str, closed: bool = False) -> str:
     @relation(REV-005, PROP-015, scope=function)
     """
     mark = f"{entry.mark}\n" if entry.mark else ""
-    text = _shown(entry, Texts(language))
+    text = _shown(entry, t)
     if entry.state != "fixed":
         return mark + text
     # A comment on a file only names its line in the text.
@@ -351,13 +283,13 @@ def _shown(entry: Entry, t: Texts) -> str:
 
 
 def new_remarks(data: Mapping[str, Any], job: int, visible: Mapping[str, set[int]], shown: Iterable[Entry], written: int,
-                language: str) -> list[Remark]:
+                t: Texts) -> list[Remark]:
     """Comments for the new findings on ``visible`` lines, which are those that GitHub shows in the change.
 
     Without what stands there already as a comment on the file, if the review after it could not be written.
     """
     there = {entry.mark for entry in shown if entry.remark}
-    return [Remark(found["path"], found["line"], remark(Entry(found, "new", mark=_finding_mark(found, job, number)), language))
+    return [Remark(found["path"], found["line"], remark(Entry(found, "new", mark=_finding_mark(found, job, number)), t))
             for number, found in enumerate(data["findings"])
             if not _stands(found, written) and _finding_mark(found, job, number) not in there
             and found["line"] in visible.get(found["path"], ())]
@@ -368,14 +300,13 @@ _PLACE = re.compile(r"^\[[^\]\n]*\]\([^)\n]*/blob/[^)\n]*\).*$", re.MULTILINE)
 
 
 def file_remarks(data: Mapping[str, Any], job: int, visible: Mapping[str, set[int]], shown: Iterable[Entry], written: int,
-                 repository: str, language: str) -> list[Remark]:
+                 repository: str, t: Texts) -> list[Remark]:
     """Comments on the file for the new findings on lines that GitHub does not show and takes no comment for.
 
     Without what stands there already after an interruption. ``repository`` is its address.
 
     @relation(REV-046, scope=function)
     """
-    t = Texts(language)
     there = {entry.mark for entry in shown if entry.remark}
     remarks = []
     for number, found in enumerate(data["findings"]):
@@ -398,14 +329,13 @@ def result(pending: list[Entry]) -> str:
     return "Only small remarks" if pending else "No open findings"
 
 
-def check(row: Mapping[str, Any], language: str) -> Check | None:
+def check(row: Mapping[str, Any], t: Texts) -> Check | None:
     """What a row of ``Store.checks`` looks like among the checks of the commit. ``None``: it has no place there.
 
     It never blocks a merge, and errors are not named, because their texts are meant for the log.
 
     @relation(REV-044, scope=function)
     """
-    t = Texts(language)
     newer = Check("completed", "skipped", t("Replaced by a newer review"), t("Replaced by a newer review"))
     log = t("The log of the service has the reason.")
     state, post = row["state"], row["post"]
@@ -433,7 +363,7 @@ def check(row: Mapping[str, Any], language: str) -> Check | None:
     return newer if post == "superseded" else None
 
 
-def overview(data: Mapping[str, Any], found: Iterable[Entry], pull: str, language: str,
+def overview(data: Mapping[str, Any], found: Iterable[Entry], pull: str, t: Texts,
              writing: Iterable[Remark] = ()) -> str:
     """Text of the newest review: the result, a list of all findings, and in full those without a comment on a line.
 
@@ -441,7 +371,6 @@ def overview(data: Mapping[str, Any], found: Iterable[Entry], pull: str, languag
 
     ``pull`` is the address of the pull request. The comments of ``writing`` have no address yet.
     """
-    t = Texts(language)
     found = list(found)
     pending = [entry for entry in found if entry.pending]
     done = [entry for entry in found if not entry.pending]
@@ -460,7 +389,7 @@ def overview(data: Mapping[str, Any], found: Iterable[Entry], pull: str, languag
             lines.append(_details(f"<b>{title}</b>", "\n".join(items), unfolded=chosen is pending))
     # The fixed ones, too: their text stood in an earlier review, which now only points to this one.
     alone = [entry for entry in (*pending, *done) if entry.remark is None
-             and (entry.found["path"], entry.found["line"], remark(entry, language)) not in on_lines]
+             and (entry.found["path"], entry.found["line"], remark(entry, t)) not in on_lines]
     if alone:
         lines += ["", f"#### {t('Without a comment of its own')}", ""]
         lines += _fitting([f"{_code(entry.found['path'])}, {t('line {}', entry.found['line'])}\n\n{_shown(entry, t)}\n"
@@ -468,9 +397,9 @@ def overview(data: Mapping[str, Any], found: Iterable[Entry], pull: str, languag
     return "\n".join(lines)
 
 
-def replaced(address: str, language: str) -> str:
+def replaced(address: str, t: Texts) -> str:
     """Text of an earlier review. The newest one has the list."""
-    return f"[{Texts(language)('The list of findings is in the newest review.')}]({address})"
+    return f"[{t('The list of findings is in the newest review.')}]({address})"
 
 
 def _item(entry: Entry, pull: str, t: Texts) -> str:

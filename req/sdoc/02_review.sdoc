@@ -1079,3 +1079,26 @@ Kommentar: [Claude] Aus einer Frage von the78mole vom 30.12.2026 zu einem Befund
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-001
+
+[REQUIREMENT]
+MID: 1278a94f1ab44753b5d29a31bc128d46
+UID: REV-047
+STATUS: Verified
+STAGE: Base
+TITLE: Language of the reviews
+STATEMENT: >>>
+The service must write reviews, checks and answers in English, unless the configuration file of the repository names another language. The installation must not change the language. In every other language the fixed texts must be translated, too.
+<<<
+COMMENT: >>>
+[Claude] Decided by the78mole on 30.12.2026. That a small model translates the fixed texts once, and that they are English until then, is a proposal by Claude.
+<<<
+COMMENT: >>>
+[DE] Sprache der Reviews
+
+Aussage: Der Dienst muss Reviews, Checks und Antworten auf Englisch schreiben, außer die Konfigurationsdatei des Repositorys nennt eine andere Sprache. Die Installation darf die Sprache nicht ändern. In jeder anderen Sprache müssen auch die festen Texte übersetzt sein.
+
+Kommentar: [Claude] Von the78mole am 30.12.2026 entschieden. Dass ein kleines Modell die festen Texte einmal übersetzt und sie bis dahin Englisch sind, ist ein Vorschlag von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001

@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import time
@@ -134,6 +135,17 @@ class GitHub:
 
     def pull(self, repository: str, number: int) -> Pull:
         return _pull(self._get(repository, f"/pulls/{number}"))
+
+    def file(self, repository: str, path: str) -> str | None:
+        try:
+            item = self._get(repository, f"/contents/{quote(path)}")
+        except PlatformError as error:
+            if error.status == 404:
+                return None
+            raise
+        if not isinstance(item, dict) or item.get("type") != "file":
+            return None
+        return base64.b64decode(item["content"]).decode(errors="replace")
 
     def newest_commit(self, repository: str, branch: str) -> str:
         return str(self._get(repository, f"/git/ref/heads/{quote(branch)}")["object"]["sha"])

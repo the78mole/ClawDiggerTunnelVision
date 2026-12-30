@@ -25,18 +25,18 @@ def test_defaults_and_values() -> None:
     settings = installation(SMALL)
     assert (settings.limits.five_hours, settings.limits.week, settings.authors) == (6.0, 23.0, ("maintainers",))
     settings = installation(SMALL + "limits: {five_hours: 2.5}\npeople: {allow: [7], authors: []}\ncheckers: /s\n"
-                                    "review: {language: German, clean_code: {principles: [DRY, KISS]}}\n")
+                                    "review: {clean_code: {principles: [DRY, KISS]}}\n")
     assert (settings.limits.five_hours, settings.allow, settings.authors) == (2.5, (7,), ())
-    assert (settings.review.language, settings.review.principles) == ("German", ("DRY", "KISS"))
+    assert settings.review.principles == ("DRY", "KISS")
     assert settings.checkers == Path("/s")
 
 
 def test_repository_changes_the_review_only() -> None:
     """@relation(REV-018, REV-030, scope=function)"""
-    settings = installation(SMALL + "review: {language: German}\n")
+    settings = installation(SMALL)
     assert for_repository(settings, None) == settings.review
     own = for_repository(settings, "clean_code: {enabled: false}\nignore: [docs/**]\nbatch: []\n"
-                                   "requirements: {need_parent: [SYS-*]}\n")
+                                   "requirements: {need_parent: [SYS-*]}\nlanguage: German\n")
     assert (settings.review.need_parent, own.need_parent) == (None, ("SYS-*",))
     assert (settings.review.batch, own.batch) == (("outside",), ())
     assert (own.language, own.clean_code) == ("German", False)
@@ -44,6 +44,13 @@ def test_repository_changes_the_review_only() -> None:
     for text in ("limits: {week: 1000}", "people: {allow: [1]}", "model: claude-opus-5-6", "repositories: [a/b]"):
         with pytest.raises(SettingsError, match=r"^\.clawdigger\.yml, line 1: unknown"):
             for_repository(settings, text)
+
+
+def test_only_a_repository_chooses_the_language(caplog: pytest.LogCaptureFixture) -> None:
+    """An old file of the installation still works. @relation(REV-047, scope=function)"""
+    settings = installation(SMALL + "review: {language: German, effort: high}\n")
+    assert (settings.review.language, settings.review.effort) == ("English", "high")
+    assert "review.language has no effect" in caplog.text
 
 
 @pytest.mark.parametrize(("text", "message"), [

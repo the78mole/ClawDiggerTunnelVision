@@ -57,6 +57,9 @@ class FakeGitHub:
     def pull(self, _repository: str, number: int) -> Pull:
         return next(pull for pull in self.pulls if pull.number == number)
 
+    def file(self, _repository: str, path: str) -> str | None:
+        return git(self.origin, "show", f"main:{path}") if path in git(self.origin, "ls-tree", "--name-only", "main") else None
+
     def newest_commit(self, _repository: str, branch: str) -> str:
         return git(self.origin, "rev-parse", branch)
 

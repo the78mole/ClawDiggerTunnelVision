@@ -21,6 +21,7 @@ from clawdigger import publish
 from clawdigger.github import GitHub
 from clawdigger.platform import Conversation, Placed, PlatformError, Post, Remark
 from clawdigger.provider import AnthropicProvider, ProviderError, Usage
+from clawdigger.texts import Texts
 
 BOT = "digger[bot]"
 GUIDE = {"summary": "It adds `b.py`.", "parts": [{"title": "New file", "text": "Look here.", "files": ["b.py", "no.py"]}]}
@@ -314,7 +315,7 @@ def test_the_right_one_of_two_equal_findings_is_marked_once() -> None:
     data["findings"] = []
     placed = [Placed(1, BOT, "**high: T**\n\nText", "b.py", 1), Placed(2, BOT, "**high: T**\n\nText", "b.py", 7)]
     (entry,) = publish.entries(data, 2, [], placed, {}, 1)
-    text = publish.remark(entry, "German")
+    text = publish.remark(entry, Texts("German"))
     assert (entry.remark, "Behoben mit Commit 222222222222" in text) == (placed[1], True)
     placed[1] = replace(placed[1], text=text)
     assert publish.entries(data, 2, [], placed, {}, 1)[0].remark == placed[1]
@@ -459,10 +460,10 @@ def test_size_of_a_review() -> None:
     data = {"head": "1" * 40, "findings": [finding(title=LONG, text=f"Text {LONG}") | {"search": 1}] * 400}
     data["findings"][300:] = [found | {"title": "@user <b> `<i>` [x](//y)"} for found in data["findings"][300:]]
     entries = publish.entries(data, 1, [], [], {}, 0)
-    text = publish.overview(data, entries, "https://x", "English")
+    text = publish.overview(data, entries, "https://x", Texts("English"))
     done = [replace(entry, state="fixed", commit="2" * 40, reason=LONG) for entry in entries]
-    remarks = publish.new_remarks(data, 1, {"b.py": {1}}, [], 0, "English")
-    for shown in (text, remarks[0].text, publish.remark(done[0], "English"), publish.overview(data, [*entries, *done], "https://x", "English")):
+    remarks = publish.new_remarks(data, 1, {"b.py": {1}}, [], 0, Texts("English"))
+    for shown in (text, remarks[0].text, publish.remark(done[0], Texts("English")), publish.overview(data, [*entries, *done], "https://x", Texts("English"))):
         assert shown.count("<details") == shown.count("</details>")
         assert 1000 < len(shown) < 65_536
         assert "@user" not in shown  # also if the end of the code is cut off
@@ -475,7 +476,7 @@ def test_size_of_a_guide() -> None:
             "usage": vars(Usage(input=5)), "reports": [], "requirements": [LONG] * 400}
     described = {"summary": LONG, "cut": False, "model": "s", "dollars": 0.5,
                  "parts": [{"title": LONG, "text": LONG, "files": ["x" * 4000] * 50}] * 8}  # kept before: without usage
-    text = publish.guide(data, described, "English")
+    text = publish.guide(data, described, Texts("English"))
     assert len(text) < 65_536
     assert "Blocking findings: 1" in text
     assert "7 reviewed lines, 1.50 $, 5 input tokens" in text

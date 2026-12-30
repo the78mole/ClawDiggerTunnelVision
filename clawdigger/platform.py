@@ -98,6 +98,9 @@ class Platform(Protocol):
 
     def pull(self, repository: str, number: int) -> Pull: ...
 
+    def file(self, repository: str, path: str) -> str | None:
+        """Text of a file on the default branch. ``None``: there is no such file."""
+
     def newest_commit(self, repository: str, branch: str) -> str: ...
 
     def group(self, repository: str, login: str, account: int) -> str:

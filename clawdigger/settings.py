@@ -12,6 +12,7 @@ a restriction.
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, fields, replace
@@ -21,6 +22,8 @@ from typing import Any
 import yaml
 
 from clawdigger.provider import EFFORTS, PRICES, SMALL_PRICES
+
+log = logging.getLogger("clawdigger")
 
 #: Address of the public GitHub.
 GITHUB = "https://github.com"
@@ -58,7 +61,7 @@ class ReviewSettings:
     """What a repository can change."""
 
     enabled: bool = True
-    language: str = "English"
+    language: str = "English"  # only the repository can change it
     model: str = "claude-sonnet-5-6"
     effort: str = "medium"
     clean_code: bool = True
@@ -271,6 +274,8 @@ def installation(text: str) -> Settings:
     if not found:
         raise SettingsError("line 1: the file is empty")
     github, people = found["github"], found.get("people", {})
+    if found.get("review", {}).pop("language", None):  # older versions had it
+        log.warning("review.language has no effect any more: set the language in %s of a repository", REPO_FILE)
     review = _review(ReviewSettings(), found.get("review", {}))
     models = found.get("models", (review.model,))
     if review.model not in models:
