@@ -74,8 +74,8 @@ _GERMAN = {
     "the reviews that were left out in open pull requests start by themselves.":
         "Hier wird nichts Neues geprüft. Neue Pull Requests und Befehle bekommen einen Kommentar, der das sagt. "
         "Endet die Pause, starten die ausgelassenen Reviews offener Pull Requests von selbst.",
-    "Pausing is not possible, because the folder for it is missing. See the installation guide.":
-        "Pausieren ist nicht möglich, weil der Ordner dafür fehlt. Siehe Installationsanleitung.",
+    "Pausing is not possible, because the web page cannot write to the volume control. See the installation guide.":
+        "Pausieren ist nicht möglich, weil die Webseite nicht in das Volume control schreiben kann. Siehe Installationsanleitung.",
     "Commands": "Befehle", "Command": "Befehl", "Started by": "Ausgelöst von", "Times": "Anzahl", "Models": "Modelle",
     "automatic review": "automatisches Review", "ClawDigger": "ClawDigger", "not recorded": "nicht festgehalten",
     "Nothing has run yet.": "Noch ist nichts gelaufen.", "none": "keins",
@@ -246,7 +246,7 @@ class Page:
 
     def _switch(self, name: str) -> str:
         if not self._control.possible:
-            text = self._t("Pausing is not possible, because the folder for it is missing. See the installation guide.")
+            text = self._t("Pausing is not possible, because the web page cannot write to the volume control. See the installation guide.")
             return f'<p>{self._state(name)}</p><p class="quiet">{text}</p>'
         paused = self._control.paused_since(name) is not None
         text = self._t("Nothing new is reviewed here. New pull requests and commands get a comment that says so. When "
