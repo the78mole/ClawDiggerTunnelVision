@@ -29,6 +29,9 @@ MAX_FILES = 10  # for one part of the change
 GUIDE_MARK = "<!-- clawdigger:guide -->"
 REVIEW_MARK = "<!-- clawdigger:review:"
 FIXED_MARK = "<!-- clawdigger:fixed -->"
+
+#: The conversation of the fixed finding was closed. If it is open all the same, a person has opened it again.
+CLOSED_MARK = "<!-- clawdigger:closed -->"
 _HOME = "https://github.com/the78mole/ClawDiggerTunnelVision"
 #: Pictures of the levels, from this repository. Without access to it, GitHub shows their names.
 BADGES = "https://raw.githubusercontent.com/the78mole/ClawDiggerTunnelVision/main/docs/badges"
@@ -299,17 +302,25 @@ def entries(data: Mapping[str, Any], job: int, earlier: Iterable[tuple[str, Mapp
     return [*(entry for entry in found if entry.pending), *(entry for entry in found if not entry.pending), *now, *before]
 
 
-def remark(entry: Entry, language: str) -> str:
+def remark(entry: Entry, language: str, closed: bool = False) -> str:
     """Text of a comment on a line: unfolded as long as the finding is open.
+
+    ``closed``: whether the conversation of the fixed finding is closed.
 
     @relation(REV-005, PROP-015, scope=function)
     """
-    t = Texts(language)
     mark = f"{entry.mark}\n" if entry.mark else ""
+    text = _shown(entry, Texts(language))
     if entry.state != "fixed":
-        return mark + _folded(entry.found, t)
-    note = f"{t('Fixed with commit {}', entry.commit[:12])}{f': {_line(entry.reason)}' if entry.reason else ''}"
-    return f"{FIXED_MARK}\n{mark}{_folded(entry.found, t, note)}"
+        return mark + text
+    return f"{FIXED_MARK}\n{mark}{f'{CLOSED_MARK}\n' if closed else ''}{text}"
+
+
+def _shown(entry: Entry, t: Texts) -> str:
+    if entry.state != "fixed":
+        return _folded(entry.found, t)
+    return _folded(entry.found, t, t("Fixed with commit {}", entry.commit[:12])
+                   + (f": {_line(entry.reason)}" if entry.reason else ""))
 
 
 def new_remarks(data: Mapping[str, Any], job: int, visible: Mapping[str, set[int]], written: int,
@@ -348,12 +359,13 @@ def overview(data: Mapping[str, Any], found: Iterable[Entry], pull: str, languag
         if chosen:
             items = _fitting([_item(entry, pull, t) for entry in chosen], room, t)
             lines.append(_details(f"<b>{title}</b>", "\n".join(items), unfolded=chosen is pending))
-    alone = [entry.found for entry in pending if entry.remark is None
+    # The fixed ones, too: their text stood in an earlier review, which now only points to this one.
+    alone = [entry for entry in (*pending, *done) if entry.remark is None
              and (entry.found["path"], entry.found["line"], remark(entry, language)) not in on_lines]
     if alone:
         lines += ["", f"#### {t('Without a comment on a line')}", ""]
-        lines += _fitting([f"{_code(finding['path'])}, {t('line {}', finding['line'])}\n\n{_folded(finding, t)}\n"
-                           for finding in alone], MAX_BODY - 40_000, t)
+        lines += _fitting([f"{_code(entry.found['path'])}, {t('line {}', entry.found['line'])}\n\n{_shown(entry, t)}\n"
+                           for entry in alone], MAX_BODY - 40_000, t)
     return "\n".join(lines)
 
 

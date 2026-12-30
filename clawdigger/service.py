@@ -300,16 +300,7 @@ class Service:
                 post.text.startswith(publish.review_mark(job.id)) for post in standing):
             self._write_review(job, name, data, shown, written, settings.language)
             shown, standing = found(), reviews()
-        for entry in shown:
-            if entry.state != "fixed" or not entry.remark:
-                continue
-            missed = not entry.remark.text.startswith(publish.FIXED_MARK)  # also by an earlier attempt that failed
-            if not missed and entry.commit != job.head:
-                continue  # a person may have opened an older one again
-            if missed:
-                self._platform.rewrite_remark(job.repository, entry.remark.id, publish.remark(entry, settings.language))
-            if (talk := conversations.get(entry.remark.id)) and not talk.closed:
-                self._close(job, name, talk)
+        self._mark_fixed(job, name, shown, conversations, settings.language)
         self._refresh(job, name, standing, publish.overview(data, shown, self._address(job), settings.language),
                       settings.language)
 
@@ -323,17 +314,37 @@ class Service:
             log.warning("%s: it is not known which conversations are closed: %s", name, error)
             return {}
 
-    def _close(self, job: Job, name: str, talk: Conversation) -> None:
-        """Without the right for it, the note in the comment has to do.
+    def _mark_fixed(self, job: Job, name: str, shown: list[Entry], conversations: dict[int, Conversation],
+                    language: str) -> None:
+        """Also makes up for what an earlier attempt could not do. What a person has opened again stays open.
 
-        @relation(REV-041, PROP-015, scope=function)
+        Without the right to close conversations, the note in the comment has to do.
+
+        @relation(REV-005, REV-041, PROP-015, scope=function)
         """
-        try:
-            self._platform.close_conversation(job.repository, talk.id)
-        except PlatformError as error:
-            if error.status != 403:
-                raise
-            log.warning("%s: %s", name, error)
+        may_close = True
+        for entry in shown:
+            if entry.state != "fixed" or not entry.remark:
+                continue
+            noted = entry.remark.text.startswith(publish.FIXED_MARK)
+            if noted and publish.CLOSED_MARK in entry.remark.text:
+                continue
+            talk = conversations.get(entry.remark.id)
+            closed = talk is not None and talk.closed
+            if not noted:  # first, or a failure below would leave a closed conversation without a reason
+                self._platform.rewrite_remark(job.repository, entry.remark.id, publish.remark(entry, language, closed))
+            if talk and not closed and may_close:
+                try:
+                    self._platform.close_conversation(job.repository, talk.id)
+                except PlatformError as error:
+                    if error.status != 403:
+                        raise
+                    log.warning("%s: %s", name, error)
+                    may_close = False
+                else:
+                    noted = closed = True
+            if noted and closed:
+                self._platform.rewrite_remark(job.repository, entry.remark.id, publish.remark(entry, language, True))
 
     def _write_review(self, job: Job, name: str, data: dict[str, Any], shown: list[Entry], written: int,
                       language: str) -> None:

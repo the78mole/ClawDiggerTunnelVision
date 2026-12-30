@@ -176,7 +176,7 @@ def test_fixed_findings_are_marked(world: World, board: Board) -> None:
     board.placed.append(replace(board.placed[0], id=9, author="someone"))
     later(world, 1, "fixed", "open", new=(finding(title="Third"),))
     first, second, foreign, third = board.placed
-    assert first.text.startswith(f"{publish.FIXED_MARK}\n<!-- clawdigger:finding:1-0 -->\n<details><summary>✓ ")  # folded
+    assert first.text.startswith(f"{publish.FIXED_MARK}\n<!-- clawdigger:finding:1-0 -->\n{publish.CLOSED_MARK}\n<details><summary>✓ ")  # folded
     assert "Fixed with commit" in first.text
     assert "@user" not in first.text
     assert board.closed == {first.id: BOT}
@@ -211,6 +211,40 @@ def test_conversations_closed_by_hand_and_without_the_right(world: World, board:
     assert "-->\n<details open>" in board.placed[0].text  # folded by GitHub
     assert board.placed[1].text.startswith(publish.FIXED_MARK)
     assert list(board.closed) == [board.placed[0].id]
+    board.may_close = True  # the right came later
+    later(world, 2, "open")
+    assert set(board.closed) == {post.id for post in board.placed}
+    assert publish.CLOSED_MARK in board.placed[1].text
+    del board.closed[board.placed[1].id]  # a person opens it again
+    later(world, 3, "open")
+    assert list(board.closed) == [board.placed[0].id]
+
+
+def test_conversation_is_closed_later_if_they_were_unknown(world: World, board: Board) -> None:
+    """@relation(REV-041, scope=function)"""
+    found(world, finding())
+    github: Any = world.github
+
+    def unknown(*_given: Any) -> None:
+        raise PlatformError("no answer")
+
+    github.conversations = unknown
+    later(world, 1, "fixed")
+    assert (board.placed[0].text.startswith(publish.FIXED_MARK), board.closed) == (True, {})
+    github.conversations = board.conversations
+    later(world, 2)
+    assert board.closed == {board.placed[0].id: BOT}
+
+
+def test_fixed_finding_without_a_comment_keeps_its_text(world: World, board: Board) -> None:
+    """@relation(REV-042, scope=function)"""
+    board.visible = {}
+    found(world, finding(text="A long explanation"))
+    later(world, 1, "fixed")
+    text = board.done[0].text
+    assert "Findings: 0 open, 1 done" in text
+    assert "<details><summary>✓ " in text.partition("Without a comment on a line")[2]
+    assert "A long explanation" in text
 
 
 def test_the_right_one_of_two_equal_findings_is_marked_once() -> None:
