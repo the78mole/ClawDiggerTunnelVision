@@ -126,6 +126,8 @@ def test_nets_with_names_only(repo: Path) -> None:  # noqa: F811
     ("EESchema Schematic File Version 4\n", "line 1: not in the format"),
     ("(kicad_sch\n" + "(a " * 2000 + ")" * 2001, "line 2: nested too deeply"),
     ("(kicad_sch (wire (pts (xy a b))))", "line 1: not a point"),
+    ("(kicad_sch (wire (pts (xy 1e999 0) (xy 1 0))))", "unexpected content"),
+    ("(kicad_sch\n(text \"" + '\\"' * 200_000, "line 2: quote without an end"),
     ("(kicad_sch (property (a) (b)))\n(x)", "line 2: text after the end"),
 ])
 def test_unreadable_file_stays_in_the_diff(repo: Path, text: str, error: str) -> None:  # noqa: F811
@@ -156,3 +158,47 @@ def test_push_is_compared_with_the_earlier_review(repo: Path) -> None:  # noqa: 
     second = commit(repo, {"a.kicad_sch": schematic(R1, R2)})
     text = "\n".join(kicad.read(Snapshot.open(repo, first.base, second, since=first.head)).lines)
     assert "+ R2" in text and "+ R1" not in text
+
+
+def test_pads_and_tracks_with_other_places(repo: Path) -> None:  # noqa: F811
+    def lay(turn: int, angle: int, size: str = "1 1", y: int = 0, line: int = 4) -> str:
+        return board(f'(footprint "L:R" (layer "F.Cu") (uuid f1) (at 5 5 {turn}) (property "Reference" "R1")\n'
+                     f' (fp_line (start 0 0) (end {line} 0) (layer "F.CrtYd") (uuid x{turn}))\n'
+                     f' (pad "1" smd rect (at 1.0 0 {angle}) (size {size}) (layers "F.Cu") (net 1 "GND")))',
+                     f'(segment (start 0 {y}) (end 3 {y}) (width 0.5) (layer "F.Cu") (net 1))')
+
+    text = lines(repo, lay(0, 0), lay(90, 90), "a.kicad_pcb")
+    assert "moved or turned: R1" in text and "pad" not in text and "drawings" not in text and "places" not in text
+    text = lines(repo, lay(0, 0), lay(0, 0, "1 2", 7, 6), "b.kicad_pcb")
+    assert "R1 (line 3) pad 1: smd rect at 1 0, turned by 0 (size 1 1)" in text and "-> smd rect" in text and "(size 1 2)" in text
+    assert "GND: other places, but still 3.0 mm of 0.5 mm on F.Cu" in text
+    assert "R1 (line 3): other drawings on F.CrtYd" in text
+
+
+def test_long_lists(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    many = schematic(*[symbol("D:R", f"R{number}", "1k", f"{number * 10} 0 0") for number in range(300)])
+    snapshot = change(repo, {"a.kicad_sch": many})
+    found = kicad.read(snapshot)
+    assert found.report and found.report.state == "ran"
+    assert sum("+ R" in line for line in found.lines) == 300
+    monkeypatch.setattr(kicad, "MAX_ITEMS", 100)
+    kicad.read.cache_clear()
+    found = kicad.read(snapshot)
+    assert found.report and found.report.state.startswith("failed: more than 100 elements")
+
+
+def test_renamed_file(repo: Path) -> None:  # noqa: F811
+    commit(repo, {"a.kicad_sch": schematic(R1, R2, GROUND, JOIN)})
+    (repo / "a.kicad_sch").unlink()
+    text = "\n".join(kicad.read(change(repo, {"b.kicad_sch": schematic(R1.replace("10k", "1M"), R2, GROUND, JOIN)})).lines)
+    assert "schematic a.kicad_sch: renamed to b.kicad_sch" in text
+    assert "schematic b.kicad_sch (was a.kicad_sch):" in text
+    assert "~ R1 (line 3): Value '10k' -> '1M'" in text and "R2 (line" not in text
+
+
+def test_repaired_file(repo: Path) -> None:  # noqa: F811
+    commit(repo, {"a.kicad_sch": "(kicad_sch\n(wire"})
+    found = kicad.read(change(repo, {"a.kicad_sch": schematic(R1)}))
+    assert found.report and (found.report.state, found.report.messages) == ("ran", [])
+    assert "earlier state is not readable, line 2: bracket without an end" in found.lines[0]
+    assert any("+ R1" in line for line in found.lines)

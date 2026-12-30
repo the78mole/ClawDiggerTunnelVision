@@ -12,7 +12,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from clawdigger import analysers, output, review
+from clawdigger import analysers, kicad, output, review
 from clawdigger.provider import Usage
 from clawdigger.review import Dropped, Finding, Review
 from clawdigger.settings import DATA, ReviewSettings
@@ -47,9 +47,10 @@ def _size(shown: Snapshot, path: str, count: int, settings: ReviewSettings) -> t
 
     @relation(REV-061, scope=function)
     """
-    described = review.readable(replace(shown, only=(path,)), settings).lines
-    if described:
-        return len(described), sum(len(line.encode()) + 1 for line in described)
+    if "kicad" in settings.rules and kicad.is_described(path):
+        described = review.readable(replace(shown, only=(path,)), settings).lines
+        if described:
+            return len(described), sum(len(line.encode()) + 1 for line in described)
     return count, shown.tree[path].size
 
 

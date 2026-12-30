@@ -176,6 +176,14 @@ class Snapshot:
         return [name.decode("utf-8", "surrogateescape") for name in raw.split(b"\0") if name]
 
     @cached_property
+    def renamed_files(self) -> dict[str, str]:
+        """New and earlier path of the files that were renamed, also if their content changed a little."""
+        parts = self._git("diff", "--name-status", "-z", "--find-renames", "--diff-filter=R", "--no-ext-diff",
+                          *self._range).split(b"\0")
+        names = [part.decode("utf-8", "surrogateescape") for part in parts]
+        return dict(zip(names[2::3], names[1::3], strict=False))
+
+    @cached_property
     def changed_lines(self) -> dict[str, set[int]]:
         """Numbers of the added or changed lines of every file in ``head``."""
         if self.is_whole:

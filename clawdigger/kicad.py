@@ -14,20 +14,21 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import PurePosixPath
+from typing import Any
 
 from clawdigger.analysers import Message, Report
 from clawdigger.snapshot import Snapshot
 
 SCHEMATIC, BOARD = ".kicad_sch", ".kicad_pcb"
 MAX_FILE = 40_000_000
-MAX_ITEMS = 150  # lines of one kind in one file
+MAX_ITEMS = 2000  # lines of one kind in one file
 MAX_PINS = 40  # of one net
 MAX_TEXT = 100
-_TOKEN = re.compile(r'[()]|"(?:[^"\\]|\\.)*"|[^\s()"]+', re.DOTALL)
+_TOKEN = re.compile(r'[()]|"(?:[^"\\]|\\.)*"|[^\s()"]+|"', re.DOTALL)  # the last one is never closed
 _ESCAPE = re.compile(r"\\(.)", re.DOTALL)
 
 
@@ -47,6 +48,11 @@ class Node(list):
     @property
     def name(self) -> str:
         return self[0] if self and isinstance(self[0], str) else ""
+
+    @property
+    def first(self) -> str:
+        """The text that comes directly after the name."""
+        return self[1] if len(self) > 1 and isinstance(self[1], str) else ""
 
     def all(self, *names: str) -> Iterator[Node]:
         return (item for item in self if isinstance(item, Node) and item.name in names)
@@ -104,6 +110,8 @@ def parse(data: bytes) -> Node:
             open_nodes.pop()
         elif not open_nodes:
             raise KicadError(f"line {line}: not in the format of KiCad 6 or later")
+        elif token == '"':
+            raise KicadError(f"line {line}: quote without an end")
         elif token[0] == '"':
             open_nodes[-1].append(_ESCAPE.sub(r"\1", token[1:-1]))
         else:
@@ -188,10 +196,13 @@ def _compare_parts(old: dict[str, Part], new: dict[str, Part]) -> tuple[list[str
     return lines, touched
 
 
+_CUT = "are not listed here"
+
+
 def _limit(lines: list[str], kind: str) -> list[str]:
     if len(lines) <= MAX_ITEMS:
         return lines
-    return [*lines[:MAX_ITEMS], f"{len(lines) - MAX_ITEMS} more {kind} are not listed here"]
+    return [*lines[:MAX_ITEMS], f"{len(lines) - MAX_ITEMS} more {kind} {_CUT}"]
 
 
 # Nets -----------------------------------------------------------------------
@@ -211,13 +222,13 @@ class Net:
 
 def _compare_nets(old: list[Net], new: list[Net], touched: set[str]) -> list[str]:
     """Nets with other pins or names, and those of the touched parts. The ID of a pin begins with that of its part."""
-    of_pin = {pin: net for net in old for pin in net.pins}
+    of_pin = {pin: number for number, net in enumerate(old) for pin in net.pins}
     lines = []
     for net in new:
         if not net.pins:
             continue
-        same = Counter(id(of_pin[pin]) for pin in net.pins if pin in of_pin).most_common(1)
-        before = next((of_pin[pin] for pin in net.pins if pin in of_pin and id(of_pin[pin]) == same[0][0]), None) if same else None
+        shared = Counter(of_pin[pin] for pin in net.pins if pin in of_pin).most_common(1)
+        before = old[shared[0][0]] if shared else None  # the one with the most pins of this net
         came = [shown for pin, shown in net.pins.items() if before is None or pin not in before.pins]
         gone = [shown for pin, shown in before.pins.items() if pin not in net.pins] if before else []
         renamed = before is not None and before.names != net.names
@@ -283,13 +294,13 @@ class _Groups:
 
 def _library(root: Node) -> dict[str, Node]:
     symbols = root.get("lib_symbols")
-    return {item[1]: item for item in symbols.all("symbol") if len(item) > 1 and isinstance(item[1], str)} if symbols else {}
+    return {item.first: item for item in symbols.all("symbol") if item.first} if symbols else {}
 
 
 def _library_pins(symbol: Node, unit: str, style: str) -> Iterator[Node]:
     """Pins of one unit. The names of the parts of a symbol end with unit and style, 0 means all."""
     for part in symbol.all("symbol"):
-        found = re.search(r"_(\d+)_(\d+)$", part[1]) if len(part) > 1 and isinstance(part[1], str) else None
+        found = re.search(r"_(\d+)_(\d+)$", part.first)
         if found and found[1] in ("0", unit) and found[2] in ("0", style):
             yield from part.all("pin")
 
@@ -362,8 +373,8 @@ def _sheet(root: Node) -> Sheet:
     # A label, a global label and a power symbol with the same text are one net on a sheet.
     names: dict[str, list[_Point]] = defaultdict(list)
     for node in root.all(*_LABELS):
-        if len(node) > 1 and isinstance(node[1], str):
-            names[node[1]].append(_place(node))
+        if node.first:
+            names[node.first].append(_place(node))
     parts, pins, library = {}, [], _library(root)
     for number, node in enumerate(root.all("symbol")):
         properties = _properties(node)
@@ -384,7 +395,7 @@ def _sheet(root: Node) -> Sheet:
             parts[key] = Part(node.line, shown, properties, _frozen(node.get("at") or Node(0)) + (node.text("mirror"),))
         for pin in _library_pins(symbol, unit, style) if symbol is not None else ():
             place, called = _pin_place(node, pin), pin.text("name")
-            kind = pin[1] if len(pin) > 1 and isinstance(pin[1], str) else ""
+            kind = pin.first
             if power:
                 if kind == "power_in":  # PWR_FLAG has an output and names nothing
                     names[properties.get("Value", called)].append(place)
@@ -398,9 +409,8 @@ def _sheet(root: Node) -> Sheet:
         title = _properties(sheet)
         shown = title.get("Sheetname") or title.get("Sheet name") or "?"
         for pin in sheet.all("pin"):
-            if len(pin) > 1 and isinstance(pin[1], str):
-                place = _place(pin)
-                pins.append((place, f"{_id(sheet)} {pin[1]}", f"sheet {_short(shown)}.{_short(pin[1])}"))
+            if pin.first:
+                pins.append((_place(pin), f"{_id(sheet)} {pin.first}", f"sheet {_short(shown)}.{_short(pin.first)}"))
     for places in names.values():
         for place in places[1:]:
             groups.join(places[0], place)
@@ -413,14 +423,13 @@ def _sheet(root: Node) -> Sheet:
     others = Counter()
     for node in root.all("text", "text_box", "sheet", "title_block", "bus", "bus_alias"):
         others[node.name, _frozen(node)] += 1
-    symbols = {title: {pin.text("number"): f"{pin.text('name')} ({pin[1] if len(pin) > 1 else ''})"
+    symbols = {title: {pin.text("number"): f"{pin.text('name')} ({pin.first})"
                        for part in symbol.all("symbol") for pin in part.all("pin")}
                for title, symbol in library.items()}
     return Sheet(parts, list(nets.values()), others, symbols)
 
 
-def _compare_schematics(old: Node, new: Node) -> list[str]:
-    before, after = _sheet(old), _sheet(new)
+def _compare_schematics(before: Sheet, after: Sheet) -> list[str]:
     parts, touched = _compare_parts(before.parts, after.parts)
     lines = _section("components", parts)
     lines += _section("connections on this sheet, found from wires and labels", _compare_nets(before.nets, after.nets, touched))
@@ -462,6 +471,7 @@ class Copper:
 
     widths: Counter = field(default_factory=Counter)  # width and layer, with the length
     vias: Counter = field(default_factory=Counter)
+    places: Counter = field(default_factory=Counter)
 
     def __str__(self) -> str:
         tracks = [f"{length:.1f} mm of {width} mm on {_short(layer)}" for (width, layer), length in sorted(self.widths.items())]
@@ -470,8 +480,17 @@ class Copper:
 
 
 @dataclass
+class Inside:
+    pads: dict[str, Counter]
+    drawings: Counter
+
+
+@dataclass
 class Board:
+    version: str
     parts: dict[str, Part]
+    #: Pads and drawings of every footprint.
+    insides: dict[str, Inside]
     nets: list[Net]
     copper: dict[str, Copper]
     zones: dict[str, Part]
@@ -479,6 +498,67 @@ class Board:
     outline: tuple[Counter, str]
     others: Counter
     counts: Counter
+
+
+def _shape(node: Node, *names: str) -> tuple:
+    """These children of the node, with numbers that do not depend on how they are written."""
+    def plain(item: object) -> object:
+        if isinstance(item, Node):
+            return tuple(plain(part) for part in item)
+        try:
+            return f"{float(str(item)):g}"
+        except ValueError:
+            return item
+
+    return tuple(plain(item) for item in node.all(*names))
+
+
+_PAD = ("size", "drill", "layers", "rect_delta", "roundrect_rratio", "chamfer_ratio", "chamfer", "clearance", "zone_connect",
+        "solder_mask_margin", "solder_paste_margin", "solder_paste_margin_ratio", "options", "primitives")
+_DRAWINGS = ("fp_line", "fp_rect", "fp_circle", "fp_arc", "fp_poly", "fp_curve")
+
+
+def _inside(node: Node) -> Inside:
+    """Pads and drawings, with their places in the footprint, so that moving the footprint changes nothing."""
+    turn = (*node.numbers("at"), 0.0, 0.0, 0.0)[2]
+    pads: dict[str, Counter] = defaultdict(Counter)
+    for pad in node.all("pad"):
+        x, y, angle = (*pad.numbers("at"), 0.0, 0.0, 0.0)[:3]  # the angle contains that of the footprint
+        what = " ".join(item for item in pad[2:4] if isinstance(item, str))
+        place = f"at {x:g} {y:g}, turned by {(angle - turn) % 360:g}"
+        pads[pad.first or "without a number"][(what, place, *_shape(pad, *_PAD))] += 1
+    drawings = Counter(
+        (item.name, *_shape(item, "start", "mid", "end", "center", "pts", "layer", "width", "stroke", "fill"))
+        for item in node.all(*_DRAWINGS))
+    return Inside(pads, drawings)
+
+
+def _compare_insides(before: Board, after: Board) -> list[str]:
+    lines = []
+    for key, now in after.insides.items():
+        then, part = before.insides.get(key), after.parts[key]
+        if then is None:
+            continue
+        if before.parts[key].properties.get("side") != part.properties.get("side"):
+            continue  # everything is mirrored, and the change of the side is already listed
+        for name in dict.fromkeys((*then.pads, *now.pads)):
+            old, new = then.pads.get(name, Counter()), now.pads.get(name, Counter())
+            if old != new:
+                lines.append(f"{part.name} (line {part.line}) pad {_short(name)}: "
+                             f"{_pads(old - new)} -> {_pads(new - old)}")
+        # Another version of KiCad writes the same drawing in another way.
+        if before.version == after.version and then.drawings != now.drawings:
+            layers = {item[1] for shape in (then.drawings - now.drawings) + (now.drawings - then.drawings)
+                      for item in shape[1:] if item[0] == "layer" and len(item) > 1}
+            lines.append(f"{part.name} (line {part.line}): other drawings on {_short(', '.join(sorted(map(str, layers))))}")
+    return _limit(lines, "footprints")
+
+
+def _pads(found: Counter) -> str:
+    def text(item: object) -> str:
+        return f"({' '.join(map(text, item))})" if isinstance(item, tuple) else str(item)
+
+    return "; ".join(_short(" ".join(map(text, pad))) for pad in list(found)[:4]) or "none"
 
 
 def _board(root: Node) -> Board:
@@ -491,19 +571,20 @@ def _board(root: Node) -> Board:
         return numbers.get(last, last) if found is not None and len(found) == 2 else last
 
     parts: dict[str, Part] = {}
+    insides: dict[str, Inside] = {}
     nets: dict[str, Net] = {}
     for number, node in enumerate(root.all("footprint", "module")):
         properties = _properties(node)
         key = _id(node) or f"footprint {number}"
         reference = _short(properties.pop("Reference", "?"))
-        library = node[1] if len(node) > 1 and isinstance(node[1], str) else ""
         attributes = " ".join(sorted(item for item in (node.get("attr") or Node(0))[1:] if isinstance(item, str)))
-        properties = {**properties, "Footprint": library, "side": node.text("layer"), "attributes": attributes}
+        properties = {**properties, "Footprint": node.first, "side": node.text("layer"), "attributes": attributes}
         for skip in ("Sheetfile", "Sheetname"):
             properties.pop(skip, None)
         parts[key] = Part(node.line, reference, {k: v for k, v in properties.items() if v}, _frozen(node.get("at") or Node(0)))
+        insides[key] = _inside(node)
         for pad in node.all("pad"):
-            called = pad[1] if len(pad) > 1 and isinstance(pad[1], str) else ""
+            called = pad.first
             if not called:  # holes for screws and paste
                 continue
             name = net_of(pad)
@@ -518,8 +599,10 @@ def _board(root: Node) -> Board:
         start, end = node.numbers("start"), node.numbers("end")
         if len(start) == len(end) == 2:
             copper[net_of(node)].widths[node.text("width"), node.text("layer")] += math.dist(start, end)
+            copper[net_of(node)].places[_shape(node, "start", "mid", "end", "width", "layer")] += 1
     for node in root.all("via"):
         copper[net_of(node)].vias[node.text("size"), node.text("drill")] += 1
+        copper[net_of(node)].places[_shape(node, "at", "size", "drill", "layers")] += 1
 
     zones, fills = {}, {}
     for number, node in enumerate(root.all("zone")):
@@ -557,7 +640,7 @@ def _board(root: Node) -> Board:
     if box:
         (left, right), (top, bottom) = ((min(axis), max(axis)) for axis in zip(*box, strict=True))
         size = f"about {right - left:.1f} x {bottom - top:.1f} mm"
-    return Board(parts, list(nets.values()), copper, zones, fills, (edges, size), others, counts)
+    return Board(root.text("version"), parts, insides, list(nets.values()), copper, zones, fills, (edges, size), others, counts)
 
 
 def _plain(node: Node | None) -> str:
@@ -565,22 +648,24 @@ def _plain(node: Node | None) -> str:
     if node is None:
         return ""
 
-    def text(item: Node) -> str:
+    def text(item: list) -> str:
         return " ".join(f"({text(part)})" if isinstance(part, Node) else part for part in item)
 
-    return _short(" ".join(f"({text(part)})" if isinstance(part, Node) else part for part in node[1:]) or "yes")
+    return _short(text(node[1:]) or "yes")
 
 
-def _compare_boards(old: Node, new: Node) -> list[str]:
-    before, after = _board(old), _board(new)
+def _compare_boards(before: Board, after: Board) -> list[str]:
     parts, touched = _compare_parts(before.parts, after.parts)
     lines = _section("components", parts)
+    lines += _section("pads and drawings inside the footprints", _compare_insides(before, after))
     lines += _section("connections of the pads", _compare_nets(before.nets, after.nets, touched))
     tracks = []
     for name in sorted({*before.copper, *after.copper}):
-        then, now = str(before.copper.get(name, Copper())), str(after.copper.get(name, Copper()))
-        if then != now:
-            tracks.append(f"{_short(name) or 'without a net'}: {then} -> {now}")
+        old, new = before.copper.get(name, Copper()), after.copper.get(name, Copper())
+        if str(old) != str(new):
+            tracks.append(f"{_short(name) or 'without a net'}: {old} -> {new}")
+        elif old.places != new.places:
+            tracks.append(f"{_short(name) or 'without a net'}: other places, but still {new}")
     lines += _section("tracks and vias by net", _limit(tracks, "nets"))
     zones, _touched = _compare_parts(before.zones, after.zones)
     for key, fill in after.fills.items():
@@ -621,50 +706,84 @@ class Change:
         return sum(len(numbers) for numbers in self.snapshot.changed_lines.values()) + len(self.lines)
 
 
-_COMPARE = {SCHEMATIC: ("schematic", _compare_schematics), BOARD: ("board", _compare_boards)}
+_KINDS: dict[str, tuple[str, Callable, Callable]] = {
+    SCHEMATIC: ("schematic", _sheet, _compare_schematics), BOARD: ("board", _board, _compare_boards)}
 
 
-def _describe(path: str, old: bytes | None, new: bytes | None) -> list[str]:
-    kind, compare = _COMPARE[PurePosixPath(path).suffix]
-    if new is None:
-        return [f"{kind} {path}: deleted"]
-    if max(len(new), len(old or b"")) > MAX_FILE:
+def is_described(path: str) -> bool:
+    """Whether the model gets a file with this name in words."""
+    return PurePosixPath(path).suffix in _KINDS
+
+
+def _read(path: str, data: bytes) -> tuple[str, Any]:
+    """Version of the format, and the content. Raises ``KicadError``, whatever is in the file."""
+    if len(data) > MAX_FILE:
         raise KicadError("the file is too large")
-    roots = [parse(data) if data is not None else Node(1) for data in (old, new)]
-    for root in roots:
-        _check_depth(root)
-    if roots[1].name != path.rpartition(".")[2]:
+    root = parse(data)
+    _check_depth(root)
+    if root.name != path.rpartition(".")[2]:
         raise KicadError("line 1: not in the format of KiCad 6 or later")
-    lines = compare(*roots)
-    if old is not None and (then := roots[0].text("version")) != (now := roots[1].text("version")):
-        lines.insert(0, f"version of the file format: {_short(then)} -> {_short(now)}")
-    return [f"{kind} {path}{' (new file)' if old is None else ''}:",
-            *(f"  {line}" for line in lines or ["nothing that matters for the circuit, such as only the order of the elements"])]
+    try:
+        return root.text("version"), _KINDS[PurePosixPath(path).suffix][1](root)
+    except (ValueError, TypeError, IndexError, ArithmeticError) as error:
+        raise KicadError("unexpected content") from error
+
+
+def _describe(path: str, old: bytes | None, new: bytes, earlier: str) -> list[str]:
+    """``earlier`` is the path of the old state."""
+    kind, read_root, compare = _KINDS[PurePosixPath(path).suffix]
+    version, after = _read(path, new)
+    then, before = version, read_root(Node(1))
+    hint, lines = "", []
+    if old is None:
+        hint = " (new file)"
+    else:
+        try:
+            then, before = _read(earlier, old)
+        except KicadError as error:
+            hint = f" (the earlier state is not readable, {error}, so everything counts as new)"
+    if earlier != path:
+        hint += f" (was {earlier})"
+    if then != version:
+        lines.append(f"version of the file format: {_short(then)} -> {_short(version)}")
+    lines += compare(before, after)
+    return [f"{kind} {path}{hint}:", *(f"  {line}" for line in lines or [
+        "no difference in what this program compares, for example only another order or look of the elements"])]
 
 
 # The estimate, the review and the guide ask for the same change.
 @lru_cache(maxsize=4)
 def read(snapshot: Snapshot) -> Change:
     """Describes the changed schematics and boards. What it cannot read stays in the diff."""
-    lines, done, messages, failed = [], [], [], []
-    paths = [path for path in snapshot.touched_files if PurePosixPath(path).suffix in _COMPARE]
+    lines, done, messages = [], [], []
+    paths = [path for path in snapshot.touched_files if is_described(path)]
+    renamed = {new: old for new, old in snapshot.renamed_files.items()
+               if new in paths and PurePosixPath(old).suffix == PurePosixPath(new).suffix} if paths else {}
+    new_names = {old: new for new, old in renamed.items()}
     for path in paths:
         entry = snapshot.tree.get(path)
         if entry and not entry.regular:
             continue
-        old, new = snapshot.start_content(path), snapshot.content(path) if entry else None
+        if entry is None:
+            what = f"renamed to {new_names[path]}" if path in new_names else "deleted"
+            lines.append(f"{_KINDS[PurePosixPath(path).suffix][0]} {path}: {what}")
+            done.append(path)
+            continue
+        earlier = renamed.get(path, path)
         try:
-            lines += _describe(path, old, new)
-        except (KicadError, ValueError, TypeError, IndexError) as error:  # the content can be anything
-            failed.append(path)
+            lines += _describe(path, snapshot.start_content(earlier), snapshot.content(path), earlier)
+        except KicadError as error:
             line = re.match(r"line (\d+): ", str(error))
-            messages.append(Message("kicad", path, int(line[1]) if line else 1, "unreadable",
-                                    str(error) if isinstance(error, KicadError) else "unexpected content"))
+            messages.append(Message("kicad", path, int(line[1]) if line else 1, "unreadable", str(error)))
         else:
             done.append(path)
     if not paths:
         return Change(snapshot, tuple(snapshot.touched_files))
-    state = f"failed: {len(failed)} of {len(paths)} files not readable" if failed else "ran"
+    state = "ran"
+    if messages:
+        state = f"failed: {len(messages)} of {len(paths)} files not readable"
+    elif any(line.endswith(_CUT) for line in lines):
+        state = f"failed: more than {MAX_ITEMS} elements of a kind in one file, the rest is not described"
     hidden = tuple(re.sub(r"([\\*?\[\]])", r"\\\1", path) for path in done)
     return Change(replace(snapshot, ignore=(*snapshot.ignore, *hidden)), tuple(snapshot.touched_files), tuple(lines),
                   Report("kicad", len(paths), state, messages))
