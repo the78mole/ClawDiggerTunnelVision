@@ -338,7 +338,9 @@ def remark(entry: Entry, language: str, closed: bool = False) -> str:
     text = _shown(entry, Texts(language))
     if entry.state != "fixed":
         return mark + text
-    return f"{FIXED_MARK}\n{mark}{f'{CLOSED_MARK}\n' if closed else ''}{text}"
+    # A comment on a file only names its line in the text.
+    place = _PLACE.search(entry.remark.text.partition("<details")[0]) if entry.remark and not entry.remark.line else None
+    return f"{FIXED_MARK}\n{mark}{f'{CLOSED_MARK}\n' if closed else ''}{f'{place[0]}\n\n' if place else ''}{text}"
 
 
 def _shown(entry: Entry, t: Texts) -> str:
@@ -348,12 +350,21 @@ def _shown(entry: Entry, t: Texts) -> str:
                    + (f": {_line(entry.reason)}" if entry.reason else ""))
 
 
-def new_remarks(data: Mapping[str, Any], job: int, visible: Mapping[str, set[int]], written: int,
+def new_remarks(data: Mapping[str, Any], job: int, visible: Mapping[str, set[int]], shown: Iterable[Entry], written: int,
                 language: str) -> list[Remark]:
-    """Comments for the new findings on ``visible`` lines, which are those that GitHub shows in the change."""
+    """Comments for the new findings on ``visible`` lines, which are those that GitHub shows in the change.
+
+    Without what stands there already as a comment on the file, if the review after it could not be written.
+    """
+    there = {entry.mark for entry in shown if entry.remark}
     return [Remark(found["path"], found["line"], remark(Entry(found, "new", mark=_finding_mark(found, job, number)), language))
             for number, found in enumerate(data["findings"])
-            if not _stands(found, written) and found["line"] in visible.get(found["path"], ())]
+            if not _stands(found, written) and _finding_mark(found, job, number) not in there
+            and found["line"] in visible.get(found["path"], ())]
+
+
+#: Where the finding of a comment on a file is.
+_PLACE = re.compile(r"^\[[^\]\n]*\]\([^)\n]*/blob/[^)\n]*\).*$", re.MULTILINE)
 
 
 def file_remarks(data: Mapping[str, Any], job: int, visible: Mapping[str, set[int]], shown: Iterable[Entry], written: int,

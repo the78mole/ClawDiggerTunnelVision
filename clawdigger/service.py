@@ -534,7 +534,7 @@ class Service:
             if self._write_file_remarks(job, name, publish.file_remarks(
                     data, job.id, visible, shown, written, f"{self._settings.url}/{job.repository}", language)):
                 shown = found()  # with their addresses
-            remarks = publish.new_remarks(data, job.id, visible, written, language)
+            remarks = publish.new_remarks(data, job.id, visible, shown, written, language)
             text = publish.overview(data, shown, self._address(job), language, remarks)
             self._platform.write_review(job.repository, job.number, job.head, f"{mark}\n{text}", remarks)
         except PlatformError as error:

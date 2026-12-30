@@ -156,7 +156,9 @@ def test_line_that_github_does_not_show(world: World, board: Board) -> None:
     assert f"[Second](https://github.com/a/b/pull/1#discussion_r{remark.id}) · new" in board.done[0].text
     later(world, 1, "open", "fixed")
     assert board.closed == {remark.id: BOT}
-    assert next(post for post in board.placed if post.id == remark.id).text.startswith(publish.FIXED_MARK)
+    fixed = next(post for post in board.placed if post.id == remark.id).text
+    assert fixed.startswith(publish.FIXED_MARK)
+    assert f"{publish.CLOSED_MARK}\n[line 2](https://github.com/a/b/blob/{head}/b.py#L2), not in the part" in fixed
 
 
 def test_comments_on_files_stand_once_after_an_interruption(world: World, board: Board) -> None:
@@ -167,6 +169,15 @@ def test_comments_on_files_stand_once_after_an_interruption(world: World, board:
     world.now += 301
     world.round()
     assert (len(board.placed), len(board.done)) == (1, 1)
+
+
+def test_comment_on_a_file_stands_alone_if_a_push_shows_its_line(world: World, board: Board) -> None:
+    """@relation(REV-046, scope=function)"""
+    board.fail = [PlatformError("no answer")]
+    found(world, finding(line=2))
+    board.visible = {"b.py": {1, 2}}
+    later(world, 1, "open")
+    assert (len(board.placed), len(board.done), len(board.remarks)) == (1, 1, 0)
 
 
 @pytest.mark.parametrize("changed", [True, False])
@@ -450,7 +461,7 @@ def test_size_of_a_review() -> None:
     entries = publish.entries(data, 1, [], [], {}, 0)
     text = publish.overview(data, entries, "https://x", "English")
     done = [replace(entry, state="fixed", commit="2" * 40, reason=LONG) for entry in entries]
-    remarks = publish.new_remarks(data, 1, {"b.py": {1}}, 0, "English")
+    remarks = publish.new_remarks(data, 1, {"b.py": {1}}, [], 0, "English")
     for shown in (text, remarks[0].text, publish.remark(done[0], "English"), publish.overview(data, [*entries, *done], "https://x", "English")):
         assert shown.count("<details") == shown.count("</details>")
         assert 1000 < len(shown) < 65_536
