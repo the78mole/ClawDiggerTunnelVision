@@ -1,0 +1,255 @@
+"""The service: asks GitHub for pull requests, keeps a queue and works it off.
+
+It writes only to its own database. Nothing is published on GitHub.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+from clawdigger import analysers, checkers, limits, mirror, output
+from clawdigger.platform import Platform, PlatformError, Pull
+from clawdigger.provider import (
+    Answer,
+    AnthropicProvider,
+    Provider,
+    ProviderError,
+    Tool,
+    Usage,
+)
+from clawdigger.review import review
+from clawdigger.settings import (
+    DATA,
+    REPO_FILE,
+    ReviewSettings,
+    Settings,
+    SettingsError,
+    for_repository,
+)
+from clawdigger.snapshot import Snapshot, SnapshotError
+from clawdigger.store import Job, Store
+
+log = logging.getLogger("clawdigger")
+
+#: Seconds until the next attempt after a failure.
+RETRIES = (300, 1800, 7200, 21600)
+
+#: Model, effort and a function that hears of the tokens of every call; gives the provider.
+NewProvider = Callable[[str, str, Callable[[Usage], None]], Provider]
+
+
+class NotReviewed(Exception):  # no error, but the reason why there is no review
+    """The pull request gets no review. ``state`` is the state of the job."""
+
+    def __init__(self, state: str, reason: str) -> None:
+        super().__init__(reason)
+        self.state = state
+
+
+class KeepingProvider:
+    """Keeps every finished answer, so that an interrupted review continues where it stopped.
+
+    @relation(REV-022, REV-025, scope=class)
+    """
+
+    def __init__(self, inner: Provider, store: Store, job: Job) -> None:
+        self.model = inner.model
+        self._inner, self._store, self._job = inner, store, job
+        self._step = 0
+
+    def ask(self, system: str, material: str, task: str, tools: list[Tool], schema: dict[str, Any]) -> Answer:
+        self._step += 1
+        if kept := self._store.answer(self._job, self._step):
+            return kept
+        answer = self._inner.ask(system, material, task, tools, schema)
+        self._store.keep_answer(self._job, self._step, answer)
+        return answer
+
+
+def new_provider(key: str | None) -> NewProvider:
+    def create(model: str, effort: str, on_usage: Callable[[Usage], None]) -> Provider:
+        import anthropic
+        client = anthropic.Anthropic(api_key=key, max_retries=5)
+        return AnthropicProvider(model, effort, client=client, on_usage=on_usage)
+    return create
+
+
+class Service:
+    """One object per thread, because the connection to the database belongs to a thread."""
+
+    def __init__(
+        self, settings: Settings, platform: Platform, store: Store, provider: NewProvider,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        self._settings = settings
+        self._platform = platform
+        self._store = store
+        self._provider = provider
+        self._clock = clock
+        self._check = checkers.remote(settings.checkers) if settings.checkers else analysers.check_here
+
+    # Asking GitHub -------------------------------------------------------
+
+    def poll(self) -> None:
+        """Looks once for new pull requests and commits in every repository."""
+        for repository in self._settings.repositories:
+            try:
+                self._poll(repository)
+            except (PlatformError, KeyError, TypeError) as error:
+                log.error("%s: %s", repository, error if isinstance(error, PlatformError) else repr(error))
+        self._store.sign_of_life("poll", self._clock())
+
+    def _poll(self, repository: str) -> None:
+        pulls = self._platform.open_pulls(repository)
+        now = self._clock()
+        if not self._store.is_known(repository):
+            # Otherwise the start would review everything that is open at once.
+            for pull in pulls:
+                self._store.add_job(repository, pull.number, pull.head, pull.base, pull.title, "", now=now,
+                                    ready_at=now, state="before", reason="was open before the service started")
+            self._store.add_repository(repository, now)
+            log.info("%s: %d open pull requests are left out", repository, len(pulls))
+            return
+        for pull in pulls:
+            latest = self._store.latest_job(repository, pull.number)
+            # One review per pull request. The review of later pushes comes with the comments on GitHub.
+            if pull.draft or (latest and (latest.head == pull.head or latest.state in ("before", "running", "done"))):
+                continue
+            allowed = self._may_be_reviewed(repository, pull)
+            self._add(repository, pull, state="waiting" if allowed else "skipped",
+                      reason="" if allowed else f"{pull.author} is not allowed to start reviews",
+                      ready_at=now + 60 * self._settings.quiet_minutes)
+
+    def _may_be_reviewed(self, repository: str, pull: Pull) -> bool:
+        """@relation(REV-020, REV-031, scope=function)"""
+        settings = self._settings
+        if pull.author_id in settings.block:
+            return False
+        if pull.author_id in settings.allow:
+            return True
+        return bool(settings.authors) and self._platform.group(
+            repository, pull.author, pull.author_id) in settings.authors
+
+    def request(self, repository: str, number: int, force: bool) -> int:
+        """Adds a job by hand, also for a pull request that was already reviewed or merged."""
+        if repository not in self._settings.repositories:
+            raise ValueError(f"{repository} is not in the list of repositories")
+        pull = self._platform.pull(repository, number)
+        job = self._add(repository, pull, ready_at=self._clock(), requested=True, force=force)
+        assert job is not None  # only automatic jobs can be refused as duplicates
+        return job
+
+    def _add(self, repository: str, pull: Pull, **more: Any) -> int | None:
+        # The target branch goes on. Its state of now belongs to the review, also if
+        # the pull request is merged before the review starts.
+        target = self._platform.newest_commit(repository, pull.base_branch) if pull.open else pull.base
+        job = self._store.add_job(repository, pull.number, pull.head, target, pull.title, pull.body,
+                                  now=self._clock(), **more)
+        if job:
+            log.info("%s#%d: job %d %s", repository, pull.number, job, more.get("reason") or "added")
+        return job
+
+    # Working off the queue ------------------------------------------------
+
+    def work(self) -> bool:
+        """Takes one job from the queue. Gives ``False`` if none is ready."""
+        self._store.sign_of_life("work", self._clock())
+        job = self._store.next_job(self._clock())
+        if job is None:
+            return False
+        name = f"{job.repository}#{job.number}"
+        try:
+            self._review(job, name)
+        except NotReviewed as decision:
+            log.info("%s: %s, %s", name, decision.state, decision)
+            self._store.finish(job, decision.state, str(decision))
+        except Exception as error:  # the queue must go on, whatever one job does
+            known = isinstance(error, (PlatformError, mirror.MirrorError, ProviderError, SnapshotError))
+            log.error("%s: %s", name, error if known else repr(error), exc_info=not known)
+            self._later(job, f"{type(error).__name__}: {error}")
+        return True
+
+    def _later(self, job: Job, reason: str) -> None:
+        if job.attempts >= len(RETRIES):
+            self._store.finish(job, "failed", reason)
+        else:
+            self._store.postpone(job, self._clock() + RETRIES[job.attempts], reason, job.attempts + 1)
+
+    def _review(self, job: Job, name: str) -> None:
+        folder = mirror.fetch(
+            self._settings.data / "repositories" / f"{job.repository}.git",
+            self._platform.access(job.repository), [job.target, job.head])
+        settings = self._settings_of(folder, job)
+        base = mirror.merge_base(folder, job.target, job.head)
+        snapshot = Snapshot.open(folder, base, job.head, settings.ignore)
+        if not replace(snapshot, ignore=(*settings.ignore, *DATA)).touched_files:
+            raise NotReviewed("skipped", "only generated or ignored files and data")
+        lines = sum(len(numbers) for numbers in snapshot.changed_lines.values())
+        dollars = limits.estimate(settings.model, lines, self._store.earlier_reviews(settings.model))
+        windows = limits.windows(self._settings.limits, self._store.spent(), self._clock())
+        # A review that has begun is always finished, whatever it costs.
+        begun = self._store.answer(job, 1) is not None
+        decision = limits.decide(windows, dollars, job.force or begun)
+        if not decision.start:
+            if decision.ready_at is None:
+                raise NotReviewed("refused", decision.reason)
+            log.info("%s: waits, %s", name, decision.reason)
+            self._store.postpone(job, decision.ready_at, decision.reason)
+            return
+        log.info("%s: review with %s starts, %d lines, about %.2f $", name, settings.model, lines, dollars)
+        self._store.begin(job, settings.model)
+        inner = self._provider(settings.model, settings.effort,
+                               lambda usage: self._store.spend(job, settings.model, usage, self._clock()))
+        result = review(snapshot, KeepingProvider(inner, self._store, job), f"{job.title}\n\n{job.description}",
+                        settings, lambda shown: analysers.run(shown, check=self._check))
+        self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, output.data(result),
+                                output.markdown(result), self._clock())
+        log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)
+
+    def _settings_of(self, folder: Path, job: Job) -> ReviewSettings:
+        """@relation(REV-018, PROP-006, scope=function)"""
+        target = Snapshot.open(folder, job.target, job.target)
+        try:
+            text = target.content(REPO_FILE).decode() if REPO_FILE in target.tree else None
+            settings = for_repository(self._settings, text)
+        except (SettingsError, SnapshotError, UnicodeDecodeError) as error:
+            raise NotReviewed("refused", str(error)) from error
+        if not settings.enabled:
+            raise NotReviewed("skipped", f"switched off in {REPO_FILE}")
+        return settings
+
+
+def serve(settings: Settings, platform: Platform, provider: NewProvider, stop: threading.Event) -> None:
+    """Runs until ``stop`` is set. A review that runs then goes on after the next start."""
+    path = settings.data / "clawdigger.sqlite3"
+
+    def work() -> None:
+        store = Store(path)
+        if count := store.continue_interrupted():
+            log.info("%d interrupted reviews go on", count)
+        service = Service(settings, platform, store, provider)
+        while not stop.is_set():
+            try:
+                worked = service.work()
+            except Exception:
+                log.exception("the queue is not readable")
+                worked = False
+            if not worked:
+                stop.wait(5)
+
+    store = Store(path)
+    threading.Thread(target=work, name="work", daemon=True).start()
+    service = Service(settings, platform, store, provider)
+    log.info("started with %d repositories, publishes nothing", len(settings.repositories))
+    while not stop.is_set():
+        try:
+            service.poll()
+        except Exception:
+            log.exception("polling failed")
+        stop.wait(settings.poll_seconds)

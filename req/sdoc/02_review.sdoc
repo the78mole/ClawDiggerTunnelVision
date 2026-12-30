@@ -803,3 +803,49 @@ Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-007
+
+[REQUIREMENT]
+MID: 964bc2c2e4954631b8703a7afe751642
+UID: REV-035
+STATUS: Agreed
+STAGE: Base
+TITLE: Own GitHub server
+STATEMENT: >>>
+The service must work with the public GitHub by default. The address of a self-hosted GitHub Enterprise Server must be an optional setting.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] Eigener GitHub-Server
+
+Aussage: Der Dienst muss ohne weitere Angabe mit dem öffentlichen GitHub arbeiten. Die Adresse eines selbst gehosteten GitHub Enterprise Server muss optional einstellbar sein.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: 82658f6503214f95afac34e2f2584777
+UID: REV-036
+STATUS: Agreed
+STAGE: Later
+TITLE: GitLab
+STATEMENT: >>>
+The service must also support GitLab, both gitlab.com and self-hosted, as soon as it has proved itself on GitHub.
+<<<
+COMMENT: >>>
+[Claude] Derived from the specification by the78mole of 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] GitLab
+
+Aussage: Der Dienst muss auch GitLab unterstützen, sowohl gitlab.com als auch selbst gehostet, sobald er sich auf GitHub bewährt hat.
+
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005

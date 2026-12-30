@@ -98,9 +98,9 @@ class Snapshot:
         return self.base, self.head, "--", ".", *(f":(exclude,glob){pattern}" for pattern in self.ignore)
 
     @cached_property
-    def all_changed_files(self) -> list[str]:
-        """Every changed file, also deleted and ignored ones."""
-        raw = self._git("diff", "--name-only", "-z", "--no-renames", self.base, self.head)
+    def touched_files(self) -> list[str]:
+        """Changed files, also deleted ones."""
+        raw = self._git("diff", "--name-only", "-z", "--no-renames", *self._range)
         return [name.decode("utf-8", "surrogateescape") for name in raw.split(b"\0") if name]
 
     @cached_property

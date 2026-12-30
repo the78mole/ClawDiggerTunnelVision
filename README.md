@@ -94,7 +94,7 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
 
 | Path | Content |
 | --- | --- |
-| [`clawdigger`](clawdigger) | The service in Python, so far only the dry run |
+| [`clawdigger`](clawdigger) | The service in Python. So far it publishes nothing on GitHub |
 | [`clawdigger/rules`](clawdigger/rules) | The review rules with their sources |
 | [`tools/build_site.py`](tools/build_site.py) | Builds the overview page for GitHub Pages |
 | [`tools/check_licenses.py`](tools/check_licenses.py) | Checks the licenses of all dependencies |

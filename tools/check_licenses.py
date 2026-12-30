@@ -29,6 +29,7 @@ ALLOWED = {
     "CC0-1.0",
     "ISC",
     "MIT",
+    "MIT-0",
     "PSF-2.0",
     "Unicode-3.0",
     "Unlicense",

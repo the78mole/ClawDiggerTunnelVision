@@ -49,6 +49,10 @@ class OutputError(Exception):
     """The analyser did not deliver a readable result."""
 
 
+class NotInstalledError(Exception):
+    """The program of the analyser is missing."""
+
+
 @dataclass(frozen=True)
 class Analyser:
     name: str
@@ -232,7 +236,13 @@ _CONFIG = {
 }
 
 
-def run(snapshot: Snapshot, analysers: list[Analyser] = ANALYSERS) -> list[Report]:
+#: Path, line, rule and text of a message.
+Row = tuple[str, int, str, str]
+#: Runs one analyser over files. Raises ``OutputError`` or ``NotInstalledError``.
+Check = Callable[[Analyser, dict[str, bytes]], list[Row]]
+
+
+def run(snapshot: Snapshot, analysers: list[Analyser] | None = None, check: Check | None = None) -> list[Report]:
     """Runs every analyser that fits a changed file."""
     files = [
         path for path in snapshot.changed_files
@@ -240,14 +250,9 @@ def run(snapshot: Snapshot, analysers: list[Analyser] = ANALYSERS) -> list[Repor
     ]
     kinds = {path: _kind(snapshot, path) for path in files}
     reports = []
-    with tempfile.TemporaryDirectory(prefix="clawdigger-") as name:
-        config = Path(name, "config")
-        config.mkdir()
-        for file, content in _CONFIG.items():
-            (config / file).write_text(json.dumps(content), encoding="utf-8")
-        for number, analyser in enumerate(analysers):
-            if chosen := [path for path in files if analyser.applies(kinds[path])]:
-                reports.append(_report(analyser, chosen, snapshot, Path(name, str(number)), config))
+    for analyser in ANALYSERS if analysers is None else analysers:
+        if chosen := [path for path in files if analyser.applies(kinds[path])]:
+            reports.append(_report(analyser, chosen, snapshot, check or check_here))
     return reports
 
 
@@ -264,25 +269,27 @@ def _write(files: dict[str, bytes], root: Path) -> None:
     root.mkdir(parents=True)
     for path, content in files.items():
         target = root / path
+        if not target.is_relative_to(root) or ".." in target.parts:
+            raise OutputError(f"unsafe path: {path}")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(_DIRECTIVE.sub(_disarm, content))
 
 
-def _report(analyser: Analyser, paths: list[str], snapshot: Snapshot, root: Path, config: Path) -> Report:
+def _report(analyser: Analyser, paths: list[str], snapshot: Snapshot, check: Check) -> Report:
     report = Report(analyser.name, len(paths))
-    if shutil.which(analyser.command[0]) is None:
-        report.state = "not installed"
-        return report
     head = {path: snapshot.content(path) for path in paths}
     try:
-        found = _call(analyser, head, root / "head", config)
+        found = check(analyser, head)
         unreadable = {path for path, line, rule, _text in found
                       if rule == SYNTAX and line not in snapshot.changed_lines.get(path, ())}
-        broken_before = _broken_before(analyser, unreadable, snapshot, root / "base", config)
-    except subprocess.TimeoutExpired:
-        report.state = f"stopped after {TIMEOUT} s"
+        # The files that had a syntax error already before the change.
+        before = {path: content for path in sorted(unreadable)
+                  if (content := snapshot.base_content(path)) is not None}
+        broken_before = {row[0] for row in check(analyser, before) if row[2] == SYNTAX} if before else set()
+    except NotInstalledError:
+        report.state = "not installed"
         return report
-    except (OutputError, KeyError, TypeError) as error:
+    except OutputError as error:
         report.state = f"failed: {error}"
         return report
     seen, with_error = set(), set()
@@ -302,33 +309,34 @@ def _report(analyser: Analyser, paths: list[str], snapshot: Snapshot, root: Path
     return report
 
 
-def _broken_before(
-    analyser: Analyser, paths: set[str], snapshot: Snapshot, root: Path, config: Path
-) -> set[str]:
-    """The files that had a syntax error already before the change."""
-    before = {path: content for path in sorted(paths) if (content := snapshot.base_content(path)) is not None}
-    if not before:
-        return set()
-    return {path for path, _line, rule, _text in _call(analyser, before, root, config) if rule == SYNTAX}
-
-
-def _call(
-    analyser: Analyser, files: dict[str, bytes], source: Path, config: Path
-) -> list[tuple[str, int, str, str]]:
-    """All messages about the files, with the paths of the repository."""
-    _write(files, source)
-    program = shutil.which(analyser.command[0]) or analyser.command[0]
-    options = [part.replace("{config}", str(config)) for part in analyser.command[1:]]
-    # "./" keeps a file named like an option from being read as one.
-    names = [f"./{path}" for path in files]
-    found = []
-    for chosen in [[name] for name in names] if analyser.one_by_one else [names]:
-        result = subprocess.run([program, *options, *chosen], cwd=source, capture_output=True, text=True,
-                                errors="surrogateescape", check=False, timeout=TIMEOUT)
-        if result.returncode not in analyser.exit_codes:
-            raise OutputError(f"exit code {result.returncode}: {result.stderr.strip()[:300]}")
-        found += [(_relative(file, source), line, rule, text)
-                  for file, line, rule, text in analyser.parse(result.stdout, result.stderr)]
+def check_here(analyser: Analyser, files: dict[str, bytes]) -> list[Row]:
+    """Runs one analyser on this computer. The messages have the paths of the repository."""
+    program = shutil.which(analyser.command[0])
+    if program is None:
+        raise NotInstalledError(analyser.name)
+    found: list[Row] = []
+    with tempfile.TemporaryDirectory(prefix="clawdigger-") as name:
+        source, config = Path(name, "source"), Path(name, "config")
+        _write(files, source)
+        config.mkdir()
+        for file, content in _CONFIG.items():
+            (config / file).write_text(json.dumps(content), encoding="utf-8")
+        options = [part.replace("{config}", str(config)) for part in analyser.command[1:]]
+        # "./" keeps a file named like an option from being read as one.
+        names = [f"./{path}" for path in files]
+        for chosen in [[name] for name in names] if analyser.one_by_one else [names]:
+            try:
+                result = subprocess.run([program, *options, *chosen], cwd=source, capture_output=True, text=True,
+                                        errors="surrogateescape", check=False, timeout=TIMEOUT)
+            except subprocess.TimeoutExpired as error:
+                raise OutputError(f"stopped after {TIMEOUT} s") from error
+            if result.returncode not in analyser.exit_codes:
+                raise OutputError(f"exit code {result.returncode}: {result.stderr.strip()[:300]}")
+            try:
+                found += [(_relative(file, source), int(line), rule, text)
+                          for file, line, rule, text in analyser.parse(result.stdout, result.stderr)]
+            except (KeyError, TypeError, IndexError) as error:
+                raise OutputError(f"unexpected output: {type(error).__name__} {error}") from error
     return found
 
 

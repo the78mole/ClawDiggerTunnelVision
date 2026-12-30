@@ -1,17 +1,39 @@
-"""Command line of the service. So far there is only the dry run."""
+"""Command line of the service."""
 
 from __future__ import annotations
 
 import argparse
+import logging
+import os
+import re
+import signal
 import sys
+import threading
+import time
+from collections.abc import Callable
+from datetime import datetime
 from importlib.metadata import version
 from pathlib import Path
 
-from clawdigger import output
+from clawdigger import checkers, limits, output, service
+from clawdigger.github import GitHub
+from clawdigger.platform import Platform, PlatformError
 from clawdigger.provider import EFFORTS, PRICES, AnthropicProvider, ProviderError
 from clawdigger.review import review
-from clawdigger.settings import GENERATED, PRINCIPLES, ReviewSettings
+from clawdigger.settings import (
+    GENERATED,
+    PRINCIPLES,
+    ReviewSettings,
+    Settings,
+    SettingsError,
+    installation,
+)
 from clawdigger.snapshot import Snapshot, SnapshotError
+from clawdigger.store import Store, StoreError
+
+CONFIG = Path(os.environ.get("CLAWDIGGER_CONFIG", "/etc/clawdigger/clawdigger.yml"))
+#: Seconds without a sign of life after which the service counts as stuck.
+SILENCE = 900
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,11 +57,129 @@ def main(argv: list[str] | None = None) -> int:
     dry.add_argument("--principles", nargs="*", choices=PRINCIPLES, default=list(PRINCIPLES), metavar="CODE",
                      help="clean code principles to check, such as DRY KISS (default: all). Without a code: none")
     dry.add_argument("--output", type=Path, default=Path("clawdigger-review"), help="folder for the result")
+    _add_service_commands(commands)
     args = parser.parse_args(argv)
     if args.command is None:
         parser.print_help()
         return 0
-    return _dry_run(args)
+    if args.command == "dry-run":
+        return _dry_run(args)
+    try:
+        return args.run(args)
+    except (SettingsError, StoreError, PlatformError, OSError, ValueError) as error:
+        print(f"clawdigger: {error}", file=sys.stderr)
+        return 2
+
+
+def _add_service_commands(commands: argparse._SubParsersAction) -> None:
+    def add(name: str, run: Callable[[argparse.Namespace], int], text: str) -> argparse.ArgumentParser:
+        command = commands.add_parser(name, help=text, description=text)
+        command.set_defaults(run=run)
+        if run is not _checkers:
+            command.add_argument("--config", type=Path, default=CONFIG, help=f"settings file (default: {CONFIG})")
+        return command
+
+    add("serve", _serve, "run the service: ask GitHub for pull requests and review them, without publishing")
+    add("checkers", _checkers, "run the static analysers for the service").add_argument(
+        "--socket", type=Path, required=True, help="Unix socket to listen on")
+    add("status", _status, "show limits and the last jobs").add_argument(
+        "--healthy", action="store_true", help="only tell by the exit code whether the service is alive")
+    add("show", _show, "show the review of a job").add_argument("job", type=int)
+    request = add("review", _request, "add a pull request to the queue")
+    request.add_argument("pull", help="owner/name#number")
+    request.add_argument("--force", action="store_true", help="start also if a limit is reached")
+
+
+def _settings(args: argparse.Namespace) -> Settings:
+    try:
+        return installation(args.config.read_text(encoding="utf-8"))
+    except (SettingsError, UnicodeDecodeError) as error:
+        raise SettingsError(f"{args.config}, {error}") from error
+
+
+def _store(settings: Settings) -> Store:
+    path = settings.data / "clawdigger.sqlite3"
+    if not path.exists():
+        raise StoreError(f"{path} does not exist, the service has not run yet")
+    return Store(path)
+
+
+def _platform(settings: Settings) -> Platform:
+    return GitHub(settings.url, settings.app_id, settings.private_key_file.read_text(encoding="utf-8"))
+
+
+def _serve(args: argparse.Namespace) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
+    settings = _settings(args)
+    if settings.model_key_file:
+        key = settings.model_key_file.read_text(encoding="utf-8").strip()
+    else:
+        key = os.environ.pop("ANTHROPIC_API_KEY", "")
+    if not key:
+        raise SettingsError("no API key: set anthropic.api_key_file or ANTHROPIC_API_KEY")
+    settings.data.mkdir(parents=True, exist_ok=True)
+    stop = threading.Event()
+    for name in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(name, lambda *_: stop.set())
+    service.serve(settings, _platform(settings), service.new_provider(key), stop)
+    return 0
+
+
+def _checkers(args: argparse.Namespace) -> int:
+    # The first process of a container ignores signals that it does not handle.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    checkers.serve(args.socket)
+    return 0
+
+
+def _status(args: argparse.Namespace) -> int:
+    settings = _settings(args)
+    store = _store(settings)
+    now = time.time()
+    if args.healthy:
+        last = store.last_sign_of_life("poll")
+        return 0 if last and now - last < SILENCE + settings.poll_seconds else 1
+    for window in limits.windows(settings.limits, store.spent(), now):
+        until = f", resets {_time(window.resets_at)}" if window.resets_at else ""
+        print(f"{window.name}: {window.used:.2f} of {window.limit:.2f} ${until}")
+    print()
+    for job in store.jobs():
+        found = store.review(job.id)
+        more = f"{found['dollars']:.2f} $, {found['lines']} lines" if found else job.reason
+        if job.state == "waiting":
+            more = f"from {_time(job.ready_at)} {more}"
+        print(f"{job.id:>5}  {job.repository}#{job.number}  {job.head[:10]}  {job.state}  {_clean(more)}")
+    return 0
+
+
+def _show(args: argparse.Namespace) -> int:
+    store = _store(_settings(args))
+    job, found = store.job(args.job), store.review(args.job)
+    if job is None or found is None:
+        print(f"clawdigger: job {args.job} has no review", file=sys.stderr)
+        return 1
+    print(f"{job.repository}#{job.number} {_clean(job.title)}\n\n{_clean(found['text'])}")
+    return 0
+
+
+def _request(args: argparse.Namespace) -> int:
+    match = re.fullmatch(r"([^#\s]+)#([1-9]\d*)", args.pull)
+    if not match:
+        raise ValueError("give the pull request as owner/name#number")
+    settings = _settings(args)
+    store = _store(settings)
+    asker = service.Service(settings, _platform(settings), store, service.new_provider(None))
+    print(f"job {asker.request(match[1], int(match[2]), args.force)}")
+    return 0
+
+
+def _time(at: float) -> str:
+    return datetime.fromtimestamp(at).astimezone().strftime("%Y-%m-%d %H:%M")
+
+
+def _clean(text: str) -> str:
+    """Without control characters, with which a title could steer the terminal."""
+    return "".join(c if c in "\n\t" or c.isprintable() else "?" for c in text)
 
 
 def _dry_run(args: argparse.Namespace) -> int:

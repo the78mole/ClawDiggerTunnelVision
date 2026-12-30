@@ -97,7 +97,7 @@ def test_ignored_files_are_left_out_of_the_change(repo: Path) -> None:  # noqa: 
     full = change(repo, {"b.py": "a = 1\n", "sub/uv.lock": "x\n", "docs/a/b.md": "x\n", "[d]/c.md": "x\n"})
     part = type(full).open(full.repo, full.base, full.head, ("**/*.lock", "docs/**"))
     assert part.changed_files == ["[d]/c.md", "b.py"]
-    assert len(part.all_changed_files) == 4
+    assert part.touched_files == ["[d]/c.md", "b.py"]
     assert "uv.lock" not in part.diff()
     assert "docs/a" not in part.diff()
     assert "1\tx" in part.read("docs/a/b.md")

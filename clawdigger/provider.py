@@ -84,15 +84,20 @@ class AnthropicProvider:
     """The Messages API, of Anthropic or of a server that offers it as well."""
 
     def __init__(
-        self, model: str, effort: str = "medium", max_cost: float | None = None, client: Any = None
+        self, model: str, effort: str = "medium", max_cost: float | None = None, client: Any = None,
+        on_usage: Callable[[Usage], None] | None = None,
     ) -> None:
-        """No call starts once ``max_cost`` dollars are spent. The last call may exceed it."""
+        """No call starts once ``max_cost`` dollars are spent. The last call may exceed it.
+
+        ``on_usage`` hears of the tokens after every call, also if the review fails later.
+        """
         if model not in PRICES:
             raise ValueError(f"no price known for {model}, known: {', '.join(PRICES)}")
         self.model = model
         self.effort = effort
         self.max_cost = max_cost
         self._spent = 0.0
+        self._on_usage = on_usage
         self._client = client or anthropic.Anthropic(max_retries=5)
 
     def ask(
@@ -115,6 +120,8 @@ class AnthropicProvider:
             used = _usage(message.usage)
             usage.add(used)
             self._spent += used.cost(self.model)
+            if self._on_usage:
+                self._on_usage(used)
             if message.stop_reason == "tool_use":
                 messages.append({"role": "assistant", "content": message.content})
                 messages.append({"role": "user", "content": [

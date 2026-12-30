@@ -22,6 +22,8 @@ import yaml
 
 from clawdigger.provider import EFFORTS, PRICES
 
+#: Address of the public GitHub.
+GITHUB = "https://github.com"
 REPO_FILE = ".clawdigger.yml"
 _MAX_FILE = 100_000
 _REPOSITORY = re.compile(r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+")
@@ -42,6 +44,9 @@ GENERATED = (
     "**/*.lock", "**/package-lock.json", "**/npm-shrinkwrap.json", "**/pnpm-lock.yaml", "**/go.sum",
     "**/gradle.lockfile", "**/*.min.js", "**/*.min.css", "**/*.map",
 )
+
+#: A pull request that only changes these and generated files is skipped.
+DATA = ("**/*.csv", "**/*.tsv", "**/*.parquet", "**/*.ndjson", "**/*.geojson")
 
 
 class SettingsError(Exception):
@@ -78,7 +83,8 @@ class Settings:
     app_id: int
     private_key_file: Path
     repositories: tuple[str, ...]
-    api: str = "https://api.github.com"
+    url: str = GITHUB
+    model_key_file: Path | None = None
     data: Path = Path("/data")
     checkers: Path | None = None
     poll_seconds: int = 60
@@ -193,8 +199,10 @@ _ACCOUNT = _integer(1, 10**12)
 _INSTALLATION = _mapping({
     "github": _mapping({
         "app_id": _ACCOUNT, "private_key_file": _text,
-        "api": _pattern(re.compile(r"https://[^\s/]+(/[^\s]*[^\s/])?"), "an https address without a slash at the end"),
+        "url": _pattern(re.compile(r"https://[A-Za-z0-9.-]+(:\d+)?"),
+                        "an address such as https://github.example.com, without a path"),
     }, required=("app_id", "private_key_file")),
+    "anthropic": _mapping({"api_key_file": _text}, required=("api_key_file",)),
     "repositories": _list(_pattern(_REPOSITORY, "a repository as owner/name"), minimum=1),
     "data": _text,
     "checkers": _text,
@@ -253,8 +261,10 @@ def installation(text: str) -> Settings:
         "repositories": found["repositories"], "models": models, "review": review,
         "limits": Limits(**found.get("limits", {})), **people,
     }
-    if "api" in github:
-        values["api"] = github["api"]
+    if "anthropic" in found:
+        values["model_key_file"] = Path(found["anthropic"]["api_key_file"])
+    if "url" in github:
+        values["url"] = github["url"]
     values |= {key: Path(found[key]) for key in ("data", "checkers") if key in found}
     values |= {key: found[key] for key in ("poll_seconds", "quiet_minutes") if key in found}
     return Settings(**values)

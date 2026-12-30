@@ -1,10 +1,11 @@
-"""Writes a review to files. A dry run publishes nothing."""
+"""Shows a review as text or as data. Nothing here publishes anything."""
 
 from __future__ import annotations
 
 import json
 from dataclasses import asdict
 from pathlib import Path
+from typing import Any
 
 from clawdigger.review import Review
 
@@ -14,7 +15,7 @@ _VERDICT = {"clear": "No blocking finding", "open": "Blocking findings are open"
 def markdown(review: Review) -> str:
     usage = review.usage
     lines = [
-        "# Review (dry run)", "",
+        "# Review", "",
         f"**{_VERDICT[review.verdict]}**", "",
         f"Commit `{review.head[:12]}`, {review.reviewed_lines} reviewed lines, model `{review.model}`, "
         f"{review.cost:.2f} $, {usage.input + usage.cache_write + usage.cache_read} input tokens "
@@ -43,8 +44,11 @@ def markdown(review: Review) -> str:
     return "\n".join(lines) + "\n"
 
 
+def data(review: Review) -> dict[str, Any]:
+    return asdict(review) | {"verdict": review.verdict}
+
+
 def write(review: Review, folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "review.md").write_text(markdown(review), encoding="utf-8", errors="backslashreplace")
-    data = asdict(review) | {"verdict": review.verdict}
-    (folder / "review.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
+    (folder / "review.json").write_text(json.dumps(data(review), indent=1), encoding="utf-8")

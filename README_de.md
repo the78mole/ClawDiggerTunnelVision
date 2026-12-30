@@ -95,7 +95,7 @@ clawdigger dry-run --language German --repo ../projekt --base "$(git -C ../proje
 
 | Pfad | Inhalt |
 | --- | --- |
-| [`clawdigger`](clawdigger) | Der Dienst in Python, bisher nur der Trockenlauf |
+| [`clawdigger`](clawdigger) | Der Dienst in Python. Bisher veröffentlicht er nichts auf GitHub |
 | [`clawdigger/rules`](clawdigger/rules) | Die Prüfregeln mit ihren Quellen (englisch) |
 | [`tools/build_site.py`](tools/build_site.py) | Baut die Übersichtsseite für GitHub Pages |
 | [`tools/check_licenses.py`](tools/check_licenses.py) | Prüft die Lizenzen aller Abhängigkeiten |
