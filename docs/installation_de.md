@@ -93,12 +93,38 @@ clean_code:
   principles: [DRY, KISS]   # oder "enabled: false"
 ignore: [docs/generated/**] # zusätzlich zu Lock- und anderen erzeugten Dateien
 effort: medium
+requirements:
+  need_parent: [SYS-*]      # StrictDoc: Anforderungen mit diesen UIDs brauchen einen Parent
 batch: [outside]            # wessen automatische Reviews über die Batch API laufen
 # model: ...                # nur Modelle, die die Installation erlaubt
 # enabled: false            # keine Reviews in diesem Repository
 ```
 
 Hat die Datei einen Fehler, startet kein Review, und `clawdigger status` nennt die Zeile.
+
+### Anforderungen in StrictDoc
+
+Ändert ein Pull Request Dateien mit der Endung `.sdoc` oder Code mit
+`@relation(UID, scope=...)`, prüft der Dienst den Baum der Anforderungen selbst, ohne
+Modell. Er meldet nur, was der Pull Request verursacht:
+
+| Regel | Bedeutung | Schwere |
+| --- | --- | --- |
+| `syntax` | Dokument nicht lesbar (nur grobe Fehler) | medium |
+| `duplicate-uid` | UID doppelt | medium |
+| `missing-target` | Parent oder Child gibt es nicht | medium |
+| `cycle` | Kreis im Baum | medium |
+| `without-parent` | neue Anforderung ohne Parent | low, mit `need_parent` medium |
+| `lost-parent` | Parent entfernt | low |
+| `without-code` | letzter `@relation`-Verweis im Code entfernt | low |
+| `unknown-requirement` | Code nennt eine Anforderung, die es nicht gibt | low |
+
+Ohne `need_parent` gilt: Haben alle anderen Anforderungen eines Dokuments einen Parent,
+braucht die neue auch einen. Mit `need_parent: []` entfällt die Prüfung auf Parents.
+Das Modell bekommt außerdem zu jeder geänderten Anforderung Parents, Kinder und Stellen
+im Code und prüft, ob sie inhaltlich zusammenpassen. `strictdoc_config.py` wird nie
+ausgeführt. Der Dienst liest daraus nur, welche Dokumente zum Projekt gehören, und zwar
+im Stand vor der Änderung.
 
 ## Gut zu wissen
 

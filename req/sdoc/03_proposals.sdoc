@@ -297,3 +297,26 @@ Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-007
+
+[REQUIREMENT]
+MID: 660a9836d70941189acefb07f4041d75
+UID: PROP-013
+STATUS: Proposed
+STAGE: Base
+TITLE: Level of a requirement without a setting
+STATEMENT: >>>
+Without a setting, a new requirement should need a parent if all other requirements of its document have one.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Ebene einer Anforderung ohne Einstellung
+
+Aussage: Ohne Einstellung soll eine neue Anforderung einen Parent brauchen, wenn alle anderen Anforderungen ihres Dokuments einen haben.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007

@@ -64,6 +64,7 @@ class ReviewSettings:
     clean_code: bool = True
     principles: tuple[str, ...] = tuple(PRINCIPLES)
     ignore: tuple[str, ...] = GENERATED
+    need_parent: tuple[str, ...] | None = None  # patterns of UIDs, None: judged by the other requirements
     batch: tuple[str, ...] = ("outside",)  # whose automatic reviews use the Batch API
 
 
@@ -195,6 +196,7 @@ _REVIEW: dict[str, Check] = {
     "effort": _choice(*EFFORTS),
     "clean_code": _CLEAN_CODE,
     "ignore": _list(_GLOB),
+    "requirements": _mapping({"need_parent": _list(_pattern(re.compile(r"\S+"), "a pattern of UIDs, such as SYS-*"))}),
     "batch": _list(_choice(*GROUPS)),
 }
 _ACCOUNT = _integer(1, 10**12)
@@ -243,6 +245,8 @@ def _review(base: ReviewSettings, found: dict[str, Any]) -> ReviewSettings:
         values["clean_code"] = clean["enabled"]
     if "principles" in clean:
         values["principles"] = clean["principles"]
+    if "need_parent" in found.get("requirements", {}):
+        values["need_parent"] = found["requirements"]["need_parent"]
     if "ignore" in found:  # Adds to the list, so that generated files stay excluded.
         values["ignore"] = tuple(dict.fromkeys((*base.ignore, *found["ignore"])))
     return replace(base, **values)

@@ -30,6 +30,10 @@ def markdown(review: Review) -> str:
         for finding in chosen:
             level = "" if kind == "clean_code" else f"[{finding.severity}] "
             rule = f" ({finding.rule})" if finding.rule else ""
+            if finding.search == 0:
+                lines += [f"### {level}{finding.title}", "", f"`{finding.path}:{finding.line}`{rule}", "",
+                          "Found by a fixed check of the requirements, without the model.", ""]
+                continue
             source = f"\n\nFirst reported by {finding.analyser}." if finding.analyser else ""
             if finding.search == 2:
                 source += "\n\nFound by the second search."
@@ -37,8 +41,10 @@ def markdown(review: Review) -> str:
                       f"`{finding.path}:{finding.line}`{rule}", "", finding.text + source, ""]
         if not chosen:
             lines.append("None.")
+    if review.requirements:
+        lines += ["", "## Requirements", "", "```text", *review.requirements, "```"]
     if review.dropped:
-        lines += ["", "## Dropped by the counter-check", ""]
+        lines += ["", "## Left out", ""]
         lines += [f"- `{d.finding.path}:{d.finding.line}` {d.finding.title}: {d.reason}"
                   for d in review.dropped]
     return "\n".join(lines) + "\n"

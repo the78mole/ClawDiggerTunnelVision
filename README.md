@@ -29,6 +29,9 @@ your own computer there is the [dry run](#dry-run). What is still to come is des
 - **Three searches:** the first compares the change with its purpose, the second
   follows failures, unknown values and effects on other places, the third looks
   for clean code only.
+- **Requirements in StrictDoc:** a fixed check, without the model, finds
+  duplicate UIDs, missing parents, circles and requirements that no code names
+  any more. The model gets the tree around every changed requirement.
 - **Few false alarms:** a counter-check tries to refute every finding before it
   is published. Rejections with a reason are remembered.
 - **Open rules:** the [review rules](clawdigger/rules) are part of the

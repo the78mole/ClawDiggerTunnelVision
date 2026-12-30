@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass, field, replace
 from importlib.resources import files
 from typing import Any
 
-from clawdigger import analysers, usages
+from clawdigger import analysers, requirements, usages
 from clawdigger.provider import Provider, ProviderError, Tool, Usage
 from clawdigger.settings import PRINCIPLES, ReviewSettings
 from clawdigger.snapshot import Snapshot, split_lines
@@ -18,6 +18,7 @@ from clawdigger.snapshot import Snapshot, split_lines
 SEVERITIES = ("critical", "high", "medium", "low")
 BLOCKING = SEVERITIES[:3]
 MAX_REMARKS = 5
+MAX_FACTS = 20  # errors in the tree of requirements
 _TEXT = {"type": "string"}
 _SOURCERY = re.compile(
     r"^(#{1,6}) Summary by Sourcery\b.*?(?=^(?!\1#)#{1,6} |\Z)", re.DOTALL | re.MULTILINE)
@@ -33,7 +34,7 @@ class Finding:
     title: str
     text: str
     analyser: str = ""
-    search: int = 1  # number of the search that found it
+    search: int = 1  # number of the search that found it, 0: a fixed check without the model
 
     @property
     def blocks(self) -> bool:
@@ -57,6 +58,7 @@ class Review:
     dropped: list[Dropped] = field(default_factory=list)
     usage: Usage = field(default_factory=Usage)
     cost: float = 0.0
+    requirements: list[str] = field(default_factory=list)  # changed requirements with parents, children and code
 
     @property
     def verdict(self) -> str:
@@ -101,6 +103,16 @@ remarks, they have a search of their own.
 - "analyser" names the static analyser whose message led to the finding, otherwise an empty string.
 - "text" follows the rules for wording. Write in {language}.
 - Look up callers, types and tests before you report something. Several lookups at once are fine.
+"""
+_REQUIREMENTS = """
+The change touches requirements in StrictDoc documents or code that names them. The section about requirements \
+shows each one with its parents, children and the places in the code. Read their texts and check:
+
+- Does a changed requirement still follow from its parent, and do its children still follow from it?
+- Does it contradict another requirement?
+- Does the code that names it still do what it says, and does a changed place in the code still fulfil it?
+
+Fixed checks have already reported errors in the tree itself, such as missing parents. Do not repeat them.
 """
 _SEQUENCE = """Your task is the second search in the same change. The first search is finished. Its findings are \
 listed below, so do not report them again. Do not look for clean code remarks. The list of places that use \
@@ -175,7 +187,8 @@ def tools(snapshot: Snapshot) -> list[Tool]:
     ]
 
 
-def _change(snapshot: Snapshot, description: str, reports: list[analysers.Report], marker: str) -> str:
+def _change(snapshot: Snapshot, description: str, reports: list[analysers.Report], marker: str,
+            tree: list[str]) -> str:
     hints = [
         f"{m.path}:{m.line} {m.tool} {m.rule}: {m.text}" for report in reports for m in report.messages
     ]
@@ -184,6 +197,7 @@ def _change(snapshot: Snapshot, description: str, reports: list[analysers.Report
         f"--- {marker} messages of static analysers on changed lines, and syntax errors of changed files", *(hints or ["none"]),
         f"--- {marker} places outside the changed lines that use changed names",
         *(usages.text(usages.find(snapshot)) or ["none"]),
+        *([f"--- {marker} requirements", *tree] if tree else []),
         f"--- {marker} diff", snapshot.diff(), f"--- {marker} end",
     ])
 
@@ -200,12 +214,13 @@ def review(
     settings = settings or ReviewSettings()
     language = settings.language
     reports = run_analysers(snapshot)
+    checked = requirements.check(snapshot, settings.need_parent)
     result = Review(
         provider.model, snapshot.base, snapshot.head,
         sum(len(lines) for lines in snapshot.changed_lines.values()), reports,
     )
     marker = marker or secrets.token_hex(8)
-    material = _COMMON.format(marker=marker) + "\n" + _change(snapshot, description, reports, marker)
+    material = _COMMON.format(marker=marker) + "\n" + _change(snapshot, description, reports, marker, checked.tree)
     access = tools(snapshot)
 
     def ask(system: str, task: str, schema: dict[str, Any]) -> dict[str, Any]:
@@ -221,7 +236,7 @@ def review(
     try:
         clean = [clean_code_rules(settings.principles)] if settings.clean_code else []
         search = "\n\n".join([rules("search.md", "severity.md"), *clean])
-        data = ask(search, _SEARCH.format(language=language), SEARCH_SCHEMA)
+        data = ask(search, _SEARCH.format(language=language) + (_REQUIREMENTS if checked.tree else ""), SEARCH_SCHEMA)
         found = _usable(data["findings"], 1, snapshot, result)
         task = _SEQUENCE.format(rules=rules("sequence.md"), language=language) + listing(found)
         data = ask(search, task, SEARCH_SCHEMA)
@@ -238,8 +253,30 @@ def review(
     except ProviderError as error:
         error.usage.add(result.usage)
         raise
+    result.requirements = checked.tree
+    facts = _facts(checked.problems, settings)
+    result.findings += facts[:MAX_FACTS]
+    result.dropped += [Dropped(fact, f"more than {MAX_FACTS} errors in the requirements") for fact in facts[MAX_FACTS:]]
+    _sort(result)
     result.cost = result.usage.cost(provider.model)
     return result
+
+
+def _facts(problems: list[requirements.Problem], settings: ReviewSettings) -> list[Finding]:
+    """Errors in the tree of requirements. The model has no say in them.
+
+    @relation(REV-039, scope=function)
+    """
+    # These break the documents or a rule that the project has set. The others can be intended.
+    serious = {"syntax", "duplicate-uid", "missing-target", "cycle"}
+    if settings.need_parent is not None:
+        serious.add("without-parent")
+    found = []
+    for problem in problems:
+        text = problem.text(settings.language)
+        found.append(Finding("defect", problem.rule, "medium" if problem.rule in serious else "low",
+                             problem.path, problem.line, text, text, "StrictDoc", search=0))
+    return found
 
 
 def _problem(finding: Finding, snapshot: Snapshot) -> str:
@@ -298,5 +335,8 @@ def _decide(
                 result.dropped.append(Dropped(finding, f"more than {MAX_REMARKS} clean code remarks"))
                 continue
         result.findings.append(finding)
+
+
+def _sort(result: Review) -> None:
     order = {name: place for place, name in enumerate((*SEVERITIES, "none"))}
     result.findings.sort(key=lambda finding: order[finding.severity])

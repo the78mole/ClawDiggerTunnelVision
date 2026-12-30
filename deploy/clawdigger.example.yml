@@ -42,6 +42,10 @@ repositories:
 #     principles: [DRY, KISS, BOO, FCOI, IOSP, RCA, SLA, SRP, SOC, SCC, ISP, DIP,
 #                  LSP, POLA, IHP, OCP, TDA, LOD, IRD, YAGNI, COMP]
 #   ignore: []
+#   # Requirements in StrictDoc: patterns of the UIDs that need a parent. Without this
+#   # line, the other requirements of the same document decide.
+#   # requirements:
+#   #   need_parent: [SYS-*]
 #   # Whose automatic reviews use the Batch API: half the price, but the result
 #   # comes after hours. "batch: []" switches it off. Requested reviews never wait.
 #   batch: [outside]

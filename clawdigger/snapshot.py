@@ -79,6 +79,19 @@ class Snapshot:
             raise SnapshotError(f"no such file: {path}")
         return self._git("cat-file", "blob", f"{self.head}:{path}")
 
+    def contents(self, paths: list[str]) -> dict[str, bytes]:
+        """Several regular files at once."""
+        names = [path for path in paths if self.tree[path].regular and "\n" not in path]
+        request = "".join(f"{self.head}:{path}\n" for path in names).encode("utf-8", "surrogateescape")
+        raw = _git(self.repo, "cat-file", "--batch", given=request)
+        found, at = {}, 0
+        for path in names:
+            end = raw.index(b"\n", at)
+            size = int(raw[at:end].rsplit(b" ", 1)[1])
+            found[path] = raw[end + 1:end + 1 + size]
+            at = end + size + 2
+        return found
+
     def base_content(self, path: str) -> bytes | None:
         """The file before the change, or ``None`` if there was no regular file."""
         found = self._git("ls-tree", "-z", self.base, "--", f":(literal){path}").split(b"\0")[0]
@@ -197,9 +210,9 @@ class Snapshot:
         return "\n".join(names[:500]) + more if names else "no files"
 
 
-def _git(repo: Path, *args: str) -> bytes:
+def _git(repo: Path, *args: str, given: bytes | None = None) -> bytes:
     result = subprocess.run(
-        ["git", "-C", str(repo), *args], capture_output=True, check=False, timeout=120
+        ["git", "-C", str(repo), *args], capture_output=True, check=False, timeout=120, input=given or b""
     )
     if result.returncode:
         raise SnapshotError(result.stderr.decode("utf-8", "replace").strip())

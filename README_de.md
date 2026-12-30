@@ -30,6 +30,9 @@ kommt, beschreiben die
 - **Drei Suchläufe:** Der erste vergleicht die Änderung mit ihrem Zweck, der
   zweite verfolgt Fehler, unbekannte Werte und Folgen an anderen Stellen, der
   dritte achtet nur auf Clean Code.
+- **Anforderungen in StrictDoc:** Eine feste Prüfung ohne Modell findet doppelte
+  UIDs, fehlende Parents, Kreise und Anforderungen, die kein Code mehr nennt.
+  Das Modell bekommt den Baum um jede geänderte Anforderung.
 - **Wenige Fehlalarme:** Eine Gegenprüfung versucht, jeden Befund zu
   widerlegen, bevor er veröffentlicht wird. Begründete Ablehnungen merkt sich
   der Dienst.

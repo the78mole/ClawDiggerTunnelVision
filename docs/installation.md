@@ -92,12 +92,37 @@ clean_code:
   principles: [DRY, KISS]   # or "enabled: false"
 ignore: [docs/generated/**] # added to lock files and other generated files
 effort: medium
+requirements:
+  need_parent: [SYS-*]      # StrictDoc: requirements with these UIDs need a parent
 batch: [outside]            # whose automatic reviews use the Batch API
 # model: ...                # only those that the installation allows
 # enabled: false            # no reviews in this repository
 ```
 
 If the file has an error, no review starts, and `clawdigger status` shows the line.
+
+### Requirements in StrictDoc
+
+If a pull request changes files with the ending `.sdoc` or code with
+`@relation(UID, scope=...)`, the service checks the tree of requirements itself, without
+a model. It only reports what the pull request causes:
+
+| Rule | Meaning | Severity |
+| --- | --- | --- |
+| `syntax` | document not readable (only coarse errors) | medium |
+| `duplicate-uid` | UID used twice | medium |
+| `missing-target` | parent or child does not exist | medium |
+| `cycle` | circle in the tree | medium |
+| `without-parent` | new requirement without a parent | low, with `need_parent` medium |
+| `lost-parent` | parent removed | low |
+| `without-code` | last `@relation` in the code removed | low |
+| `unknown-requirement` | code names a requirement that does not exist | low |
+
+Without `need_parent`: if all other requirements of a document have a parent, a new one
+needs one as well. `need_parent: []` switches off the check for parents. The model also
+gets the parents, children and places in the code of every changed requirement and checks
+whether they fit together. `strictdoc_config.py` is never run. The service only reads from
+it which documents belong to the project, in the state before the change.
 
 ## Good to know
 
