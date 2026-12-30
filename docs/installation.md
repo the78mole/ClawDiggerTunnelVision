@@ -25,8 +25,9 @@ web address.
    | --- | --- |
    | Contents | Read-only |
    | Pull requests | Read and write (Read-only is enough as long as nothing is published) |
-   | Issues | Read and write (optional, only for the 👀 on [commands](#commands-in-a-pull-request)) |
+   | Issues | Read and write (optional, for the 👀 on [commands](#commands-in-a-pull-request) and the result of a [whole repository](#review-of-a-whole-repository)) |
    | Checks | Read and write (optional, shows the [state of a review](#state-among-the-checks)) |
+   | Repository security advisories | Read and write (optional, for possible security holes in a [whole repository](#review-of-a-whole-repository)) |
    | Metadata | Read-only (set by GitHub) |
 
 5. *Where can this GitHub App be installed?*: *Only on this account*.
@@ -227,7 +228,8 @@ CLAWDIGGER_WEB_PORT=8080
 After `docker compose up -d`, the page is at `http://192.168.1.20:8080`.
 
 **There is no sign-in:** everyone who reaches this address reads the findings, also those
-of private repositories, and can pause repositories. Never enter an address that is open to
+of private repositories, can pause repositories and can start
+[reviews of whole repositories](#review-of-a-whole-repository), which cost money up to your limits. Never enter an address that is open to
 the internet. The page runs in a container of its own without keys, which can only read the
 database.
 
@@ -241,10 +243,37 @@ ordered before this was recorded stand there as *not recorded*. There you can al
   themselves, within the limits. Commands have to be written again.
 
 The comments only appear in repositories in the list `publish`. If you installed ClawDigger
-before the page could pause, take over `compose.yml` once more: the volume `control` is new.
+before the page could pause or review whole repositories, take over `compose.yml` once more:
+the web page and the service both write to the volume `control`.
 
 For a name such as `clawdigger.lan` instead of the IP address, add it to
 `clawdigger.yml`: `web: {names: [clawdigger.lan]}`.
+
+### Review of a whole repository
+
+On the page of a repository, *Standard* and *Deep* prepare a review of all files as they are
+now. *Deep* uses the model of `deep.model`. First you see the expected cost, and nothing starts
+before you confirm it.
+
+- The review runs in parts of about 2000 lines. The limits hold before every part. If they are
+  used up, it waits and goes on by itself, so a large repository can take several days.
+- Reviews of pull requests come first between two parts, but they share the same limits.
+- If you stop it, the finished parts become the result.
+- Data, generated files, drawings and files above 400 kB are left out.
+- With the additional rules for `kicad`, schematics and boards count with the size of their
+  description in words, so larger ones are reviewed, too.
+
+In repositories in the list `publish`, the result becomes an **issue**. In a public repository,
+everybody can read it. So findings that could be security holes are not in it: the issue only
+says that there are some. When in doubt, a finding counts as one. They go into a private draft
+under *Security*, *Advisories*, which only the administrators of the repository and people they
+add can read. For this, the app needs *Repository security advisories: Read and write*. Without
+this permission, and in private repositories, where GitHub does not offer such drafts, these
+findings only stand on the web page.
+
+If you add the permission later, accept it for the installation, too. Then
+`docker compose exec service clawdigger publish JOB` writes the draft and brings the issue up to
+date. The number of the job is in the address of its page.
 
 ### Additional rules for hardware, embedded systems and vehicles
 

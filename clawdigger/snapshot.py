@@ -27,6 +27,10 @@ def split_lines(data: bytes) -> list[str]:
     return [line.removesuffix("\r") for line in lines]
 
 
+#: The tree without any file, which git knows in every repository.
+EMPTY = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+
 class SnapshotError(Exception):
     """The repository or a commit cannot be read."""
 
@@ -55,11 +59,22 @@ class Snapshot:
     #: Commit of an earlier review. Then only what is new since then counts as the change, without
     #: what came from the target branch.
     since: str = ""
+    #: Only these files count as the change. Empty: all of them.
+    only: tuple[str, ...] = ()
 
     @classmethod
     def open(cls, repo: Path, base: str, head: str, ignore: tuple[str, ...] = (), since: str = "") -> Snapshot:
         """Resolves the names to commits. ``base`` must be the merge base."""
         return cls(repo, _resolve(repo, base), _resolve(repo, head), ignore, _resolve(repo, since) if since else "")
+
+    @classmethod
+    def whole(cls, repo: Path, head: str, ignore: tuple[str, ...] = (), only: tuple[str, ...] = ()) -> Snapshot:
+        """A commit without a change: every line of its files counts as new."""
+        return cls(repo, EMPTY, _resolve(repo, head), ignore, only=only)
+
+    @property
+    def is_whole(self) -> bool:
+        return self.base == EMPTY
 
     def _git(self, *args: str) -> bytes:
         return _git(self.repo, *args)
@@ -133,7 +148,18 @@ class Snapshot:
     @cached_property
     def _range(self) -> tuple[str, ...]:
         """Arguments for "git diff": both commits and the files that count."""
-        return self._start, self.head, "--", ".", *(f":(exclude,glob){pattern}" for pattern in self.ignore)
+        chosen = [f":(literal){path}" for path in self.only] or ["."]
+        return self._start, self.head, "--", *chosen, *(f":(exclude,glob){pattern}" for pattern in self.ignore)
+
+    def line_counts(self) -> dict[str, int]:
+        """Number of added lines of every changed file. Binary files are left out."""
+        found = {}
+        for line in self._git("diff", "--numstat", "-z", "--no-renames", "--no-ext-diff", "--no-textconv",
+                              *self._range).split(b"\0"):
+            added, _, rest = line.partition(b"\t")
+            if added.isdigit():
+                found[rest.partition(b"\t")[2].decode("utf-8", "surrogateescape")] = int(added)
+        return found
 
     @cached_property
     def touched_files(self) -> list[str]:
@@ -152,6 +178,9 @@ class Snapshot:
     @cached_property
     def changed_lines(self) -> dict[str, set[int]]:
         """Numbers of the added or changed lines of every file in ``head``."""
+        if self.is_whole:
+            return {path: set(range(1, len(split_lines(data)) + 1)) if b"\0" not in data[:8000] else set()
+                    for path, data in self.contents(self.changed_files).items()}
         found = {path: self._lines_of(path, self.base) for path in self.changed_files}
         if self.since:
             found = {path: lines & self._lines_of(path, self._start) for path, lines in found.items()}

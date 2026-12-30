@@ -185,7 +185,9 @@ class Projects:
         self._masks = {}
         for root in self._wanted & self._roots:
             # Only from the state before the change, so that a pull request cannot hide a document.
-            text = (snapshot.base_content(configs[root]) or b"").decode("utf-8", "replace")
+            # Without a pull request, the present state is the trusted one.
+            read = snapshot.content if snapshot.is_whole else snapshot.base_content
+            text = (read(configs[root]) or b"").decode("utf-8", "replace")
             self._masks[root] = _masks(configs[root], text)
 
     def of(self, path: str) -> str:

@@ -2,7 +2,7 @@
 
 A folder of its own with small files, so the web page needs no write access to the database.
 
-@relation(REV-049, PROP-016, scope=file)
+@relation(REV-049, REV-052, PROP-016, scope=file)
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ class Control:
 
     @property
     def possible(self) -> bool:
-        """Whether the page can write here. Without the volume, the folder is missing or belongs to the read-only image."""
+        """Whether this process can write here. Without the volume, the folder is missing or belongs to the read-only image."""
         return self._folder.is_dir() and os.access(self._folder, os.W_OK)
 
     # Pauses: one empty file per paused repository --------------------------
@@ -37,6 +37,27 @@ class Control:
 
     def end_pause(self, repository: str) -> None:
         self._pause(repository).unlink(missing_ok=True)
+
+    # Orders for a review of the whole repository: one line per repository ---
+
+    def order(self, repository: str) -> str:
+        """The order that the service has not carried out yet, or an empty string."""
+        try:
+            return self._order(repository).read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return ""
+
+    def give_order(self, repository: str, order: str) -> None:
+        """Replaces an order that still waits. The service never sees half of it."""
+        new = self._folder / f"new-{quote(repository, safe='')}"
+        new.write_text(order, encoding="utf-8")
+        os.replace(new, self._order(repository))
+
+    def finish_order(self, repository: str) -> None:
+        self._order(repository).unlink(missing_ok=True)
+
+    def _order(self, repository: str) -> Path:
+        return self._folder / f"order-{quote(repository, safe='')}"
 
     def _pause(self, repository: str) -> Path:
         return self._folder / f"pause-{quote(repository, safe='')}"

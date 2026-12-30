@@ -26,8 +26,9 @@ Web-Adresse.
    | --- | --- |
    | Contents | Read-only |
    | Pull requests | Read and write (Read-only reicht, solange nichts gepostet wird) |
-   | Issues | Read and write (freiwillig, nur für das 👀 an [Befehlen](#befehle-im-pull-request)) |
+   | Issues | Read and write (freiwillig, für das 👀 an [Befehlen](#befehle-im-pull-request) und das Ergebnis eines [ganzen Repositorys](#review-eines-ganzen-repositorys)) |
    | Checks | Read and write (freiwillig, zeigt den [Zustand eines Reviews](#zustand-bei-den-checks)) |
+   | Repository security advisories | Read and write (freiwillig, für mögliche Sicherheitslücken in einem [ganzen Repository](#review-eines-ganzen-repositorys)) |
    | Metadata | Read-only (setzt GitHub selbst) |
 
 5. *Where can this GitHub App be installed?*: *Only on this account*.
@@ -232,7 +233,8 @@ CLAWDIGGER_WEB_PORT=8080
 Nach `docker compose up -d` steht die Seite unter `http://192.168.1.20:8080`.
 
 **Es gibt keine Anmeldung:** Wer diese Adresse erreicht, liest die Befunde, auch die aus
-privaten Repositories, und kann Repositories pausieren. Trage nie eine Adresse ein, die im
+privaten Repositories, kann Repositories pausieren und
+[Reviews ganzer Repositorys](#review-eines-ganzen-repositorys) starten, die bis zu deinen Limits Geld kosten. Trage nie eine Adresse ein, die im
 Internet offen ist. Die Seite läuft in einem eigenen Container ohne Schlüssel, der die
 Datenbank nur lesen kann.
 
@@ -248,11 +250,39 @@ Dort kannst du ein Repository auch **pausieren**:
   im Rahmen der Limits. Befehle müssen noch einmal geschrieben werden.
 
 Die Kommentare erscheinen nur in Repositories aus der Liste `publish`. Hast du ClawDigger
-installiert, bevor die Seite pausieren konnte, übernimm `compose.yml` noch einmal: Das Volume
-`control` ist neu.
+installiert, bevor die Seite pausieren oder ganze Repositorys prüfen konnte, übernimm
+`compose.yml` noch einmal: Die Webseite und der Dienst schreiben beide in das Volume `control`.
 
 Für einen Namen wie `clawdigger.lan` statt der IP-Adresse ergänze in `clawdigger.yml`:
 `web: {names: [clawdigger.lan]}`.
+
+### Review eines ganzen Repositorys
+
+Auf der Seite eines Repositorys bereiten *Standard* und *Deep* ein Review aller Dateien in ihrem
+jetzigen Stand vor. *Deep* nutzt das Modell aus `deep.model`. Zuerst siehst du die
+voraussichtlichen Kosten, und nichts startet, bevor du sie bestätigst.
+
+- Das Review läuft in Teilen von rund 2000 Zeilen. Die Limits gelten vor jedem Teil. Sind sie
+  verbraucht, wartet es und läuft von selbst weiter. Ein großes Repository kann also mehrere
+  Tage dauern.
+- Reviews von Pull Requests kommen zwischen zwei Teilen zuerst dran, teilen sich aber dieselben
+  Limits.
+- Beendest du es, werden die fertigen Teile zum Ergebnis.
+- Daten, erzeugte Dateien, Zeichnungen und Dateien über 400 kB bleiben außen vor.
+- Mit den zusätzlichen Regeln für `kicad` zählen Schaltpläne und Platinen mit der Größe ihrer
+  Beschreibung in Worten. So werden auch größere geprüft.
+
+In Repositories aus der Liste `publish` wird das Ergebnis ein **Issue**. In einem öffentlichen
+Repository kann es jeder lesen. Befunde, die Sicherheitslücken sein könnten, stehen darum nicht
+darin: Das Issue sagt nur, dass es welche gibt. Im Zweifel zählt ein Befund dazu. Sie kommen in
+einen privaten Entwurf unter *Security*, *Advisories*, den nur Administratoren des Repositorys
+und von ihnen hinzugefügte Personen lesen. Dafür braucht die App *Repository security advisories:
+Read and write*. Ohne dieses Recht und in privaten Repositories, für die GitHub solche Entwürfe
+nicht anbietet, stehen diese Befunde nur auf der Webseite.
+
+Ergänzt du das Recht später, bestätige es auch für die Installation. Danach schreibt
+`docker compose exec service clawdigger publish AUFTRAG` den Entwurf und bringt das Issue auf den
+neuen Stand. Die Nummer des Auftrags steht in der Adresse seiner Seite.
 
 ### Zusätzliche Regeln für Hardware, eingebettete Systeme und Fahrzeuge
 
