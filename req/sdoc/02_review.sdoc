@@ -1056,3 +1056,26 @@ Kommentar: [Claude] Aus einer Meldung von the78mole vom 30.12.2026 abgeleitet: G
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-001
+
+[REQUIREMENT]
+MID: fd67757118464346b3975881b76c4409
+UID: REV-046
+STATUS: Verified
+STAGE: Base
+TITLE: A conversation for every finding
+STATEMENT: >>>
+The service must write a new finding as a comment on the file if its line is outside the part of the change that the platform shows, so that the finding has a conversation of its own that can be resolved. Only findings in files that the pull request does not change may stand in the text of the review alone.
+<<<
+COMMENT: >>>
+[Claude] Derived from a question by the78mole of 30.12.2026 about a finding without a comment.
+<<<
+COMMENT: >>>
+[DE] Eine Unterhaltung für jeden Befund
+
+Aussage: Der Dienst muss einen neuen Befund als Kommentar an die Datei schreiben, wenn seine Zeile außerhalb des Teils der Änderung liegt, den die Plattform anzeigt, damit der Befund eine eigene Unterhaltung hat, die sich auflösen lässt. Nur Befunde in Dateien, die der Pull Request nicht ändert, dürfen allein im Text des Reviews stehen.
+
+Kommentar: [Claude] Aus einer Frage von the78mole vom 30.12.2026 zu einem Befund ohne Kommentar abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001

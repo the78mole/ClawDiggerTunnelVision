@@ -232,6 +232,11 @@ class GitHub:
     def rewrite_review(self, repository: str, number: int, review: int, text: str) -> None:
         self._write(repository, "PUT", f"/pulls/{number}/reviews/{review}", {"body": text})
 
+    def write_file_remark(self, repository: str, number: int, commit: str, remark: Remark) -> None:
+        # Not together with the review: there GitHub only takes comments on lines.
+        self._write(repository, "POST", f"/pulls/{number}/comments",
+                    {"body": remark.text, "path": remark.path, "commit_id": commit, "subject_type": "file"})
+
     def write_review(self, repository: str, number: int, commit: str | None, text: str, remarks: list[Remark]) -> None:
         """The event is always ``COMMENT``: this service gives no approval.
 

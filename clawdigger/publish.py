@@ -15,6 +15,7 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import quote
 
 from clawdigger.platform import Check, Conversation, Placed, Remark
 from clawdigger.review import SEVERITIES
@@ -61,7 +62,8 @@ _GERMAN = {
     "Open findings: {}": "Offene Befunde: {}", "Done: {}": "Erledigt: {}", "{} open": "{} offen", "{} new": "{} neu",
     "{} done": "{} erledigt", "new": "neu", "still open": "weiter offen", "closed by {}": "geschlossen von {}",
     "closed by hand": "von Hand geschlossen", "line {}": "Zeile {}",
-    "Without a comment on a line": "Ohne Kommentar an einer Zeile",
+    "Without a comment of its own": "Ohne eigenen Kommentar",
+    "not in the part of the change that GitHub shows": "nicht in dem Teil der Änderung, den GitHub anzeigt",
     "The list of findings is in the newest review.": "Die Liste der Befunde steht im neuesten Review.",
     "The review of commit {} is ordered (job {}).": "Das Review zu Commit {} ist beauftragt (Auftrag {}).",
     "The guide is written again.": "Der Guide wird neu geschrieben.",
@@ -354,6 +356,27 @@ def new_remarks(data: Mapping[str, Any], job: int, visible: Mapping[str, set[int
             if not _stands(found, written) and found["line"] in visible.get(found["path"], ())]
 
 
+def file_remarks(data: Mapping[str, Any], job: int, visible: Mapping[str, set[int]], shown: Iterable[Entry], written: int,
+                 repository: str, language: str) -> list[Remark]:
+    """Comments on the file for the new findings on lines that GitHub does not show and takes no comment for.
+
+    Without what stands there already after an interruption. ``repository`` is its address.
+
+    @relation(REV-046, scope=function)
+    """
+    t = Texts(language)
+    there = {entry.mark for entry in shown if entry.remark}
+    remarks = []
+    for number, found in enumerate(data["findings"]):
+        path, line, mark = found["path"], found["line"], _finding_mark(found, job, number)
+        if _stands(found, written) or mark in there or path not in visible or line in visible[path]:
+            continue
+        place = f"{repository}/blob/{data['head']}/{quote(path)}#L{line}"
+        remarks.append(Remark(path, 0, f"{mark}\n[{t('line {}', line)}]({place}), "
+                              f"{t('not in the part of the change that GitHub shows')}\n\n{_shown(Entry(found, 'new'), t)}"))
+    return remarks
+
+
 _SIGNS = {"Changes recommended": "🔴", "Only small remarks": "🟡", "No open findings": "🟢"}
 
 
@@ -428,7 +451,7 @@ def overview(data: Mapping[str, Any], found: Iterable[Entry], pull: str, languag
     alone = [entry for entry in (*pending, *done) if entry.remark is None
              and (entry.found["path"], entry.found["line"], remark(entry, language)) not in on_lines]
     if alone:
-        lines += ["", f"#### {t('Without a comment on a line')}", ""]
+        lines += ["", f"#### {t('Without a comment of its own')}", ""]
         lines += _fitting([f"{_code(entry.found['path'])}, {t('line {}', entry.found['line'])}\n\n{_shown(entry, t)}\n"
                            for entry in alone], MAX_BODY - 40_000, t)
     return "\n".join(lines)

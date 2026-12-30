@@ -33,6 +33,7 @@ from clawdigger.platform import (
     PlatformError,
     Post,
     Pull,
+    Remark,
     Spoken,
 )
 from clawdigger.provider import (
@@ -474,7 +475,7 @@ class Service:
                                      publish.guide(data, described, settings.language, shown), guides[0] if guides else None)
         if publish.new_findings(data, written) and not any(
                 post.text.startswith(publish.review_mark(job.id)) for post in standing):
-            self._write_review(job, name, data, shown, written, settings.language)
+            self._write_review(job, name, data, found, written, settings.language)
             shown, standing = found(), reviews()
         self._mark_fixed(job, name, shown, conversations, settings.language)
         self._refresh(job, name, standing, publish.overview(data, shown, self._address(job), settings.language),
@@ -524,11 +525,15 @@ class Service:
             if noted and closed:
                 self._platform.rewrite_remark(job.repository, entry.remark.id, publish.remark(entry, language, True))
 
-    def _write_review(self, job: Job, name: str, data: dict[str, Any], shown: list[Entry], written: int,
-                      language: str) -> None:
+    def _write_review(self, job: Job, name: str, data: dict[str, Any], found: Callable[[], list[Entry]],
+                      written: int, language: str) -> None:
         mark = publish.review_mark(job.id)
+        shown = found()
         try:
             visible = self._platform.visible_lines(job.repository, job.target, job.head)
+            if self._write_file_remarks(job, name, publish.file_remarks(
+                    data, job.id, visible, shown, written, f"{self._settings.url}/{job.repository}", language)):
+                shown = found()  # with their addresses
             remarks = publish.new_remarks(data, job.id, visible, written, language)
             text = publish.overview(data, shown, self._address(job), language, remarks)
             self._platform.write_review(job.repository, job.number, job.head, f"{mark}\n{text}", remarks)
@@ -540,6 +545,17 @@ class Service:
             log.warning("%s: %s, the remarks go into the text", name, error)
             text = publish.overview(data, shown, self._address(job), language)
             self._platform.write_review(job.repository, job.number, None, f"{mark}\n{text}", [])
+
+    def _write_file_remarks(self, job: Job, name: str, remarks: list[Remark]) -> bool:
+        """What GitHub refuses goes into the text of the review."""
+        for remark in remarks:
+            try:
+                self._platform.write_file_remark(job.repository, job.number, job.head, remark)
+            except PlatformError as error:
+                if error.status not in (404, 422):
+                    raise
+                log.warning("%s: no comment on %s: %s", name, remark.path, error)
+        return bool(remarks)
 
     def _refresh(self, job: Job, name: str, standing: list[Post], text: str, language: str) -> None:
         """The newest review shows the state of now, also if this job found nothing new. The others point to it."""

@@ -36,10 +36,11 @@ class Board:
         self.commits: list[str | None] = []
         self.visible = {"b.py": {1}}
         self.fail: list[PlatformError] = []
+        self.fail_files: list[PlatformError] = []
         self.unknown = False  # whether the commit is gone
         github: Any = world.github
         for name in ("own_name", "comments", "reviews", "visible_lines", "write_comment", "write_review",
-                     "rewrite_remark", "rewrite_review", "conversations", "close_conversation", "mark_seen",
+                     "write_file_remark", "rewrite_remark", "rewrite_review", "conversations", "close_conversation", "mark_seen",
                      "show_check"):
             setattr(github, name, getattr(self, name))
         github.remarks = lambda _repository, _number: self.placed
@@ -71,6 +72,11 @@ class Board:
 
     def show_check(self, *_given: Any) -> int:
         return 1
+
+    def write_file_remark(self, _repository: str, _number: int, _commit: str, remark: Remark) -> None:
+        if self.fail_files:
+            raise self.fail_files.pop(0)
+        self.placed.append(Placed(50 + len(self.placed), BOT, remark.text, remark.path, 0))
 
     def rewrite_remark(self, _repository: str, remark: int, text: str) -> None:
         self.placed = [replace(post, text=text) if post.id == remark else post for post in self.placed]
@@ -132,13 +138,49 @@ def test_guide_and_remarks(world: World, board: Board) -> None:
     assert "<b>T</b></summary>\n\nText\n" in text
     assert "### 🔴 Changes recommended" in review.text
     assert "<b>Open findings: 2</b>" in review.text
-    assert f"[T](https://github.com/a/b/pull/1#discussion_r{board.placed[0].id}) · new" in review.text
-    alone = review.text.partition("#### Without a comment on a line")[2]
-    assert "`b.py`, line 2\n\n<details open>" in alone  # GitHub would refuse the review with a remark there
-    assert "<b>Second</b>" in alone
-    assert "<b>T</b>" not in alone
+    (on_line,) = [post for post in board.placed if post.line]
+    assert f"[T](https://github.com/a/b/pull/1#discussion_r{on_line.id}) · new" in review.text
+    assert "Without a comment" not in review.text
     assert world.models[-1] == "claude-haiku-5-5"
     assert (world.store.post(1) or {})["state"] == "done"
+
+
+def test_line_that_github_does_not_show(world: World, board: Board) -> None:
+    """GitHub would refuse the review with a remark there. @relation(REV-046, scope=function)"""
+    head = found(world, finding(), finding(line=2, title="Second"))
+    (remark,) = [post for post in board.placed if not post.line]
+    assert remark.path == "b.py"
+    assert remark.text.startswith("<!-- clawdigger:finding:1-1 -->\n"
+                                  f"[line 2](https://github.com/a/b/blob/{head}/b.py#L2), not in the part")
+    assert "<b>Second</b>" in remark.text
+    assert f"[Second](https://github.com/a/b/pull/1#discussion_r{remark.id}) · new" in board.done[0].text
+    later(world, 1, "open", "fixed")
+    assert board.closed == {remark.id: BOT}
+    assert next(post for post in board.placed if post.id == remark.id).text.startswith(publish.FIXED_MARK)
+
+
+def test_comments_on_files_stand_once_after_an_interruption(world: World, board: Board) -> None:
+    """@relation(REV-046, scope=function)"""
+    board.fail = [PlatformError("no answer")]
+    found(world, finding(line=2))
+    assert (len(board.placed), len(board.done)) == (1, 0)
+    world.now += 301
+    world.round()
+    assert (len(board.placed), len(board.done)) == (1, 1)
+
+
+@pytest.mark.parametrize("changed", [True, False])
+def test_finding_without_a_comment(world: World, board: Board, changed: bool) -> None:
+    """GitHub refuses the comment, or the file is not in the change. @relation(REV-046, scope=function)"""
+    if changed:
+        board.fail_files = [PlatformError("refused", 422)]
+    else:
+        board.visible = {}
+    found(world, finding(line=2, title="Second"), *([finding()] if changed else []))
+    alone = board.done[0].text.partition("#### Without a comment of its own")[2]
+    assert "`b.py`, line 2\n\n<details open>" in alone
+    assert "<b>Second</b>" in alone
+    assert len(board.placed) == changed  # the comment on a line stands all the same
 
 
 def test_no_findings_no_review_and_the_next_review_replaces_the_guide(world: World, board: Board) -> None:
@@ -251,7 +293,7 @@ def test_fixed_finding_without_a_comment_keeps_its_text(world: World, board: Boa
     later(world, 1, "fixed")
     text = board.done[0].text
     assert "Findings: 0 open, 1 done" in text
-    assert "<details><summary>✓ " in text.partition("Without a comment on a line")[2]
+    assert "<details><summary>✓ " in text.partition("Without a comment of its own")[2]
     assert "A long explanation" in text
 
 
@@ -516,6 +558,7 @@ def test_github_writes_only_with_a_token_for_that(key: str) -> None:
     github.write_comment("a/b", 3, "again", 8)
     github.write_review("a/b", 3, "2", "text", [Remark("b.py", 2, "x")])
     github.write_review("a/b", 3, None, "text", [])
+    github.write_file_remark("a/b", 3, "2", Remark("b.py", 0, "y"))
     assert github.access("a/b").token == "reads"
     written = [(method, path, body) for method, path, token, body in server.calls if token == "Bearer writes"]
     assert written == [
@@ -525,6 +568,7 @@ def test_github_writes_only_with_a_token_for_that(key: str) -> None:
         ("POST", "/repos/a/b/pulls/3/reviews", {"event": "COMMENT", "body": "text", "commit_id": "2", "comments": [
             {"path": "b.py", "line": 2, "side": "RIGHT", "body": "x"}]}),
         ("POST", "/repos/a/b/pulls/3/reviews", {"event": "COMMENT", "body": "text", "comments": []}),
+        ("POST", "/repos/a/b/pulls/3/comments", {"body": "y", "path": "b.py", "commit_id": "2", "subject_type": "file"}),
     ]
 
 

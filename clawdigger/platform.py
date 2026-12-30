@@ -42,7 +42,7 @@ class Access:
 
 @dataclass(frozen=True)
 class Remark:
-    """A comment on one line of the new version of a file."""
+    """A comment on one line of the new version of a file, or with line 0 on the whole file."""
 
     path: str
     line: int
@@ -60,7 +60,7 @@ class Post:
 
 @dataclass(frozen=True)
 class Placed(Post):
-    """A comment on a line of a file. ``line`` is the one it was written for."""
+    """A comment on a line of a file. ``line`` is the one it was written for, 0: the whole file."""
 
     path: str
     line: int
@@ -147,6 +147,9 @@ class Platform(Protocol):
 
     def rewrite_review(self, repository: str, number: int, review: int, text: str) -> None:
         """Replaces the text of a review that this service has written. Its comments on lines stay."""
+
+    def write_file_remark(self, repository: str, number: int, commit: str, remark: Remark) -> None:
+        """A comment on a file that the pull request changes. It has a conversation like one on a line."""
 
     def write_review(self, repository: str, number: int, commit: str | None, text: str, remarks: list[Remark]) -> None:
         """A review that neither approves nor blocks. ``commit`` is ``None`` if it is no longer in the pull request."""
