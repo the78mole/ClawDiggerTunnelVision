@@ -53,6 +53,12 @@ def test_only_a_repository_chooses_the_language(caplog: pytest.LogCaptureFixture
     assert "review.language has no effect" in caplog.text
 
 
+def test_own_file_of_this_repository() -> None:
+    text = (Path(__file__).parents[1] / ".clawdigger.yml").read_text(encoding="utf-8")
+    own = for_repository(installation(SMALL), text)
+    assert (own.enabled, own.language, own.need_parent) == (True, "English", ("REV-*", "PROP-*", "DEL-*"))
+
+
 @pytest.mark.parametrize(("text", "message"), [
     ("language: German\nclean_code:\n  principles: [DRY, KIS]\n", "line 3: unknown value 'KIS'"),
     ("languag: German\n", "line 1: unknown setting 'languag'"),
