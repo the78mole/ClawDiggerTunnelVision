@@ -1,8 +1,10 @@
 # Sources
 
-The rules are written in our own words. The sources support the rules; no text was copied from them. All pages were opened on 2026-12-29, some of them as stored copies up to eleven weeks older, others as the source file of the page in the official repository. GH-RATE, GIT-CONFIG, CWE-179, CWE-436 and CWE-807 followed on 2026-12-30, like all sources that only `packs` uses. "Licence" describes the source, not these rules. "Cited only" marks sources whose terms do not allow free reuse.
+The rules are written in our own words. The sources support the rules; no text was copied from them. All pages were opened on 2026-12-29, some of them as stored copies up to eleven weeks older, others as the source file of the page in the official repository. GH-RATE, GIT-CONFIG, CWE-179, CWE-436 and CWE-807 followed on 2026-12-30. "Licence" describes the source, not these rules. "Cited only" marks sources whose terms do not allow free reuse.
 
 CVSS is owned by FIRST and used by permission; only the level names are used here, no scores.
+
+All sources that only `packs` uses were opened on 2026-12-30.
 
 `[OWN]` marks engineering judgement of this project without an external source. Next to another key it means that the source supports only part of the rule.
 

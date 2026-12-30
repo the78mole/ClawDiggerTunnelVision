@@ -114,9 +114,9 @@ opengrep und gitleaks sind geplant, die übrigen angebunden.
 | JSON, YAML, XML | nur Syntax, mit den Parsern von Python |
 | Rust, Go | opengrep |
 | C, C++ | cppcheck, opengrep |
+| VHDL | nur Syntax, mit GHDL, wenn die Regeln `vhdl` eingeschaltet sind |
 | Shell | shellcheck |
 | zsh | nur Syntax, mit `zsh -n` |
-| VHDL | nur Syntax, mit GHDL, wenn die Regeln `vhdl` eingeschaltet sind |
 | GitHub-Workflows | zizmor, actionlint mit shellcheck |
 | Dockerfile | hadolint |
 | Geheimnisse in allen Dateien | gitleaks |

@@ -17,8 +17,9 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from clawdigger import syntax, vhdl
+from clawdigger import syntax
 from clawdigger.snapshot import Snapshot
+from clawdigger.vhdl import __file__ as VHDL_CHECK
 
 TIMEOUT = 180
 MAX_FILE = 2_000_000
@@ -209,6 +210,8 @@ ANALYSERS = [
              ["zizmor", "--offline", "--no-config", "--no-ignores", "--no-exit-codes", "--format=json"], _zizmor),
     Analyser("actionlint", _workflow,
              ["actionlint", "-pyflakes=", "-format", "{{json .}}"], _actionlint),
+    Analyser("ghdl", _suffix(".vhd", ".vhdl"), [sys.executable, "-I", VHDL_CHECK], _syntax, (0,),
+             pack="vhdl", needs="ghdl"),
     Analyser("hadolint", _dockerfile, ["hadolint", "--no-fail", "--disable-ignore-pragma", "--format=json"], _hadolint),
     Analyser("oxlint", _suffix(".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".svelte", ".astro"),
              ["oxlint", "-c", "{config}/oxlint.json", "--format=json"], _oxlint),
@@ -224,8 +227,6 @@ ANALYSERS = [
     Analyser("syntax", _data, [sys.executable, "-I", syntax.__file__], _syntax, (0,)),
     # "-n" reads the script without running it, "-f" leaves out the start files.
     Analyser("zsh", _zsh, ["zsh", "-f", "-n"], _zsh_errors, one_by_one=True),
-    Analyser("ghdl", _suffix(".vhd", ".vhdl"), [sys.executable, "-I", vhdl.__file__], _syntax, (0,),
-             pack="vhdl", needs="ghdl"),
 ]
 
 

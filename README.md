@@ -111,9 +111,9 @@ opengrep and gitleaks are planned, the others are connected.
 | JSON, YAML, XML | syntax only, with the parsers of Python |
 | Rust, Go | opengrep |
 | C, C++ | cppcheck, opengrep |
+| VHDL | syntax only, with GHDL, if the rules `vhdl` are switched on |
 | Shell | shellcheck |
 | zsh | syntax only, with `zsh -n` |
-| VHDL | syntax only, with GHDL, if the rules `vhdl` are switched on |
 | GitHub workflows | zizmor, actionlint with shellcheck |
 | Dockerfile | hadolint |
 | Secrets in all files | gitleaks |
