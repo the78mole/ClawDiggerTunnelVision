@@ -78,6 +78,29 @@ STATEMENT: >>>
 The service must search with a Claude model that only reads the diff and the code, and with open source checkers that fit the language of the changed files.
 <<<
 COMMENT: >>>
+[REQUIREMENT]
+MID: dcdc3f23301e4cc4884e74cb54b2cd55
+UID: REV-070
+STATUS: Verified
+STAGE: Base
+TITLE: Emulated arm64 in workflows
+STATEMENT: >>>
+The service must check without a model whether a job of a GitHub workflow builds or tests for arm64 through emulation on an x86 runner of GitHub, and must give the place to the review as a hint of low severity. Compiling for arm64 without emulation must not be a hint.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole of 30.12.2026. That unknown runners and called workflows give no hint is a proposal by Claude.
+<<<
+COMMENT: >>>
+[DE] Emuliertes arm64 in Workflows
+
+Aussage: Der Dienst muss ohne Modell prüfen, ob ein Job eines GitHub-Workflows für arm64 per Emulation auf einem x86-Runner von GitHub baut oder testet, und muss die Stelle als Hinweis niedriger Stufe an das Review geben. Kompilieren für arm64 ohne Emulation darf kein Hinweis sein.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet. Dass unbekannte Runner und aufgerufene Workflows keinen Hinweis geben, ist ein Vorschlag von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
 [Claude] Derived from the specification by the78mole of 29.12.2026.
 <<<
 COMMENT: >>>
@@ -929,14 +952,14 @@ STATEMENT: >>>
 The service must show its reviews, the queue, the consumption and the limits on a web page in the home network.
 <<<
 COMMENT: >>>
-[Claude] Derived from the specification by the78mole of 30.12.2026. The page only shows at first. Settings follow later.
+[Claude] Derived from the specification by the78mole of 30.12.2026. The page only showed at first. Pausing repositories followed with REV-049, settings follow later.
 <<<
 COMMENT: >>>
 [DE] Web-Oberfläche
 
 Aussage: Der Dienst muss seine Reviews, die Warteschlange, den Verbrauch und die Limits auf einer Webseite im Heimnetz zeigen.
 
-Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet. Die Seite zeigt zuerst nur an. Einstellungen folgen später.
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet. Die Seite zeigte zuerst nur an. Das Pausieren von Repositories kam mit REV-049, Einstellungen folgen später.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -1104,24 +1127,70 @@ RELATIONS:
   VALUE: UR-001
 
 [REQUIREMENT]
-MID: dcdc3f23301e4cc4884e74cb54b2cd55
-UID: REV-070
+MID: 4f754533555547fbb28c6c7094864161
+UID: REV-048
 STATUS: Verified
 STAGE: Base
-TITLE: Emulated arm64 in workflows
+TITLE: Repositories on the web page
 STATEMENT: >>>
-The service must check without a model whether a job of a GitHub workflow builds or tests for arm64 through emulation on an x86 runner of GitHub, and must give the place to the review as a hint of low severity. Compiling for arm64 without emulation must not be a hint.
+The web page must list the repositories in which the service is active, with the cost of their reviews. For each of them it must show which commands and automatic reviews ran how often, who started them and with which models.
 <<<
 COMMENT: >>>
-[Claude] Derived from a request by the78mole of 30.12.2026. That unknown runners and called workflows give no hint is a proposal by Claude.
+[Claude] Derived from a request by the78mole of 30.12.2026.
 <<<
 COMMENT: >>>
-[DE] Emuliertes arm64 in Workflows
+[DE] Repositories auf der Webseite
 
-Aussage: Der Dienst muss ohne Modell prüfen, ob ein Job eines GitHub-Workflows für arm64 per Emulation auf einem x86-Runner von GitHub baut oder testet, und muss die Stelle als Hinweis niedriger Stufe an das Review geben. Kompilieren für arm64 ohne Emulation darf kein Hinweis sein.
+Aussage: Die Webseite muss die Repositories auflisten, in denen der Dienst aktiv ist, mit den Kosten ihrer Reviews. Zu jedem muss sie zeigen, welche Befehle und automatischen Reviews wie oft liefen, wer sie ausgelöst hat und mit welchen Modellen.
 
-Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet. Dass unbekannte Runner und aufgerufene Workflows keinen Hinweis geben, ist ein Vorschlag von Claude.
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
 <<<
 RELATIONS:
 - TYPE: Parent
-  VALUE: UR-001
+  VALUE: REV-040
+
+[REQUIREMENT]
+MID: 5e76d5a6076a46a3b137264a56193426
+UID: REV-049
+STATUS: Verified
+STAGE: Base
+TITLE: Pause a repository
+STATEMENT: >>>
+The web page must be able to pause single repositories and to end the pause. While a repository is paused, the service must not begin reviews or carry out commands there, and must say so in a comment on a new pull request and on every command of a person who may write commands.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole of 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] Ein Repository pausieren
+
+Aussage: Die Webseite muss einzelne Repositories pausieren und die Pause beenden können. Solange ein Repository pausiert ist, darf der Dienst dort keine Reviews beginnen und keine Befehle ausführen, und er muss das in einem Kommentar sagen: an einem neuen Pull Request und bei jedem Befehl einer Person, die Befehle geben darf.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040
+
+[REQUIREMENT]
+MID: 890958ef9c094643974d303cd5733b39
+UID: REV-050
+STATUS: Agreed
+STAGE: Later
+TITLE: Protection of the changes on the web page
+STATEMENT: >>>
+The web page must protect everything that changes something, such as pausing a repository, against people who only reach its address.
+<<<
+COMMENT: >>>
+[Claude] Requested by the78mole on 30.12.2026, but not to be built yet, because their home network is safe at the moment. Until then, everybody who reaches the page can pause repositories. The page only refuses forms of other web pages.
+<<<
+COMMENT: >>>
+[DE] Schutz der Änderungen auf der Webseite
+
+Aussage: Die Webseite muss alles, was etwas ändert, etwa das Pausieren eines Repositorys, vor Personen schützen, die nur ihre Adresse erreichen.
+
+Kommentar: [Claude] Von the78mole am 30.12.2026 gewünscht, aber noch nicht umzusetzen, weil das eigene Heimnetz momentan sicher ist. Bis dahin kann jeder, der die Seite erreicht, Repositories pausieren. Die Seite lehnt nur Formulare fremder Webseiten ab.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-049
