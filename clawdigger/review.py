@@ -11,13 +11,14 @@ from typing import Any
 
 from clawdigger import analysers
 from clawdigger.provider import Provider, ProviderError, Tool, Usage
-from clawdigger.snapshot import Snapshot
+from clawdigger.snapshot import Snapshot, split_lines
 
 SEVERITIES = ("critical", "high", "medium", "low")
 BLOCKING = SEVERITIES[:3]
 MAX_REMARKS = 5
 _TEXT = {"type": "string"}
-_SOURCERY = re.compile(r"^#{1,3} Summary by Sourcery\b.*", re.DOTALL | re.MULTILINE)
+_SOURCERY = re.compile(
+    r"^(#{1,6}) Summary by Sourcery\b.*?(?=^(?!\1#)#{1,6} |\Z)", re.DOTALL | re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -189,7 +190,7 @@ def _problem(finding: Finding, snapshot: Snapshot) -> str:
     entry = snapshot.tree.get(finding.path)
     if entry is None or not entry.regular:
         return "the file does not exist at the reviewed commit"
-    if not 1 <= finding.line <= max(1, len(snapshot.content(finding.path).splitlines())):
+    if not 1 <= finding.line <= max(1, len(split_lines(snapshot.content(finding.path)))):
         return "the line does not exist at the reviewed commit"
     if finding.kind == "defect" and finding.severity not in SEVERITIES:
         return "a defect needs a severity"

@@ -14,8 +14,17 @@ from pathlib import Path
 
 MAX_LINES = 400
 MAX_HITS = 100
-_COMMIT = re.compile(r"[0-9a-f]{40}")
+_COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 _HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+
+
+def split_lines(data: bytes) -> list[str]:
+    """Lines as git counts them. ``str.splitlines`` also splits at characters
+    such as U+2028, which a pull request can put inside a line."""
+    lines = data.decode("utf-8", "replace").split("\n")
+    if not lines[-1]:
+        lines.pop()
+    return [line.removesuffix("\r") for line in lines]
 
 
 class SnapshotError(Exception):
@@ -85,11 +94,11 @@ class Snapshot:
 
     def _lines_of(self, path: str) -> set[int]:
         diff = self._git(
-            "diff", "--unified=0", "--no-renames", "--no-ext-diff", "--no-textconv", *self._range,
-            "--", f":(literal){path}",
+            "diff", "--unified=0", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color",
+            *self._range, "--", f":(literal){path}",
         )
         lines: set[int] = set()
-        for line in diff.decode("utf-8", "replace").splitlines():
+        for line in split_lines(diff):
             if match := _HUNK.match(line):
                 start, count = int(match[1]), int(match[2] or 1)
                 lines.update(range(start, start + count))
@@ -110,7 +119,7 @@ class Snapshot:
         data = self.content(path)
         if b"\0" in data[:8000]:
             return f"{path} is a binary file with {len(data)} bytes"
-        lines = data.decode("utf-8", "replace").splitlines()
+        lines = split_lines(data)
         start = max(1, start)
         last = min(len(lines), end if end is not None else len(lines), start + MAX_LINES - 1)
         text = "\n".join(f"{n}\t{lines[n - 1]}" for n in range(start, last + 1))
@@ -127,8 +136,7 @@ class Snapshot:
         if result.returncode > 1:
             raise SnapshotError(result.stderr.decode("utf-8", "replace").strip())
         prefix = f"{self.head}:"
-        hits = [line.removeprefix(prefix)[:300]
-                for line in result.stdout.decode("utf-8", "replace").splitlines()]
+        hits = [line.removeprefix(prefix)[:300] for line in split_lines(result.stdout)]
         more = f"\n{len(hits) - MAX_HITS} more matches" if len(hits) > MAX_HITS else ""
         return "\n".join(hits[:MAX_HITS]) + more if hits else "no matches"
 

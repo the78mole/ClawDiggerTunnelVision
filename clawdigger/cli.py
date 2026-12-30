@@ -53,7 +53,13 @@ def _dry_run(args: argparse.Namespace) -> int:
     except ProviderError as error:
         print(f"clawdigger: {error}. It cost {error.usage.cost(provider.model):.2f} $.", file=sys.stderr)
         return 1
-    output.write(result, args.output)
+    try:
+        output.write(result, args.output)
+    except OSError as error:
+        print(output.markdown(result))
+        print(f"clawdigger: cannot write the result: {error}. The review cost {result.cost:.2f} $.",
+              file=sys.stderr)
+        return 2
     print(f"{len(result.findings)} findings, {len(result.dropped)} dropped, {result.cost:.2f} $. "
           f"See {args.output / 'review.md'}")
     return 0

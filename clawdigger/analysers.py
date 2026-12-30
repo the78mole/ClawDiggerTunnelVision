@@ -134,10 +134,10 @@ ANALYSERS = [
     Analyser("shellcheck", _suffix(".sh", ".bash"), ["shellcheck", "--norc", "--format=json1"],
              _shellcheck),
     Analyser("zizmor", _workflow,
-             ["zizmor", "--offline", "--no-config", "--no-exit-codes", "--format=json"], _zizmor),
+             ["zizmor", "--offline", "--no-config", "--no-ignores", "--no-exit-codes", "--format=json"], _zizmor),
     Analyser("actionlint", _workflow,
              ["actionlint", "-shellcheck=", "-pyflakes=", "-format", "{{json .}}"], _actionlint),
-    Analyser("hadolint", _dockerfile, ["hadolint", "--no-fail", "--format=json"], _hadolint),
+    Analyser("hadolint", _dockerfile, ["hadolint", "--no-fail", "--disable-ignore-pragma", "--format=json"], _hadolint),
     Analyser("oxlint", _suffix(".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"),
              ["oxlint", "-c", "{config}/oxlint.json", "--format=json"], _oxlint),
     Analyser("cppcheck", _suffix(".c"), [*_CPPCHECK_CALL, "--language=c"], _cppcheck, (0,)),
@@ -168,11 +168,20 @@ def run(snapshot: Snapshot, analysers: list[Analyser] = ANALYSERS) -> list[Repor
     return reports
 
 
+# These analysers have no option to ignore comments that switch off rules. The
+# pull request must not decide what is reported about it.
+_DIRECTIVE = re.compile(rb"shellcheck(?=[ \t][^\n]*\bdisable=)|(?:oxlint|eslint)(?=-disable)")
+
+
+def _disarm(match: re.Match[bytes]) -> bytes:
+    return b"x" * len(match[0])
+
+
 def _write(snapshot: Snapshot, paths: list[str], root: Path) -> None:
     for path in paths:
         target = root / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(snapshot.content(path))
+        target.write_bytes(_DIRECTIVE.sub(_disarm, snapshot.content(path)))
 
 
 def _run_one(

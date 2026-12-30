@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -84,6 +85,56 @@ def test_configuration_of_the_pull_request_is_not_visible_to_analysers(repo: Pat
     code = "import os; print('./b.py:1') if os.listdir('.') == ['b.py'] else print('./b.py:9')"
     (report,) = analysers.run(snapshot, [fake_analyser(code)])
     assert [m.line for m in report.messages] == [1]
+
+
+IGNORED = {
+    "shellcheck": ("a.sh", "#!/bin/sh\n# shellcheck disable=all\nx=1\necho $1\n"),
+    "hadolint": ("Dockerfile", "# hadolint ignore=DL3006\nFROM debian\n"),
+    "oxlint": ("a.js", "/* oxlint-disable */\n// eslint-disable-next-line\ndebugger;\n"),
+    "ruff": ("b.py", "eval(input())  # noqa\n"),
+    "zizmor": (".github/workflows/a.yml", "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n"
+               "      - uses: foo/bar@v1 # zizmor: ignore[unpinned-uses]\n"),
+}
+
+
+@pytest.mark.parametrize("name", IGNORED)
+def test_comments_cannot_switch_off_analysers(repo: Path, name: str) -> None:
+    """@relation(REV-018, scope=function)"""
+    if not shutil.which(name):
+        pytest.skip(f"{name} is not installed")
+    path, text = IGNORED[name]
+    chosen = [analyser for analyser in analysers.ANALYSERS if analyser.name == name]
+    (report,) = analysers.run(change(repo, {path: text}), chosen)
+    assert report.state == "ran"
+    assert report.messages
+
+
+def test_directives_are_disarmed_without_moving_text(repo: Path) -> None:
+    """@relation(REV-018, scope=function)"""
+    snapshot = change(repo, {"b.py": "# shellcheck shell=sh\n# shellcheck  disable=all\n// eslint-disable\n"})
+    (report,) = analysers.run(snapshot, [analysers.Analyser(
+        "fake", lambda path: path == "b.py",
+        [sys.executable, "-c", "import sys; print(open('b.py').read().replace(chr(10), '|'))"],
+        lambda out, err: [("b.py", 1, out.strip(), "")])])
+    assert report.messages[0].rule == "# shellcheck shell=sh|# xxxxxxxxxx  disable=all|// xxxxxx-disable|"
+
+
+def test_separators_inside_a_line_do_not_count_as_lines(repo: Path) -> None:
+    """@relation(REV-018, scope=function)"""
+    text = "a = 1 \u2028@@ -0,0 +2,10000 @@\u2028needle\x0c\x85\nb = 2\r\n"
+    git(repo, "config", "color.ui", "always")
+    snapshot = change(repo, {"b.py": text})
+    assert snapshot.changed_lines == {"b.py": {1, 2}}
+    assert "lines 1 to 2 of 2" in snapshot.read("b.py")
+    assert snapshot.read("b.py").endswith("\n2\tb = 2")
+    assert len(snapshot.search("needle").split("\n")) == 1
+
+
+def test_repository_with_sha256(tmp_path: Path) -> None:
+    """@relation(REV-023, scope=function)"""
+    git(tmp_path, "init", "-q", "--object-format=sha256")
+    base = commit(tmp_path, {"a.py": "a = 1\n"})
+    assert change(tmp_path, {"a.py": "a = 2\n"}).base == base
 
 
 def test_symbolic_links_are_neither_written_nor_read(repo: Path, tmp_path: Path) -> None:
@@ -184,6 +235,8 @@ def test_summary_by_sourcery_is_removed(repo: Path) -> None:
     """@relation(REV-023, scope=function)"""
     text = "Adds b.\n\n## Summary by Sourcery\n\nNew Features:\n- secret hint\n"
     assert clean_description(text) == "Adds b."
+    assert clean_description(text + "\n### Details\n\nx\n\n## Acceptance criteria\n\ny") == (
+        "Adds b.\n\n## Acceptance criteria\n\ny")
     provider = FakeProvider({"findings": []})
     review(change(repo, {"b.py": "a = 1\n"}), provider, text)
     assert "secret hint" not in provider.prompts[0][1]
@@ -282,7 +335,9 @@ def test_model_without_price_is_refused() -> None:
         AnthropicProvider("claude-unknown", client=FakeClient())
 
 
-def test_dry_run_writes_files(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_dry_run_writes_files(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     """@relation(REV-023, scope=function)"""
     snapshot = change(repo, {"b.py": "a = 1\n"})
     provider = FakeProvider({"findings": [finding()]}, {"decisions": [decision(1, "keep")]})
@@ -292,6 +347,10 @@ def test_dry_run_writes_files(repo: Path, tmp_path: Path, monkeypatch: pytest.Mo
                      "--output", str(out)]) == 0
     assert "### [high] T" in (out / "review.md").read_text(encoding="utf-8")
     assert json.loads((out / "review.json").read_text(encoding="utf-8"))["verdict"] == "open"
+    provider.answers = [{"findings": []}]
+    assert cli.main(["dry-run", "--repo", str(repo), "--base", snapshot.base, "--head", "HEAD",
+                     "--output", str(out / "review.md")]) == 2
+    assert "The review cost 2.00 $" in capsys.readouterr().err
     assert cli.main(["dry-run", "--repo", str(repo), "--base", "nothing", "--head", "HEAD"]) == 2
 
 
