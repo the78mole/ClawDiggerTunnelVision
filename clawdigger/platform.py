@@ -118,6 +118,9 @@ class Platform(Protocol):
     def close_conversation(self, repository: str, conversation: str) -> None:
         """Marks it as resolved. Needs more rights than everything else."""
 
+    def mark_seen(self, repository: str, comment: int) -> None:
+        """Puts a sign on a comment of a person that it was read. Needs a right of its own."""
+
     def visible_lines(self, repository: str, base: str, head: str) -> dict[str, set[int]]:
         """Lines of the new files that the platform shows in the change. Only they can get a remark."""
 

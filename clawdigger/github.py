@@ -35,6 +35,8 @@ PERMISSIONS = {"contents": "read", "metadata": "read", "pull_requests": "read"}
 WRITING = {"metadata": "read", "pull_requests": "write"}
 #: GitHub closes conversations only for those who may write code. This token is used for nothing else.
 CLOSING = {"contents": "write", "metadata": "read", "pull_requests": "write"}
+#: For GitHub, a reaction to a comment belongs to the issues, also in a pull request. Used for nothing else.
+REACTING = {"issues": "write", "metadata": "read"}
 _HUNK = re.compile(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 #: Also known to older versions of GitHub Enterprise Server.
 API_VERSION = "2022-11-28"
@@ -203,12 +205,7 @@ class GitHub:
 
     def close_conversation(self, repository: str, conversation: str) -> None:
         """@relation(REV-041, PROP-015, scope=function)"""
-        try:
-            token = self.token(repository, CLOSING)
-        except PlatformError as error:
-            if error.status != 422:
-                raise
-            raise PlatformError(f"the GitHub App has no permission \"Contents: Read and write\" in {repository}", 403) from error
+        token = self._token_for(repository, CLOSING, "Contents", 403)
         answer = self._ask(token, _CLOSE, id=conversation)
         if errors := answer.get("errors"):
             limited = any(isinstance(error, dict) and error.get("type") == "RATE_LIMITED" for error in errors)
@@ -242,15 +239,27 @@ class GitHub:
         self._write(repository, "POST", f"/pulls/{number}/reviews",
                     {"event": "COMMENT", "body": text, "comments": comments} | ({"commit_id": commit} if commit else {}))
 
+    def mark_seen(self, repository: str, comment: int) -> None:
+        """A second time changes nothing.
+
+        @relation(REV-043, scope=function)
+        """
+        token = self._token_for(repository, REACTING, "Issues", 403)
+        self._call("POST", f"/repos/{repository}/issues/comments/{comment}/reactions", token, {"content": "eyes"})
+
     def _write(self, repository: str, method: str, path: str, body: dict[str, Any]) -> None:
+        token = self._token_for(repository, WRITING, "Pull requests")
+        self._call(method, f"/repos/{repository}{path}", token, body)
+
+    def _token_for(self, repository: str, permissions: dict[str, str], name: str, status: int = 0) -> str:
+        """Like ``token``, but the error for a missing permission names it and has this status."""
         try:
-            token = self.token(repository, WRITING)
+            return self.token(repository, permissions)
         except PlatformError as error:
             if error.status != 422:
                 raise
-            raise PlatformError(f"the GitHub App may not write in {repository}: it needs the permission "
-                                f"\"Pull requests: Read and write\" ({error})") from error
-        self._call(method, f"/repos/{repository}{path}", token, body)
+            raise PlatformError(f"the GitHub App has no permission \"{name}: Read and write\" in {repository} ({error})",
+                                status) from error
 
     def _get(self, repository: str, path: str) -> Any:
         return self._call("GET", f"/repos/{repository}{path}", self.token(repository))

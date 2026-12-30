@@ -39,12 +39,13 @@ class Board:
         self.unknown = False  # whether the commit is gone
         github: Any = world.github
         for name in ("own_name", "comments", "reviews", "visible_lines", "write_comment", "write_review",
-                     "rewrite_remark", "rewrite_review", "conversations", "close_conversation"):
+                     "rewrite_remark", "rewrite_review", "conversations", "close_conversation", "mark_seen"):
             setattr(github, name, getattr(self, name))
         github.remarks = lambda _repository, _number: self.placed
         self.placed: list[Placed] = []
         self.closed: dict[int, str] = {}
         self.may_close = True
+        self.seen: list[int] = []
 
     def own_name(self) -> str:
         return BOT
@@ -63,6 +64,9 @@ class Board:
     def write_comment(self, _repository: str, _number: int, text: str, replaces: int | None) -> None:
         self.guides = [post for post in self.guides if post.id != replaces]
         self.guides.append(Post(replaces or 100 + len(self.guides), BOT, text))
+
+    def mark_seen(self, _repository: str, comment: int) -> None:
+        self.seen.append(comment)
 
     def rewrite_remark(self, _repository: str, remark: int, text: str) -> None:
         self.placed = [replace(post, text=text) if post.id == remark else post for post in self.placed]
@@ -443,7 +447,8 @@ def test_small_model_costs_more_for_long_prompts_and_gets_no_choice_of_tools() -
 
 
 class Server:
-    def __init__(self, may_write: bool = True, may_close: bool = True) -> None:
+    def __init__(self, may_write: bool = True, may_close: bool = True, may_react: bool = True) -> None:
+        self.may_react = may_react
         self.may_close = may_close
         self.may_write = may_write
         self.calls: list[tuple[str, str, str, Any]] = []
@@ -452,6 +457,10 @@ class Server:
         path, sent = address.removeprefix("https://api.github.com"), json.loads(body or b"null")
         self.calls.append((method, path, headers["Authorization"], sent))
         if path.endswith("/access_tokens"):
+            if sent["permissions"].get("issues") == "write":
+                if not self.may_react:
+                    raise PlatformError("The permissions requested are not granted", 422)
+                return {"token": "reacts", "expires_at": "2099-01-01T00:00:00Z"}
             write = sent["permissions"]["pull_requests"] == "write"
             closes = sent["permissions"].get("contents") == "write"
             if (write and not self.may_write) or (closes and not self.may_close):
@@ -527,6 +536,18 @@ def test_conversations(key: str) -> None:
     with pytest.raises(PlatformError, match="no usable answer"):
         GitHub("https://github.com", 7, key, lambda *_: {
             "id": 1, "token": "x", "expires_at": "2099-01-01T00:00:00Z"}).conversations("a/b", 3)
+
+
+def test_reaction_has_its_own_token(key: str) -> None:
+    """@relation(REV-019, REV-043, scope=function)"""
+    server = Server()
+    github = GitHub("https://github.com", 7, key, server)
+    github.mark_seen("a/b", 9)
+    github.write_comment("a/b", 3, "x", None)
+    assert [call[1:] for call in server.calls if call[2] == "Bearer reacts"] == [
+        ("/repos/a/b/issues/comments/9/reactions", "Bearer reacts", {"content": "eyes"})]
+    with pytest.raises(PlatformError, match="Issues: Read and write"):
+        GitHub("https://github.com", 7, key, Server(may_react=False)).mark_seen("a/b", 9)
 
 
 def test_missing_right_is_named(key: str) -> None:

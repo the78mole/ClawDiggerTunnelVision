@@ -987,3 +987,26 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-001
+
+[REQUIREMENT]
+MID: 1ec9fc76cb5846b19f115ce6edbff219
+UID: REV-043
+STATUS: Verified
+STAGE: Base
+TITLE: Sign on a recognised command
+STATEMENT: >>>
+The service must put an eyes emoji on a comment as soon as it has recognised a command in it, before it carries out the command.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole of 30.12.2026. Commands of people who may not use them get no sign, as they get no answer.
+<<<
+COMMENT: >>>
+[DE] Zeichen an einem erkannten Befehl
+
+Aussage: Der Dienst muss ein Augenpaar-Emoji an einen Kommentar heften, sobald er darin einen Befehl erkannt hat, noch bevor er den Befehl ausführt.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet. Befehle von Personen, die keine geben dürfen, bekommen kein Zeichen, so wie sie keine Antwort bekommen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001

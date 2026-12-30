@@ -25,6 +25,7 @@ web address.
    | --- | --- |
    | Contents | Read-only |
    | Pull requests | Read and write (Read-only is enough as long as nothing is published) |
+   | Issues | Read and write (optional, only for the 👀 on [commands](#commands-in-a-pull-request)) |
    | Metadata | Read-only (set by GitHub) |
 
 5. *Where can this GitHub App be installed?*: *Only on this account*.
@@ -174,6 +175,10 @@ beginning of a line in the conversation of the pull request:
 - **Who:** only maintainers. `people.commands` and `people.deep` in `clawdigger.yml` also take
   `collaborators` and `outside`. Everybody in these groups can spend your money, `force`
   included. Commands of all others are ignored without an answer.
+- **Seen:** a command that the service carries out gets a 👀 first, also while another review
+  still runs. For GitHub, a reaction to a comment belongs to the issues. So the app needs
+  *Issues: Read and write* for it. If you add the permission later, accept it for the
+  installation. Without it, commands work all the same, only without the 👀.
 - **When:** the service looks once a minute and answers with a comment. Reviews on command do not
   wait for batches and also take drafts and pull requests of people who are not reviewed otherwise.
 - **Where:** comments on a line of code and texts of reviews are not read, nor are commands

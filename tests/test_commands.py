@@ -124,7 +124,34 @@ def test_only_named_groups(tmp_path: Path) -> None:
     talk.spoken.append(replace(talk.spoken[0], id=7, author=BOT, author_id=2))
     world.round()
     assert talk.answers == ["You may not start a deep review here."]
+    assert talk.seen == [1002]  # commands without an answer get no sign either
     assert world.states() == [(1, "skipped")]
+
+
+def test_command_is_marked_before_it_is_carried_out(world: World, talk: Talk) -> None:
+    """@relation(REV-043, scope=function)"""
+    github: Any = world.github
+    ask, seen_first = github.pull, []
+
+    def pull(repository: str, number: int) -> Any:
+        seen_first.append(list(talk.seen))
+        return ask(repository, number)
+
+    def refuse(_repository: str, _comment: int) -> None:
+        raise PlatformError("no permission", 403)
+
+    github.pull = pull
+    world.push(1, {"b.py": "a = 1\n"}, author=9)
+    talk.say("Thanks!")
+    talk.say(COMMENT)
+    world.service.poll()
+    assert seen_first[0] == [1001]
+    assert talk.answers == []  # the answer comes later
+    github.mark_seen = refuse
+    talk.say("@digger help")
+    world.answers = [NONE, NONE, NONE, GUIDE]
+    world.round()
+    assert len(talk.answers) == 2  # works without the permission, too
 
 
 def test_old_comments_do_not_count(world: World) -> None:

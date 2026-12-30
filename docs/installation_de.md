@@ -26,6 +26,7 @@ Web-Adresse.
    | --- | --- |
    | Contents | Read-only |
    | Pull requests | Read and write (Read-only reicht, solange nichts gepostet wird) |
+   | Issues | Read and write (freiwillig, nur für das 👀 an [Befehlen](#befehle-im-pull-request)) |
    | Metadata | Read-only (setzt GitHub selbst) |
 
 5. *Where can this GitHub App be installed?*: *Only on this account*.
@@ -176,6 +177,10 @@ den Anfang einer Zeile in die Unterhaltung des Pull Requests:
 - **Wer:** nur Maintainer. `people.commands` und `people.deep` in `clawdigger.yml` nehmen auch
   `collaborators` und `outside`. Alle in diesen Gruppen können dein Geld ausgeben, auch mit
   `force`. Befehle von anderen übergeht der Dienst ohne Antwort.
+- **Gesehen:** Ein Befehl, den der Dienst ausführt, bekommt zuerst ein 👀, auch während noch ein
+  anderes Review läuft. Eine Reaktion auf einen Kommentar gehört für GitHub zu den Issues. Die App
+  braucht dafür *Issues: Read and write*. Ergänzt du das Recht später, bestätige es für die
+  Installation. Ohne das Recht funktionieren die Befehle genauso, nur ohne das 👀.
 - **Wann:** Der Dienst sieht einmal je Minute nach und antwortet mit einem Kommentar. Reviews auf
   Befehl warten nicht auf Batches und prüfen auch Entwürfe und Pull Requests von Personen, die
   sonst nicht geprüft werden.

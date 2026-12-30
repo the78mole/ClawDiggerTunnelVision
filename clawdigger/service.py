@@ -228,7 +228,7 @@ class Service:
     def _obey(self, repository: str, comment: Spoken, command: commands.Command, slug: str) -> str:
         """Gives the answer. People who may not write commands get none, or everybody could make the bot write.
 
-        @relation(REV-009, REV-020, REV-027, REV-032, scope=function)
+        @relation(REV-009, REV-020, REV-027, REV-032, REV-043, scope=function)
         """
         t = publish.Texts(self._settings.review.language)
         name = f"{repository}#{comment.number}"
@@ -238,6 +238,10 @@ class Service:
             log.info("%s: %s may not use commands: %s", name, comment.author, command)
             return ""
         log.info("%s: %s asks for: %s", name, comment.author, command)
+        try:
+            self._platform.mark_seen(repository, comment.id)
+        except PlatformError as error:  # only a sign, the command does not depend on it
+            log.warning("%s: no reaction to the comment: %s", name, error)
         if command.deep and group not in self._settings.deep:
             return t("You may not start a deep review here.")
         try:
