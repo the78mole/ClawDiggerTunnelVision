@@ -106,7 +106,7 @@ def test_deep_review(world: World, talk: Talk) -> None:
     world.push(1, {"c.py": "c = 1\n"})
     talk.say("@digger review deep")
     look = {"number": 1, "state": "open", "reason": "x", "path": "b.py", "line": 1}
-    world.answers = [NONE, NONE, NONE, {"decisions": [look]}, GUIDE]
+    world.answers = [NONE, NONE, NONE, {"earlier": [look]}, GUIDE]
     world.round()
     review = world.store.review(world.store.jobs()[0].id)
     assert review is not None
@@ -204,7 +204,7 @@ def test_limits_are_told_and_force_overrides_them(tmp_path: Path) -> None:
     world.round()
     assert world.states() == [(1, "refused")]
     (answer,) = talk.answers
-    assert answer.startswith("No review: the estimate of 0.30 $ is above the whole limit of 0.10 $")
+    assert answer.startswith("No review: the estimate of 0.70 $ is above the whole limit of 0.10 $")
     assert answer.endswith("`@digger review force` starts it all the same.")
     talk.say("@digger review force")
     world.answers = [NONE, NONE, NONE, GUIDE]
@@ -214,7 +214,7 @@ def test_limits_are_told_and_force_overrides_them(tmp_path: Path) -> None:
 
 def test_waiting_for_a_limit_is_told_once(tmp_path: Path) -> None:
     """@relation(REV-027, scope=function)"""
-    world = World(tmp_path, "publish: [a/b]\nlimits: {five_hours: 1}\n")
+    world = World(tmp_path, "publish: [a/b]\nlimits: {five_hours: 1.3}\n")
     talk = Talk(world)
     found(world)  # costs 0.40 $ and the guide
     world.push(2, {"c.py": "\n".join(f"a{n} = 1" for n in range(900))})

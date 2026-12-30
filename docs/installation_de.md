@@ -163,6 +163,11 @@ Dienst nach jedem Befund, der noch offen ist:
 - **Von Hand geschlossen:** Eine Unterhaltung, die jemand als erledigt markiert hat, zählt als
   erledigt. Die Liste zeigt das nach dem nächsten Review.
 
+**Kosten:** Den Code um eine Änderung herum zu lesen kostet mehr als die Änderung selbst. Ein Push
+mit bis zu 400 neuen Zeilen bekommt darum eine Suche und eine Gegenprüfung, statt drei Suchen wie beim
+ersten Review. Rechne dafür mit rund einem halben Dollar mit `claude-sonnet-5-6`, bei großen Projekten
+auch mehr.
+
 Pushes nur mit erzeugten Dateien oder Daten starten kein Review. `after_push: false`
 schaltet diese Reviews aus. Ein einzelnes geht dann mit `@clawdigger review` im Pull Request.
 

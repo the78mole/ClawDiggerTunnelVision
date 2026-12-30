@@ -217,8 +217,7 @@ def test_push_after_a_review(world: World) -> None:
     """@relation(REV-001, REV-005, scope=function)"""
     first = first_review(world)
     world.push(1, {"b.py": "x = 0\na = 1\n"})
-    world.answers = [{"findings": [finding(title="New")]}, NONE, NONE, {"decisions": [decision(1, "keep")]},
-                     {"decisions": [OPEN]}]
+    world.answers = [{"findings": [finding(title="New")]}, {"decisions": [decision(1, "keep")], "earlier": [OPEN]}]
     world.round()
     assert world.states() == [(1, "done"), (1, "done")]
     data = review_of(world, 2)
@@ -226,7 +225,7 @@ def test_push_after_a_review(world: World) -> None:
     assert [(f["title"], f["line"], f["origin"]) for f in data["findings"]] == [
         ("New", 1, None), ("T", 2, {"job": 1, "number": 0, "path": "b.py", "line": 1})]
     world.push(1, {"c.py": "c = 2\n"})
-    world.answers = [NONE, NONE, NONE, {"decisions": [FIXED | {"number": 2}]}]  # the first one stays without a decision
+    world.answers = [NONE, {"earlier": [FIXED | {"number": 2}]}]  # the first one stays without a decision
     world.round()
     data = review_of(world, 3)
     assert [(f["title"], f["origin"]["job"]) for f in data["findings"]] == [("New", 2)]
@@ -248,7 +247,7 @@ def test_push_without_a_new_part(world: World) -> None:
     git(world.origin, "checkout", "-q", "pr1")
     git(world.origin, "rm", "-q", "b.py")
     world.push(1, {"uv.lock": "y\n"})
-    world.answers = [NONE, NONE, NONE, {"decisions": [FIXED]}]  # a deleted file can break others
+    world.answers = [NONE, {"earlier": [FIXED]}]  # a deleted file can break others
     world.round()
     data = review_of(world, 3)
     assert (data["since"], data["findings"], len(data["fixed"])) == (first, [], 1)
@@ -259,7 +258,7 @@ def test_push_whose_earlier_commit_is_lost(world: World) -> None:
     first = first_review(world)
     git(world.settings.data / "repositories" / "a" / "b.git", "update-ref", "-d", f"refs/commits/{first}")
     world.push(1, {"c.py": "c = 2\n"})
-    world.answers = [NONE, NONE, NONE, {"decisions": [FIXED]}]
+    world.answers = [NONE, NONE, NONE, {"earlier": [FIXED]}]
     world.round()
     data = review_of(world, 2)
     assert (data["since"], data["reviewed_lines"], len(data["fixed"])) == ("", 2, 1)
@@ -268,7 +267,7 @@ def test_push_whose_earlier_commit_is_lost(world: World) -> None:
 def test_commit_from_before_starts_no_review(world: World) -> None:
     first = first_review(world)
     world.push(1, {"c.py": "c = 2\n"})
-    world.answers = [NONE, NONE, NONE, {"decisions": [OPEN]}]
+    world.answers = [NONE, {"earlier": [OPEN]}]
     world.round()
     world.github.pulls = [replace(world.github.pulls[0], head=first)]
     world.round()
@@ -282,7 +281,7 @@ def test_reviews_after_a_push_can_be_switched_off(tmp_path: Path) -> None:
     world.push(1, {"c.py": "c = 2\n"})
     world.round()
     assert world.states() == [(1, "done"), (1, "skipped")]
-    world.answers = [NONE, NONE, NONE, {"decisions": [OPEN]}]
+    world.answers = [NONE, {"earlier": [OPEN]}]
     world.service.request("a/b", 1, force=False)
     world.round()
     assert world.states()[-1] == (1, "done")
@@ -397,7 +396,7 @@ def test_gives_up_after_the_last_attempt(world: World) -> None:
 
 def test_review_waits_for_the_window_and_force_does_not(tmp_path: Path) -> None:
     """@relation(REV-013, REV-026, REV-027, scope=function)"""
-    world = World(tmp_path, "limits: {five_hours: 0.7}\n")
+    world = World(tmp_path, "limits: {five_hours: 0.9}\n")
     world.push(1, {"b.py": "a = 1\n"})
     world.answers = [NONE] * 3
     world.round()
@@ -416,7 +415,7 @@ def test_review_waits_for_the_window_and_force_does_not(tmp_path: Path) -> None:
     world.push(3, {"d.py": "a = 1\n" * 5000})
     world.round()
     assert world.store.jobs()[0].state == "refused"
-    assert "above the whole limit of 0.70 $" in world.store.jobs()[0].reason
+    assert "above the whole limit of 0.90 $" in world.store.jobs()[0].reason
 
 
 def test_windows() -> None:
@@ -569,7 +568,7 @@ def test_who_gets_batches(tmp_path: Path) -> None:
 
 def test_waiting_batches_count_for_the_limits(tmp_path: Path) -> None:
     """@relation(REV-013, scope=function)"""
-    world = World(tmp_path, OUTSIDE + "limits: {five_hours: 0.35}\n")
+    world = World(tmp_path, OUTSIDE + "limits: {five_hours: 0.8}\n")
     for number in (1, 2, 3):
         world.push(number, {f"{number}.py": "a = 1\n"}, author=9)
     world.round()

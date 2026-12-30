@@ -17,6 +17,7 @@ import pytest
 from clawdigger import analysers, cli, output, usages
 from clawdigger.provider import Answer, AnthropicProvider, ProviderError, Tool, Usage
 from clawdigger.review import Finding, Review, _known_facts, clean_description, review
+from clawdigger.settings import PRINCIPLES, ReviewSettings
 from clawdigger.snapshot import Snapshot, SnapshotError
 
 
@@ -189,9 +190,11 @@ class FakeProvider:
     def __init__(self, *answers: dict) -> None:
         self.answers = list(answers)
         self.prompts: list[tuple[str, str]] = []
+        self.schemas: list[str] = []
 
     def ask(self, system: str, material: str, task: str, tools: list[Tool], schema: dict) -> Answer:
         self.prompts.append((system, material, task))
+        self.schemas.append(json.dumps(schema))
         return Answer(self.answers.pop(0), Usage(input=1_000_000, calls=1))
 
 
@@ -252,14 +255,50 @@ def test_prompts_of_a_later_review(repo: Path) -> None:
     first = change(repo, {"b.py": "a = 1\n"})
     snapshot = Snapshot.open(repo, first.base, commit(repo, {"b.py": "a = 1\nb = 2\n"}), since=first.head)
     old = Finding(**finding(title="Old", text="Old text"), origin={"job": 1, "path": "b.py", "line": 1})
-    provider = FakeProvider({"findings": []}, {"findings": []}, {"findings": []}, {"decisions": [
+    provider = FakeProvider({"findings": []}, {"earlier": [
         {"number": 1, "state": "open", "reason": "x", "path": "no.py", "line": 7}]})
     result = review(snapshot, provider, run_analysers=lambda _: [], marker="M", earlier=[old])
     assert result.findings == [old]  # a place that does not exist changes nothing
     assert "--- M findings of earlier reviews\n" in provider.prompts[0][1]
     assert "Old text" in provider.prompts[0][1]
-    assert all(first.head[:12] in task for _, _, task in provider.prompts[:3])
+    assert first.head[:12] in provider.prompts[0][2]
     assert "stands since job 1" in output.markdown(result)
+
+
+@pytest.mark.parametrize(("lines", "calls"), [(400, 2), (401, 4)])
+def test_small_push_gets_one_search(repo: Path, lines: int, calls: int) -> None:
+    """@relation(REV-005, scope=function)"""
+    first = change(repo, {"b.py": "a = 1\n"})
+    head = commit(repo, {"b.py": "a = 1\n" + "b = 2\n" * lines})
+    snapshot = Snapshot.open(repo, first.base, head, since=first.head)
+    old = Finding(**finding(title="Old"), origin={"job": 1, "path": "b.py", "line": 1})
+    fixed = {"number": 1, "state": "fixed", "reason": "gone", "path": "b.py", "line": 1}
+    remark = finding(title="Remark", kind="clean_code", rule="KISS-01", severity="none")
+    provider = FakeProvider({"findings": [finding(line=2), remark]}, *[{"findings": []}] * (calls - 2),
+                            {"decisions": [decision(1, "keep"), decision(2, "keep")], "earlier": [fixed]})
+    result = review(snapshot, provider, run_analysers=lambda _: [], marker="M", earlier=[old])
+    assert [f.title for f in result.findings] == ["T", "Remark"]
+    assert [item.finding for item in result.fixed] == [old]
+    assert len(provider.prompts) == calls
+    assert len({(system, material) for system, material, _ in provider.prompts}) == 1  # or the cache would be lost
+    assert len(set(provider.schemas)) == 1
+    search, check = provider.prompts[0][2], provider.prompts[-1][2]
+    assert ("clean code remarks. Put both" in search) == (calls == 2)
+    assert "VER-01" in check
+    assert '"earlier" for every number' in check
+
+
+def test_one_search_respects_the_choice_of_principles(repo: Path) -> None:
+    """@relation(REV-029, scope=function)"""
+    first = change(repo, {"b.py": "a = 1\n"})
+    snapshot = Snapshot.open(repo, first.base, commit(repo, {"b.py": "a = 1\nb = 2\n"}), since=first.head)
+    remarks = {"findings": [finding(title=name, kind="clean_code", rule=PRINCIPLES[name]) for name in ("DRY", "KISS")]}
+    kept = {"decisions": [decision(1, "keep")]}
+    result = review(snapshot, FakeProvider(remarks, kept), "", ReviewSettings(principles=("KISS",)), lambda _: [])
+    assert [f.title for f in result.findings] == ["KISS"]
+    provider = FakeProvider(remarks)
+    result = review(snapshot, provider, "", ReviewSettings(clean_code=False), lambda _: [])
+    assert (result.findings, "Make no clean code remarks" in provider.prompts[0][2]) == ([], True)
 
 
 def test_known_errors_in_requirements(repo: Path) -> None:

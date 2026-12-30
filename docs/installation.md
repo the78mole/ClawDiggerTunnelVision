@@ -160,6 +160,10 @@ finding that still stands:
 - **Closed by hand:** a conversation that a person has resolved counts as done. The list shows
   this after the next review.
 
+**Cost:** reading the code around a change costs more than the change itself. A push of up to 400
+new lines therefore gets one search and one counter-check, instead of three searches as in the first
+review. Expect about half a dollar for it with `claude-sonnet-5-6`, or more in a large project.
+
 Pushes with only generated files or data start no review. `after_push: false` switches these
 reviews off. A single one is then possible with `@clawdigger review` in the pull request.
 

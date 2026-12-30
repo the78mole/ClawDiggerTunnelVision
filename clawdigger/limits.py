@@ -94,8 +94,11 @@ def decide(state: Sequence[Window], estimate: float, force: bool = False) -> Dec
 
 
 def _formula(model: str, lines: int) -> float:
-    """A guess from the first trial runs, for the time without own data."""
-    return (0.30 + 0.0004 * lines) * PRICES[model][1] / PRICES[_REFERENCE][1]
+    """A guess from the first reviews on a server, for the time without own data.
+
+    Most of the cost is reading the files around the change, so even a small one is not cheap.
+    """
+    return (0.70 + 0.0004 * lines) * PRICES[model][1] / PRICES[_REFERENCE][1]
 
 
 def estimate(model: str, lines: int, earlier: Sequence[tuple[int, float]]) -> float:

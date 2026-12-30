@@ -172,8 +172,8 @@ def later(world: World, number: int, *states: str, new: tuple[dict[str, Any], ..
     world.push(1, {"b.py": "a = 1\nb = 2\n" + "c = 3\n" * number})
     looks = [{"number": n, "state": state, "reason": "See `b.py`, @user", "path": "b.py", "line": 1}
              for n, state in enumerate(states, 1)]
-    decisions = [{"decisions": [decision(n, "keep") for n in range(1, len(new) + 1)]}] if new else []
-    world.answers = [{"findings": list(new)}, NONE, NONE, *decisions, *([{"decisions": looks}] if looks else []), GUIDE]
+    check = {"decisions": [decision(n, "keep") for n in range(1, len(new) + 1)], "earlier": looks}
+    world.answers = [{"findings": list(new)}, *([check] if new or looks else []), GUIDE]
     world.round()
     assert world.answers == []
 

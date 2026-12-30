@@ -70,7 +70,7 @@ repositories:
 #   # comes after hours. "batch: []" switches it off. Requested reviews never wait.
 #   batch: [outside]
 #   # After a review, every further push starts a review of the new part. It costs less
-#   # than the first one, but still tens of cents.
+#   # than the first one, but still about half a dollar.
 #   after_push: true
 
 # Seconds between two questions to GitHub, and minutes without a push before a review.
