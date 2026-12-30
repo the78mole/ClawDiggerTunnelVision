@@ -150,7 +150,9 @@ auch bei den Checks seines Commits, unter dem Namen `ClawDigger`: erst wartend, 
 Ende mit dem Ergebnis und der Zahl der offenen Befunde. So siehst du schon vor dem Review, dass
 der Dienst arbeitet. Der Zustand folgt innerhalb einer Minute. Ein wartendes Review zeigt, in wie
 vielen Minuten es startet, oder wie lange es schon wartet, wenn andere zuerst an der Reihe sind. Ein
-Push lässt die Zeit neu beginnen.
+Push lässt die Zeit neu beginnen. Ein laufendes Review listet seine Schritte auf und zeigt, bei
+welchem es ist. Dazu kommen die Titel der bisher gefundenen Kandidaten. Die Gegenprüfung
+verwirft einige davon. Danach und auch am Ende zeigt der Eintrag, welche.
 
 Der Eintrag ist grün, wenn kein blockierender Befund offen ist, sonst neutral. Beides hält keinen
 Merge auf, und Grün ist keine Freigabe. Scheitert ein Review oder wird es abgelehnt, ist der

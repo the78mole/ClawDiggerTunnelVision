@@ -16,6 +16,7 @@ from typing import Any
 
 from clawdigger.commands import Command
 from clawdigger.provider import Answer, Usage
+from clawdigger.review import Progress
 
 #: Begins the hidden first line of an answer.
 NOTE_MARK = "<!-- clawdigger:note:"
@@ -154,6 +155,9 @@ CREATE TABLE parts (
 -- Whether the conversations are closed, as the list of findings shows it, by the numbers of their first comments.
 -- Empty: not recorded.
 ALTER TABLE posts ADD COLUMN conversations TEXT NOT NULL DEFAULT '';
+""", """
+-- How far the review of a job is: see ``review.Progress``.
+CREATE TABLE progress (job INTEGER PRIMARY KEY REFERENCES jobs (id), data TEXT NOT NULL) STRICT;
 """)
 VERSION = len(_SCHEMAS)
 
@@ -512,6 +516,7 @@ class Store:
             if job.model != model:
                 self._db.execute("DELETE FROM answers WHERE job = ?", (job.id,))
                 self._db.execute("DELETE FROM conversations WHERE job = ?", (job.id,))
+                self._db.execute("DELETE FROM progress WHERE job = ?", (job.id,))
                 self._db.execute("UPDATE jobs SET model = ?, marker = ?, estimate = ?, batch_since = ? WHERE id = ?",
                                  (model, secrets.token_hex(8), estimate, batch_since, job.id))
             begun = self.job(job.id)
@@ -703,10 +708,17 @@ class Store:
         """
         return self._db.execute(
             "SELECT jobs.id, number, head, jobs.state, jobs.reason, jobs.attempts, jobs.ready_at, "
-            "posts.state AS post, verdict, pending, run, shown FROM jobs LEFT JOIN posts ON posts.job = jobs.id LEFT JOIN checks ON checks.job = jobs.id "
+            "posts.state AS post, verdict, pending, run, shown, progress.data AS progress FROM jobs LEFT JOIN progress ON progress.job = jobs.id LEFT JOIN posts ON posts.job = jobs.id LEFT JOIN checks ON checks.job = jobs.id "
             "WHERE repository = ? AND number > 0 AND (run > 0 OR run IS NULL AND (jobs.state IN ('waiting', 'running', 'batch') "
             "OR jobs.state = 'done' AND posts.state = 'waiting' AND verdict = '')) ORDER BY jobs.id",
             (repository,)).fetchall()
+
+    def keep_progress(self, job: Job, progress: Progress) -> None:
+        """A review that goes on after a pause runs through its earlier steps again. That is no step back."""
+        self._db.execute(
+            "INSERT INTO progress VALUES (?, ?) ON CONFLICT (job) DO UPDATE SET data = excluded.data "
+            "WHERE json_extract(data, '$.steps') <> json_extract(excluded.data, '$.steps') "
+            "OR json_extract(data, '$.done') <= json_extract(excluded.data, '$.done')", (job.id, json.dumps(vars(progress))))
 
     def keep_check(self, job: int, run: int, shown: str) -> None:
         self._db.execute("INSERT OR REPLACE INTO checks VALUES (?, ?, ?)", (job, run, shown))
