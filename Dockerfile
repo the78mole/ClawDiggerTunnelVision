@@ -6,8 +6,12 @@ WORKDIR /opt/analysers
 COPY deploy/analysers/package.json deploy/analysers/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 
+# Only for the build: installs the Python packages, is not in the image.
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
+
 FROM python:3.14-slim-trixie@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 AS base
-ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_ROOT_USER_ACTION=ignore
+# The container is read-only and cannot compile the packages later, so uv does it here.
+ENV UV_NO_CACHE=1 UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never
 
 FROM base AS package
 WORKDIR /source
@@ -15,7 +19,8 @@ COPY pyproject.toml README.md LICENSE ./
 COPY tools/package_version.py tools/
 COPY clawdigger clawdigger
 ARG CLAWDIGGER_VERSION=0.0.0
-RUN CLAWDIGGER_VERSION="${CLAWDIGGER_VERSION}" pip wheel . --no-deps --wheel-dir /dist
+RUN --mount=from=uv,source=/uv,target=/bin/uv \
+    CLAWDIGGER_VERSION="${CLAWDIGGER_VERSION}" uv build --wheel --out-dir /dist
 
 FROM base
 RUN apt-get update \
@@ -23,12 +28,14 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 # The analysers have their own environment, so that they do not mix with the service.
 COPY deploy/analysers/requirements.txt /opt/analysers/
-RUN python -m venv /opt/analysers/python \
-    && /opt/analysers/python/bin/pip install -r /opt/analysers/requirements.txt
+RUN --mount=from=uv,source=/uv,target=/bin/uv \
+    uv venv /opt/analysers/python \
+    && uv pip install --python /opt/analysers/python -r /opt/analysers/requirements.txt
 COPY --from=node /usr/local/bin/node /opt/analysers/bin/
 COPY --from=node /opt/analysers/node_modules /opt/analysers/node_modules
 COPY --from=package /dist /tmp/dist
-RUN pip install /tmp/dist/*.whl && rm -r /tmp/dist \
+RUN --mount=from=uv,source=/uv,target=/bin/uv \
+    uv pip install --system /tmp/dist/*.whl && rm -r /tmp/dist \
     && useradd --uid 10001 --create-home clawdigger \
     && install -d -o clawdigger -g clawdigger /data /run/clawdigger
 # Programs of the service come first, then those of the analysers.
