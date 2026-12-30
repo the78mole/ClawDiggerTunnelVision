@@ -1,6 +1,6 @@
 # Sources
 
-The rules are written in our own words. The sources support the rules; no text was copied from them. All pages were opened on 2026-12-29, some of them as stored copies up to eleven weeks older, others as the source file of the page in the official repository. "Licence" describes the source, not these rules. "Cited only" marks sources whose terms do not allow free reuse.
+The rules are written in our own words. The sources support the rules; no text was copied from them. All pages were opened on 2026-12-29, some of them as stored copies up to eleven weeks older, others as the source file of the page in the official repository. GH-RATE, GIT-CONFIG, CWE-179, CWE-436 and CWE-807 followed on 2026-12-30. "Licence" describes the source, not these rules. "Cited only" marks sources whose terms do not allow free reuse.
 
 CVSS is owned by FIRST and used by permission; only the level names are used here, no scores.
 
@@ -12,7 +12,7 @@ CVSS is owned by FIRST and used by permission; only the level names are used her
 | ASVS-V15 | ASVS 5.0.0, V15 Secure Coding and Architecture | OWASP | https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md | CC BY-SA 4.0 | search.md |
 | ASVS-V16 | ASVS 5.0.0, V16 Security Logging and Error Handling | OWASP | https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md | CC BY-SA 4.0 | search.md |
 | ASVS-V2 | ASVS 5.0.0, V2 Validation and Business Logic | OWASP | https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/en/0x11-V2-Validation-and-Business-Logic.md | CC BY-SA 4.0 | search.md |
-| AWS-RETRY | Timeouts, retries, and backoff with jitter | Amazon Web Services | https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter | All rights reserved; cited only | search.md |
+| AWS-RETRY | Timeouts, retries, and backoff with jitter | Amazon Web Services | https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter | All rights reserved; cited only | search.md, sequence.md |
 | CCD | Clean Code Developer: grades with principles and practices (red grade page; overview of all grades in a talk of the Gesellschaft für Informatik) | Clean Code Developer initiative | https://ccd_school.gitbooks.io/clean-code-developer-com/content/02grades/06_Red_Grade.html and https://rg-ruhrgebiet.gi.de/fileadmin/RG/Dortmund/user_upload/Clean-Code-Vortrag.pdf | No licence stated; cited only. Only the names of grades and principles are used | clean-code.md |
 | COVERITY | Bessey et al.: A Few Billion Lines of Code Later (2010) | Communications of the ACM | https://cacm.acm.org/research/a-few-billion-lines-of-code-later | No licence stated; copyright of the publisher; cited only | verify.md |
 | CPPCORE | C++ Core Guidelines | Standard C++ Foundation | https://raw.githubusercontent.com/isocpp/CppCoreGuidelines/master/CppCoreGuidelines.md | Own licence, for personal or internal business use; cited only | search.md |
@@ -35,11 +35,13 @@ CVSS is owned by FIRST and used by permission; only the level names are used her
 | GH-COND | Using conditions to control job execution | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions.md | CC BY 4.0 | search.md |
 | GH-HARDEN | Secure use reference | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/actions/reference/security/secure-use.md | CC BY 4.0 | search.md |
 | GH-INJECT | Script injections | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/actions/concepts/security/script-injections.md | CC BY 4.0 | search.md |
-| GH-PAGE | Using pagination in the REST API | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/rest/using-the-rest-api/using-pagination-in-the-rest-api.md | CC BY 4.0 | search.md |
+| GH-PAGE | Using pagination in the REST API | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/rest/using-the-rest-api/using-pagination-in-the-rest-api.md | CC BY 4.0 | search.md, sequence.md |
+| GH-RATE | Rate limits for the REST API | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/rest/using-the-rest-api/rate-limits-for-the-rest-api.md | CC BY 4.0 | search.md |
 | GH-SYNTAX | Workflow syntax for GitHub Actions | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/actions/reference/workflows-and-actions/workflow-syntax.md | CC BY 4.0 | search.md |
 | GH-VALIDATE | Validating webhook deliveries | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/webhooks/using-webhooks/validating-webhook-deliveries.md | CC BY 4.0 | search.md |
 | GH-WEBHOOK | Best practices for using webhooks | GitHub Docs | https://raw.githubusercontent.com/github/docs/main/content/webhooks/using-webhooks/best-practices-for-using-webhooks.md | CC BY 4.0 | search.md |
 | GHSL-PWN | Keeping your GitHub Actions and workflows secure: Preventing pwn requests | GitHub Security Lab | https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/ | No licence stated; copyright of the publisher | search.md |
+| GIT-CONFIG | Git documentation: configuration of colours | Git project | https://raw.githubusercontent.com/git/git/master/Documentation/config/color.adoc | GPL-2.0 (project licence, file not opened) | search.md |
 | GO-ERR | Working with Errors in Go 1.13 | Go project | https://raw.githubusercontent.com/golang/website/master/_content/blog/go1.13-errors.md | BSD-3-Clause | search.md |
 | GO-FAQ | Go: Frequently Asked Questions | Go project | https://raw.githubusercontent.com/golang/website/master/_content/doc/faq.md | BSD-3-Clause | search.md, verify.md |
 | GO-PIPE | Go Concurrency Patterns: Pipelines and cancellation | Go project | https://raw.githubusercontent.com/golang/website/master/_content/blog/pipelines.md | BSD-3-Clause | search.md |
@@ -94,6 +96,7 @@ CVSS is owned by FIRST and used by permission; only the level names are used her
 | CWE-79 | CWE-79: Cross-site Scripting | MITRE | https://cwe.mitre.org/data/definitions/79.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-89 | CWE-89: SQL Injection | MITRE | https://cwe.mitre.org/data/definitions/89.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-125 | CWE-125: Out-of-bounds Read | MITRE | https://cwe.mitre.org/data/definitions/125.html | CWE Terms of Use (free use, keep notice) | search.md |
+| CWE-179 | CWE-179: Incorrect Behavior Order: Early Validation | MITRE | https://cwe.mitre.org/data/definitions/179.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-190 | CWE-190: Integer Overflow or Wraparound | MITRE | https://cwe.mitre.org/data/definitions/190.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-193 | CWE-193: Off-by-one Error | MITRE | https://cwe.mitre.org/data/definitions/193.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-252 | CWE-252: Unchecked Return Value | MITRE | https://cwe.mitre.org/data/definitions/252.html | CWE Terms of Use (free use, keep notice) | search.md, sequence.md |
@@ -109,6 +112,7 @@ CVSS is owned by FIRST and used by permission; only the level names are used her
 | CWE-390 | CWE-390: Detection of Error Condition Without Action | MITRE | https://cwe.mitre.org/data/definitions/390.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-392 | CWE-392: Missing Report of Error Condition | MITRE | https://cwe.mitre.org/data/definitions/392.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-416 | CWE-416: Use After Free | MITRE | https://cwe.mitre.org/data/definitions/416.html | CWE Terms of Use (free use, keep notice) | search.md |
+| CWE-436 | CWE-436: Interpretation Conflict | MITRE | https://cwe.mitre.org/data/definitions/436.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-460 | CWE-460: Improper Cleanup on Thrown Exception | MITRE | https://cwe.mitre.org/data/definitions/460.html | CWE Terms of Use (free use, keep notice) | search.md, sequence.md |
 | CWE-476 | CWE-476: NULL Pointer Dereference | MITRE | https://cwe.mitre.org/data/definitions/476.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-478 | CWE-478: Missing Default Case in Multiple Condition Expression | MITRE | https://cwe.mitre.org/data/definitions/478.html | CWE Terms of Use (free use, keep notice) | search.md |
@@ -131,6 +135,7 @@ CVSS is owned by FIRST and used by permission; only the level names are used her
 | CWE-772 | CWE-772: Missing Release of Resource after Effective Lifetime | MITRE | https://cwe.mitre.org/data/definitions/772.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-787 | CWE-787: Out-of-bounds Write | MITRE | https://cwe.mitre.org/data/definitions/787.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-798 | CWE-798: Use of Hard-coded Credentials | MITRE | https://cwe.mitre.org/data/definitions/798.html | CWE Terms of Use (free use, keep notice) | search.md |
+| CWE-807 | CWE-807: Reliance on Untrusted Inputs in a Security Decision | MITRE | https://cwe.mitre.org/data/definitions/807.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-835 | CWE-835: Loop with Unreachable Exit Condition | MITRE | https://cwe.mitre.org/data/definitions/835.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-862 | CWE-862: Missing Authorization | MITRE | https://cwe.mitre.org/data/definitions/862.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-908 | CWE-908: Use of Uninitialized Resource | MITRE | https://cwe.mitre.org/data/definitions/908.html | CWE Terms of Use (free use, keep notice) | search.md |

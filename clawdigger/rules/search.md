@@ -25,16 +25,18 @@ The rule IDs are for reference. A real defect that no rule covers is still worth
 - **COR-05** Check comparisons: identity instead of equality, different types or units, missing fields in an equality or cache key, case or encoding differences. [CWE-697]
 - **COR-06** If a new enum value, state, message type or option was added, find the places that branch on that type. Does each handle the new value, or fall silently into the wrong branch? [CWE-478]
 - **COR-07** Check time handling: mixing times with and without time zone, daylight saving changes, seconds against milliseconds, and wall-clock time used to measure durations although it can jump. [PY-DT] [PY-TIME]
+- **COR-08** How does the code recognise that two things are the same? A title, a translated text or a position can change or occur twice, so look for a fixed ID. If the code simplifies values before it compares them, can different things become equal? [CWE-697] [OWN]
 
 ## Error handling
 
 - **ERR-01** Is the result of an operation that can fail ignored, such as a return code, an error value, or a write that was only partly done? What does the code do next on failure? [CWE-252]
 - **ERR-02** Does an error handler catch more than intended, or continue as if nothing had happened? Name the concrete failure that gets hidden. [CWE-390] [PY-ERR]
-- **ERR-03** Can a failure look like success to the caller? Examples: an empty list, a default value, exit code 0 or HTTP 200 after an error. [CWE-392]
+- **ERR-03** Can a failure look like success to the caller? Examples: an empty list, a default value, exit code 0 or HTTP 200 after an error. Does the caller take "not known" for "nothing there"? [CWE-392]
 - **ERR-04** If a step fails halfway, what is left behind? Look for half-written files, open transactions, locks still held, and flags that are never reset. [CWE-460] [ASVS-V2]
 - **ERR-05** If a security or safety check itself fails (exception, timeout, missing configuration), does the code deny the action? It must not fall through to "allowed". [CWE-636] [ASVS-V16]
 - **ERR-06** Does each call to a network service or external process have a time limit? Are retries limited, spaced out, and used only for operations that are safe to repeat? [CWE-1088] [AWS-RETRY] [SRE-CASCADE]
 - **ERR-07** Can ordinary bad input or an expected failure end the whole process through an assertion, `panic`, `unwrap` or uncaught exception? [CWE-617] [RUST-PANIC]
+- **ERR-08** Does the code tell a failure that passes from one that stays? A refusal because of too many requests should be tried again; a missing object or right should not be tried in the same way for ever. Some services use one status for both, for example 403. [GH-RATE] [AWS-RETRY]
 
 ## Input and boundaries
 
@@ -43,6 +45,9 @@ The rule IDs are for reference. A real defect that no rule covers is still worth
 - **INP-03** Can a value be null, missing or empty where the code uses it directly? Check where the value comes from before you report it. [CWE-476]
 - **INP-04** Can arithmetic overflow, lose digits or change sign on conversion, or divide by zero for values that really occur? Is binary floating point used for money or compared for exact equality? [CWE-190] [CWE-681] [CWE-369] [PY-FLOAT]
 - **INP-05** Does the code treat a first page, a single read or a truncated reply as the complete data? [GH-PAGE] [OWN]
+- **INP-06** Does the code read a format with fixed rules itself, such as a header, a patch, Markdown or an ID? Go through the special cases of its specification, not only the usual example: weights, quoting, longer IDs, what ends a block. [CWE-436]
+- **INP-07** Does the code split text into lines or read the output of a program? Carriage returns, form feeds and Unicode separators are line ends for some functions and not for others. Colours, language and other settings of the user can change the output. [CWE-436] [GIT-CONFIG]
+- **INP-08** Does a pattern match or remove more than the part it is meant for, for example everything up to the end of the text instead of the next heading? [OWN]
 
 ## Resources and performance
 
@@ -54,7 +59,7 @@ The rule IDs are for reference. A real defect that no rule covers is still worth
 ## Concurrency
 
 - **CON-01** Which data do two threads, tasks, processes or requests share? Is each access protected in the same way? Describe the interleaving that goes wrong. [CWE-362] [ASVS-V15]
-- **CON-02** Is there a gap between checking something and acting on it (file exists, balance is enough, name is free) that another actor can use? For databases, check the isolation level and look for a lock, a constraint or one atomic statement. [CWE-367] [ASVS-V15] [PG-ISO]
+- **CON-02** Is there a gap between checking something and acting on it (file exists, balance is enough, name is free) that another actor can use? This also holds for a shortcut, such as reading without a lock, that is chosen after a single check. For databases, check the isolation level and look for a lock, a constraint or one atomic statement. [CWE-367] [ASVS-V15] [PG-ISO]
 - **CON-03** Are locks released on all paths, taken in one consistent order, and not held during slow or blocking work? [CWE-667] [ASVS-V15]
 - **CON-04** Does code on an event loop make blocking calls or do long computations, so that all other tasks stop? [PY-ASYNC] [NODE-BLOCK]
 - **CON-05** What happens if the same event, message or click arrives twice, late or out of order? Webhooks and queues can deliver again. [GH-WEBHOOK] [OWN]
@@ -72,16 +77,18 @@ The rule IDs are for reference. A real defect that no rule covers is still worth
 - **SEC-09** Is certificate checking switched off, or a signature missing or compared with an ordinary string comparison? Is a broken algorithm or an ordinary random generator used for protection, tokens or keys? Checksums and test data are fine. [CWE-295] [CWE-347] [CWE-327] [CWE-338] [GH-VALIDATE] [CS-CRYPTO]
 - **SEC-10** Is the default setup too open? Look for readable key files, debug mode, default passwords, and services that listen on all interfaces without authentication. [CWE-732] [CWE-1188]
 - **SEC-11** If the code gives outside text to a language model, can that text trigger tools, reach secrets or have its output trusted? The limits must be in code, not only in the prompt. [CS-LLM]
+- **SEC-12** Is text cut, joined, decoded or changed in another way after it was checked or escaped? The change can open the protection again, for example if it removes a closing mark. Cutting must also not remove a part that has to be there, such as a warning or a result. [CWE-179] [OWN]
+- **SEC-13** Can the thing that is checked switch off or weaken its own check, for example with a comment in the file, a setting it brings along or a value it sends? [CWE-807]
 
 ## Tests
 
 - **TST-01** Is new or repaired behaviour covered by a test that would fail without the change? Report a gap only for behaviour whose failure would matter, and name the missing case. [GOOG-LOOK]
-- **TST-02** Can a test pass although the code is broken (no assertion, assertion on the mock itself, swallowed error, code never reached)? Can it fail by chance because of fixed waits, the date, execution order or the network? [GOOG-LOOK] [GTEST-FLAKY]
+- **TST-02** Can a test pass although the code is broken (no assertion, assertion on the mock itself, swallowed error, code never reached, or exactly the critical case left out)? Can it fail by chance because of fixed waits, the date, execution order or the network? [GOOG-LOOK] [GTEST-FLAKY]
 - **TST-03** Were assertions weakened, tests skipped or expected values adjusted to make a failure go away, without a stated reason? [OWN]
 
 ## Documentation and compatibility
 
-- **DOC-01** Do README, help text, examples, comments and configuration samples still match the changed behaviour? Report concrete contradictions only. [GOOG-LOOK]
+- **DOC-01** Do README, help text, examples, comments and configuration samples still match the changed behaviour, and do they still agree with each other? Report concrete contradictions only. [GOOG-LOOK]
 - **DOC-02** Does the change break users of a public API, command line, configuration key or file format without saying so or adjusting the version? [SEMVER]
 - **DOC-03** Can the new version read data, settings and messages of the old one, and the other way round during a gradual update or rollback? [OWN]
 
