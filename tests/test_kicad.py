@@ -185,6 +185,9 @@ def test_changed_pads_always_look_different(repo: Path) -> None:  # noqa: F811
 
     assert "pad 1: (roundrect_rratio 0.2) -> (roundrect_rratio 0.25)" in lines(repo, lay("0.2"), lay("0.25"), "a.kicad_pcb")
     assert "-> other values, too long to show" in lines(repo, lay("0.2", 90), lay("0.2", 91), "b.kicad_pcb")
+    margin, ratio = "(solder_mask_margin 0.05)", "(roundrect_rratio 0.2)"
+    other_order = lay("0.2").replace(f"{ratio} {margin}", f"{margin} {ratio}")
+    assert other_order != lay("0.2") and "no difference" in lines(repo, lay("0.2"), other_order, "d.kicad_pcb")
     text = lines(repo, lay("0.2", 1, 12), lay("0.25", 1, 12, "2"), "c.kicad_pcb")
     assert text.count("roundrect_rratio 0.25") == 10 and "and 2 more" in text
     assert "not compared because of the other version of the file format" in text

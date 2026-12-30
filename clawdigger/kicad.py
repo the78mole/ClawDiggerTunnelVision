@@ -501,7 +501,7 @@ class Board:
 
 
 def _shape(node: Node, *names: str) -> tuple:
-    """These children of the node, with numbers that do not depend on how they are written."""
+    """These children of the node in the given order, with numbers that do not depend on how they are written."""
     def plain(item: object) -> object:
         if isinstance(item, Node):
             return tuple(plain(part) for part in item)
@@ -510,7 +510,7 @@ def _shape(node: Node, *names: str) -> tuple:
         except ValueError:
             return item
 
-    return tuple(plain(item) for item in node.all(*names))
+    return tuple(plain(item) for item in sorted(node.all(*names), key=lambda item: names.index(item.name)))
 
 
 _PAD = ("size", "drill", "layers", "rect_delta", "roundrect_rratio", "chamfer_ratio", "chamfer", "clearance", "zone_connect",
