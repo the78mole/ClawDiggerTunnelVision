@@ -7,6 +7,7 @@
 [![Build](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/the78mole/ClawDiggerTunnelVision?label=release)](https://github.com/the78mole/ClawDiggerTunnelVision/releases/latest)
 [![GitHub Pages](https://img.shields.io/github/deployments/the78mole/ClawDiggerTunnelVision/github-pages?label=pages)](https://the78mole.github.io/ClawDiggerTunnelVision/)
+[![CodeQL](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/the78mole/ClawDiggerTunnelVision/badge)](https://scorecard.dev/viewer/?uri=github.com/the78mole/ClawDiggerTunnelVision)
 [![License: MIT](https://img.shields.io/github/license/the78mole/ClawDiggerTunnelVision)](LICENSE)
 [![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen.svg)](https://renovatebot.com)
@@ -194,7 +195,8 @@ Die Übersichtsseite hängt als Artefakt `site` am Lauf.
 
 Der Workflow [`OpenSSF Scorecard`](.github/workflows/scorecard.yml) bewertet nach jedem
 Push auf `main` und einmal pro Woche, wie gut das Repository abgesichert ist. Das Badge
-oben führt zum Ergebnis.
+oben führt zum Ergebnis. [`CodeQL`](.github/workflows/codeql.yml) sucht im Code und in den
+Workflows nach Sicherheitslücken, auch bei jedem Pull Request.
 
 ### Übersichtsseite
 
