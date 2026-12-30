@@ -41,6 +41,19 @@ services:
     mem_limit: 2g
     pids_limit: 256
 
+  # Web page, only to look at. There is no sign-in: whoever reaches the address sees the
+  # reviews. It starts only with COMPOSE_PROFILES=web in the file .env.
+  web:
+    <<: *common
+    profiles: [web]
+    command: web --address 0.0.0.0
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+    ports: ["${CLAWDIGGER_WEB_ADDRESS:-127.0.0.1}:${CLAWDIGGER_WEB_PORT:-8080}:8080"]
+    volumes:
+      - data:/data:ro
+      - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
+
 volumes:
   data:
   socket:

@@ -15,7 +15,7 @@ from datetime import datetime
 from importlib.metadata import version
 from pathlib import Path
 
-from clawdigger import analysers, checkers, limits, output, service
+from clawdigger import analysers, checkers, limits, output, service, web
 from clawdigger.analysers import NotInstalledError, OutputError
 from clawdigger.github import GitHub
 from clawdigger.platform import Platform, PlatformError
@@ -33,8 +33,6 @@ from clawdigger.snapshot import Snapshot, SnapshotError
 from clawdigger.store import Store, StoreError
 
 CONFIG = Path(os.environ.get("CLAWDIGGER_CONFIG", "/etc/clawdigger/clawdigger.yml"))
-#: Seconds without a sign of life after which the service counts as stuck.
-SILENCE = 900
 _SAMPLES = ("a.py", "a.sh", ".github/workflows/a.yml", "Dockerfile", "a.js", "a.c", "a.cpp", "a.html", "a.json",
             "a.zsh")
 _WORKFLOW = b"on: push\njobs: {a: {runs-on: ubuntu-latest, steps: [{run: echo}]}}\n"
@@ -87,6 +85,9 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:
     add("checkers", _checkers, "run the static analysers for the service").add_argument(
         "--socket", type=Path, required=True, help="Unix socket to listen on")
     add("analysers", _analysers, "test every static analyser of this computer")
+    page = add("web", _web, "show reviews, queue, consumption and limits on a web page, without any sign-in")
+    page.add_argument("--address", default="127.0.0.1", help="IP address to listen on (default: %(default)s)")
+    page.add_argument("--port", type=int, default=web.PORT, help="port to listen on (default: %(default)s)")
     add("status", _status, "show limits and the last jobs").add_argument(
         "--healthy", action="store_true", help="only tell by the exit code whether the service is alive")
     add("show", _show, "show the review of a job").add_argument("job", type=int)
@@ -132,6 +133,13 @@ def _serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _web(args: argparse.Namespace) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    web.server(_settings(args), (args.address, args.port)).serve_forever()
+    return 0
+
+
 def _checkers(args: argparse.Namespace) -> int:
     # The first process of a container ignores signals that it does not handle.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
@@ -162,7 +170,7 @@ def _status(args: argparse.Namespace) -> int:
     now = time.time()
     if args.healthy:
         last = store.last_sign_of_life("poll")
-        return 0 if last and now - last < SILENCE + settings.poll_seconds else 1
+        return 0 if last and now - last < web.SILENCE + settings.poll_seconds else 1
     for window in limits.windows(settings.limits, store.spent(), now):
         until = f", resets {_time(window.resets_at)}" if window.resets_at else ""
         print(f"{window.name}: {window.used:.2f} of {window.limit:.2f} ${until}")
