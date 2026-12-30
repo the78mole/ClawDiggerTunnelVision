@@ -240,7 +240,7 @@ recorded stand there as *not recorded*. There you can also **pause** a repositor
   themselves, within the limits. Commands have to be written again.
 
 The comments only appear in repositories in the list `publish`. If you installed ClawDigger
-before the page could pause, take over `compose.yml` once more: the volume `pauses` is new.
+before the page could pause, take over `compose.yml` once more: the volume `control` is new.
 
 For a name such as `clawdigger.lan` instead of the IP address, add it to
 `clawdigger.yml`: `web: {names: [clawdigger.lan]}`.

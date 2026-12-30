@@ -247,7 +247,7 @@ Dort kannst du ein Repository auch **pausieren**:
 
 Die Kommentare erscheinen nur in Repositories aus der Liste `publish`. Hast du ClawDigger
 installiert, bevor die Seite pausieren konnte, übernimm `compose.yml` noch einmal: Das Volume
-`pauses` ist neu.
+`control` ist neu.
 
 Für einen Namen wie `clawdigger.lan` statt der IP-Adresse ergänze in `clawdigger.yml`:
 `web: {names: [clawdigger.lan]}`.

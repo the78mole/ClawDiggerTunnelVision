@@ -20,8 +20,8 @@ from test_review import decision, finding
 from test_service import NONE, World
 
 from clawdigger.commands import Command, parse
+from clawdigger.control import Control
 from clawdigger.github import GitHub, send
-from clawdigger.pauses import Pauses
 from clawdigger.platform import PlatformError, Spoken
 from clawdigger.provider import ProviderError, Usage
 
@@ -313,14 +313,14 @@ def test_github_marks_comments_of_issues() -> None:
 
 
 @pytest.fixture
-def pauses(world: World) -> Pauses:
-    world.settings.pauses.mkdir()
-    return Pauses(world.settings.pauses)
+def control(world: World) -> Control:
+    world.settings.control.mkdir()
+    return Control(world.settings.control)
 
 
-def test_paused_repository(world: World, talk: Talk, pauses: Pauses) -> None:
+def test_paused_repository(world: World, talk: Talk, control: Control) -> None:
     """@relation(REV-049, PROP-016, scope=function)"""
-    pauses.begin("a/b")
+    control.pause("a/b")
     world.push(1, {"b.py": "a = 1\n"})
     world.push(2, {"c.py": "a = 1\n"}, author=9)  # not reviewed anyway, so nobody needs to know
     world.round()
@@ -335,20 +335,20 @@ def test_paused_repository(world: World, talk: Talk, pauses: Pauses) -> None:
     (_, answer) = talk.answers
     assert "has not carried out the command" in answer
     assert world.store.runs("a/b") == []
-    pauses.end("a/b")
+    control.end_pause("a/b")
     world.answers = [NONE, NONE, NONE, GUIDE]
     world.round()
     assert world.states() == [(1, "skipped"), (2, "skipped"), (1, "done")]
 
 
-def test_pause_while_reviews_wait(world: World, talk: Talk, pauses: Pauses) -> None:
+def test_pause_while_reviews_wait(world: World, talk: Talk, control: Control) -> None:
     """@relation(REV-049, PROP-016, scope=function)"""
     world.push(1, {"b.py": "a = 1\n"})
     world.answers = [NONE, ProviderError("down", Usage())]
     world.round()  # has begun
     world.push(2, {"c.py": "a = 1\n"})
     world.service.poll()
-    pauses.begin("a/b")
+    control.pause("a/b")
     world.answers = [NONE, NONE, GUIDE]
     world.round()
     assert world.states() == [(1, "done"), (2, "skipped")]

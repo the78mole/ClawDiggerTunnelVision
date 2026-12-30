@@ -31,11 +31,11 @@ EVIL = '<script>alert("x")</script>'
 class Site:
     def __init__(self, folder: Path) -> None:
         self.path = folder / "clawdigger.sqlite3"
-        self.pauses = folder / "pauses"
-        self.pauses.mkdir()
+        self.control = folder / "control"
+        self.control.mkdir()
         self.store = Store(self.path)
         settings = installation("github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\n"
-                                f"data: {folder}\npauses: {folder / 'pauses'}\nweb: {{names: [digger.lan]}}\n")
+                                f"data: {folder}\ncontrol: {folder / 'control'}\nweb: {{names: [digger.lan]}}\n")
         self.server = web.server(settings, ("127.0.0.1", 0), lambda: NOW)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
@@ -186,7 +186,7 @@ def test_compose_gives_the_page_no_keys() -> None:
     page = compose["services"]["web"]
     assert page["profiles"] == ["web"]
     assert page["ports"][0].startswith("${CLAWDIGGER_WEB_ADDRESS:-127.0.0.1}:")
-    assert [mount for mount in page["volumes"] if not mount.endswith(":ro")] == ["pauses:/pauses"]
+    assert [mount for mount in page["volumes"] if not mount.endswith(":ro")] == ["control:/control"]
     assert not any("secrets" in mount for mount in page["volumes"])
 
 
@@ -270,12 +270,12 @@ def test_pause_and_end(site: Site) -> None:
     assert "Paused:" not in site.get()[1]
     assert site.send("action=pause") == 303
     assert site.headers["Location"] == "/repositories/a/b"
-    assert os.listdir(site.pauses) == ["a%2Fb"]
+    assert os.listdir(site.control) == ["pause-a%2Fb"]
     assert 'Paused: <a href="/repositories/a/b">' in site.get()[1]
     assert "paused since" in site.get("/repositories")[1]
     assert 'value="end">End the pause' in site.get("/repositories/a/b")[1]
     assert site.send("action=pause") == site.send("action=end") == site.send("action=end") == 303
-    assert os.listdir(site.pauses) == []
+    assert os.listdir(site.control) == []
 
 
 @pytest.mark.parametrize(("change", "status"), [
@@ -285,11 +285,11 @@ def test_pause_and_end(site: Site) -> None:
 ])
 def test_forms_that_are_refused(site: Site, change: dict[str, str], status: int) -> None:
     assert site.send(**{"body": "action=pause"} | change) == status
-    assert os.listdir(site.pauses) == []
+    assert os.listdir(site.control) == []
 
 
 def test_page_without_the_folder_for_pauses(site: Site) -> None:
-    site.pauses.rmdir()
+    site.control.rmdir()
     _, page = site.get("/repositories/a/b")
     assert "<button" not in page
     assert "Pausing is not possible" in page

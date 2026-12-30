@@ -34,7 +34,7 @@ from clawdigger.service import Service
 from clawdigger.settings import Limits, Settings, installation
 from clawdigger.store import Store, StoreError
 
-CONFIG = "github: {{app_id: 1, private_key_file: /k}}\nrepositories: [a/b]\ndata: {data}\npauses: {data}/pauses\nquiet_minutes: 5\n"
+CONFIG = "github: {{app_id: 1, private_key_file: /k}}\nrepositories: [a/b]\ndata: {data}\ncontrol: {data}/control\nquiet_minutes: 5\n"
 NONE: dict[str, Any] = {"findings": []}
 DAY = 24 * 3600.0
 

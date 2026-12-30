@@ -20,7 +20,7 @@ services:
       TZ: ${TZ:-Europe/Berlin}
     volumes:
       - data:/data
-      - pauses:/pauses:ro
+      - control:/control:ro
       - socket:/run/clawdigger
       - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
       - ./secrets:/run/secrets:ro
@@ -53,10 +53,10 @@ services:
     ports: ["${CLAWDIGGER_WEB_ADDRESS:-127.0.0.1}:${CLAWDIGGER_WEB_PORT:-8080}:8080"]
     volumes:
       - data:/data:ro
-      - pauses:/pauses
+      - control:/control
       - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
 
 volumes:
   data:
-  pauses:
+  control:
   socket:

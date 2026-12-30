@@ -25,7 +25,7 @@ from typing import Any
 from urllib.parse import parse_qs, quote, urlsplit
 
 from clawdigger import limits
-from clawdigger.pauses import Pauses
+from clawdigger.control import Control
 from clawdigger.settings import Settings
 from clawdigger.store import Store, StoreError
 
@@ -88,7 +88,7 @@ class Page:
 
     def __init__(self, settings: Settings, store: Store, language: str, now: float) -> None:
         self._settings, self._store, self._now = settings, store, now
-        self._pauses = Pauses(settings.pauses)
+        self._control = Control(settings.control)
         self.language = language
 
     def _t(self, text: str, *values: object) -> str:
@@ -143,7 +143,7 @@ class Page:
         return f'<p class="quiet">{self._t("The service last asked GitHub at {}.", self._time(last))}</p>'
 
     def _paused(self) -> str:
-        names = [name for name in self._settings.repositories if self._pauses.since(name) is not None]
+        names = [name for name in self._settings.repositories if self._control.paused_since(name) is not None]
         links = ", ".join(f'<a href="{_address(name)}">{_e(name)}</a>' for name in names)
         return f"<p>⏸ {self._t('Paused:')} {links}</p>" if names else ""
 
@@ -213,7 +213,7 @@ class Page:
         return (today - timedelta(days=DAYS - 1)).timestamp()
 
     def _state(self, repository: str) -> str:
-        since = self._pauses.since(repository)
+        since = self._control.paused_since(repository)
         if since is None:
             return f'<span class="good">✓ {self._t("active")}</span>'
         return f'<span class="line">⏸ {self._t("paused since {}", self._time(since))}</span>'
@@ -248,10 +248,10 @@ class Page:
         return self.html(_e(name), "".join(parts))
 
     def _switch(self, name: str) -> str:
-        if not self._pauses.possible:
+        if not self._control.possible:
             text = self._t("Pausing is not possible, because the folder for it is missing. See the installation guide.")
             return f'<p>{self._state(name)}</p><p class="quiet">{text}</p>'
-        paused = self._pauses.since(name) is not None
+        paused = self._control.paused_since(name) is not None
         text = self._t("Nothing new is reviewed here. New pull requests and commands get a comment that says so. When "
                        "the pause ends, the reviews that were left out in open pull requests start by themselves.")
         return (f'<form class="switch" method="post" action="{_address(name)}"><span>{self._state(name)}</span>'
@@ -473,7 +473,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
     """The server, not started yet."""
     style = files("clawdigger").joinpath("web.css").read_bytes()
     path = settings.data / "clawdigger.sqlite3"
-    pauses = Pauses(settings.pauses)
+    control = Control(settings.control)
     pages = {_address(name): name for name in settings.repositories}
 
     class Handler(BaseHTTPRequestHandler):
@@ -505,7 +505,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                 return self._send(HTTPStatus.NOT_FOUND, "This page does not exist.", "text/plain")
             length = self.headers.get("Content-Length", "")
             body = self.rfile.read(int(length)) if re.fullmatch(r"[0-9]{1,3}", length) else b""
-            change = {b"action=pause": pauses.begin, b"action=end": pauses.end}.get(body)
+            change = {b"action=pause": control.pause, b"action=end": control.end_pause}.get(body)
             if change is None:
                 return self._send(HTTPStatus.BAD_REQUEST, "Unknown action.", "text/plain")
             try:
@@ -514,7 +514,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                 log.error("%s: %s", name, error)
                 return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "The pause could not be changed. See the log.",
                                   "text/plain")
-            log.info("%s: %s", name, "paused" if change == pauses.begin else "the pause has ended")
+            log.info("%s: %s", name, "paused" if change == control.pause else "the pause has ended")
             return self._send(HTTPStatus.SEE_OTHER, "", "text/plain", {"Location": self.path})
 
         def do_GET(self) -> None:

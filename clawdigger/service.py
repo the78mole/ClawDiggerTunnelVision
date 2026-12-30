@@ -27,7 +27,7 @@ from clawdigger import (
     output,
     publish,
 )
-from clawdigger.pauses import Pauses
+from clawdigger.control import Control
 from clawdigger.platform import (
     Conversation,
     Platform,
@@ -170,7 +170,7 @@ class Service:
         self._store = store
         self._provider = provider
         self._clock = clock
-        self._pauses = Pauses(settings.pauses)
+        self._control = Control(settings.control)
         self._settle_at = 0.0
         self._checks_at: dict[str, float] = {}
         self._languages: dict[str, tuple[str, float]] = {}
@@ -203,7 +203,7 @@ class Service:
             return
         for job in self._store.drop_waiting(repository, [pull.number for pull in pulls], CLOSED):
             log.info("%s#%d: job %d skipped, %s", repository, job.number, job.id, CLOSED)
-        paused = self._pauses.since(repository) is not None
+        paused = self._control.paused_since(repository) is not None
         for pull in pulls:
             latest = self._store.latest_job(repository, pull.number)
             # A review that runs is finished first. The next look then finds the push.
@@ -302,7 +302,7 @@ class Service:
             self._platform.mark_seen(repository, comment.id)
         except PlatformError as error:  # only a sign, the command does not depend on it
             log.warning("%s: no reaction to the comment: %s", name, error)
-        if self._pauses.since(repository) is not None:
+        if self._control.paused_since(repository) is not None:
             return t("ClawDigger is paused for this repository and has not carried out the command. "
                      "Write it again when the pause ends."), False
         if command.deep and group not in self._settings.deep:
@@ -697,7 +697,7 @@ class Service:
         # Asked again here, because after a pause of the service the queue is older than the last look.
         if not (job.requested or begun or self._platform.pull(job.repository, job.number).open):
             raise NotReviewed("skipped", CLOSED)
-        if not begun and self._pauses.since(job.repository) is not None:
+        if not begun and self._control.paused_since(job.repository) is not None:
             raise NotReviewed("skipped", PAUSED)
         folder = self._fetch(job)
         settings = self._settings_of(folder, job)
