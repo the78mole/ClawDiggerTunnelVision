@@ -17,6 +17,7 @@ import pytest
 import yaml
 from test_review import finding
 
+from clawdigger import store as store_module
 from clawdigger import web
 from clawdigger.provider import Usage
 from clawdigger.settings import installation
@@ -175,3 +176,46 @@ def test_compose_gives_the_page_no_keys() -> None:
     assert page["ports"][0].startswith("${CLAWDIGGER_WEB_ADDRESS:-127.0.0.1}:")
     assert [mount.endswith(":ro") for mount in page["volumes"]] == [True, True]
     assert not any("secrets" in mount for mount in page["volumes"])
+
+
+@pytest.mark.parametrize(("header", "german"), [
+    ("de-DE,de;q=0.9,en;q=0.8", True),
+    ("de;q=0,en;q=1", False),
+    ("de;q=0.1,en;q=0.9", False),
+    ("en;q=0.5, de ; q=0.7", True),
+    ("en,de", False),
+    ("fr,de;q=0.2", True),
+    ("de;q=0", False),
+    ("den", False),
+    ("", False),
+])
+def test_language_of_the_browser(header: str, german: bool) -> None:
+    assert web._is_german(header) is german
+
+
+def test_service_starts_while_the_page_reads(site: Site) -> None:
+    """What the page has begun to read does not change under it."""
+    site.job(1)
+    site.store.close()
+    assert not site.path.with_name("clawdigger.sqlite3-wal").exists()
+    reading = Store.reading(site.path)
+    again = Store(site.path)
+    again.sign_of_life("poll", NOW)
+    again.close()
+    assert len(reading.jobs()) == 1
+    reading.close()
+
+
+def test_copy_is_not_used_if_somebody_writes(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    site.job(1)
+    site.store.close()
+    whole = Path.read_bytes
+
+    def slow(path: Path) -> bytes:
+        data = whole(path)
+        if path == site.path:
+            os.utime(path, ns=(1, 1))  # as a checkpoint would
+        return data
+
+    monkeypatch.setattr(Path, "read_bytes", slow)
+    assert store_module._copy_at_rest(site.path) == b""

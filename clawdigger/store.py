@@ -123,6 +123,27 @@ class StoreError(Exception):
     """The database cannot be used."""
 
 
+def _copy_at_rest(path: Path) -> bytes:
+    """The database if nobody has it open, else nothing.
+
+    SQLite needs the file "-wal" to read it, and cannot create one without write access.
+    The copy only counts if nobody began to write while it was made.
+    """
+    log = path.with_name(path.name + "-wal")
+    try:
+        before = path.stat()
+        if log.exists():
+            return b""
+        data = path.read_bytes()
+        after = path.stat()
+    except OSError:
+        return b""
+    if log.exists() or (before.st_mtime_ns, before.st_size) != (after.st_mtime_ns, after.st_size):
+        return b""
+    # Bytes 18 and 19 say that there is a WAL file, which a database in memory cannot have.
+    return data[:18] + b"\1\1" + data[20:] if len(data) >= 100 else b""
+
+
 class Store:
     """One connection. Every thread needs its own."""
 
@@ -146,12 +167,14 @@ class Store:
     @classmethod
     def reading(cls, path: Path) -> Store:
         """A connection that cannot change anything, also on a disk without write access."""
-        # Without the file next to it, nobody has the database open, and SQLite could not create one.
-        alone = not path.with_name(path.name + "-wal").exists()
         store = cls.__new__(cls)
         try:
-            store._db = sqlite3.connect(f"{path.absolute().as_uri()}?mode=ro{'&immutable=1' if alone else ''}",
-                                        uri=True, isolation_level=None, timeout=5)
+            if copy := _copy_at_rest(path):
+                store._db = sqlite3.connect(":memory:", isolation_level=None)
+                store._db.deserialize(copy)
+            else:
+                store._db = sqlite3.connect(f"{path.absolute().as_uri()}?mode=ro", uri=True, isolation_level=None,
+                                            timeout=5)
             store._db.row_factory = sqlite3.Row
             version = store._db.execute("PRAGMA user_version").fetchone()[0]
         except sqlite3.Error as error:

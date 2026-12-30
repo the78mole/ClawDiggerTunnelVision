@@ -335,8 +335,17 @@ def _text(text: str) -> str:
 
 def _is_german(header: str) -> bool:
     """Whether the browser wants German before English."""
-    wanted = [part.split(";")[0].strip().lower()[:2] for part in header.split(",")]
-    return next((name for name in wanted if name in ("de", "en")), "en") == "de"
+    weights: dict[str, float] = {}
+    for part in header.lower().split(","):
+        name, _, weight = part.partition(";")
+        match = re.fullmatch(r"\s*q\s*=\s*([01](?:\.[0-9]{0,3})?)\s*", weight)
+        # Without a weight it is 1. The first of equal ones wins, so a later one must be larger.
+        value = float(match[1]) if match else 1.0
+        language = re.split(r"[-_]", name.strip())[0]
+        if language in ("de", "en") and value > weights.get(language, 0):
+            weights.pop(language, None)
+            weights[language] = value
+    return max(weights, key=weights.__getitem__, default="en") == "de"
 
 
 def _known_host(header: str, names: tuple[str, ...]) -> bool:
