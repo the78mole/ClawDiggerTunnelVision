@@ -1,6 +1,6 @@
-"""The web page: what it shows, and that it changes nothing.
+"""The web page: what it shows, and that it changes nothing but pauses.
 
-@relation(REV-040, PROP-014, scope=file)
+@relation(REV-040, REV-048, REV-049, PROP-014, scope=file)
 """
 
 from __future__ import annotations
@@ -24,15 +24,18 @@ from clawdigger.settings import installation
 from clawdigger.store import Job, Store, StoreError
 
 NOW = 1_800_000_000.0
+DAY = 24 * 3600
 EVIL = '<script>alert("x")</script>'
 
 
 class Site:
     def __init__(self, folder: Path) -> None:
         self.path = folder / "clawdigger.sqlite3"
+        self.pauses = folder / "pauses"
+        self.pauses.mkdir()
         self.store = Store(self.path)
         settings = installation("github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\n"
-                                f"data: {folder}\nweb: {{names: [digger.lan]}}\n")
+                                f"data: {folder}\npauses: {folder / 'pauses'}\nweb: {{names: [digger.lan]}}\n")
         self.server = web.server(settings, ("127.0.0.1", 0), lambda: NOW)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
@@ -42,6 +45,14 @@ class Site:
         answer = connection.getresponse()
         self.headers = answer.headers
         return answer.status, answer.read().decode()
+
+    def send(self, body: str, path: str = "/repositories/a/b", **headers: str) -> int:
+        own = f"127.0.0.1:{self.server.server_port}"
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)
+        connection.request("POST", path, body, {"Host": own, "Origin": f"http://{own}"} | headers)
+        answer = connection.getresponse()
+        self.headers = answer.headers
+        return answer.status
 
     def job(self, number: int = 1, state: str = "waiting", **more: Any) -> Job:
         values = {"now": NOW - 60, "ready_at": NOW + 300} | more
@@ -147,7 +158,7 @@ def test_only_known_names(site: Site, host: str, status: int) -> None:
 
 
 def test_nothing_can_be_changed(site: Site) -> None:
-    assert site.get(method="POST")[0] == 501
+    assert site.get(method="PUT")[0] == 501
     store = Store.reading(site.path)
     with pytest.raises(sqlite3.OperationalError, match="readonly"):
         store.add_repository("x/y", 1)
@@ -175,7 +186,7 @@ def test_compose_gives_the_page_no_keys() -> None:
     page = compose["services"]["web"]
     assert page["profiles"] == ["web"]
     assert page["ports"][0].startswith("${CLAWDIGGER_WEB_ADDRESS:-127.0.0.1}:")
-    assert [mount.endswith(":ro") for mount in page["volumes"]] == [True, True]
+    assert [mount for mount in page["volumes"] if not mount.endswith(":ro")] == ["pauses:/pauses"]
     assert not any("secrets" in mount for mount in page["volumes"])
 
 
@@ -220,3 +231,66 @@ def test_copy_is_not_used_if_somebody_writes(site: Site, monkeypatch: pytest.Mon
 
     monkeypatch.setattr(Path, "read_bytes", slow)
     assert store_module._copy_at_rest(site.path) == b""
+
+
+# Repositories ----------------------------------------------------------------
+
+
+def test_repositories_and_what_ran_there(site: Site) -> None:
+    _, page = site.get("/repositories")
+    assert "0.00 $" in page
+    assert "Nothing has run yet." in site.get("/repositories/a/b")[1]
+    site.review(1)
+    site.review(2, at=NOW - 90 * DAY)
+    asked = site.job(3, requested=True, comment=70)
+    for number, author in ((70, "mole"), (71, EVIL)):
+        site.store.finish_command(number, "a/b", 3, "", NOW, "review deep", author)
+    site.store.finish_command(72, "a/b", 3, "", NOW, "help", "mole")
+    site.store.finish_command(73, "a/b", 3, "refused", NOW)
+    site.store.spend(asked, "claude-opus-5-6", Usage(output=100_000), NOW)
+    site.store.spend(asked, "claude-haiku-5-5", Usage(output=1000), NOW)
+    site.store.spend(site.job(4, requested=True), "claude-sonnet-5-6", Usage(output=1000), NOW)
+    runs = {(row["command"], row["author"], row["run"], row["model"]) for row in site.store.runs("a/b")}
+    assert runs == {("", "", 1, "claude-sonnet-5-6"), ("", "", 2, "claude-sonnet-5-6"),
+                    ("review deep", "mole", 70, "claude-opus-5-6"), ("review deep", "mole", 70, "claude-haiku-5-5"),
+                    ("review deep", EVIL, 71, None), ("help", "mole", 72, None), ("review", "", 4, "claude-sonnet-5-6")}
+    row = site.store.totals(NOW - DAY)["a/b"]
+    assert (row["reviews"], row["pulls"]) == (2, 2)
+    assert row["dollars"] == pytest.approx(sum(dollars for _, dollars in site.store.spent()))
+    assert row["dollars"] - row["recent"] == pytest.approx(Usage(input=1_000_000, output=1234).cost("claude-sonnet-5-6"))
+    _, page = site.get("/repositories/a/b")
+    assert "<script" not in page
+    assert "automatic review</td><td>ClawDigger</td><td class=\"right\">2</td><td><span class=\"line\">claude-sonnet-5-6: 2 ×" in page
+    assert "not recorded" in page
+    assert "a/b#1<" in page
+    assert '<a href="/repositories/a/b" aria-label="Details: a/b">' in site.get("/repositories")[1]
+
+
+def test_pause_and_end(site: Site) -> None:
+    assert "Paused:" not in site.get()[1]
+    assert site.send("action=pause") == 303
+    assert site.headers["Location"] == "/repositories/a/b"
+    assert os.listdir(site.pauses) == ["a%2Fb"]
+    assert 'Paused: <a href="/repositories/a/b">' in site.get()[1]
+    assert "paused since" in site.get("/repositories")[1]
+    assert 'value="end">End the pause' in site.get("/repositories/a/b")[1]
+    assert site.send("action=pause") == site.send("action=end") == site.send("action=end") == 303
+    assert os.listdir(site.pauses) == []
+
+
+@pytest.mark.parametrize(("change", "status"), [
+    ({"Origin": "http://evil.example"}, 403), ({"Origin": "null"}, 403), ({"Origin": ""}, 403),
+    ({"Host": "evil.example", "Origin": "http://evil.example"}, 403), ({"path": "/repositories/c/d"}, 404),
+    ({"body": "action=x"}, 400), ({"Content-Length": "x"}, 400),
+])
+def test_forms_that_are_refused(site: Site, change: dict[str, str], status: int) -> None:
+    assert site.send(**{"body": "action=pause"} | change) == status
+    assert os.listdir(site.pauses) == []
+
+
+def test_page_without_the_folder_for_pauses(site: Site) -> None:
+    site.pauses.rmdir()
+    _, page = site.get("/repositories/a/b")
+    assert "<button" not in page
+    assert "Pausing is not possible" in page
+    assert site.send("action=pause") == 500

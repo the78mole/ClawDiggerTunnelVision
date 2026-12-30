@@ -21,7 +21,9 @@ from test_service import NONE, World
 
 from clawdigger.commands import Command, parse
 from clawdigger.github import GitHub, send
+from clawdigger.pauses import Pauses
 from clawdigger.platform import PlatformError, Spoken
+from clawdigger.provider import ProviderError, Usage
 
 COMMENT = "@digger review"
 
@@ -305,3 +307,68 @@ def test_github_marks_comments_of_issues() -> None:
     github._proof = lambda: "proof"  # type: ignore[method-assign]
     assert github.spoken("a/b", "2027-01-01T00:00:00Z") == [
         Spoken(1, "x", "b", 3, 5, "c", "u"), Spoken(2, "x", "b", 0, 5, "c", "u")]
+
+
+# Pauses and who caused what ----------------------------------------------------
+
+
+@pytest.fixture
+def pauses(world: World) -> Pauses:
+    world.settings.pauses.mkdir()
+    return Pauses(world.settings.pauses)
+
+
+def test_paused_repository(world: World, talk: Talk, pauses: Pauses) -> None:
+    """@relation(REV-049, PROP-016, scope=function)"""
+    pauses.begin("a/b")
+    world.push(1, {"b.py": "a = 1\n"})
+    world.push(2, {"c.py": "a = 1\n"}, author=9)  # not reviewed anyway, so nobody needs to know
+    world.round()
+    world.push(1, {"b.py": "a = 2\n"})
+    world.round()
+    assert world.states() == [(1, "skipped"), (2, "skipped"), (1, "skipped")]
+    assert talk.answers == ["ClawDigger is paused for this repository. The review starts by itself when the pause ends."]
+    talk.say(COMMENT)
+    talk.say(COMMENT, author=9)
+    world.round()
+    assert len(world.states()) == 3
+    (_, answer) = talk.answers
+    assert "has not carried out the command" in answer
+    assert world.store.runs("a/b") == []
+    pauses.end("a/b")
+    world.answers = [NONE, NONE, NONE, GUIDE]
+    world.round()
+    assert world.states() == [(1, "skipped"), (2, "skipped"), (1, "done")]
+
+
+def test_pause_while_reviews_wait(world: World, talk: Talk, pauses: Pauses) -> None:
+    """@relation(REV-049, PROP-016, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"})
+    world.answers = [NONE, ProviderError("down", Usage())]
+    world.round()  # has begun
+    world.push(2, {"c.py": "a = 1\n"})
+    world.service.poll()
+    pauses.begin("a/b")
+    world.answers = [NONE, NONE, GUIDE]
+    world.round()
+    assert world.states() == [(1, "done"), (2, "skipped")]
+    assert len(talk.answers) == 1
+
+
+def test_who_caused_what(world: World, talk: Talk) -> None:
+    """@relation(REV-048, scope=function)"""
+    found(world, finding())  # by itself
+    talk.say("@digger review deep")
+    world.answers = [NONE, NONE, NONE, GUIDE]
+    world.round()
+    talk.say("@digger guide", author=1)
+    world.answers = [GUIDE]
+    world.round()
+    talk.say("@digger help")
+    world.round()
+    runs = {(row["command"], row["author"], row["model"]): row["dollars"] for row in world.store.runs("a/b")}
+    assert set(runs) == {
+        ("", "", "claude-sonnet-5-6"), ("", "", "claude-haiku-5-5"),
+        ("review deep", "user1", "claude-opus-5-6"), ("review deep", "user1", "claude-haiku-5-5"),
+        ("guide", "user1", "claude-haiku-5-5"), ("help", "user1", None)}
+    assert sum(runs.values()) == pytest.approx(sum(dollars for _, dollars in world.store.spent()))

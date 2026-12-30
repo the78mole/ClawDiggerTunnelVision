@@ -1,10 +1,11 @@
-"""Web page that shows reviews, queue, consumption and limits. It changes nothing.
+"""Web page that shows reviews, queue, repositories, consumption and limits.
 
 It runs in a process of its own that has neither keys nor write access to the
-database. Titles and findings contain text of strangers, so everything goes
-through ``_e`` and the page allows no scripts.
+database. The only thing it can change is whether a repository is paused. Titles
+and findings contain text of strangers, so everything goes through ``_e`` and
+the page allows no scripts.
 
-@relation(REV-040, PROP-014, scope=file)
+@relation(REV-040, REV-048, REV-049, PROP-014, scope=file)
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from typing import Any
 from urllib.parse import parse_qs, quote, urlsplit
 
 from clawdigger import limits
+from clawdigger.pauses import Pauses
 from clawdigger.settings import Settings
 from clawdigger.store import Store, StoreError
 
@@ -36,10 +38,11 @@ DAYS = 30  # days in the chart
 SILENCE = 900
 
 _HEADERS = {
-    "Content-Security-Policy": "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; "
+    "Content-Security-Policy": "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'self'; "
                                "frame-ancestors 'none'",
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
+    # With "no-referrer", browsers would hide from do_POST that a form is from this page.
+    "Referrer-Policy": "same-origin",
     "Cache-Control": "no-store",
 }
 _GERMAN = {
@@ -64,6 +67,18 @@ _GERMAN = {
     "First reported by {}.": "Zuerst gemeldet von {}.", "Model": "Modell", "Commit": "Commit",
     "Input tokens": "Tokens Eingabe", "of them from the cache": "davon aus dem Cache",
     "Output tokens": "Tokens Ausgabe", "Cost per day, last {} days": "Kosten je Tag, letzte {} Tage",
+    "Repositories": "Repositories", "active": "aktiv", "paused since {}": "pausiert seit {}", "Paused:": "Pausiert:",
+    "Pull requests": "Pull Requests", "Cost, last {} days": "Kosten, letzte {} Tage", "Cost in total": "Kosten gesamt",
+    "Last review": "Letztes Review", "Details": "Details", "Pause": "Pausieren", "End the pause": "Pause beenden",
+    "Nothing new is reviewed here. New pull requests and commands get a comment that says so. When the pause ends, "
+    "the reviews that were left out in open pull requests start by themselves.":
+        "Hier wird nichts Neues geprüft. Neue Pull Requests und Befehle bekommen einen Kommentar, der das sagt. "
+        "Endet die Pause, starten die ausgelassenen Reviews offener Pull Requests von selbst.",
+    "Pausing is not possible, because the folder for it is missing. See the installation guide.":
+        "Pausieren ist nicht möglich, weil der Ordner dafür fehlt. Siehe Installationsanleitung.",
+    "Commands": "Befehle", "Command": "Befehl", "Started by": "Ausgelöst von", "Times": "Anzahl", "Models": "Modelle",
+    "automatic review": "automatisches Review", "ClawDigger": "ClawDigger", "not recorded": "nicht festgehalten",
+    "Nothing has run yet.": "Noch ist nichts gelaufen.", "none": "keins",
     "Repository": "Repository", "Total": "Summe", "Day": "Tag", "This page does not exist.": "Diese Seite gibt es nicht.",
 }
 
@@ -73,6 +88,7 @@ class Page:
 
     def __init__(self, settings: Settings, store: Store, language: str, now: float) -> None:
         self._settings, self._store, self._now = settings, store, now
+        self._pauses = Pauses(settings.pauses)
         self.language = language
 
     def _t(self, text: str, *values: object) -> str:
@@ -100,6 +116,7 @@ class Page:
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{title} - ClawDigger</title><link rel="stylesheet" href="/web.css"></head><body>'
             f'<header><strong>ClawDigger</strong><nav><a href="/">{self._t("Overview")}</a> · '
+            f'<a href="/repositories">{self._t("Repositories")}</a> · '
             f'<a href="/consumption">{self._t("Consumption")}</a></nav></header><main>{body}</main></body></html>')
 
     def missing(self) -> str:
@@ -111,9 +128,9 @@ class Page:
     def overview(self, before: int | None) -> str:
         parts = [f"<h1>{self._t('Overview')}</h1>"]
         if before is None:
-            parts += [self._life(), f"<h2>{self._t('Limits')}</h2>", self._limits(),
+            parts += [self._life(), self._paused(), f"<h2>{self._t('Limits')}</h2>", self._limits(),
                       f"<h2>{self._t('Queue')}</h2>", self._queue()]
-        parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before)]
+        parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before, "/")]
         return self.html(self._t("Overview"), "".join(parts), refresh=before is None)
 
     def _life(self) -> str:
@@ -124,6 +141,11 @@ class Page:
             text = self._t("The service does not answer. It last asked GitHub at {}.", self._time(last))
             return f'<p class="bad">⚠ {text}</p>'
         return f'<p class="quiet">{self._t("The service last asked GitHub at {}.", self._time(last))}</p>'
+
+    def _paused(self) -> str:
+        names = [name for name in self._settings.repositories if self._pauses.since(name) is not None]
+        links = ", ".join(f'<a href="{_address(name)}">{_e(name)}</a>' for name in names)
+        return f"<p>⏸ {self._t('Paused:')} {links}</p>" if names else ""
 
     def _limits(self) -> str:
         cards = []
@@ -148,8 +170,8 @@ class Page:
             return f'<p class="quiet">{self._t("Nothing is waiting.")}</p>'
         return self._table(("Pull request", "State", "Next step"), rows)
 
-    def _reviews(self, before: int | None) -> str:
-        found = self._store.finished(PAGE + 1, before)
+    def _reviews(self, before: int | None, address: str, repository: str | None = None) -> str:
+        found = self._store.finished(PAGE + 1, before, repository)
         rows = []
         for row in found[:PAGE]:
             done = row["state"] == "done"
@@ -162,7 +184,7 @@ class Page:
                          self._time(row["at"])])
         if not rows:
             return f'<p class="quiet">{self._t("No reviews yet.")}</p>'
-        older = (f'<p><a href="/?before={found[PAGE - 1]["id"]}">{self._t("Older")}</a></p>'
+        older = (f'<p><a href="{address}?before={found[PAGE - 1]["id"]}">{self._t("Older")}</a></p>'
                  if len(found) > PAGE else "")
         return self._table(("Pull request", "Result", "Lines", "Cost", "Date"), rows, right=(2, 3, 4)) + older
 
@@ -182,6 +204,82 @@ class Page:
         head = "".join(cell("th", n, self._t(text)) for n, text in enumerate(heads))
         body = "".join("<tr>" + "".join(cell("td", n, text) for n, text in enumerate(row)) + "</tr>" for row in rows)
         return f'<div class="wide"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
+
+    # Repositories ----------------------------------------------------------
+
+    def _first_day(self) -> float:
+        """Begin of the days that also the page with the consumption shows."""
+        today = datetime.fromtimestamp(self._now).replace(hour=0, minute=0, second=0, microsecond=0)
+        return (today - timedelta(days=DAYS - 1)).timestamp()
+
+    def _state(self, repository: str) -> str:
+        since = self._pauses.since(repository)
+        if since is None:
+            return f'<span class="good">✓ {self._t("active")}</span>'
+        return f'<span class="line">⏸ {self._t("paused since {}", self._time(since))}</span>'
+
+    def repositories(self) -> str:
+        """@relation(REV-048, scope=function)"""
+        totals = self._store.totals(self._first_day())
+        rows = []
+        for name in self._settings.repositories:
+            row = totals.get(name)
+            rows.append([
+                f'{_e(name)}<br><a href="{_address(name)}" aria-label="{self._t("Details")}: {_e(name)}">'
+                f'{self._t("Details")}</a>', self._state(name), self._number(row["reviews"] if row else 0),
+                self._number(row["pulls"] if row else 0), self._dollars(row["recent"] if row else 0),
+                self._dollars(row["dollars"] if row else 0), self._time(row["last"]) if row and row["last"] else ""])
+        title = self._t("Repositories")
+        heads = ("Repository", "State", "Reviews", "Pull requests", self._t("Cost, last {} days", DAYS), "Cost in total",
+                 "Last review")
+        return self.html(title, f"<h1>{title}</h1>" + self._table(heads, rows, right=(2, 3, 4, 5, 6)))
+
+    def repository(self, name: str, before: int | None) -> str:
+        """@relation(REV-048, REV-049, scope=function)"""
+        parts = [f'<h1>{_e(name)}</h1><p><a href="{_e(self._settings.url)}/{quote(name)}">GitHub</a></p>']
+        if before is None:
+            row = self._store.totals(self._first_day()).get(name)
+            parts += [self._switch(name), self._facts([
+                ("Reviews", self._number(row["reviews"] if row else 0)),
+                ("Pull requests", self._number(row["pulls"] if row else 0)),
+                (self._t("Cost, last {} days", DAYS), self._dollars(row["recent"] if row else 0)),
+                ("Cost in total", self._dollars(row["dollars"] if row else 0))]),
+                f"<h2>{self._t('Commands')}</h2>", self._commands(name)]
+        parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before, _address(name), name)]
+        return self.html(_e(name), "".join(parts))
+
+    def _switch(self, name: str) -> str:
+        if not self._pauses.possible:
+            text = self._t("Pausing is not possible, because the folder for it is missing. See the installation guide.")
+            return f'<p>{self._state(name)}</p><p class="quiet">{text}</p>'
+        paused = self._pauses.since(name) is not None
+        text = self._t("Nothing new is reviewed here. New pull requests and commands get a comment that says so. When "
+                       "the pause ends, the reviews that were left out in open pull requests start by themselves.")
+        return (f'<form class="switch" method="post" action="{_address(name)}"><span>{self._state(name)}</span>'
+                f'<button name="action" value="{"end" if paused else "pause"}">'
+                f'{self._t("End the pause" if paused else "Pause")}</button></form>'
+                + (f'<p class="quiet">{text}</p>' if paused else ""))
+
+    def _commands(self, name: str) -> str:
+        groups: dict[tuple[str, str], tuple[set[int], dict[str, tuple[int, float]]]] = {}
+        for row in self._store.runs(name):
+            runs, models = groups.setdefault((row["command"], row["author"]), (set(), {}))
+            runs.add(row["run"])
+            if row["model"]:
+                count, dollars = models.get(row["model"], (0, 0.0))
+                models[row["model"]] = count + 1, dollars + row["dollars"]
+        if not groups:
+            return f'<p class="quiet">{self._t("Nothing has run yet.")}</p>'
+        rows = []
+        for (command, author), (runs, models) in sorted(
+                groups.items(), key=lambda group: (-sum(cost for _, cost in group[1][1].values()), group[0])):
+            who = _e(author) if author else self._t("not recorded" if command else "ClawDigger")
+            used = [f'<span class="line">{_e(model)}: {self._number(count)} ×, {self._dollars(cost)}</span>'
+                    for model, (count, cost) in sorted(models.items(), key=lambda item: -item[1][1])]
+            rows.append([f"<code>{_e(command)}</code>" if command else self._t("automatic review"), who,
+                         self._number(len(runs)), "<br>".join(used) or self._t("none"),
+                         self._dollars(sum(cost for _, cost in models.values()))])
+        return self._table(("Command", "Started by", "Times", "Models", "Cost"), rows, right=(2, 4))
 
     # One review ----------------------------------------------------------
 
@@ -321,6 +419,11 @@ class Page:
                 f'aria-label="{self._t("Cost per day, last {} days", DAYS)}">{"".join(parts)}</svg>')
 
 
+def _address(repository: str) -> str:
+    """The page of a repository. The settings only allow names without special characters."""
+    return f"/repositories/{quote(repository)}"
+
+
 def _step(high: float) -> float:
     """A round distance between the lines, so that there are at most five."""
     step = 0.1
@@ -371,19 +474,53 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
     """The server, not started yet."""
     style = files("clawdigger").joinpath("web.css").read_bytes()
     path = settings.data / "clawdigger.sqlite3"
+    pauses = Pauses(settings.pauses)
+    pages = {_address(name): name for name in settings.repositories}
 
     class Handler(BaseHTTPRequestHandler):
         timeout = 20
         server_version, sys_version = "ClawDigger", ""
 
-        def do_GET(self) -> None:
+        def _is_known(self) -> bool:
             try:
                 known = _known_host(self.headers.get("Host", ""), settings.web_names)
             except ValueError:
                 known = False
             if not known:
-                return self._send(HTTPStatus.FORBIDDEN, "Unknown name. Add it to web.names in clawdigger.yml, "
-                                                        "or use the IP address.", "text/plain")
+                self._send(HTTPStatus.FORBIDDEN, "Unknown name. Add it to web.names in clawdigger.yml, "
+                                                 "or use the IP address.", "text/plain")
+            return known
+
+        def do_POST(self) -> None:
+            """Pauses a repository or ends the pause.
+
+            @relation(REV-049, scope=function)
+            """
+            if not self._is_known():
+                return None
+            # Browsers name the page that a form is from. Without this, any web page could send one.
+            if self.headers.get("Origin", "").partition("://")[2].lower() != self.headers["Host"].lower():
+                return self._send(HTTPStatus.FORBIDDEN, "This form is not from this page.", "text/plain")
+            name = pages.get(self.path)
+            if name is None:
+                return self._send(HTTPStatus.NOT_FOUND, "This page does not exist.", "text/plain")
+            length = self.headers.get("Content-Length", "")
+            body = self.rfile.read(int(length)) if re.fullmatch(r"[0-9]{1,3}", length) else b""
+            change = {b"action=pause": pauses.begin, b"action=end": pauses.end}.get(body)
+            if change is None:
+                return self._send(HTTPStatus.BAD_REQUEST, "Unknown action.", "text/plain")
+            try:
+                change(name)
+            except OSError as error:
+                log.error("%s: %s", name, error)
+                return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "The pause could not be changed. See the log.",
+                                  "text/plain")
+            log.info("%s: %s", name, "paused" if change == pauses.begin else "the pause has ended")
+            return self._send(HTTPStatus.SEE_OTHER, "", "text/plain", {"Location": self.path})
+
+        def do_GET(self) -> None:
+            if not self._is_known():
+                return None
             if self.path == "/web.css":
                 return self._send(HTTPStatus.OK, style, "text/css")
             try:
@@ -401,9 +538,14 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                             clock())
                 where = urlsplit(self.path)
                 found = None
+                number = parse_qs(where.query).get("before", [""])[0]
+                before = int(number) if re.fullmatch(r"[0-9]{1,15}", number) else None
                 if where.path == "/":
-                    before = parse_qs(where.query).get("before", [""])[0]
-                    found = page.overview(int(before) if re.fullmatch(r"[0-9]{1,15}", before) else None)
+                    found = page.overview(before)
+                elif where.path == "/repositories":
+                    found = page.repositories()
+                elif where.path in pages:
+                    found = page.repository(pages[where.path], before)
                 elif where.path == "/consumption":
                     found = page.consumption()
                 elif match := re.fullmatch(r"/jobs/([0-9]{1,15})", where.path):
@@ -412,10 +554,11 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             finally:
                 store.close()
 
-        def _send(self, status: HTTPStatus, body: str | bytes, kind: str = "text/html") -> None:
+        def _send(self, status: HTTPStatus, body: str | bytes, kind: str = "text/html",
+                  more: dict[str, str] | None = None) -> None:
             data = body if isinstance(body, bytes) else body.encode("utf-8", "backslashreplace")
             self.send_response(status)
-            for name, value in _HEADERS.items():
+            for name, value in (_HEADERS | (more or {})).items():
                 self.send_header(name, value)
             self.send_header("Content-Type", f"{kind}; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))

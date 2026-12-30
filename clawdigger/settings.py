@@ -95,6 +95,7 @@ class Settings:
     url: str = GITHUB
     model_key_file: Path | None = None
     data: Path = Path("/data")
+    pauses: Path = Path("/pauses")  # what the web page has paused
     checkers: Path | None = None
     poll_seconds: int = 60
     quiet_minutes: int = 5
@@ -223,6 +224,7 @@ _INSTALLATION = _mapping({
     "guide": _mapping({"model": _choice(*SMALL_PRICES, *PRICES)}),
     "deep": _mapping({"model": _choice(*PRICES)}),
     "data": _text,
+    "pauses": _text,
     "checkers": _text,
     "poll_seconds": _integer(20, 3600),
     "quiet_minutes": _integer(0, 1440),
@@ -299,7 +301,7 @@ def installation(text: str) -> Settings:
         values["web_names"] = found["web"]["names"]
     if "url" in github:
         values["url"] = github["url"]
-    values |= {key: Path(found[key]) for key in ("data", "checkers") if key in found}
+    values |= {key: Path(found[key]) for key in ("data", "pauses", "checkers") if key in found}
     values |= {key: found[key] for key in ("poll_seconds", "quiet_minutes") if key in found}
     return Settings(**values)
 

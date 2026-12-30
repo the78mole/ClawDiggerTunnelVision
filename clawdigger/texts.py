@@ -58,6 +58,11 @@ _GERMAN = {
     "close all conversations of this bot": "alle Unterhaltungen dieses Bots schließen",
     "No review: {}.": "Kein Review: {}.", "The review waits about {} h: {}.": "Das Review wartet rund {} h: {}.",
     "`{}` starts it all the same.": "`{}` startet es trotzdem.",
+    "ClawDigger is paused for this repository. The review starts by itself when the pause ends.":
+        "ClawDigger ist für dieses Repository pausiert. Das Review startet von selbst, wenn die Pause endet.",
+    "ClawDigger is paused for this repository and has not carried out the command. Write it again when the pause ends.":
+        "ClawDigger ist für dieses Repository pausiert und hat den Befehl nicht ausgeführt. "
+        "Schreib ihn nach dem Ende der Pause noch einmal.",
     "The review waits": "Das Review wartet", "It starts by itself.": "Es startet von selbst.",
     "An attempt failed. The next one starts by itself.": "Ein Versuch ist fehlgeschlagen. Der nächste startet von selbst.",
     "The review is running": "Das Review läuft", "The result comes into the pull request.": "Das Ergebnis kommt in den Pull Request.",

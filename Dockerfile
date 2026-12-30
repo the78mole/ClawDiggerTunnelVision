@@ -37,7 +37,7 @@ COPY --from=package /dist /tmp/dist
 RUN --mount=from=uv,source=/uv,target=/bin/uv \
     uv pip install --system /tmp/dist/*.whl && rm -r /tmp/dist \
     && useradd --uid 10001 --create-home clawdigger \
-    && install -d -o clawdigger -g clawdigger /data /run/clawdigger
+    && install -d -o clawdigger -g clawdigger /data /pauses /run/clawdigger
 # Programs of the service come first, then those of the analysers.
 ENV PATH=/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/analysers/python/bin:/opt/analysers/node_modules/.bin:/opt/analysers/bin \
     PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
