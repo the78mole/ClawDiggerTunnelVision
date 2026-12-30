@@ -147,6 +147,9 @@ also appears among the checks of its commit, under the name `ClawDigger`: first 
 running, at the end with the result and the number of open findings. So you see that the service
 is at work before it writes. The state follows within a minute. A waiting review shows in how many
 minutes it starts, or how long it has been waiting if others are first. A push starts the time again.
+A running review lists its steps and shows which one it is at. It also lists
+the titles of what was found so far. The counter-check still drops some of these candidates. After
+it, and also at the end, the entry shows which ones.
 
 The entry is green without open blocking findings and otherwise neutral. Neither blocks a merge,
 and green is not an approval. If a review fails or is refused, the entry is neutral, too.

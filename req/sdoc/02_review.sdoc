@@ -1263,3 +1263,26 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-044
+
+[REQUIREMENT]
+MID: 8f3ecf5a923143478af91de1bcbe54ef
+UID: REV-056
+STATUS: Verified
+STAGE: Base
+TITLE: Progress of a running review
+STATEMENT: >>>
+The check run of a running review must list the steps of the review and show which are done and which one runs. It must also list the titles of all candidates that the review has found and, as soon as the counter-check has ended, show which of them were dropped.
+<<<
+COMMENT: >>>
+[Claude] Derived from requests by the78mole on 31.12.2026.
+<<<
+COMMENT: >>>
+[DE] Fortschritt eines laufenden Reviews
+
+Aussage: Der Check-Run eines laufenden Reviews muss die Schritte des Reviews auflisten und zeigen, welche erledigt sind und welcher läuft. Er muss auch die Titel aller Kandidaten auflisten, die das Review gefunden hat, und nach dem Ende der Gegenprüfung zeigen, welche davon verworfen wurden.
+
+Kommentar: [Claude] Aus Wünschen von the78mole vom 31.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-044

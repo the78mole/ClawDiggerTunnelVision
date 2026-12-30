@@ -945,7 +945,8 @@ class Service:
             inner.check()  # before the analysers run again
         result = review(snapshot, KeepingProvider(inner, self._store, job), f"{job.title}\n\n{job.description}",
                         settings, lambda shown: analysers.run(shown, check=self._check), job.marker, earlier, look_again,
-                        self._texts(settings.language, job))
+                        self._texts(settings.language, job),
+                        lambda progress: self._store.keep_progress(job, progress))
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, output.data(result),
                                 output.markdown(result), self._clock(), job.repository in self._settings.publish)
         log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)

@@ -301,13 +301,35 @@ def _numbered(found: list[Finding]) -> str:
     return json.dumps(items, ensure_ascii=False, indent=1)
 
 
+@dataclass(frozen=True)
+class Progress:
+    """Where a review is at the start of a step."""
+
+    steps: list[str]
+    done: int  # so many of the steps
+    found: list[str]  # titles of the candidates, and after the counter-check of the new findings
+    dropped: list[str]  # titles
+
+
+#: The step after ``review``, which is not done here.
+WRITE = "Write the guide and the result"
+
+
+def _steps(searches: int, clean_code: bool) -> list[str]:
+    looks = {0: [], 1: ["Search for errors"], 2: ["Search line by line", "Search for errors in sequences"]}[searches]
+    return ["Static analysers", *looks, *(["Clean code"] if searches == 2 and clean_code else []), "Counter-check", WRITE]
+
+
 def review(
     snapshot: Snapshot, provider: Provider, description: str = "",
     settings: ReviewSettings | None = None, run_analysers: Callable[..., list[analysers.Report]] = analysers.run,
     marker: str = "", earlier: Iterable[Finding] = (),
     look_again: bool = True, texts: Texts | None = None,
+    on_progress: Callable[[Progress], None] = lambda progress: None,
 ) -> Review:
     """Runs the analysers and all passes. Raises ``ProviderError`` if a pass fails.
+
+    @relation(REV-056, scope=function)
 
     ``earlier`` are the open findings of the review before. They stay or are fixed, and
     with ``snapshot.since`` the searches only look at the new part. Without ``look_again``
@@ -316,6 +338,11 @@ def review(
     """
     settings = settings or ReviewSettings()
     language = settings.language
+    lines = sum(len(numbers) for numbers in snapshot.changed_lines.values())
+    small = bool(snapshot.since) and lines <= SMALL_PUSH
+    # Without a new part, the push only took something back or touched files that do not count.
+    steps = _steps((1 if small else 2) if snapshot.touched_files else 0, settings.clean_code)
+    on_progress(Progress(steps, 0, [], []))
     reports = run_analysers(snapshot)
     checked = requirements.check(snapshot, settings.need_parent)
     if snapshot.only:  # the errors belong to no part, see add_facts
@@ -325,8 +352,7 @@ def review(
     earlier = list(earlier)
     standing = [finding for finding in earlier if finding.search != 0]
     result = Review(
-        provider.model, snapshot.base, snapshot.head,
-        sum(len(lines) for lines in snapshot.changed_lines.values()), reports, since=snapshot.since,
+        provider.model, snapshot.base, snapshot.head, lines, reports, since=snapshot.since,
     )
     marker = marker or secrets.token_hex(8)
     material = _COMMON.format(marker=marker) + "\n" + _change(snapshot, description, reports, marker, checked.tree, standing)
@@ -348,32 +374,41 @@ def review(
     def wanted(finding: Finding) -> bool:
         return settings.clean_code and not (left_out and finding.rule.startswith(left_out))
 
+    def begins(step: int, found: list[Finding]) -> None:
+        on_progress(Progress(steps, step, [finding.title for finding in found],
+                             [dropped.finding.title for dropped in result.dropped]))
+
     def one_search() -> list[Finding]:
+        begins(1, [])
         task = "\n".join([_ONLY_SEARCH.format(language=language) + (_AND_CLEAN if settings.clean_code else _NO_CLEAN)
                           + (_REQUIREMENTS if checked.tree else "") + again, rules("sequence.md")])
         return [f for f in _usable(ask(task)["findings"], 1, snapshot, result) if f.kind == "defect" or wanted(f)]
 
     def searches() -> list[Finding]:
+        begins(1, [])
         task = _SEARCH.format(language=language) + (_REQUIREMENTS if checked.tree else "") + again
         found = _usable(ask(task)["findings"], 1, snapshot, result)
+        begins(2, found)
         task = _SEQUENCE.format(rules=rules("sequence.md"), language=language) + again + listing(found)
         found += _usable(ask(task)["findings"], 2, snapshot, result)
         if settings.clean_code:
+            begins(3, found)
             data = ask(_CLEAN.format(language=language) + again + listing(found))
             found += [f for f in _usable(data["findings"], 3, snapshot, result) if f.kind == "clean_code" and wanted(f)]
         return found
 
     try:
-        # Without a new part, the push only took something back or touched files that do not count.
         found = []
         if snapshot.touched_files:
-            found = one_search() if snapshot.since and result.reviewed_lines <= SMALL_PUSH else searches()
+            found = one_search() if small else searches()
         tasks = [_VERIFY.format(rules=rules("verify.md"), language=language) + (_WHOLE if snapshot.is_whole else "")
                  + listing(found)] if found else []
         if standing and look_again:
             tasks.append(_STANDING.format(language=language))
+        begins(len(steps) - 2, found)
         data = ask("\n\n".join(tasks)) if tasks else {}
         _decide(found, data.get("decisions", []), snapshot, result)
+        begins(len(steps) - 1, result.findings)
         if look_again:
             _follow_up(standing, data.get("earlier", []), snapshot, result)
         else:

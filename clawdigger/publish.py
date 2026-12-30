@@ -10,6 +10,7 @@ links, images and HTML.
 from __future__ import annotations
 
 import html
+import json
 import math
 import re
 from collections import Counter
@@ -350,6 +351,36 @@ def _waits(row: Mapping[str, Any], t: Texts, now: float) -> str:
     return t(text, _duration(row["ready_at"] - now))
 
 
+def _progress(row: Mapping[str, Any], t: Texts) -> tuple[str, str]:
+    """Title and list of the steps, or nothing for a review that has not come so far.
+
+    @relation(REV-056, scope=function)
+    """
+    if not row["progress"]:
+        return "", ""
+    found = json.loads(row["progress"])
+    steps, done = [t(step) for step in found["steps"]], found["done"]
+    lines = [f"- {'✅' if number < done else '▶️' if number == done else '▫️'} "
+             + (f"**{step}**" if number == done else step) for number, step in enumerate(steps)]
+    return t("Step {} of {}: {}", done + 1, len(steps), steps[done]), "\n".join([*lines, "", *([candidates, ""] if (candidates := _candidates(row, t)) else []), ""])
+
+
+def _candidates(row: Mapping[str, Any], t: Texts) -> str:
+    """Titles of what this review has found, also of what was dropped. Without the findings of earlier reviews.
+
+    @relation(REV-056, scope=function)
+    """
+    found = json.loads(row["progress"]) if row["progress"] else {}
+    if not found or not (found["found"] or found["dropped"]):
+        return ""
+    decided = found["done"] == len(found["steps"]) - 1
+    title = (t("Candidates: {}, dropped: {}", len(found["found"]) + len(found["dropped"]), len(found["dropped"])) if decided
+             else t("Candidates so far, before the counter-check: {}", len(found["found"])))
+    items = [f"- {_line(name)}" for name in found["found"]]
+    items += [f"- ~~{_line(name)}~~ · {t('dropped')}" for name in found["dropped"]]
+    return "\n".join([f"**{title}**", "", *_fitting(items, 30_000, t)])
+
+
 def check(row: Mapping[str, Any], t: Texts, now: float) -> Check | None:
     """What a row of ``Store.checks`` looks like among the checks of the commit. ``None``: it has no place there.
 
@@ -365,7 +396,9 @@ def check(row: Mapping[str, Any], t: Texts, now: float) -> Check | None:
             safe(row["reason"]) or t("It starts by itself."))
         return Check("queued", "", _waits(row, t, now), text)
     if state in ("running", "batch"):
-        return Check("in_progress", "", t("The review is running"), t("The result comes into the pull request."))
+        title, steps = _progress(row, t)
+        return Check("in_progress", "", title or t("The review is running"),
+                     steps + t("The result comes into the pull request."))
     if state in ("skipped", "refused"):
         return Check("completed", "skipped" if state == "skipped" else "neutral", t("No review"), safe(row["reason"]))
     if state == "superseded":
@@ -374,11 +407,12 @@ def check(row: Mapping[str, Any], t: Texts, now: float) -> Check | None:
         return Check("completed", "neutral", t("The review failed"), log)
     if row["verdict"]:
         conclusion = "neutral" if row["verdict"] == "Changes recommended" else "success"
-        return Check("completed", conclusion, t(row["verdict"]),
-                     f"{t('Open findings: {}', row['pending'])}. {t('This is only a hint, not an approval.')}")
+        summary = f"{t('Open findings: {}', row['pending'])}. {t('This is only a hint, not an approval.')}"
+        return Check("completed", conclusion, t(row["verdict"]), "\n\n".join(filter(None, (summary, _candidates(row, t)))))
     if post == "waiting":
-        return Check("in_progress", "", t("The review is finished and is being written"),
-                     t("The result comes into the pull request."))
+        title, steps = _progress(row, t)
+        return Check("in_progress", "", title or t("The review is finished and is being written"),
+                     steps + t("The result comes into the pull request."))
     if post == "failed":
         return Check("completed", "neutral", t("The review could not be written"), log)
     return newer if post == "superseded" else None
