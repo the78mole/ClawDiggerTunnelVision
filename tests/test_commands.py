@@ -71,7 +71,7 @@ class Talk(Board):
 
     @property
     def answers(self) -> list[str]:
-        return [post.text for post in self.guides if "clawdigger:guide" not in post.text]
+        return [post.text.partition(" -->\n")[2] for post in self.guides if "clawdigger:note:" in post.text]
 
 
 @pytest.fixture
@@ -212,6 +212,23 @@ def test_limits_are_told_and_force_overrides_them(tmp_path: Path) -> None:
     world.answers = [NONE, NONE, NONE, GUIDE]
     world.round()
     assert world.states()[-1] == (1, "done")
+
+
+def test_answer_stands_once_after_a_restart(world: World, talk: Talk, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-022, scope=function)"""
+    def stopped(_note: int) -> None:
+        raise KeyboardInterrupt
+
+    talk.say("@digger help")
+    world.service.poll()
+    with monkeypatch.context() as patch, pytest.raises(KeyboardInterrupt):
+        patch.setattr(world.store, "remove_note", stopped)  # the comment is written, but not yet noted
+        world.service.work()
+    world.round()
+    assert len(talk.answers) == 1
+    talk.say("@digger help")  # the same answer to another command does not count as written
+    world.round()
+    assert len(talk.answers) == 2
 
 
 def test_waiting_for_a_limit_is_told_once(tmp_path: Path) -> None:

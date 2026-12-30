@@ -278,6 +278,8 @@ class Store:
                 self.add_note(repository, number, answer, now)
 
     def add_note(self, repository: str, number: int, text: str, now: float) -> None:
+        """The hidden first line shows whether the answer already stands in the pull request."""
+        text = f"<!-- clawdigger:note:{secrets.token_hex(8)} -->\n{text}"
         self._db.execute("INSERT INTO notes (repository, number, text, ready_at) VALUES (?, ?, ?, ?)",
                          (repository, number, text, now))
 

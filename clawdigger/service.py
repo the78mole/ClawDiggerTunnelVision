@@ -398,6 +398,10 @@ class Service:
             self._store.keep_check(row["id"], run, shown)
 
     def _write_note(self) -> bool:
+        """After an interruption, an answer that already stands in the pull request is not written again.
+
+        @relation(REV-022, scope=function)
+        """
         note = self._store.next_note(self._clock())
         if note is None:
             return False
@@ -405,7 +409,10 @@ class Service:
             self._store.remove_note(note["id"])
             return True
         try:
-            self._platform.write_comment(note["repository"], note["number"], note["text"], None)
+            mark, own = note["text"].split("\n", 1)[0], self._platform.own_name()
+            if not any(post.author == own and post.text.startswith(mark)
+                       for post in self._platform.comments(note["repository"], note["number"])):
+                self._platform.write_comment(note["repository"], note["number"], note["text"], None)
         except PlatformError as error:
             log.error("%s#%d: answer not written: %s", note["repository"], note["number"], error)
             if note["attempts"] < len(RETRIES):
