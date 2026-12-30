@@ -164,8 +164,9 @@ finding that still stands:
   conversation, see below.
 - **Still open:** no second comment. The finding stays in the list of the newest review.
 - **New findings:** they come as another review, which then has the list.
-- **Closed by hand:** a conversation that a person has resolved counts as done. The list shows
-  this after the next review.
+- **Closed by hand:** a conversation that a person has resolved counts as done. The list, the
+  result and the entry among the checks show this after a minute or two, without another review.
+  The same holds if somebody opens the conversation again.
 
 **Cost:** reading the code around a change costs more than the change itself. A push of up to 400
 new lines therefore gets one search and one counter-check, instead of three searches as in the first

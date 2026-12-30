@@ -189,15 +189,17 @@ class Service:
         """Looks once for new pull requests and commits in every repository."""
         for repository in self._settings.repositories:
             try:
-                self._poll(repository)
+                pulls = self._poll(repository)
                 if repository in self._settings.publish:
                     self._listen(repository)
                     self._show_checks(repository)
+                    self._follow(repository, pulls)
             except (PlatformError, KeyError, TypeError) as error:
                 log.error("%s: %s", repository, error if isinstance(error, PlatformError) else repr(error))
         self._store.sign_of_life("poll", self._clock())
 
-    def _poll(self, repository: str) -> None:
+    def _poll(self, repository: str) -> list[Pull]:
+        """Gives the open pull requests."""
         pulls = self._platform.open_pulls(repository)
         now = self._clock()
         if not self._store.is_known(repository):
@@ -207,7 +209,7 @@ class Service:
                                     ready_at=now, state="before", reason="was open before the service started")
             self._store.add_repository(repository, now)
             log.info("%s: %d open pull requests are left out", repository, len(pulls))
-            return
+            return pulls
         for job in self._store.drop_waiting(repository, [pull.number for pull in pulls], CLOSED):
             log.info("%s#%d: job %d skipped, %s", repository, job.number, job.id, CLOSED)
         paused = self._control.paused_since(repository) is not None
@@ -228,6 +230,21 @@ class Service:
             # Once per pull request, and not again for every push.
             if reason == PAUSED and added and not (latest and latest.reason == PAUSED):
                 self._tell_pause(added)
+        return pulls
+
+    def _follow(self, repository: str, pulls: list[Pull]) -> None:
+        """Writes the list of findings again after somebody has closed or opened a conversation.
+
+        GitHub does not say so in the list of pull requests, so every one with findings is asked. No model is.
+
+        @relation(REV-054, scope=function)
+        """
+        for pull in pulls:
+            shown = self._store.last_list(repository, pull.number)
+            if shown and _closed(self._platform.conversations(repository, pull.number)) != json.loads(shown["closed"]):
+                log.info("%s#%d: conversations were closed or opened, the list of findings is written again",
+                         repository, pull.number)
+                self._store.add_post(shown["job"], self._clock())
 
     def _may_be_reviewed(self, repository: str, pull: Pull) -> tuple[bool, str]:
         """Also gives the group of the author, which decides about batches.
@@ -722,6 +739,7 @@ class Service:
         self._refresh(job, name, standing, publish.overview(data, shown, self._address(job), t), t)
         pending = [entry for entry in shown if entry.pending]
         self._store.keep_verdict(job, publish.result(pending), len(pending))
+        self._store.keep_closed(job, _closed(conversations))
 
     def _address(self, job: Job) -> str:
         return f"{self._settings.url}/{job.repository}/pull/{job.number}"
@@ -762,6 +780,7 @@ class Service:
                     may_close = False
                 else:
                     noted = closed = True
+                    conversations[entry.remark.id] = replace(talk, closed=True)
             if noted and closed:
                 self._platform.rewrite_remark(job.repository, entry.remark.id, publish.remark(entry, t, True))
 
@@ -956,6 +975,10 @@ class Service:
         if not settings.enabled:
             raise NotReviewed("skipped", f"switched off in {REPO_FILE}")
         return settings
+
+
+def _closed(conversations: dict[int, Conversation]) -> list[int]:
+    return sorted(comment for comment, talk in conversations.items() if talk.closed)
 
 
 def _help(t: publish.Texts, slug: str) -> str:

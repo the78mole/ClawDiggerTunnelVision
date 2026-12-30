@@ -150,6 +150,9 @@ CREATE TABLE parts (
     data TEXT,
     PRIMARY KEY (job, number)
 ) STRICT;
+""", """
+-- Closed conversations as the list of findings shows them, by the numbers of their first comments.
+ALTER TABLE posts ADD COLUMN closed TEXT NOT NULL DEFAULT '[]';
 """)
 VERSION = len(_SCHEMAS)
 
@@ -671,6 +674,18 @@ class Store:
 
     def keep_verdict(self, job: Job, verdict: str, pending: int) -> None:
         self._db.execute("UPDATE posts SET verdict = ?, pending = ? WHERE job = ?", (verdict, pending, job.id))
+
+    def keep_closed(self, job: Job, closed: list[int]) -> None:
+        self._db.execute("UPDATE posts SET closed = ? WHERE job = ?", (json.dumps(closed), job.id))
+
+    def last_list(self, repository: str, number: int) -> sqlite3.Row | None:
+        """The newest list of findings of a pull request: ``job`` and ``closed``. ``None``: it has none, or it is
+        written just now."""
+        row = self._db.execute(
+            "SELECT job, posts.state, closed, json_array_length(reviews.data, '$.findings') AS findings "
+            "FROM posts JOIN jobs ON jobs.id = posts.job JOIN reviews USING (job) "
+            "WHERE repository = ? AND number = ? ORDER BY posts.job DESC LIMIT 1", (repository, number)).fetchone()
+        return row if row and row["state"] == "done" and row["findings"] else None
 
     def checks(self, repository: str) -> list[sqlite3.Row]:
         """Jobs that have an entry among the checks or should get one, the oldest first.

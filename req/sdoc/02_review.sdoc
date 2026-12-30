@@ -1217,3 +1217,26 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet, de
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-052
+
+[REQUIREMENT]
+MID: b3ec8133f8814556ada4d4fd0d3ddb18
+UID: REV-054
+STATUS: Verified
+STAGE: Base
+TITLE: The list of findings follows the conversations
+STATEMENT: >>>
+When a person closes or opens the conversation of a finding in an open pull request, the service must bring the list of findings, the result and the entry among the checks up to date without another review.
+<<<
+COMMENT: >>>
+[Claude] Derived from a remark by the78mole on 30.12.2026.
+<<<
+COMMENT: >>>
+[DE] Die Liste der Befunde folgt den Unterhaltungen
+
+Aussage: Wenn eine Person die Unterhaltung zu einem Befund in einem offenen Pull Request schließt oder wieder öffnet, muss der Dienst die Liste der Befunde, das Ergebnis und den Eintrag in den Checks ohne ein weiteres Review auf den neuen Stand bringen.
+
+Kommentar: [Claude] Aus einem Hinweis von the78mole vom 30.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-042

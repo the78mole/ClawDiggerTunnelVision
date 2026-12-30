@@ -168,7 +168,8 @@ Dienst nach jedem Befund, der noch offen ist:
 - **Noch offen:** kein zweiter Kommentar. Der Befund bleibt in der Liste des neuesten Reviews.
 - **Neue Befunde:** Sie kommen als weiteres Review, das dann die Liste trägt.
 - **Von Hand geschlossen:** Eine Unterhaltung, die jemand als erledigt markiert hat, zählt als
-  erledigt. Die Liste zeigt das nach dem nächsten Review.
+  erledigt. Die Liste, das Ergebnis und der Eintrag in den Checks zeigen das nach ein bis zwei
+  Minuten, ohne ein weiteres Review. Das gilt auch, wenn jemand die Unterhaltung wieder öffnet.
 
 **Kosten:** Den Code um eine Änderung herum zu lesen kostet mehr als die Änderung selbst. Ein Push
 mit bis zu 400 neuen Zeilen bekommt darum eine Suche und eine Gegenprüfung, statt drei Suchen wie beim
