@@ -31,7 +31,7 @@ def test_image_through_qemu(runner: str) -> None:
 
 
 @pytest.mark.parametrize("runner", [
-    "ubuntu-24.04-arm", "macos-latest", "[self-hosted, linux]", "my-own-runner", "{group: big}",
+    "ubuntu-24.04-arm", "macos-latest", "windows-latest", "[self-hosted, linux]", "my-own-runner", "{group: big}",
     "${{ github.event_name == 'push' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}", "${{ matrix.missing }}"])
 def test_native_and_unknown_runners(runner: str) -> None:
     assert lines(job(runner, QEMU + IMAGE.format("linux/arm64"))) == []
@@ -80,6 +80,8 @@ def test_other_actions() -> None:
     assert lines(job("ubuntu-latest", wheels, "    env:\n      CIBW_ARCHS_LINUX: x86_64 aarch64\n")) == [6]
     assert lines(job("ubuntu-latest", wheels + "        env: {CIBW_ARCHS: native}\n",
                      "    env:\n      CIBW_ARCHS: all\n")) == []
+    own = "    strategy:\n      matrix:\n        os: [ubuntu-24.04-arm, windows-latest]\n    env:\n      CIBW_ARCHS_LINUX: aarch64\n"
+    assert lines(job("${{ matrix.os }}", wheels, own)) == []
 
 
 def test_matrix() -> None:
@@ -99,6 +101,17 @@ def test_matrix() -> None:
     assert lines(job("${{ matrix.os }}", steps, added.format("ubuntu-latest"))) == [15]
     nested = "    strategy:\n      matrix:\n        t: [{os: ubuntu-latest, p: linux/arm64}]\n"
     assert lines(job("${{ matrix.t.os }}", QEMU + IMAGE.format("${{ matrix.t.p }}"), nested)) == [12]
+
+
+@pytest.mark.parametrize(("condition", "runs"), [
+    ("matrix.target == 'aarch64'", False), ("${{ matrix.target != 'AARCH64' }}", True), ("runner.arch == 'ARM64'", False),
+    ("github.ref == 'refs/heads/main' && matrix.target == 'x86_64'", True), ("runner.os == 'Linux'", True),
+    ("contains(matrix.target, 'aarch64')", False), ("matrix.target == 'x' || matrix.other", False), ("always()", True)])
+def test_conditions_of_steps(condition: str, runs: bool) -> None:
+    matrix = ("    strategy:\n      matrix:\n        include:\n          - {target: x86_64, os: ubuntu-latest}\n"
+              "          - {target: aarch64, os: ubuntu-24.04-arm}\n")
+    step = f"      - if: {condition}\n        run: cross test --target aarch64-unknown-linux-gnu\n"
+    assert lines(job("${{ matrix.os }}", step, matrix)) == ([12] if runs else [])
 
 
 def test_native_build_that_only_does_more() -> None:

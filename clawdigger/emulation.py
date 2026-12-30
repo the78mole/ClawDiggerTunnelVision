@@ -22,8 +22,9 @@ import yaml
 RULE = "emulated-arm64"
 MAX_ROWS = 256  # as many jobs as GitHub starts from one matrix
 
-# The runners of GitHub with x86. Everything else can be a runner of the user.
-_X86 = re.compile(r"(?:ubuntu|windows)-(?:latest|slim|\d[\w.]*)(?:-vs\d+)?")
+# The runners of GitHub with Linux on x86. Everything else can be a runner of the user, and only Linux emulates here.
+_X86 = re.compile(r"ubuntu-(?:latest|slim|\d[\w.]*)")
+_CONDITION = re.compile(r"(?:matrix\.([\w.-]+)|(runner\.(?:arch|os)))\s*([!=]=)\s*'([^']*)'")
 _ARM = re.compile(r"\b(?:arm64|aarch64)\b")
 _MATRIX = re.compile(r"\$\{\{\s*matrix\.([\w.-]+)\s*\}\}")
 _VARIABLE = re.compile(r"\$\{\{\s*env\.(\w+)\s*\}\}|\$\{(\w+)\}|\$(\w+)")
@@ -104,6 +105,22 @@ def _script(step: yaml.Node, around: list[yaml.Node], row: dict[str, str]) -> st
                          _COMMENT.sub("", _text(_get(step, "run"), row)))
 
 
+def _runs(step: yaml.Node, row: dict[str, str]) -> bool:
+    """Whether a step runs in this job. If the matrix decides in a way that is not understood here, it does not count."""
+    condition = _text(_get(step, "if"), {}).strip().removeprefix("${{").removesuffix("}}").strip()
+    if condition == "false":
+        return False
+    values = {"runner.arch": "x64", "runner.os": "linux"}
+    for part in condition.split("&&"):
+        if match := _CONDITION.fullmatch(part.strip()):
+            value = values.get(match[2]) or row.get(match[1], "")
+            if (value.lower() == match[4].lower()) != (match[3] == "=="):
+                return False
+        elif re.search(r"\b(?:matrix|runner)\.", part):
+            return False
+    return True
+
+
 def _uses(step: yaml.Node, action: str) -> bool:
     return _text(_get(step, "uses"), {}).lower().startswith((f"{action}@", f"{action}/"))
 
@@ -141,8 +158,6 @@ def _wheels(step: yaml.Node, around: list[yaml.Node], row: dict[str, str]) -> ya
 def _places(step: yaml.Node, around: list[yaml.Node], row: dict[str, str], qemu: bool,
             source: list[str]) -> Iterator[tuple[int, str]]:
     """Line and what runs there."""
-    if _text(_get(step, "if"), {}).strip() == "false":
-        return
     platforms = _get(step, "with", "platforms")
     if qemu and platforms and _uses(step, "docker/build-push-action") and _ARM.search(_text(platforms, row)):
         yield _line(platforms), "this image for arm64 is built"
@@ -169,11 +184,11 @@ def check(data: bytes) -> list[tuple[int, str]]:
     found = set()
     jobs = _get(root, "jobs")
     for _name, job in jobs.value if isinstance(jobs, yaml.MappingNode) else ():
-        steps = _items(_get(job, "steps"))
         for row in _rows(_get(job, "strategy", "matrix")):
             if not _x86(job, row):
                 continue
             around = [job, root]
+            steps = [step for step in _items(_get(job, "steps")) if _runs(step, row)]
             qemu = any(_brings_qemu(step, around, row) for step in steps)
             found |= {place for step in steps for place in _places(step, around, row, qemu, source)}
     return [(line, (f"{what} with emulation on an x86 runner, which takes several times as long as on a native one. GitHub has "
