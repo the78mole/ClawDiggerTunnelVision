@@ -224,6 +224,24 @@ def test_start_keeps_what_was_paid(world: World, checks: Checks) -> None:
     while world.service.work():
         pass
     assert (world.states(), world.answers) == ([(1, "done")], [])
+    assert {(run.command, run.author) for run in world.store.runs("a/b")} == {("", ""), ("review", "mole")}
+
+
+def test_limit_after_a_failed_attempt(world: World, checks: Checks) -> None:
+    """@relation(REV-072, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"})
+    world.answers = [ProviderError("down", Usage())]
+    world.round()
+    job = world.store.latest_job("a/b", 1)
+    assert job is not None and job.attempts == 1
+    world.store.spend(job, "claude-sonnet-5-6", Usage(input=2_900_000), world.now)
+    world.round()
+    job = world.store.latest_job("a/b", 1)
+    assert job is not None and (job.state, job.attempts) == ("waiting", 0)
+    assert "limit" in job.reason or "$" in job.reason
+    assert not can_start_now(vars(job), world.now)
+    world.service.poll()
+    assert "at once" not in checks.runs[0][2].summary
 
 
 @pytest.mark.parametrize(("change", "expected"), [

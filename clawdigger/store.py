@@ -651,9 +651,9 @@ class Store:
             "SELECT command, author, commands.comment AS run, 0 AS asked, 0 AS deep, 0 AS force, model, TOTAL(dollars) AS dollars "
             "FROM commands LEFT JOIN spending ON spending.comment = commands.comment "
             "WHERE repository = :name AND command != '' GROUP BY commands.comment, model "
-            # A review in batches always began by itself, also if a person has asked for it since then.
+            # What began by itself has a group or batches, also if a person has asked for it since then.
             "UNION ALL SELECT IIF(number, '', 'whole' || IIF(deep, ' deep', '')), '', jobs.id, "
-            "number AND requested AND batch_since IS NULL, deep, force, spending.model, "
+            "number AND requested AND author_group = '' AND batch_since IS NULL, deep, force, spending.model, "
             "TOTAL(dollars) FROM spending JOIN jobs ON jobs.id = job "
             "WHERE repository = :name AND spending.comment IS NULL GROUP BY jobs.id, spending.model",
             {"name": repository})
