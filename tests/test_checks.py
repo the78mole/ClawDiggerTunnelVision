@@ -237,8 +237,8 @@ def test_limit_after_a_failed_attempt(world: World, checks: Checks) -> None:
     world.store.spend(job, "claude-sonnet-5-6", Usage(input=2_900_000), world.now)
     world.round()
     job = world.store.latest_job("a/b", 1)
-    assert job is not None and (job.state, job.attempts) == ("waiting", 0)
-    assert "limit" in job.reason or "$" in job.reason
+    assert job is not None and (job.state, job.attempts) == ("waiting", 1)
+    assert job.reason.startswith("limit: ")
     assert not can_start_now(vars(job), world.now)
     world.service.poll()
     assert "at once" not in checks.runs[0][2].summary
@@ -246,7 +246,7 @@ def test_limit_after_a_failed_attempt(world: World, checks: Checks) -> None:
 
 @pytest.mark.parametrize(("change", "expected"), [
     ({}, True), ({"requested": 1}, False), ({"number": 0}, False), ({"ready_at": 5}, False),
-    ({"reason": "a limit"}, False), ({"reason": "down", "attempts": 1}, True), ({"state": "running"}, False),
+    ({"reason": "a limit"}, False), ({"reason": "down", "attempts": 1}, True), ({"reason": "limit: x", "attempts": 1}, False), ({"state": "running"}, False),
     ({"state": "batch", "batch_since": 1.0, "ready_at": 5}, True), ({"state": "running", "batch_since": 1.0}, True),
     ({"state": "done", "batch_since": 1.0}, False)])
 def test_what_can_be_started(change: dict[str, Any], expected: bool) -> None:

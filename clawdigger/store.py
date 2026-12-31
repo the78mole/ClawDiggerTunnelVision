@@ -18,6 +18,9 @@ from clawdigger.commands import Command
 from clawdigger.provider import Answer, Usage
 from clawdigger.review import Progress
 
+#: Begins the reason of a job that waits for a limit. Failed attempts from before are still counted then.
+LIMIT = "limit: "
+
 #: In the place of a person, if somebody without a sign-in pressed a button there. No account can have this name.
 WEB_PAGE = "web page"
 
@@ -230,7 +233,12 @@ def can_start_now(job: Mapping[str, Any], now: float) -> bool:
         return False
     if job["batch_since"] is not None:
         return job["state"] in ("batch", "running")
-    return job["state"] == "waiting" and job["ready_at"] > now and (job["attempts"] > 0 or not job["reason"])
+    return job["state"] == "waiting" and job["ready_at"] > now and (not job["reason"] or waits_for_attempt(job))
+
+
+def waits_for_attempt(job: Mapping[str, Any]) -> bool:
+    """Whether a waiting job has failed and waits for its next attempt, and not for a limit."""
+    return job["attempts"] > 0 and not job["reason"].startswith(LIMIT)
 
 
 class StoreError(Exception):

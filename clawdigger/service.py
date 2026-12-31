@@ -59,7 +59,7 @@ from clawdigger.settings import (
     for_repository,
 )
 from clawdigger.snapshot import Snapshot, SnapshotError
-from clawdigger.store import NOTE_MARK, WEB_PAGE, Job, Store, can_start_now
+from clawdigger.store import LIMIT, NOTE_MARK, WEB_PAGE, Job, Store, can_start_now
 from clawdigger.texts import Texts, translate
 from clawdigger.wake import Wake
 
@@ -1039,8 +1039,7 @@ class Service:
                 self._tell(job, "The review waits about {} h: {}.", math.ceil((decision.ready_at - now) / 3600),
                            decision.reason, force=True)
             log.info("%s: waits, %s", name, decision.reason)
-            # Without the failed attempts, or this would look like a wait for the next one.
-            self._store.postpone(job, decision.ready_at, decision.reason, 0)
+            self._store.postpone(job, decision.ready_at, LIMIT + decision.reason)
             return
         if not begun:
             log.info("%s: review with %s starts%s, %d lines, about %.2f $", name, settings.model,

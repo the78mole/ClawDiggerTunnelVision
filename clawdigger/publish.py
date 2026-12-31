@@ -21,6 +21,7 @@ from urllib.parse import quote
 
 from clawdigger.platform import Check, Conversation, Placed, Remark
 from clawdigger.review import SEVERITIES
+from clawdigger.store import waits_for_attempt
 from clawdigger.texts import Texts
 
 #: GitHub refuses comments with more than 65536 characters.
@@ -396,7 +397,7 @@ def check(row: Mapping[str, Any], t: Texts, now: float, command: str) -> Check |
     state, post = row["state"], row["post"]
     start = f" {t('`{}` starts it at once.', command)}" if command else ""
     if state == "waiting":
-        text = t("An attempt failed. The next one starts by itself.") if row["attempts"] else (
+        text = t("An attempt failed. The next one starts by itself.") if waits_for_attempt(row) else (
             safe(row["reason"]) or t("It starts by itself."))
         return Check("queued", "", _waits(row, t, now), text + start)
     if state in ("running", "batch"):
