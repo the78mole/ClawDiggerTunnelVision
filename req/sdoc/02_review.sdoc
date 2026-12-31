@@ -1219,6 +1219,29 @@ RELATIONS:
   VALUE: REV-060
 
 [REQUIREMENT]
+MID: 75d876bfe6744a78b382b2638a2b6814
+UID: REV-064
+STATUS: Agreed
+STAGE: Base
+TITLE: Check of the code for prompt injection
+STATEMENT: >>>
+The service must have an additional check that looks in the reviewed code for places where text from outsiders can change the instructions to a language model or an agent (prompt injection). The check must be switched off until a setting names it.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole of 31.12.2026. Text from outsiders is, for example, input of users, web pages, files, issues or results of tools. This is about holes in the reviewed project, not about the protection of ClawDigger itself against instructions in a pull request.
+<<<
+COMMENT: >>>
+[DE] Prüfung des Codes auf Prompt Injection
+
+Aussage: Der Dienst muss eine zusätzliche Prüfung haben, die im geprüften Code Stellen sucht, an denen Text von Außenstehenden die Anweisungen an ein Sprachmodell oder einen Agenten verändern kann (Prompt Injection). Die Prüfung muss ausgeschaltet sein, bis eine Einstellung sie nennt.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Text von Außenstehenden sind zum Beispiel Eingaben von Nutzern, Webseiten, Dateien, Issues oder Ergebnisse von Werkzeugen. Es geht um Lücken im geprüften Projekt, nicht um den Schutz von ClawDigger selbst vor Anweisungen in einem Pull Request.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-060
+
+[REQUIREMENT]
 MID: 4f754533555547fbb28c6c7094864161
 UID: REV-048
 STATUS: Verified
