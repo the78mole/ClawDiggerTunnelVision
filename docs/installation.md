@@ -453,7 +453,9 @@ Both can be combined. What applies to every review of a whole repository:
 - The review runs in parts of about 2000 lines. The limits hold before every part. If they are
   used up, it waits and goes on by itself, so a large repository can take several days.
 - Reviews of pull requests come first between two parts, but they share the same limits.
-- If you stop it, parts that have begun are still finished. The finished parts become the result.
+- *Stop* begins no new part, but parts that have begun are still finished and go on to cost money.
+  *Stop at once* gives them up, too: waiting batches are taken back and only cost something if the
+  model is already working on them. Finished parts become the result either way.
 - Data, generated files, drawings and files above 400 kB are left out.
 - With the additional rules for `kicad`, schematics and boards count with the size of their
   description in words, so larger ones are reviewed, too.

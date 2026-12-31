@@ -28,6 +28,7 @@ from urllib.parse import parse_qs, parse_qsl, quote, urlsplit
 from clawdigger import limits, project, signin
 from clawdigger.control import Control
 from clawdigger.github import Send, send
+from clawdigger.provider import BATCH_SHARE
 from clawdigger.publish import confidential
 from clawdigger.settings import Settings
 from clawdigger.signin import SignIn, SignInError
@@ -137,8 +138,16 @@ _GERMAN = {
         "Teilen und läuft von selbst weiter. Reviews von Pull Requests kommen zuerst dran, müssen dann aber auch auf die "
         "Limits warten.",
     "{} of {} parts are finished, {} of about {}.": "{} von {} Teilen sind fertig, {} von rund {}.",
-    "If you stop it, a part that has begun is still finished. What is finished becomes the result.":
-        "Beendest du es, läuft ein begonnener Teil noch fertig. Was fertig ist, wird zum Ergebnis.",
+    "Stop at once": "Sofort stoppen", "What is the difference?": "Was ist der Unterschied?",
+    "No new part begins. Parts that have begun are still finished, which goes on to cost money and can take hours with "
+    "the Batch API.":
+        "Es beginnt kein neuer Teil. Begonnene Teile laufen noch fertig. Das kostet weiter Geld und kann mit der Batch API "
+        "Stunden dauern.",
+    "Parts that have begun are given up, too. What they have cost is lost. Waiting batches are taken back and only cost "
+    "something if the model is already working on them.":
+        "Auch begonnene Teile werden aufgegeben. Was sie gekostet haben, ist verloren. Wartende Batches werden "
+        "zurückgenommen und kosten nur etwas, wenn das Modell schon daran arbeitet.",
+    "Finished parts become the result either way.": "Fertige Teile werden in beiden Fällen zum Ergebnis.",
     "Last time:": "Zuletzt:",
     "Repository": "Repository", "Total": "Summe", "Day": "Tag", "This page does not exist.": "Diese Seite gibt es nicht.",
     "Sign in": "Anmelden", "Sign out": "Abmelden", "Sign in with GitHub": "Mit GitHub anmelden", "Name": "Name",
@@ -406,7 +415,7 @@ class Page(Frame):
             text = self._t("It uses the same limits as the reviews of pull requests. If they are used up, it waits "
                            "between two parts and goes on by itself. Reviews of pull requests come first, but then also "
                            "have to wait for the limits.")
-            half = self._t("or {} with the Batch API", self._dollars(job.estimate / 2))
+            half = self._t("or {} with the Batch API", self._dollars(job.estimate * BATCH_SHARE))
             return (f'<p><span class="number">{self._t("About {}", self._dollars(job.estimate))}</span> {half}</p>'
                     f'<p>{facts}</p><form method="post" action="{_address(name)}">{self._start_whole(job)}</form>'
                     f'<p class="quiet">{text}</p>{self._limits()}')
@@ -422,17 +431,30 @@ class Page(Frame):
         reason = f": {_e(plain(job.reason))}" if job.reason else ""
         so_far = self._t("{} of {} parts are finished, {} of about {}.", count["done"], count["total"],
                          self._dollars(self._store.cost(job)), self._dollars(job.estimate))
-        stop = form.format(self._button(f"stop-{job.id}", "Stop")) if count["open"] and not result["ended"] else ""
-        text = self._t("If you stop it, a part that has begun is still finished. What is finished becomes the result.")
-        return f'<p>{state}{reason}</p><p>{so_far}</p>{stop}<p class="quiet">{text}</p>'
+        buttons = [] if result["ended"] else [self._button(f"stop-{job.id}", "Stop")]
+        if job.model:  # otherwise nothing has begun, and both would do the same
+            buttons += [self._button(f"abort-{job.id}", "Stop at once"), self._about_stopping()]
+        stop = form.format("".join(buttons)) if count["open"] else ""
+        return f'<p>{state}{reason}</p><p>{so_far}</p>{stop}'
+
+    def _about_stopping(self) -> str:
+        """Shows itself under the mouse and with the keyboard focus, which a touch also gives. @relation(REV-076, scope=function)"""
+        rows = [("Stop", ("No new part begins. Parts that have begun are still finished, which goes on to cost money and can "
+                          "take hours with the Batch API.")),
+                ("Stop at once", ("Parts that have begun are given up, too. What they have cost is lost. Waiting batches are "
+                                  "taken back and only cost something if the model is already working on them."))]
+        text = "".join(f"<span><strong>{self._t(name)}:</strong> {self._t(what)}</span>" for name, what in rows)
+        return (f'<span class="info" tabindex="0" role="button" aria-label="{self._t("What is the difference?")}" '
+                f'aria-describedby="about-stopping">ⓘ<span class="tip" role="tooltip" id="about-stopping">{text}'
+                f'<span>{self._t("Finished parts become the result either way.")}</span></span></span>')
 
     def _start_whole(self, job: Job) -> str:
-        """The first button is the one that the Enter key presses. In the field for the time, it must not start at once.
+        """The Enter key presses the first button. That one does nothing outside of a dialog, so only a button that
+        somebody chooses starts something.
 
         @relation(REV-073, REV-074, REV-075, scope=function)
         """
-        later = f'name="action" value="later-{job.id}"'
-        return (f'<button {later} hidden></button><label class="choice"><input type="checkbox" name="batch" value="on">'
+        return ('<button formmethod="dialog" hidden></button><label class="choice"><input type="checkbox" name="batch" value="on">'
                 f'{self._t("Use the Batch API: half the price, but it takes many hours")}</label>'
                 f'<div class="only-batch"><label class="choice">{self._t("Finished by about (optional)")}'
                 '<input type="time" name="by"></label><p class="quiet">'
@@ -443,7 +465,7 @@ class Page(Frame):
                 f'<details><summary class="button">{self._t("Start scheduled")}</summary><div class="switch">'
                 f'<input type="time" name="at" value="{self._settings.whole_start}" required '
                 f'aria-label="{self._t("Start scheduled")}">'
-                f'<button {later}>{self._t("Start at this time")}</button></div>'
+                f'{self._button(f"later-{job.id}", "Start at this time")}</div>'
                 f'<p class="quiet">{self._t("The review starts when this time comes next, and reviews the commit named above.")}'
                 '</p></details>')
 
@@ -682,11 +704,11 @@ def _order(body: bytes, now: float) -> str:
     action = fields.pop("action", "")
     if action in ("pause", "end", "standard", "deep") and len(pairs) == 1:
         return action
-    match = re.fullmatch(r"(start|later|stop)-([0-9]{1,15})", action)
+    match = re.fullmatch(r"(start|later|stop|abort)-([0-9]{1,15})", action)
     if match is None or len(fields) + 1 != len(pairs) or not fields.keys() <= {"batch", "at", "by"}:
         return ""
-    if match[1] == "stop":
-        return f"stop {match[2]}"
+    if match[1] in ("stop", "abort"):
+        return f"{match[1]} {match[2]}"
     order, start = f"start {match[2]}", now
     batch, by = fields.get("batch") == "on", fields.get("by", "")
     if any(value and not re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", value) for value in (fields.get("at"), by)):

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from clawdigger.commands import Command
-from clawdigger.provider import Answer, Usage
+from clawdigger.provider import BATCH_SHARE, Answer, Usage
 from clawdigger.review import Progress
 
 #: Begins the reason of a job that waits for a limit. Failed attempts from before are still counted then.
@@ -554,8 +554,8 @@ class Store:
     def start_whole(self, job: Job, ready_at: float, batch: bool, finish_by: float | None = None) -> None:
         """Somebody has confirmed the offer. The estimate then is the one for the chosen price."""
         with self._transaction():
-            self._db.execute("UPDATE jobs SET state = 'waiting', ready_at = ?, estimate = estimate / ? WHERE id = ?",
-                             (ready_at, 2 if batch else 1, job.id))
+            self._db.execute("UPDATE jobs SET state = 'waiting', ready_at = ?, estimate = estimate * ? WHERE id = ?",
+                             (ready_at, BATCH_SHARE if batch else 1, job.id))
             self._db.execute("UPDATE whole_reviews SET batch = ?, finish_by = ? WHERE job = ?", (batch, finish_by, job.id))
 
     def next_part(self, job: Job) -> sqlite3.Row | None:
@@ -640,6 +640,14 @@ class Store:
         self._db.execute(f"DELETE FROM conversations WHERE {chosen}", (job.id, part))  # noqa: S608 (fixed texts only)
         self._db.execute(f"DELETE FROM answers WHERE {chosen}", (job.id, part))  # noqa: S608 (fixed texts only)
 
+    def abort_parts(self, job: Job, now: float, reason: str) -> None:
+        """Only the finished parts stay, with or without batches. What runs just now notices that no part is open."""
+        with self._transaction():
+            self._db.execute("UPDATE parts SET skipped = 1 WHERE job = ? AND data IS NULL", (job.id,))
+            self._db.execute("UPDATE whole_reviews SET ended = ? WHERE job = ?", (reason, job.id))
+            self._db.execute("UPDATE jobs SET ready_at = ? WHERE id = ? AND state IN ('waiting', 'batch')", (now, job.id))
+            self._drop_conversations(job)
+
     def give_up_parts(self, job: Job) -> None:
         """Whatever has begun in batches gets no result any more."""
         with self._transaction():
@@ -673,9 +681,11 @@ class Store:
             "SELECT TOTAL(MAX(0, estimate - (SELECT TOTAL(dollars) FROM spending WHERE job = jobs.id))) "
             "FROM jobs WHERE state = 'batch' AND number > 0").fetchone()[0]
         return pulls + self._db.execute(
-            "SELECT TOTAL(estimate * lines / (SELECT SUM(lines) FROM parts WHERE job = jobs.id)) FROM parts "
-            "JOIN jobs ON jobs.id = parts.job WHERE begun AND data IS NULL AND NOT skipped "
-            "AND state IN ('batch', 'running')").fetchone()[0]
+            "SELECT TOTAL(MAX(0, estimate * begun_lines / all_lines - "
+            "((SELECT TOTAL(dollars) FROM spending WHERE job = jobs.id) - finished))) FROM jobs JOIN (SELECT job, "
+            "SUM(lines) AS all_lines, SUM(IIF(begun AND data IS NULL AND NOT skipped, lines, 0)) AS begun_lines, "
+            "TOTAL(json_extract(data, '$.cost')) AS finished FROM parts GROUP BY job) AS parts ON parts.job = jobs.id "
+            "WHERE state IN ('batch', 'running')").fetchone()[0]
 
     def conversation(self, job: Job, part: int = 0) -> str | None:
         row = self._db.execute("SELECT data FROM conversations WHERE job = ? AND part = ?", (job.id, part)).fetchone()

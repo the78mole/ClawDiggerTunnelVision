@@ -348,7 +348,7 @@ def test_whole_repository_in_batches_and_at_a_time(site: Site) -> None:
     assert "or 6.25 $ with the Batch API" in page
     assert 'type="time" name="at" value="04:00"' in page
     assert 'http-equiv="refresh"' not in page  # it would undo what somebody is choosing
-    assert page.index(f'value="later-{number}"') < page.index(f'value="start-{number}"')  # for the Enter key
+    assert '<button formmethod="dialog" hidden></button><label' in page  # the Enter key presses the first button
     assert site.send(f"batch=on&at=04%3A00&action=start-{number}") == 303
     assert order.read_text() == f"start {number} batch"
     assert site.send(f"batch=on&by=&at=04%3A00&action=start-{number}") == 303
@@ -374,8 +374,19 @@ def test_whole_repository_in_batches_and_at_a_time(site: Site) -> None:
     assert ", with the Batch API, finished by about " in page
     assert "of about 6.25 $" in page
     assert f'value="stop-{number}">Stop<' in page
+    assert f'value="abort-{number}"' not in page  # nothing has begun
+    site.store.begin(job, "claude-sonnet-5-6", 6.25, NOW)
+    site.store.begin_part(job, 1)
+    _, page = site.get("/repositories/a/b")
+    assert f'value="stop-{number}">Stop</button><button name="action" value="abort-{number}">Stop at once<' in page
+    assert 'role="tooltip"' in page
+    assert site.send(f"action=abort-{number}") == 303
+    assert order.read_text() == f"abort {number}"
+    order.unlink()
     site.store.stop_parts(job, NOW, "stopped")
-    assert f'value="stop-{number}"' not in site.get("/repositories/a/b")[1]
+    _, page = site.get("/repositories/a/b")
+    assert f'value="stop-{number}"' not in page
+    assert f'value="abort-{number}"' in page
 
 
 @pytest.mark.parametrize(("clock_time", "hours"), [("13:00", 1), ("12:00", 24), ("11:30", 23.5)])

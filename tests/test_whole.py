@@ -463,7 +463,7 @@ def test_parts_wait_for_their_batches_side_by_side(world: Whole, monkeypatch: py
     start_in_batches(world)
     assert world.job().estimate == pytest.approx(full / 2)
     assert (world.job().state, len(world.batches.sent)) == ("batch", 2)
-    assert 0 < world.store.reserved() <= full / 2
+    assert world.store.reserved() == pytest.approx(full / 2)
     world.push(1, {"d.py": "d = 1\n"})  # a pull request does not wait for them
     world.service.poll()
     world.now += 600
@@ -471,7 +471,9 @@ def test_parts_wait_for_their_batches_side_by_side(world: Whole, monkeypatch: py
     world.work()
     assert (1, "done") in world.states()
     world.batches.answers = [answer({"findings": [finding(path="b.py")]})]
+    reserved = world.store.reserved()
     end_batches(world, 1)  # the second part overtakes the first one
+    assert world.store.reserved() == pytest.approx(reserved - 0.1)  # what is spent counts only once
     assert len(world.batches.sent) == 3
     world.service = world.new_service()  # a restart loses nothing
     world.batches.answers = [answer(), *[answer(NONE | {"decisions": [decision(1, "keep")]}) for _ in range(6)]]
@@ -610,3 +612,57 @@ def test_time_that_is_too_short_for_batches(world: Whole) -> None:
     world.batches.answers = [answer(NONE)] * 6
     start_in_batches(world, f" by={world.now + 60:.0f}")
     assert (world.job().state, world.batches.sent, len(world.batches.direct)) == ("done", [], 6)
+
+
+@pytest.mark.parametrize("finished", [0, 1])
+def test_stop_at_once_takes_back_the_batches(world: Whole, finished: int) -> None:
+    """@relation(REV-076, scope=function)"""
+    start_in_batches(world)
+    world.batches.answers = [answer(NONE)] * 3
+    for number in (0, 2, 3)[:3 * finished]:
+        end_batches(world, number)
+    world.order(f"stop {world.job().id}")
+    world.work()
+    assert world.job().state == "batch"  # this one lets them finish
+    world.order(f"abort {world.job().id}")
+    world.now += 31
+    world.work()
+    assert world.job().state == ("done" if finished else "skipped")
+    assert world.batches.states.count("canceling") == 2 - finished
+    if finished:
+        assert (world.data()["parts"], world.data()["ended"]) == ({"done": 1, "total": 2}, "stopped at once on the web page")
+    assert world.store.reserved() == 0
+
+
+@pytest.mark.parametrize("batch", ["", " batch"])
+def test_stop_at_once_while_the_model_answers(world: Whole, monkeypatch: pytest.MonkeyPatch, batch: str) -> None:
+    """@relation(REV-076, scope=function)"""
+    world.order("standard")
+    world.answers = [NONE] * 6
+    world.batches.answers = [answer(NONE)] * 6
+    spend = world.store.spend
+
+    def stop(job: Any, *more: Any) -> None:
+        spend(job, *more)
+        world.order(f"abort {job.id}")
+
+    monkeypatch.setattr(world.store, "spend", stop)
+    world.order(f"start {world.job().id}{batch}" + (f" by={world.now:.0f}" if batch else ""))  # both without batches
+    world.work()
+    assert (world.job().state, world.job().reason) == ("skipped", "stopped at once on the web page")
+    assert len(world.store.spent()) == 1  # the answer that was on its way is paid, and there is no other one
+
+
+def test_batch_that_is_sent_during_the_stop_is_taken_back(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-076, scope=function)"""
+    create = world.batches.create
+
+    def stopped(requests: Any) -> Any:
+        world.order(f"abort {world.job().id}")
+        return create(requests)
+
+    monkeypatch.setattr(world.batches, "create", stopped)
+    start_in_batches(world)
+    world.now += 31
+    world.work()
+    assert (world.job().state, world.batches.states) == ("skipped", ["canceling"])

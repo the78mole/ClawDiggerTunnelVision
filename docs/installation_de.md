@@ -469,7 +469,9 @@ Beides lässt sich kombinieren. Für jedes Review eines ganzen Repositorys gilt:
   Tage dauern.
 - Reviews von Pull Requests kommen zwischen zwei Teilen zuerst dran, teilen sich aber dieselben
   Limits.
-- Beendest du es, laufen begonnene Teile noch fertig. Die fertigen Teile werden zum Ergebnis.
+- *Beenden* beginnt keinen neuen Teil, begonnene laufen aber fertig und kosten weiter Geld.
+  *Sofort stoppen* gibt auch sie auf: Wartende Batches werden zurückgenommen und kosten nur etwas,
+  wenn das Modell schon daran arbeitet. Fertige Teile werden in beiden Fällen zum Ergebnis.
 - Daten, erzeugte Dateien, Zeichnungen und Dateien über 400 kB bleiben außen vor.
 - Mit den zusätzlichen Regeln für `kicad` zählen Schaltpläne und Platinen mit der Größe ihrer
   Beschreibung in Worten. So werden auch größere geprüft.

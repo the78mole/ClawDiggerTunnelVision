@@ -18,6 +18,8 @@ PRICES = {
     "claude-opus-5-5": (4.0, 20.0, 0.20),
     "claude-fable-5-2": (8.0, 40.0, 0.20),
 }
+#: What a batch costs of these prices.
+BATCH_SHARE = 0.5
 #: Models that only write the reviewer's guide, for short prompts and for prompts of more than LONG_PROMPT tokens.
 SMALL_PRICES = {"claude-haiku-5-5": ((0.10, 0.50, 0.01), (0.50, 2.50, 0.05))}
 LONG_PROMPT = 100_000
@@ -170,7 +172,7 @@ class AnthropicProvider:
     def _count(self, message: Any, batched: bool) -> Usage:
         used = _usage(message.usage)
         if batched:
-            used.saved = used.cost(self.model) / 2
+            used.saved = used.cost(self.model) * (1 - BATCH_SHARE)
         return used
 
     def _load(self) -> Conversation | None:

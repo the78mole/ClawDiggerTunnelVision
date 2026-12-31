@@ -39,6 +39,7 @@ from clawdigger.platform import (
     Spoken,
 )
 from clawdigger.provider import (
+    BATCH_SHARE,
     Answer,
     AnthropicProvider,
     BatchProvider,
@@ -110,6 +111,9 @@ PAUSED = "the repository is paused"
 
 #: Reason of a review of a whole repository that a person has stopped.
 STOPPED = "stopped on the web page"
+
+#: The same if the parts that had begun were not finished either.
+ABORTED = "stopped at once on the web page"
 NOT_CARRIED_OUT = ("ClawDigger is paused for this repository and has not carried out the command. "
                    "Write it again when the pause ends.")
 
@@ -121,6 +125,10 @@ class NotReviewed(Exception):  # no error, but the reason why there is no review
         super().__init__(reason)
         self.state = state
         self.over_limit = over_limit
+
+
+class Aborted(Exception):  # no error, a person wants it
+    """A person has stopped the review of a whole repository at once, while a part of it was running."""
 
 
 class NewProvider(Protocol):
@@ -543,6 +551,8 @@ class Service:
             at = max((float(word) for word in more if word.isdecimal()), default=now)
             by = next((float(word[3:]) for word in more if word.startswith("by=")), None)
             self._store.start_whole(job, max(now, at), "batch" in more, by)
+        elif name == "abort" and job.state != "offered":
+            self._store.abort_parts(job, now, ABORTED)
         elif name == "stop" and job.state == "offered":
             self._store.finish(job, "skipped", "not started")
         elif name == "stop" and self._store.whole_result(job)["batch"]:
@@ -583,7 +593,7 @@ class Service:
             return
         if part is None and not self._store.parts(job)["done"]:
             ended = self._store.whole_result(job)["ended"]
-            raise NotReviewed("skipped" if ended == STOPPED else "failed", ended)
+            raise NotReviewed("skipped" if ended in (STOPPED, ABORTED) else "failed", ended)
         folder = self._fetch(job)
         stopped = self._store.whole_result(job)["ended"]  # only now, because the fetch takes a while
         if part and not begun and stopped:
@@ -608,9 +618,14 @@ class Service:
                  part["lines"], dollars)
         job = self._store.begin(job, settings.model, job.estimate, None)
         shown = whole.snapshot(folder, job.head, settings, json.loads(part["files"]))
-        inner = self._new_inner(job, settings.model, settings.effort, True)
-        result = review(shown, KeepingProvider(inner, self._store, job), "", settings,
-                        lambda chosen: analysers.run(chosen, check=self._check, packs=settings.rules), job.marker, texts=texts)
+        inner = self._new_inner(job, settings.model, settings.effort, True, can_abort=True)
+        try:
+            result = review(shown, KeepingProvider(inner, self._store, job), "", settings,
+                            lambda chosen: analysers.run(chosen, check=self._check, packs=settings.rules), job.marker,
+                            texts=texts)
+        except Aborted:
+            self._store.postpone(job, self._clock(), "", 0)
+            return
         self._store.keep_part(job, part["number"], output.data(result), self._clock())
 
     def _review_in_batches(self, job: Job, name: str) -> None:
@@ -638,7 +653,7 @@ class Service:
         waiting = [part for part in parts if not part["begun"]]
         if waiting and len(begun) < BATCH_PARTS:
             part = waiting[0]
-            decision = self._may_begin(job, self._estimate(model, part["lines"]) / (1 if hurry else 2))
+            decision = self._may_begin(job, self._estimate(model, part["lines"]) * (1 if hurry else BATCH_SHARE))
             if decision.start:
                 job = self._store.begin(job, model, job.estimate, now)
                 if self._store.begin_part(job, part["number"]):
@@ -690,10 +705,10 @@ class Service:
 
         try:
             shown = whole.snapshot(folder, job.head, settings, json.loads(part["files"]))
-            inner = self._new_inner(job, settings.model, settings.effort, hurry, number)
+            inner = self._new_inner(job, settings.model, settings.effort, hurry, number, can_abort=True)
             result = review(shown, KeepingProvider(inner, self._store, job, number), "", settings, analyse, job.marker,
                             texts=self._texts(settings.language, job))
-        except BatchWaiting:
+        except (BatchWaiting, Aborted):
             self._store.postpone(job, self._clock(), "", 0)
             return
         except Exception as error:  # noqa: BLE001 - logged there, and the other parts must go on
@@ -715,6 +730,7 @@ class Service:
             self._store.stop_parts(job, now, f"{type(error).__name__}: {error}", failed=part["number"])
 
     def _finish_whole(self, job: Job, name: str, shown: Snapshot, settings: ReviewSettings, texts: Texts) -> None:
+        self._store.give_up_parts(job)  # of a part that has sent its next batch while somebody stopped it at once
         count = self._store.parts(job)
         result = whole.combine(self._store.finished_parts(job), shown, settings, texts)
         data = whole.data(result, count["done"], count["total"], self._store.left_out(job),
@@ -1098,9 +1114,16 @@ class Service:
             except ProviderError as error:
                 log.warning("batch %s: %s", batch, error)
 
-    def _new_inner(self, job: Job, model: str, effort: str, hurry: bool, part: int = 0) -> Provider:
+    def _new_inner(self, job: Job, model: str, effort: str, hurry: bool, part: int = 0,
+                   can_abort: bool = False) -> Provider:
+        """With ``can_abort``, the review ends after the answer that the model is just writing. That one is paid anyway.
+
+        @relation(REV-076, scope=function)
+        """
         def on_usage(usage: Usage) -> None:
             self._store.spend(job, model, usage, self._clock())
+            if can_abort and not self._store.parts(job)["open"]:
+                raise Aborted
 
         if job.batch_since is None:
             return self._provider(model, effort, on_usage)
@@ -1150,7 +1173,7 @@ class Service:
         dollars = limits.estimate(settings.model, lines, self._store.earlier_reviews(settings.model))
         batch = not begun and not job.requested and job.author_group in settings.batch
         if batch:
-            dollars /= 2
+            dollars *= BATCH_SHARE
         now = self._clock()
         spent = self._store.spent()
         decision = limits.decide(limits.windows(self._settings.limits, spent, now), dollars, job.force or begun)

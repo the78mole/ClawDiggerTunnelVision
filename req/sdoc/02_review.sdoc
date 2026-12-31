@@ -903,17 +903,17 @@ STATUS: Implemented
 STAGE: Base
 TITLE: Requested reviews start at once
 STATEMENT: >>>
-A review that a person requests must not wait for the Batch API.
+A review that a person requests must not wait for the Batch API, except for a review of a whole repository if the person has chosen it.
 <<<
 COMMENT: >>>
-[Claude] Derived from the specification by the78mole of 30.12.2026.
+[Claude] Derived from the specification by the78mole of 30.12.2026. The exception follows the request of 31.12.2026, see REV-073.
 <<<
 COMMENT: >>>
 [DE] Angeforderte Reviews sofort
 
-Aussage: Ein Review, das eine Person anfordert, darf nicht auf die Batch API warten.
+Aussage: Ein Review, das eine Person anfordert, darf nicht auf die Batch API warten, außer beim Review eines ganzen Repositorys, wenn die Person sie gewählt hat.
 
-Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet.
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 30.12.2026 abgeleitet. Die Ausnahme folgt dem Wunsch vom 31.12.2026, siehe REV-073.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -1637,3 +1637,26 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Da
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-073
+
+[REQUIREMENT]
+MID: 5be9e4731c014a86a2b6fde509c9e99b
+UID: REV-076
+STATUS: Verified
+STAGE: Base
+TITLE: Stop the review of a whole repository at once
+STATEMENT: >>>
+Besides the button that lets parts finish that have begun, the web page must offer one that stops the review of a whole repository at once and takes back waiting batches. An info symbol next to the buttons must explain the difference.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026.
+<<<
+COMMENT: >>>
+[DE] Das Review eines ganzen Repositorys sofort stoppen
+
+Aussage: Neben dem Knopf, der begonnene Teile fertig laufen lässt, muss die Webseite einen anbieten, der das Review eines ganzen Repositorys sofort stoppt und wartende Batches zurücknimmt. Ein Info-Symbol neben den Knöpfen muss den Unterschied erklären.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-052
