@@ -80,7 +80,7 @@ def server(settings: Settings, secret: str, address: tuple[str, int]) -> Threadi
             if not re.fullmatch(r"[0-9]{1,10}", length):
                 return self._send(HTTPStatus.LENGTH_REQUIRED)
             if int(length) > MAX_BODY:
-                log.warning("webhook refused: %s bytes", length)
+                log.warning("webhook refused: more than %d bytes", MAX_BODY)
                 return self._send(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
             signature = self.headers.get("X-Hub-Signature-256", "")
             # A request without a signature is refused before anything is read.
@@ -97,7 +97,7 @@ def server(settings: Settings, secret: str, address: tuple[str, int]) -> Threadi
             except OSError as error:
                 log.error("%s: %s", name, error)
                 return self._send(HTTPStatus.INTERNAL_SERVER_ERROR)
-            log.info("%s: %s", name, event)
+            log.info("%s: named by a webhook", name)
             return self._send(HTTPStatus.ACCEPTED, "the service looks at it")
 
         def _send(self, status: HTTPStatus, text: str = "") -> None:
