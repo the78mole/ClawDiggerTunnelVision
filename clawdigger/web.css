@@ -16,6 +16,8 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+#stale { max-width: 70rem; margin: 0 auto; padding: 1rem 1rem 0; }
+#stale:empty { display: none; }
 header, main { max-width: 70rem; margin: 0 auto; padding: 0 1rem; }
 header { display: flex; flex-wrap: wrap; gap: 0 1.5rem; align-items: center; padding-top: 1rem; }
 .brand { display: flex; gap: .625rem; align-items: center; }

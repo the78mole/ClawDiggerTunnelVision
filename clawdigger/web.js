@@ -23,18 +23,36 @@ function update(shown, before, after) {
     return;
   }
   const [now, old, fresh] = [shown, before, after].map((node) => [...node.childNodes]);
-  // What is equal at the beginning and at the end stays, so a new first row of a table leaves the others alone.
-  let start = 0;
-  while (start < old.length && start < fresh.length && old[start].isEqualNode(fresh[start])) start++;
-  let end = 0;
-  while (end < Math.min(old.length, fresh.length) - start && old.at(-1 - end).isEqualNode(fresh.at(-1 - end))) end++;
-  const next = now[now.length - end] ?? null;
-  const [oldEnd, freshEnd] = [old.length - end, fresh.length - end];
-  for (let at = start; at < Math.max(oldEnd, freshEnd); at++) {
-    if (at >= freshEnd) now[at].remove();
-    else if (at >= oldEnd) shown.insertBefore(document.importNode(fresh[at], true), next);
-    else update(now[at], old[at], fresh[at]);
+  align(shown, now, old, fresh, 0, old.length, 0, fresh.length);
+}
+
+// Exchanges the children old[from..to] by fresh[first..last]. What is equal stays, so a new first row of a table
+// leaves the others alone.
+function align(shown, now, old, fresh, from, to, first, last) {
+  while (from < to && first < last && old[from].isEqualNode(fresh[first])) [from, first] = [from + 1, first + 1];
+  while (from < to && first < last && old[to - 1].isEqualNode(fresh[last - 1])) [to, last] = [to - 1, last - 1];
+  // An equal form in between also stays, with what a person has typed there.
+  for (let at = from; at < to; at++) {
+    if (old[at].nodeName !== "FORM") continue;
+    const same = fresh.findIndex((node, index) => index >= first && index < last && node.isEqualNode(old[at]));
+    if (same < 0) continue;
+    align(shown, now, old, fresh, from, at, first, same);
+    align(shown, now, old, fresh, at + 1, to, same + 1, last);
+    return;
   }
+  const next = now[to] ?? null;
+  for (; from < to || first < last; from++, first++) {
+    if (first >= last) now[from].remove();
+    else if (from >= to) shown.insertBefore(document.importNode(fresh[first], true), next);
+    else update(now[from], old[from], fresh[first]);
+  }
+}
+
+// Says that the page may be out of date, until the server answers again.
+function warn(on) {
+  const place = document.getElementById("stale");
+  const text = on ? place.dataset.text : "";
+  if (place.textContent !== text) place.textContent = text;
 }
 
 async function refresh() {
@@ -49,6 +67,7 @@ async function refresh() {
       location.reload();
       return;
     }
+    warn(!answer.ok);
     if (!answer.ok) return;
     const page = new DOMParser().parseFromString(await answer.text(), "text/html");
     const fresh = PARTS.map((part) => page.querySelector(part));
@@ -56,7 +75,7 @@ async function refresh() {
     PARTS.forEach((part, at) => update(document.querySelector(part), sent[at], fresh[at]));
     sent = fresh;
   } catch {
-    // The server does not answer at the moment. The next event tries again.
+    warn(true); // the next event tries again
   } finally {
     busy = false;
     if (again) {
@@ -71,10 +90,11 @@ function connect() {
   const own = source = new EventSource("/events");
   own.onmessage = refresh;
   own.onerror = () => {
-    // The browser only connects again by itself if the server was reachable and did not refuse.
-    if (own.readyState !== EventSource.CLOSED || own !== source) return;
-    source = null;
+    if (own !== source) return;
     refresh();
+    // The browser only connects again by itself if the server was reachable and did not refuse.
+    if (own.readyState !== EventSource.CLOSED) return;
+    source = null;
     setTimeout(connect, RETRY);
   };
 }

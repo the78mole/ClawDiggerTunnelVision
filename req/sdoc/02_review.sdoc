@@ -1593,7 +1593,7 @@ STATUS: Verified
 STAGE: Base
 TITLE: Time left until a limit starts anew
 STATEMENT: >>>
-Next to the time at which a limit starts anew, the web page must show how long that still takes: in days, hours and minutes for the limits of five hours and of the week, and only in days for the month.
+Next to the time at which a limit starts anew, the web page must show how long that still takes: in days, hours and minutes for the limits of five hours and of the week, and only in days for the month, until the day on which it starts anew.
 <<<
 COMMENT: >>>
 [Claude] Derived from requests by the78mole on 31.12.2026.
@@ -1601,7 +1601,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Verbleibende Zeit, bis ein Limit neu beginnt
 
-Aussage: Neben dem Zeitpunkt, ab dem ein Limit neu beginnt, muss die Webseite zeigen, wie lange das noch dauert: beim Limit für fünf Stunden und für die Woche in Tagen, Stunden und Minuten, beim Monat nur in Tagen.
+Aussage: Neben dem Zeitpunkt, ab dem ein Limit neu beginnt, muss die Webseite zeigen, wie lange das noch dauert: beim Limit für fünf Stunden und für die Woche in Tagen, Stunden und Minuten, beim Monat nur in Tagen, bis zu dem Tag, an dem es neu beginnt.
 
 Kommentar: [Claude] Aus Wünschen von the78mole vom 31.12.2026 abgeleitet.
 <<<

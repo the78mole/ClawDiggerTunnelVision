@@ -104,6 +104,8 @@ RESERVED_POLL = 600
 
 #: Seconds until the settings of a repository are read again for approvals, and for the language of checks and answers.
 SETTINGS_AGE = 600
+#: Seconds between two signs of life of the queue.
+SIGN_EVERY = 60
 
 #: Seconds until the next attempt to show checks after GitHub refused them, usually for a missing permission.
 CHECKS_PAUSE = 3600
@@ -229,6 +231,7 @@ class Service:
         self._look_at: dict[str, float] = {}
         self._told_wake = False
         self._settle_at = 0.0
+        self._last_work = 0.0
         self._told_volume = False
         self._decided: dict[tuple[str, int], str] = {}  # what the log has said about approvals
         self._checks_at: dict[str, float] = {}
@@ -1102,7 +1105,9 @@ class Service:
 
     def work(self) -> bool:
         """Takes one job from the queue. Gives ``False`` if none is ready."""
-        self._store.sign_of_life("work", self._clock())
+        if self._clock() - self._last_work >= SIGN_EVERY:  # every write lets the open web pages look for changes
+            self._last_work = self._clock()
+            self._store.sign_of_life("work", self._last_work)
         self._settle()
         if self._write_note() or self._publish_next():
             return True

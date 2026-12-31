@@ -625,7 +625,7 @@ def test_only_the_own_script_may_run(site: Site) -> None:
     assert "script-src 'self'" in policy
     assert "connect-src 'self'" in policy
     assert '<noscript><meta http-equiv="refresh" content="60"></noscript>' in page
-    assert "<script" not in web.Frame("en").html("x", "", menu=False)
+    assert "<script" not in web.Frame("en").html("x", "", signed_in=False)
 
 
 def test_tab_of_the_page_is_marked(site: Site) -> None:
@@ -653,3 +653,9 @@ def test_time_until_a_limit_starts_anew(site: Site, monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(web.limits, "windows", lambda *_: [Window(name, 6.0, 1.0, NOW + seconds)])
     assert shown in site.get()[1]
     assert german in site.get(language="de")[1]
+
+
+def test_page_can_say_that_it_is_out_of_date(site: Site) -> None:
+    """@relation(REV-092, scope=function)"""
+    assert '<p id="stale" class="bad" role="status" data-text="⚠ The web page does not answer' in site.get()[1]
+    assert "stale" not in web.Frame("en").html("x", "", signed_in=False)

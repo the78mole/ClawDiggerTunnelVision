@@ -188,6 +188,8 @@ _GERMAN = {
     "Sign in": "Anmelden", "Sign out": "Abmelden", "Sign in with GitHub": "Mit GitHub anmelden", "Name": "Name",
     "Password": "Passwort", "or": "oder", "Sponsor": "Sponsern", "{} stars": "{} Sterne", "ClawDigger on GitHub": "ClawDigger auf GitHub",
     "Version {}": "Version {}", "up to date": "aktuell", "Update to {} available": "Update auf {} verfügbar",
+    "The web page does not answer at the moment. What you see may be out of date.":
+        "Die Webseite antwortet gerade nicht. Was du siehst, kann veraltet sein.",
     "The name or the password is wrong.": "Der Name oder das Passwort ist falsch.",
     "Too many wrong passwords. Wait {} seconds.": "Zu viele falsche Passwörter. Warte {} Sekunden.",
     "This sign-in has expired. Please start again.": "Diese Anmeldung ist abgelaufen. Bitte beginne noch einmal.",
@@ -210,30 +212,32 @@ class Frame:
         shown = _GERMAN.get(text, text) if self.language == "de" else text
         return _e(shown).format(*(_e(str(value)) for value in values))
 
-    def html(self, title: str, body: str, refresh: int = 0, menu: bool = True, tab: str = "") -> str:
+    def html(self, title: str, body: str, refresh: int = 0, signed_in: bool = True, tab: str = "") -> str:
         """``refresh``: seconds until a browser without scripts loads the page again, 0: never.
 
-        ``menu``: whether it is a page for people who may see everything. Only they get news.
+        ``signed_in``: whether it is for people who may see everything. Only they get tabs, the version and news.
         ``tab``: address of the tab to which the page belongs.
         """
         again = f'<noscript><meta http-equiv="refresh" content="{refresh}"></noscript>' if refresh else ""
-        if menu:
+        if signed_in:
             again += '<script src="/web.js" defer></script>'
+        text = self._t("The web page does not answer at the moment. What you see may be out of date.")
+        stale = f'<p id="stale" class="bad" role="status" data-text="⚠ {text}"></p>' if signed_in else ""
         current = ' aria-current="true"'
         tabs = "".join(
             f'<a href="{address}"{current if address == tab else ""}>{self._t(name)}</a>'
             for address, name in _TABS.items())
-        links = f"<nav>{tabs}</nav>" if menu else ""
+        links = f"<nav>{tabs}</nav>" if signed_in else ""
         person = (f'<form class="person" method="post" action="/sign-out"><span class="quiet">{_e(self._person)}</span>'
                   f'<button>{self._t("Sign out")}</button></form>') if self._person else ""
         brand = ('<div class="brand"><img src="/logo.png" alt="" width="40" height="40"><div><strong>ClawDigger</strong>'
-                 f'{self._version()}</div></div>') if menu else ""
+                 f'{self._version()}</div></div>') if signed_in else ""
         header = f'<header>{brand}<div class="corner">{self._project()}{person}</div>{links}</header>'
         return (
             f'<!DOCTYPE html><html lang="{self.language}"><head><meta charset="utf-8">{again}'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{title} - ClawDigger</title><link rel="stylesheet" href="/web.css">'
-            f'<link rel="icon" type="image/png" href="/logo.png"></head><body>{header}<main>{body}</main></body></html>')
+            f'<link rel="icon" type="image/png" href="/logo.png"></head><body>{header}{stale}<main>{body}</main></body></html>')
 
     def _version(self) -> str:
         """Nothing for people who have not signed in, because it would tell them which holes are still open."""
@@ -271,7 +275,7 @@ class Frame:
             parts.append(f'<a class="button github" href="{_e(ways.address)}{signin.START}">{_GITHUB_LOGO}'
                          f'{self._t("Sign in with GitHub")}</a>')
         parts.append("</div>")
-        return self.html(title, "".join(parts), menu=False)
+        return self.html(title, "".join(parts), signed_in=False)
 
 
 class Page(Frame):
