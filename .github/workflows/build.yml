@@ -289,7 +289,8 @@ jobs:
         # Without an earlier release, the first argument is empty.
         run: |
           previous="$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[].tagName')"
-          python3 tools/release_notes.py "${previous}" "${GITHUB_SHA}" | tee notes.md
+          python3 tools/release_notes.py "${previous}" "${GITHUB_SHA}" > notes.md
+          cat notes.md
       - name: Create release
         # gh creates the release as a draft, uploads the files and only then
         # publishes it. If the upload fails, a draft without a tag remains.

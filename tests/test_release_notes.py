@@ -35,6 +35,8 @@ Internal.
     (BODY, "Reviews start sooner.\n\n### Details\n\n- One minute is enough."),
     (BODY.replace("\n", "\r\n"), "Reviews start sooner.\n\n### Details\n\n- One minute is enough."),
     ("## Zusammenfassung\n\nKürzer.\n\nIssue: #12", "Kürzer.\n\nIssue: #12"),
+    ("## Summary\n\n```sh\n# restart\n~~~\n## b\n```\n\nDone.\n\n## Approach\n\nx", "```sh\n# restart\n~~~\n## b\n```\n\nDone."),
+    ("```\n## Summary\nx\n```\n## Summary\ny", "y"),
     ("Only a text", ""),
     ("", ""),
     (None, ""),

@@ -13,7 +13,8 @@ import sys
 from typing import Any
 
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
-_SECTION = re.compile(r"^## (?:Summary|Zusammenfassung)[ \t]*$(.*?)(?=^#{1,2} |\Z)", re.MULTILINE | re.DOTALL)
+_START = re.compile(r"## (?:Summary|Zusammenfassung)\s*")
+_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
 _NO_ISSUE = re.compile(r"^Issue: #?[ \t]*$", re.MULTILINE)
 
 
@@ -26,8 +27,22 @@ def api(path: str) -> Any:
 def summary(body: str | None) -> str:
     """The section "Summary" of a description, without the comments of the template."""
     # On GitHub, a description has the line ends of Windows if it was written in the browser.
-    section = _SECTION.search(_COMMENT.sub("", (body or "").replace("\r\n", "\n")))
-    return _NO_ISSUE.sub("", section[1]).strip() if section else ""
+    section: list[str] | None = None
+    fence = ""
+    for line in _COMMENT.sub("", (body or "").replace("\r\n", "\n")).split("\n"):
+        if fence:  # in a block of code, "# text" is no heading
+            if line.strip().startswith(fence) and not line.strip().strip(fence[0]):
+                fence = ""
+        elif match := _FENCE.match(line):
+            fence = match[1]
+        elif section is None and _START.fullmatch(line):
+            section = []
+            continue
+        elif section is not None and line.startswith(("# ", "## ")):
+            break
+        if section is not None:
+            section.append(line)
+    return _NO_ISSUE.sub("", "\n".join(section or [])).strip()
 
 
 def pulls(previous: str, head: str) -> list[dict[str, Any]]:
