@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import getpass
 import logging
 import os
 import re
@@ -30,6 +31,7 @@ from clawdigger.settings import (
     SettingsError,
     installation,
 )
+from clawdigger.signin import MIN_PASSWORD, hash_of
 from clawdigger.snapshot import Snapshot, SnapshotError
 from clawdigger.store import Store, StoreError
 
@@ -80,7 +82,7 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:
     def add(name: str, run: Callable[[argparse.Namespace], int], text: str) -> argparse.ArgumentParser:
         command = commands.add_parser(name, help=text, description=text)
         command.set_defaults(run=run)
-        if run not in (_checkers, _analysers):
+        if run not in (_checkers, _analysers, _password):
             command.add_argument("--config", type=Path, default=CONFIG, help=f"settings file (default: {CONFIG})")
         return command
 
@@ -88,7 +90,8 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:
     add("checkers", _checkers, "run the static analysers for the service").add_argument(
         "--socket", type=Path, required=True, help="Unix socket to listen on")
     add("analysers", _analysers, "test every static analyser of this computer")
-    page = add("web", _web, "show reviews, queue, repositories and consumption on a web page, without any sign-in")
+    add("password", _password, "ask for a password and print the hash for web.sign_in.password in the settings")
+    page = add("web", _web, "show reviews, queue, repositories and consumption on a web page")
     page.add_argument("--address", default="127.0.0.1", help="IP address to listen on (default: %(default)s)")
     page.add_argument("--port", type=int, default=web.PORT, help="port to listen on (default: %(default)s)")
     receiver = add("webhook", _webhook, "receive webhooks of GitHub and tell the service where to look")
@@ -139,6 +142,15 @@ def _serve(args: argparse.Namespace) -> int:
     for name in (signal.SIGTERM, signal.SIGINT):
         signal.signal(name, lambda *_: stop.set())
     service.serve(settings, _platform(settings), service.new_provider(key), stop)
+    return 0
+
+
+def _password(_args: argparse.Namespace) -> int:
+    """@relation(REV-057, scope=function)"""
+    password = getpass.getpass(f"New password, at least {MIN_PASSWORD} characters: ")
+    if getpass.getpass("Once more: ") != password:
+        raise ValueError("the two passwords are different")
+    print(hash_of(password))
     return 0
 
 

@@ -43,8 +43,10 @@ services:
     mem_limit: 2g
     pids_limit: 256
 
-  # Web page. There is no sign-in: whoever reaches the address sees the reviews and can
-  # pause repositories. It starts only with COMPOSE_PROFILES=web in the file .env.
+  # Web page. Without web.sign_in in clawdigger.yml, whoever reaches the address sees the
+  # reviews and can pause repositories. web-secrets is only for the client secret of the
+  # sign-in with GitHub, the keys of the service do not belong there.
+  # It starts only with COMPOSE_PROFILES=web in the file .env.
   web:
     <<: *common
     profiles: [web]
@@ -56,6 +58,7 @@ services:
       - data:/data:ro
       - control:/control
       - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
+      - ./web-secrets:/run/web-secrets:ro
 
   # Receives webhooks of GitHub, behind a reverse proxy with HTTPS. The internet can reach it,
   # so it has no database, no key and no network with the other containers, only the secret of

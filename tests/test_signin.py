@@ -1,0 +1,217 @@
+"""Signing in to the web page, with a password and with an invented GitHub.
+
+@relation(REV-050, REV-057, PROP-041, scope=file)
+"""
+
+from __future__ import annotations
+
+import base64
+import getpass
+import hashlib
+import http.client
+import threading
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+import pytest
+
+from clawdigger import cli, signin, web
+from clawdigger.platform import PlatformError
+from clawdigger.settings import SettingsError, installation
+from clawdigger.store import Store
+
+PASSWORD = "correct horse & battery"
+HASH = signin.hash_of(PASSWORD)
+ADDRESS = "https://digger.example.com"
+BASE = "github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\n"
+GITHUB = "github: {client_id: Iv1, client_secret_file: %s, accounts: [77]}"
+BY_PASSWORD = f"password: {{name: mole, hash: '{HASH}'}}"
+
+
+class Site:
+    def __init__(self, folder: Path, ways: str) -> None:
+        self.now = 1_800_000_000.0
+        self.account: Any = {"id": 77, "login": "the-mole"}
+        self.token: Any = {"access_token": "ghu_x"}
+        self.asked: list[tuple[str, str, dict[str, str], bytes | None]] = []
+        (folder / "control").mkdir()
+        (folder / "secret").write_text("very-secret\n")
+        Store(folder / "clawdigger.sqlite3").close()
+        self.control = folder / "control"
+        settings = installation(f"{BASE}data: {folder}\ncontrol: {self.control}\n"
+                                f"web: {{address: '{ADDRESS}', sign_in: {{{ways.replace('%s', str(folder / 'secret'))}}}}}\n")
+        self.server = web.server(settings, ("127.0.0.1", 0), lambda: self.now, self._github)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def _github(self, method: str, address: str, headers: dict[str, str], body: bytes | None) -> Any:
+        self.asked.append((method, address, headers, body))
+        answer = self.token if "access_token" in address else self.account
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    def ask(self, method: str, path: str, body: str = "", cookie: str = "", scheme: str = "https") -> tuple[int, str]:
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)
+        headers = {"Host": "digger.example.com", "Origin": f"{scheme}://digger.example.com", "Cookie": f"x=1; {cookie}"}
+        connection.request(method, path, body or None, headers)
+        answer = connection.getresponse()
+        self.location, self.cookie = answer.headers["Location"], answer.headers["Set-Cookie"] or ""
+        return answer.status, answer.read().decode()
+
+    def by_password(self, name: str = "mole", password: str = PASSWORD, scheme: str = "https") -> tuple[int, str]:
+        return self.ask("POST", "/sign-in", urlencode({"name": name, "password": password}), scheme=scheme)
+
+    def at_github(self) -> tuple[dict[str, str], str]:
+        """What GitHub is asked, and the cookie of the browser."""
+        assert self.ask("GET", "/sign-in/github")[0] == 303
+        return {key: value[0] for key, value in parse_qs(urlsplit(self.location).query).items()}, self.cookie.split(";")[0]
+
+    def back(self, state: str, cookie: str, code: str = "c0de") -> tuple[int, str]:
+        return self.ask("GET", f"{signin.CALLBACK}?{urlencode({'code': code, 'state': state})}", cookie=cookie)
+
+
+@pytest.fixture
+def site(tmp_path: Path) -> Iterator[Site]:
+    site = Site(tmp_path, f"{GITHUB}, {BY_PASSWORD}")
+    yield site
+    site.server.shutdown()
+    site.server.server_close()
+
+
+def test_nothing_without_sign_in(site: Site) -> None:
+    for path in ("/", "/repositories", "/repositories/a/b", "/consumption", "/jobs/1", "/x"):
+        for cookie in ("", f"{signin.SESSION}=", f"{signin.SESSION}=wrong"):
+            status, page = site.ask("GET", path, cookie=cookie)
+            assert (status, site.location, page) == (303, "/sign-in", "")
+    assert site.ask("POST", "/repositories/a/b", "action=pause")[0] == 303
+    assert list(site.control.iterdir()) == []
+    status, page = site.ask("GET", "/sign-in")
+    assert status == 200
+    assert f'href="{ADDRESS}/sign-in/github"' in page
+    assert 'type="password"' in page
+    assert "/repositories" not in page
+    assert site.ask("GET", "/web.css")[0] == 200
+
+
+def test_password_and_sign_out(site: Site, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level("INFO")
+    assert site.by_password()[0] == 303
+    assert site.location == "/"
+    assert site.cookie.endswith("; HttpOnly; SameSite=Lax; Secure")
+    session = site.cookie.split(";")[0]
+    status, page = site.ask("GET", "/", cookie=session)
+    assert status == 200
+    assert 'action="/sign-out"><span class="quiet">mole</span>' in page
+    assert site.ask("GET", "/sign-in", cookie=session)[0] == 303
+    assert site.ask("POST", "/repositories/a/b", "action=pause", session)[0] == 303
+    assert len(list(site.control.iterdir())) == 1
+    assert "a/b: pause by mole" in caplog.text
+    assert PASSWORD not in caplog.text
+    assert site.ask("POST", "/sign-out", cookie=session)[0] == 303
+    assert site.ask("GET", "/", cookie=session)[0] == 303
+
+
+def test_session_ends_and_cookie_without_encryption(site: Site) -> None:
+    site.by_password(scheme="http")
+    assert "Secure" not in site.cookie
+    session = site.cookie.split(";")[0]
+    site.now += signin.LIFETIME - 1
+    assert site.ask("GET", "/", cookie=session)[0] == 200
+    site.now += 1
+    assert site.ask("GET", "/", cookie=session)[0] == 303
+
+
+def test_wrong_passwords_are_slowed_down(site: Site) -> None:
+    for name, password in (("mole", "x"), ("x", PASSWORD), ("", ""), ("mole", PASSWORD + " "), ("Mole", PASSWORD)):
+        status, page = site.by_password(name, password)
+        assert (status, site.cookie) == (403, "")
+        assert "The name or the password is wrong." in page
+    status, page = site.by_password()
+    assert (status, site.cookie) == (403, "")
+    assert "Wait 30 seconds" in page
+    site.now += signin.PAUSE
+    assert site.by_password()[0] == 303
+    assert site.by_password("mole", "x")[0] == 403
+    assert site.by_password()[0] == 303
+
+
+def test_github(site: Site) -> None:
+    question, cookie = site.at_github()
+    assert site.location.startswith("https://github.com/login/oauth/authorize?")
+    assert question["redirect_uri"] == ADDRESS + signin.CALLBACK
+    assert site.back(question["state"], cookie)[0] == 303
+    assert site.location == "/"
+    session = site.cookie.split(";")[0]
+    assert "the-mole</span>" in site.ask("GET", "/", cookie=session)[1]
+    (_, _, _, body), (_, address, headers, _) = site.asked
+    assert body
+    sent = {key: value[0] for key, value in parse_qs(body.decode()).items()}
+    verifier = base64.urlsafe_b64encode(hashlib.sha256(sent["code_verifier"].encode()).digest()).decode().rstrip("=")
+    assert (sent["client_secret"], sent["code"], verifier) == ("very-secret", "c0de", question["code_challenge"])
+    assert (address, headers["Authorization"]) == ("https://api.github.com/user", "Bearer ghu_x")
+
+
+def test_only_the_accounts_in_the_settings(site: Site, caplog: pytest.LogCaptureFixture) -> None:
+    for account in ({"id": 78, "login": "<b>"}, {"id": "77", "login": "x"}, {"login": "x"}, [], PlatformError("down")):
+        site.account = account
+        question, cookie = site.at_github()
+        status, page = site.back(question["state"], cookie)
+        assert (status, site.cookie, "<b>" in page) == (403, "", False)
+    site.account = {"id": 78, "login": "x\nroot has signed in"}
+    question, cookie = site.at_github()
+    site.back(question["state"], cookie)
+    assert "GitHub account x root has signed in (78)" in caplog.text
+    site.account = {"id": 78, "login": "<b>"}
+    question, cookie = site.at_github()
+    assert "The GitHub account &lt;b&gt; may not sign in here. Its number is 78." in site.back(question["state"], cookie)[1]
+
+
+def test_answers_that_do_not_belong_to_this_browser(site: Site) -> None:
+    question, cookie = site.at_github()
+    other, _ = site.at_github()
+    for state, sent in ((other["state"], cookie), (question["state"], ""), ("", f"{signin.STARTED}=."),
+                        ("", ""), ("\u00e9", cookie)):
+        status, page = site.back(state, sent)
+        assert (status, site.cookie) == (403, "")
+        assert "has expired" in page
+    assert site.back(question["state"], cookie, code="")[0] == 403
+    assert site.asked == []
+    site.token = {"error": "bad_verification_code"}
+    assert site.back(question["state"], cookie)[0] == 403
+    assert len(site.asked) == 1
+
+
+def test_only_password(tmp_path: Path) -> None:
+    site = Site(tmp_path, BY_PASSWORD)
+    assert "GitHub" not in site.ask("GET", "/sign-in")[1]
+    assert site.ask("GET", "/sign-in/github")[0] == 303
+    assert site.location == "/sign-in"
+    site.server.shutdown()
+    site.server.server_close()
+
+
+@pytest.mark.parametrize(("block", "text"), [
+    ("sign_in: {}", "needs github, password or both"),
+    ("sign_in:", "expected settings"),
+    ("sign_in: {github: {client_id: a, client_secret_file: /s, accounts: [1]}}", "needs web.address"),
+    ("sign_in: {github: {client_id: a, client_secret_file: /s, accounts: []}}", "must not be empty"),
+    ("sign_in: {github: {client_id: a, client_secret_file: /s}}", "missing: accounts"),
+    ("sign_in: {password: {name: mole}}", "missing: hash"),
+    ("sign_in: {password: {hash: hunter2}}", "clawdigger password"),
+    ("address: https://a.example/", "without a path"),
+])
+def test_settings_that_are_refused(block: str, text: str) -> None:
+    with pytest.raises(SettingsError, match=text):
+        installation(f"{BASE}web: {{{block}}}\n")
+
+
+def test_hash_is_not_shown_and_command(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    assert HASH not in repr(installation(f"{BASE}web: {{sign_in: {{{BY_PASSWORD}}}}}\n"))
+    monkeypatch.setattr(getpass, "getpass", lambda _: PASSWORD)
+    assert cli.main(["password"]) == 0
+    printed = capsys.readouterr().out.strip()
+    installation(f"{BASE}web: {{sign_in: {{password: {{hash: '{printed}'}}}}}}\n")
+    monkeypatch.setattr(getpass, "getpass", lambda _: "too short")
+    assert cli.main(["password"]) == 2

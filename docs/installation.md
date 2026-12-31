@@ -251,7 +251,7 @@ receiver and the service both write to the volume `wake`.
 Then `docker compose pull && docker compose up -d`.
 
 **2. Reverse proxy.** It should only let `POST /webhook` through to this port. **Never publish
-the port of the web page**, it has no sign-in. For Nginx Proxy Manager:
+the port of the web page.** For Nginx Proxy Manager:
 
 - *Details*: your name, scheme `http`, address of the computer, port `8081`. *Cache Assets* and
   *Websockets Support* stay off: with *Cache Assets*, paths such as `/web.css` pass the filter.
@@ -305,11 +305,12 @@ CLAWDIGGER_WEB_PORT=8080
 
 After `docker compose up -d`, the page is at `http://192.168.1.20:8080`.
 
-**There is no sign-in:** everyone who reaches this address reads the findings, also those
-of private repositories, can pause repositories and can start
-[reviews of whole repositories](#review-of-a-whole-repository), which cost money up to your limits. Never enter an address that is open to
-the internet. The page runs in a container of its own without keys, which can only read the
-database.
+**By default there is no sign-in:** everyone who reaches this address reads the findings, also
+those of private repositories, can pause repositories and can start
+[reviews of whole repositories](#review-of-a-whole-repository), which cost money up to your
+limits. Switch on the [sign-in](#sign-in-on-the-web-page), and all the same never enter an
+address that is open to the internet. The page runs in a container of its own without the keys
+of the service, which can only read the database.
 
 *Repositories* lists the repositories of `clawdigger.yml`. *Details* shows which commands ran
 how often, who started them, with which models and at what cost. Reviews that were
@@ -326,6 +327,71 @@ the web page and the service both write to the volume `control`.
 
 For a name such as `clawdigger.lan` instead of the IP address, add it to
 `clawdigger.yml`: `web: {names: [clawdigger.lan]}`.
+
+### Sign-in on the web page
+
+People sign in with their GitHub account, with a name and a password, or either way. The password
+is meant for when GitHub is not available. As soon as one of the two is set up, nothing can be
+seen or changed without signing in.
+
+**GitHub.** In the settings of your GitHub App, under *General*:
+
+1. *Callback URL*: the address of the page as in your browser, with
+   `/sign-in/github/callback` at the end, for example
+   `https://clawdigger.example.com/sign-in/github/callback`. It has to match exactly. GitHub
+   does not have to reach it, only your browser. *Request user authorization (OAuth) during
+   installation* stays off.
+2. Note the *Client ID*. It is not the app ID.
+3. *Generate a new client secret*. It goes into a file next to `compose.yml`, not into the
+   folder `secrets`, which the web page cannot read:
+
+```sh
+sudo install -d -m 500 -o 10001 web-secrets
+sudo sh -c 'umask 077; cat > web-secrets/github-client-secret'    # paste, Enter, Ctrl+D
+sudo chown 10001 web-secrets/github-client-secret
+```
+
+**Password.** This asks for a new password of at least 12 characters and prints its hash:
+
+```sh
+docker compose run --rm --no-deps web password
+```
+
+Then in `clawdigger.yml`:
+
+```yaml
+web:
+  address: https://clawdigger.example.com    # as in the browser, without a path
+  sign_in:
+    github:
+      client_id: Iv23...
+      client_secret_file: /run/web-secrets/github-client-secret
+      accounts: [1234567]                    # only these: gh api users/NAME --jq .id
+    password:
+      name: admin
+      hash: v1:...                           # the line that the command has printed
+```
+
+Leave out `github` or `password` if you do not want it. If you installed ClawDigger before it
+had the sign-in, take over `compose.yml` once more. Then
+`docker compose up -d --force-recreate web`.
+
+- **Accounts:** only the numbers in the list. Rights in the repositories do not matter. The name
+  of an account can change hands, its number cannot. If somebody else tries it, the page shows
+  the number of their account.
+- **HTTPS:** without it, everybody who can listen in your network can read the password and take
+  over a session. Put a reverse proxy with a certificate in front of the page, but keep it in
+  your network: if the internet reaches the same proxy, a name that only exists in your network is
+  no protection, so the proxy also needs a list of the addresses that may use it (*Access Lists*
+  in Nginx Proxy Manager). First check in the log of the proxy host that visitors from the internet
+  appear with their public address as *Client*. If they appear with a private one, for example
+  because of the NAT of Docker or of the router, the list lets them in. The proxy has to pass on the header `Host`, as Nginx Proxy Manager does by
+  itself. With `CLAWDIGGER_WEB_ADDRESS`, the port of the page stays reachable without
+  encryption. Close it with a firewall for all but the proxy.
+- **Wrong passwords:** after five in a row, only one attempt every 30 seconds is checked, for
+  everybody together. GitHub still works then.
+- **How long:** a sign-in lasts for 24 hours. A restart of the web page ends all of them, also
+  when you remove an account from the list.
 
 ### Review of a whole repository
 
