@@ -32,6 +32,8 @@ TEXT = f"""# Settings of ClawDigger for this repository. They are only read from
 # batch: [outside]            # whose automatic reviews use the Batch API: cheaper, but hours later
 # after_push: true            # review the new part after every push
 # rules: []                   # additional rules: kicad, vhdl, embedded, freertos, arduino, automotive
+# approve:
+#   enabled: true             # approve pull requests by fixed rules. Read the guide first
 # enabled: false              # no reviews in this repository
 """
 

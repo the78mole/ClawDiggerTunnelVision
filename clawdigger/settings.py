@@ -67,6 +67,10 @@ GENERATED = (
 DATA = ("**/*.csv", "**/*.tsv", "**/*.parquet", "**/*.ndjson", "**/*.geojson")
 
 
+#: Files whose change only a person may approve: what a merge cannot take back, and what decides about checks and reviews.
+NOT_APPROVED = (".github/**", ".clawdigger.yml", "**/migrations/**", "**/*.sql", "**/*.tf")
+
+
 class SettingsError(Exception):
     """A settings file is wrong. The text names file and line."""
 
@@ -86,6 +90,8 @@ class ReviewSettings:
     batch: tuple[str, ...] = ("outside",)  # whose automatic reviews use the Batch API
     after_push: bool = True  # whether a push after a review starts another one
     rules: tuple[str, ...] = ()  # names of PACKS
+    approve: bool = False  # whether the service approves pull requests, only where it writes comments
+    not_approved: tuple[str, ...] = NOT_APPROVED
 
 
 @dataclass(frozen=True)
@@ -270,6 +276,7 @@ _REVIEW: dict[str, Check] = {
     "batch": _list(_choice(*GROUPS)),
     "after_push": _bool,
     "rules": _list(_choice(*PACKS)),
+    "approve": _mapping({"enabled": _bool, "not_files": _list(_GLOB)}),
 }
 _INSTALLATION = _mapping({
     "github": _mapping({
@@ -343,6 +350,8 @@ def _review(base: ReviewSettings, found: dict[str, Any]) -> ReviewSettings:
         values["principles"] = clean["principles"]
     if "need_parent" in found.get("requirements", {}):
         values["need_parent"] = found["requirements"]["need_parent"]
+    approve = values.pop("approve", {})
+    values |= {name: approve[key] for name, key in (("approve", "enabled"), ("not_approved", "not_files")) if key in approve}
     if "ignore" in found:  # Adds to the list, so that generated files stay excluded.
         values["ignore"] = tuple(dict.fromkeys((*base.ignore, *found["ignore"])))
     return replace(base, **values)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from pathlib import Path
 
@@ -165,6 +165,14 @@ class Snapshot:
     def touched_files(self) -> list[str]:
         """Changed files, also deleted ones."""
         return self._names(*self._range)
+
+    def unread_files(self, before: list[str]) -> list[str]:
+        """Files of the whole change that ``ignore`` leaves out. ``before``: those that the review of ``since`` left out.
+
+        They still count, also if ``ignore`` does not name them any more, because only what is new since then is read.
+        """
+        read = set(replace(self, since="").touched_files) - (set(before) if self.since else set())
+        return [path for path in self._names(self.base, self.head) if path not in read]
 
     @cached_property
     def moved_files(self) -> list[str]:

@@ -22,6 +22,7 @@ from typing import Any, Protocol
 
 from clawdigger import (
     analysers,
+    approval,
     checkers,
     commands,
     guide,
@@ -36,6 +37,7 @@ from clawdigger import (
 from clawdigger.control import PUBLISH, Control, Found, Repositories, Setup
 from clawdigger.lists import Lists
 from clawdigger.platform import (
+    Approval,
     Conversation,
     Platform,
     PlatformError,
@@ -114,8 +116,8 @@ CONFLICT_POLL = 300
 #: Seconds until GitHub is asked again if it does not know yet whether there is a conflict, and until that does not matter any more.
 CONFLICT_UNKNOWN, CONFLICT_PATIENCE = 15, 120
 
-#: Seconds until the language of a repository is read again for checks and answers.
-LANGUAGE_AGE = 600
+#: Seconds until the settings of a repository are read again for approvals, and for the language of checks and answers.
+SETTINGS_AGE = 600
 
 #: Seconds until the next attempt to show checks after GitHub refused them, usually for a missing permission.
 CHECKS_PAUSE = 3600
@@ -248,9 +250,11 @@ class Service:
         self._told_wake = False
         self._settle_at = 0.0
         self._told_volume = False
+        self._decided: dict[tuple[str, int], str] = {}  # what the log has said about approvals
         self._unknown_since: dict[int, float] = {}  # jobs for which GitHub has not told yet whether there is a conflict
         self._checks_at: dict[str, float] = {}
-        self._languages: dict[str, tuple[str, float]] = {}
+        self._unmarked: dict[int, str] = {}  # texts for withdrawn approvals that GitHub did not take yet
+        self._read: dict[str, tuple[ReviewSettings | None, float]] = {}
         self._reports: dict[tuple[int, int], list[analysers.Report]] = {}
         self._check = checkers.remote(settings.checkers) if settings.checkers else partial(analysers.check_here, lists=settings.lists)
         self._vulnerabilities = Vulnerabilities(Lists(settings.lists), self._check)
@@ -389,6 +393,7 @@ class Service:
                     self._listen(repository)
                 self._show_checks(repository)
                 settled = self._follow(repository, pulls) and settled
+                settled = self._approve(repository, pulls) and settled  # last, because a changed list counts
         except (PlatformError, KeyError, TypeError) as error:
             log.error("%s: %s", repository, error if isinstance(error, PlatformError) else repr(error))
             return
@@ -473,6 +478,82 @@ class Service:
                 self._store.renew_post(shown["job"], self._clock())
         return settled
 
+    def _approve(self, repository: str, pulls: list[Pull]) -> bool:
+        """Approves what needs nothing any more, and takes back approvals that do not hold any more.
+
+        GitHub is asked for the approvals every time, so what a person did there and what an interruption left counts.
+        Gives whether nothing is left that only another look finds: no webhook tells of the end of the checks.
+
+        @relation(REV-011, REV-012, REV-088, scope=function)
+        """
+        if not pulls:
+            return True
+        settings = self._last_read(repository)
+        if settings and not (settings.enabled and settings.approve):
+            return True
+        settled = True
+        for pull in pulls:
+            try:
+                decision = self._approve_one(repository, pull, settings)
+            except PlatformError as error:  # the others must not wait, one of them can have an old approval
+                decision = approval.Decision("wait" if error.status not in (403, 404, 422) else "no",
+                                             "GitHub gave no usable answer.", str(error))
+            said = " ".join(filter(None, (pull.head[:12], decision.state, decision.reason, decision.detail)))
+            if self._decided.get((repository, pull.number)) != said:
+                self._decided[repository, pull.number] = said
+                log.info("%s#%d: approval of %s", repository, pull.number, said)
+            settled = settled and decision.state != "wait"
+        return settled
+
+    def _approve_one(self, repository: str, pull: Pull, settings: ReviewSettings | None) -> approval.Decision:
+        """Without settings, only approvals of earlier commits go."""
+        own = self._platform.own_name()
+        mine = [item for item in self._platform.approvals(repository, pull.number) if item.author == own]
+        here = [item for item in mine if item.commit == pull.head]
+        # With the other mark, an earlier look was interrupted before it could dismiss it.
+        standing = [item for item in here if item.stands and not item.text.startswith(approval.WITHDRAWN_MARK)]
+        for item in mine:
+            if item.stands and item not in standing:
+                self._withdraw(repository, pull.number, item, approval.NEW_PUSH if item not in here else "")
+        for item in here:
+            if text := self._unmarked.get(item.id):
+                self._platform.rewrite_review(repository, pull.number, item.id, text)
+                del self._unmarked[item.id]
+                return approval.Decision("wait", detail="The text of an approval was behind.")  # until it is read again
+        if settings is None:
+            return approval.Decision("no", detail="The settings of the repository cannot be read.")
+        if not standing and self._control.paused_since(repository) is not None:
+            return approval.Decision("no", PAUSED)
+        decision = approval.decide(self._platform, repository, pull, self._store.written_review(repository, pull.number, pull.head),
+                                   settings)
+        if decision.state == "no":
+            for item in standing:
+                self._withdraw(repository, pull.number, item, decision.reason)
+        elif decision.state == "yes" and not standing:
+            if any(item.text.startswith(approval.MARK) for item in here):
+                return approval.Decision("no", "A person has dismissed the approval of this commit.")
+            text = self._texts(self._language(repository))(
+                "No finding is open, all conversations are closed, and the checks are green. Fixed rules decide about this "
+                "approval, but they rely on a review by a language model, which can be wrong.")
+            self._platform.approve(repository, pull.number, pull.head, f"{approval.MARK}\n{text}")
+        return decision
+
+    def _withdraw(self, repository: str, number: int, item: Approval, reason: str) -> None:
+        """The text comes first. Otherwise, after an interruption, it would look as if a person had dismissed the approval,
+        and the commit would never get another one. It is also true if GitHub refuses to dismiss the approval.
+        """
+        t = self._texts(self._language(repository))
+        if not item.text.startswith(approval.WITHDRAWN_MARK):
+            shown = " ".join(t(part) for part in ("ClawDigger does not approve this any more.", reason) if part)
+            text = f"{approval.WITHDRAWN_MARK}\n{shown}"
+            try:
+                self._platform.rewrite_review(repository, number, item.id, text)
+            except PlatformError as error:  # taking it back matters more
+                log.warning("%s#%d: the approval keeps its text for now: %s", repository, number, error)
+                self._unmarked[item.id] = text
+        self._platform.dismiss(repository, number, item.id,
+                               " ".join(t(part) for part in ("The approval was taken back.", reason) if part))
+
     def _may_be_reviewed(self, repository: str, pull: Pull) -> tuple[bool, str]:
         """Also gives the group of the author, which decides about batches.
 
@@ -490,15 +571,23 @@ class Service:
     # Languages --------------------------------------------------------------
 
     def _language(self, repository: str) -> str:
-        """The language of checks and answers. The file of the default branch decides, as no job may have run yet."""
-        language, until = self._languages.get(repository, ("English", 0.0))
+        """The language of checks and answers."""
+        return self._current(repository).language
+
+    def _current(self, repository: str) -> ReviewSettings:
+        """The settings outside of a review. Until the file was readable once, these are English and no approvals."""
+        return self._last_read(repository) or ReviewSettings()
+
+    def _last_read(self, repository: str) -> ReviewSettings | None:
+        """The file of the default branch decides, as no job may have run yet. If it is not readable, the last one counts."""
+        settings, until = self._read.get(repository, (None, 0.0))
         if self._clock() >= until:
             try:
-                language = for_repository(self._settings, self._platform.file(repository, REPO_FILE)).language
+                settings = for_repository(self._settings, self._platform.file(repository, REPO_FILE))
             except (PlatformError, SettingsError) as error:
-                log.warning("%s: the language stays %s: %s", repository, language, error)
-            self._languages[repository] = language, self._clock() + LANGUAGE_AGE
-        return language
+                log.warning("%s: language and approvals stay as they are: %s", repository, error)
+            self._read[repository] = settings, self._clock() + SETTINGS_AGE
+        return settings
 
     def _texts(self, language: str, job: Job | None = None) -> Texts:
         """With a job, missing texts are translated, which counts for this job."""
@@ -1340,10 +1429,14 @@ class Service:
         if job.batch_since is not None:  # its batch belongs to the model it began with
             settings = replace(settings, model=job.model)
         base = mirror.merge_base(folder, job.target, job.head)
-        since, earlier, look_again = self._earlier(job, folder)
-        if not (settings.after_push or job.requested) and self._store.earlier_review(job):
-            raise NotReviewed("skipped", "reviews after a push are switched off")
+        since, earlier, look_again = self._earlier(job, folder, base)
         snapshot = Snapshot.open(folder, base, job.head, settings.ignore, since)
+        last = self._store.earlier_review(job)
+        self._store.keep_unread(job, snapshot.unread_files(json.loads(last["unread"] or "[]") if last else []))
+        if since and not snapshot.touched_files:  # for example only the target branch was merged
+            self._store.keep_base(job, base)
+        if not (settings.after_push or job.requested) and last:
+            raise NotReviewed("skipped", "reviews after a push are switched off")
         # What counts for the model. Packages are compared without it.
         counting = replace(snapshot, ignore=(*settings.ignore, *DATA))
         moved = [finding for finding in earlier if finding.path in snapshot.moved_files] if since else []
@@ -1422,7 +1515,7 @@ class Service:
         self._store.postpone(job, now + CONFLICT_POLL, CONFLICT, 0)  # errors on different days do not add up
         return True
 
-    def _earlier(self, job: Job, folder: Path) -> tuple[str, list[Finding], bool]:
+    def _earlier(self, job: Job, folder: Path, base: str) -> tuple[str, list[Finding], bool]:
         """Commit and open findings of the last review of the pull request, and whether they can be fixed by now.
 
         @relation(REV-005, scope=function)
@@ -1437,8 +1530,11 @@ class Service:
             for number, finding in enumerate(found)]
         new = data["head"] != job.head
         # The whole change is read again if a person asks for the same commit or a deep review, or if the old
-        # commit is lost, for example with a new folder for the data.
-        return data["head"] if new and not job.deep and mirror.has(folder, data["head"]) else "", found, new
+        # commit is lost, for example with a new folder for the data. Also if the change now begins earlier, because the
+        # pull request got another target branch: then it has commits that no review has read.
+        known = new and not job.deep and mirror.has(folder, data["head"]) and (
+            data["base"] == base or mirror.merge_base(folder, data["base"], base) == data["base"])
+        return data["head"] if known else "", found, new
 
     def _settings_of(self, folder: Path, commit: str) -> ReviewSettings:
         """@relation(REV-018, PROP-006, scope=function)"""

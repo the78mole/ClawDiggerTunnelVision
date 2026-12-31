@@ -3,7 +3,7 @@
 Deutsche Fassung: [database_de.md](database_de.md)
 
 The service remembers everything in one SQLite file, `clawdigger.sqlite3` in the volume `data`.
-This page shows its 17 tables in schema version 12 and how they belong together. The
+This page shows its 17 tables in schema version 13 and how they belong together. The
 definition is in [`clawdigger/store.py`](../clawdigger/store.py).
 
 ## Overview
@@ -86,6 +86,8 @@ erDiagram
         REAL batch_since "or NULL"
         INTEGER deep
         INTEGER comment "or NULL"
+        TEXT base
+        TEXT unread "or NULL"
     }
     commands {
         INTEGER comment PK
@@ -113,7 +115,9 @@ erDiagram
   which their comments were read.
 - **`jobs`**: the queue, and what became of every job.
   - `number` is the pull request, 0 is a review of the whole repository. `head` is the reviewed
-    commit, `target` the newest commit of the target branch at that time.
+    commit, `target` the newest commit of the target branch at that time. `base` is where the change
+    begins, but only if not a single file was new since the last review, which then also holds for `head`.
+    `unread` is a JSON list of the changed files that the review left out because of `ignore`.
   - `requested` is 1 if a person asked for the review, `force` if it goes beyond the limits, `deep` if
     it uses the better model. `comment` is the comment with the command, if there was one.
   - `state` is one of the values below, `reason` explains it. `ready_at` is the earliest start.
