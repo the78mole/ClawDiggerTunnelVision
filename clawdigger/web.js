@@ -69,8 +69,9 @@ async function refresh() {
     }
     const page = new DOMParser().parseFromString(await answer.text(), "text/html");
     const fresh = PARTS.map((part) => page.querySelector(part));
-    // Errors of the server or of a proxy are no page of ClawDigger. The one for a wrong address is.
-    const failed = fresh.includes(null);
+    // Errors of the server or of a proxy are no page of ClawDigger, whatever they contain. The one for a wrong
+    // address is. Only pages of ClawDigger have the place for the warning.
+    const failed = !page.getElementById("stale") || fresh.includes(null);
     warn(failed);
     if (failed) return;
     PARTS.forEach((part, at) => update(document.querySelector(part), sent[at], fresh[at]));
