@@ -59,7 +59,7 @@ your own computer there is the [dry run](#dry-run). Some parts are [still to com
 - **Your rules for people and repositories:** you decide whose pull requests are
   reviewed and who may give commands or start a deep review. The file
   [`.clawdigger.yml`](docs/installation.md#settings-in-a-repository) in a repository
-  changes the defaults there.
+  changes the defaults there. [All settings with their defaults](clawdigger/clawdigger_default.yml).
 - **Any language:** reviews are in English unless the `.clawdigger.yml` of the
   repository names another language.
 - **[Review of a whole repository](docs/installation.md#review-of-a-whole-repository):**

@@ -94,6 +94,11 @@ docker compose exec checkers clawdigger analysers              # laufen alle Pr�
 Die Datei `.clawdigger.yml` in einem Repository ändert das Review dort. Gelesen wird
 sie nur aus dem Ziel-Branch, nie aus dem Pull Request.
 
+[`clawdigger_default.yml`](../clawdigger/clawdigger_default.yml) enthält alle Einstellungen mit ihren
+Vorgaben. Kopiere sie als `.clawdigger.yml` in dein Repository und ändere oder erweitere, was du
+brauchst. Was in der Datei steht, hat Vorrang vor `review` in `clawdigger.yml`. Lösche also Zeilen, über
+die die Installation entscheiden soll. Ein Beispiel mit anderen Werten:
+
 ```yaml
 language: German            # Vorgabe: English, jede Sprache mit ihrem englischen Namen
 clean_code:
@@ -375,7 +380,8 @@ nur auf Befehl geprüft. Die Repositories aus `clawdigger.yml` bleiben aktiv wie
 kann sie nur pausieren. Die Auswahl liegt im Volume `control`.
 
 Aktivierst du ein Repository ohne `.clawdigger.yml`, öffnet der Dienst **einen Pull Request**, der die
-Datei anlegt. Alle Einstellungen darin sind auskommentiert. Schließt du ihn, öffnet der Dienst keinen
+Datei mit dem Inhalt von [`clawdigger_default.yml`](../clawdigger/clawdigger_default.yml) anlegt. Ihre
+Werte haben Vorrang vor `review` in `clawdigger.yml`. Schließt du ihn, öffnet der Dienst keinen
 weiteren. Dafür braucht die App *Contents* und *Pull requests: Read and write*. Ohne diese Rechte zeigt
 *Details* einen Link, um die Datei auf GitHub anzulegen, ebenso bei Repositories aus
 `clawdigger.yml` und bei solchen, in denen nichts geschrieben wird.

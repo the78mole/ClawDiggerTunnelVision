@@ -6,10 +6,16 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 from test_review import FakeProvider, change, finding, repo  # noqa: F401
 
+from clawdigger import starter
+from clawdigger.provider import EFFORTS
 from clawdigger.review import clean_code_rules, review
 from clawdigger.settings import (
+    GENERATED,
+    GROUPS,
+    PACKS,
     PRINCIPLES,
     ReviewSettings,
     SettingsError,
@@ -67,6 +73,30 @@ def test_own_file_of_this_repository() -> None:
     text = (Path(__file__).parents[1] / ".clawdigger.yml").read_text(encoding="utf-8")
     own = for_repository(installation(SMALL), text)
     assert (own.enabled, own.language, own.need_parent) == (True, "English", ("REV-*", "PROP-*", "DEL-*"))
+
+
+def _possible(setting: str = "") -> set[str]:
+    """Names of all settings, or of those in a block. The error for a wrong value lists them."""
+    with pytest.raises(SettingsError) as error:
+        for_repository(installation(SMALL), f"{setting}: 1" if setting else "1")
+    names = re.search(r"expected settings such as (.*)", str(error.value))
+    return set(names[1].split(", ")) if names else set()
+
+
+def test_default_file_has_every_setting_with_its_default() -> None:
+    """Fails if a new setting or another default is missing in the file. @relation(REV-090, scope=function)"""
+    assert for_repository(installation(SMALL), starter.TEXT) == ReviewSettings()
+    active = yaml.safe_load(starter.TEXT)
+    assert active["ignore"] == list(GENERATED)  # the service adds them anyway, so the line above cannot show it
+    # Examples start with "#" without a space. They have no default that always works.
+    complete = yaml.safe_load(re.sub(r"^#(?! )", "", starter.TEXT, flags=re.MULTILINE))
+    assert complete.keys() - active.keys() == {"model", "requirements"}
+    assert complete["model"] == ReviewSettings().model
+    assert complete.keys() == _possible()
+    for name, value in complete.items():
+        assert _possible(name) == (value.keys() if isinstance(value, dict) else set()), name
+    for value in (*EFFORTS, *GROUPS, *PACKS):
+        assert re.search(rf"# .*\b{value}\b", starter.TEXT), value
 
 
 @pytest.mark.parametrize(("text", "message"), [

@@ -1803,3 +1803,28 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Da
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-086
+
+[REQUIREMENT]
+MID: c42ffa544c574e7bb700341c7b785ca1
+UID: REV-090
+STATUS: Verified
+STAGE: Base
+TITLE: File with all default settings
+STATEMENT: >>>
+The project must contain one file with all settings of `.clawdigger.yml` and their defaults, which a person only has to change or extend. The pull request and the link that propose the settings of a repository must use exactly this file.
+<<<
+COMMENT: >>>
+[Claude] Derived from two requests by the78mole on 31.12.2026. That settings without a generally valid default are commented out is a proposal by Claude.
+<<<
+COMMENT: >>>
+[DE] Datei mit allen Vorgaben
+
+Aussage: Das Projekt muss eine Datei mit allen Einstellungen der `.clawdigger.yml` und ihren Vorgaben enthalten, die man nur noch ändern oder erweitern muss. Der Pull Request und der Link, die einem Repository die Einstellungen vorschlagen, müssen genau diese Datei verwenden.
+
+Kommentar: [Claude] Aus zwei Wünschen von the78mole vom 31.12.2026 abgeleitet. Dass Einstellungen ohne allgemein gültige Vorgabe auskommentiert sind, ist ein Vorschlag von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-030
+- TYPE: Parent
+  VALUE: REV-087

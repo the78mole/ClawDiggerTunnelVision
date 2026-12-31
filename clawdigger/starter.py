@@ -1,10 +1,11 @@
 """The first settings file of a repository: its text, the pull request that adds it, and the link to create it by hand.
 
-@relation(REV-087, scope=file)
+@relation(REV-087, REV-090, scope=file)
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from urllib.parse import quote, urlencode
 
 from clawdigger.project import REPOSITORY
@@ -16,24 +17,15 @@ TITLE = "chore: add settings for ClawDigger"
 _GUIDE = f"{REPOSITORY}/blob/main/docs/installation.md#settings-in-a-repository"
 BODY = f"""This repository was activated in ClawDigger and has no `{REPO_FILE}` yet. This pull request adds one.
 
-Every setting in it is commented out, so it changes nothing until you edit it. If you close this pull request, \
-ClawDigger goes on with its defaults and does not open another one.
+It contains the settings with the defaults of ClawDigger. Change or extend what you need, here or later. \
+Where your installation has other values under `review`, those in this file win: delete the lines that you \
+do not want to set here. If you close this pull request, ClawDigger goes on with the settings of the \
+installation and does not open another one.
 
 [What the settings mean]({_GUIDE})
 """
-TEXT = f"""# Settings of ClawDigger for this repository. They are only read from the target branch.
-# Lines with "#" are examples and have no effect. All settings: {_GUIDE}
-
-# language: German            # of the reviews, by its English name. Default: English
-# effort: medium              # low, medium or high
-# clean_code:
-#   principles: [DRY, KISS]   # only these, or "enabled: false"
-# ignore: [docs/generated/**] # in addition to lock files and other generated files
-# batch: [outside]            # whose automatic reviews use the Batch API: cheaper, but hours later
-# after_push: true            # review the new part after every push
-# rules: []                   # additional rules: kicad, vhdl, embedded, freertos, arduino, automotive
-# enabled: false              # no reviews in this repository
-"""
+#: All settings with their defaults. A test compares the file with ReviewSettings.
+TEXT = Path(__file__).with_name("clawdigger_default.yml").read_text(encoding="utf-8")
 
 
 def link(url: str, repository: str, branch: str) -> str:

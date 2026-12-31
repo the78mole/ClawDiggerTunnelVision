@@ -20,7 +20,7 @@ from clawdigger import starter
 from clawdigger.control import PUBLISH, QUIET, Control, Found, Setup
 from clawdigger.github import GitHub
 from clawdigger.platform import PlatformError
-from clawdigger.settings import REPO_FILE, ReviewSettings, Settings, for_repository
+from clawdigger.settings import REPO_FILE
 from clawdigger.wake import Wake
 
 PULL = "https://github.com/c/d/pull/9"
@@ -278,12 +278,9 @@ def test_without_the_right_there_is_a_link(world: Installed) -> None:
     assert world.control.setup("c/d") == Setup(pull=PULL)
 
 
-def test_first_settings_change_nothing_and_every_example_is_valid() -> None:
-    settings = Settings(1, Path("/k"), ("a/b",))
-    assert for_repository(settings, starter.TEXT) == ReviewSettings()
-    lines = starter.TEXT.split("\n\n", 1)[1].splitlines()
-    chosen = for_repository(settings, "\n".join(line.removeprefix("# ") for line in lines))
-    assert (chosen.language, chosen.principles, chosen.enabled) == ("German", ("DRY", "KISS"), False)
+def test_link_proposes_the_default_settings() -> None:
+    """GitHub refuses addresses over 8 KB. @relation(REV-087, REV-090, scope=function)"""
+    assert len(starter.link("https://github.com", "c" * 39 + "/" + "d" * 100, "b" * 100)) < 7000
     query = parse_qs(urlsplit(starter.link("https://github.com", "c/d", "dev")).query)
     assert query == {"filename": [REPO_FILE], "value": [starter.TEXT]}
 

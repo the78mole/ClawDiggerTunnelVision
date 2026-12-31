@@ -91,6 +91,11 @@ docker compose exec checkers clawdigger analysers              # do all analyser
 The file `.clawdigger.yml` in a repository changes the review there. It is only read
 from the target branch, never from the pull request.
 
+[`clawdigger_default.yml`](../clawdigger/clawdigger_default.yml) contains all settings with their
+defaults. Copy it to `.clawdigger.yml` in your repository, and change or extend what you need. What
+stands in the file wins over `review` in `clawdigger.yml`, so delete lines that the installation
+should decide. An example with other values:
+
 ```yaml
 language: German            # default: English, every language by its English name
 clean_code:
@@ -359,7 +364,8 @@ are only reviewed after a command. The repositories in `clawdigger.yml` stay act
 page can only pause them. The choice is kept in the volume `control`.
 
 When you activate a repository without a `.clawdigger.yml`, the service opens **one pull request**
-that adds the file. All settings in it are commented out. If you close it, the service does not
+that adds the file, with the content of [`clawdigger_default.yml`](../clawdigger/clawdigger_default.yml).
+Its values win over `review` in `clawdigger.yml`. If you close it, the service does not
 open another one. For this, the app needs *Contents* and *Pull requests: Read and write*. Without
 these rights, *Details* shows a link to create the file on GitHub, as for repositories
 from `clawdigger.yml` and those where nothing is written.
