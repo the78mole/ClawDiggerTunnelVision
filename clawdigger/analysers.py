@@ -196,7 +196,8 @@ def _zsh_errors(_out: str, err: str):
 
 
 def _ast_grep(out: str, _err: str):
-    for item in _json(out):
+    # The program gives its matches in another order every time.
+    for item in sorted(_json(out), key=lambda item: (item["file"], item["range"]["start"]["line"], item["ruleId"])):
         first, last = (item["range"][end]["line"] + 1 for end in ("start", "end"))
         place = f" (lines {first} to {last})" if last > first else ""
         for line in range(first, last + 1):
