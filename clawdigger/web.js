@@ -67,8 +67,9 @@ async function refresh() {
       location.reload();
       return;
     }
-    warn(!answer.ok);
-    if (!answer.ok) return;
+    const failed = answer.status >= 500; // a page that does not exist is an answer, too
+    warn(failed);
+    if (failed) return;
     const page = new DOMParser().parseFromString(await answer.text(), "text/html");
     const fresh = PARTS.map((part) => page.querySelector(part));
     if (fresh.includes(null)) return;
