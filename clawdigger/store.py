@@ -10,7 +10,7 @@ import secrets
 import sqlite3
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -255,9 +255,13 @@ class Run:
     dollars: float
 
 
+#: Reason of a job that waits until its pull request has no merge conflict any more.
+CONFLICT = "merge conflict with the target branch"
+
+
 def can_start_now(job: Mapping[str, Any], now: float) -> bool:
-    """Whether the review of a pull request waits so that a person can start it at once: for further pushes, for the next
-    attempt or for the Batch API.
+    """Whether the review of a pull request waits so that a person can start it at once: for further pushes, for the end
+    of a merge conflict, for the next attempt or for the Batch API.
 
     One that a person asked for already comes as soon as it can, and only ``force`` helps against a limit.
     ``job`` has the fields of ``Job``.
@@ -268,12 +272,14 @@ def can_start_now(job: Mapping[str, Any], now: float) -> bool:
         return False
     if job["batch_since"] is not None:
         return job["state"] in ("batch", "running")
+    if job["state"] == "waiting" and job["reason"] == CONFLICT:
+        return True  # also while it is about to look again
     return job["state"] == "waiting" and job["ready_at"] > now and (not job["reason"] or waits_for_attempt(job))
 
 
 def waits_for_attempt(job: Mapping[str, Any]) -> bool:
-    """Whether a waiting job has failed and waits for its next attempt, and not for a limit."""
-    return job["attempts"] > 0 and not job["reason"].startswith(LIMIT)
+    """Whether a waiting job has failed and waits for its next attempt, and not for a limit or the end of a merge conflict."""
+    return job["attempts"] > 0 and job["reason"] != CONFLICT and not job["reason"].startswith(LIMIT)
 
 
 def plain(reason: str) -> str:
@@ -546,6 +552,16 @@ class Store:
         self._db.execute(
             f"UPDATE jobs SET state = {_WAITING}, ready_at = ?, reason = ?, attempts = ? WHERE id = ?",  # noqa: S608 (fixed texts only)
             (ready_at, reason, job.attempts if attempts is None else attempts, job.id))
+
+    def renew(self, job: Job, target: str, title: str, description: str) -> Job:
+        """Brings a job up to date that has waited."""
+        self._db.execute("UPDATE jobs SET target = ?, title = ?, description = ? WHERE id = ?",
+                         (target, title, description, job.id))
+        return replace(job, target=target, title=title, description=description)
+
+    def forget_reason(self, job: Job) -> Job:
+        self._db.execute("UPDATE jobs SET reason = '' WHERE id = ?", (job.id,))
+        return replace(job, reason="")
 
     def continue_interrupted(self) -> int:
         """Jobs that ran when the service stopped start again, with the answers they already have."""

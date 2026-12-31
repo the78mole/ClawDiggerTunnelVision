@@ -173,7 +173,7 @@ class World:
         git(self.origin, "checkout", "-q", "main")
         values = {"number": number, "head": head, "base": git(self.origin, "rev-parse", "main"), "base_branch": "main",
                   "title": "T", "body": "", "draft": False, "open": True, "author": f"user{author}",
-                  "author_id": author} | more
+                  "author_id": author, "conflict": False} | more
         self.github.pulls = [p for p in self.github.pulls if p.number != number] + [Pull(**values)]
         return head
 
@@ -403,6 +403,126 @@ def test_opened_again_before_the_review(world: World) -> None:
     close(world, 1, is_open=True)
     world.answers = [NONE] * 3
     world.round()
+    assert world.states() == [(1, "done")]
+
+
+def conflict(world: World, number: int, state: bool | None) -> None:
+    world.github.pulls = [replace(pull, conflict=state) if pull.number == number else pull for pull in world.github.pulls]
+
+
+def test_review_waits_for_the_end_of_a_merge_conflict(world: World) -> None:
+    """@relation(REV-089, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"}, conflict=True)
+    world.round()
+    world.round()
+    assert [(job.state, job.reason) for job in world.store.jobs()] == [("waiting", store_module.CONFLICT)]
+    assert world.store.spent() == []
+    target = commit(world.origin, {"main.py": "m = 1\n"})  # ends without a push
+    conflict(world, 1, False)
+    world.github.pulls = [replace(world.github.pulls[0], title="New title")]
+    world.answers = [NONE] * 3
+    world.round()
+    job = world.store.jobs()[0]
+    assert (job.state, job.reason, job.target, job.title) == ("done", "", target, "New title")
+
+
+def test_push_that_solves_the_conflict(world: World) -> None:
+    """@relation(REV-089, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"}, conflict=True)
+    world.round()
+    world.push(1, {"b.py": "a = 2\n"})
+    world.answers = [NONE] * 3
+    world.round()
+    assert world.states() == [(1, "superseded"), (1, "done")]
+
+
+def test_push_that_the_queue_sees_first(world: World) -> None:
+    """@relation(REV-089, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"}, conflict=True)
+    world.round()
+    world.push(1, {"b.py": "a = 2\n"})
+    world.now += 600
+    assert world.service.work()  # before the next look at GitHub
+    assert world.store.jobs()[0].reason == service_module.MOVED
+    world.answers = [NONE] * 3
+    world.round()
+    assert world.states() == [(1, "skipped"), (1, "done")]
+
+
+def test_draft_while_the_conflict_is_solved(world: World) -> None:
+    """@relation(REV-089, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"}, conflict=True)
+    world.round()
+    ready = replace(world.github.pulls[0], conflict=False)
+    world.github.pulls = [replace(ready, draft=True)]
+    world.round()
+    world.round()
+    assert [(job.state, job.reason) for job in world.store.jobs()] == [("skipped", service_module.DRAFT)]
+    target = commit(world.origin, {"main.py": "m = 1\n"})
+    world.github.pulls = [replace(ready, title="New title")]
+    world.answers = [NONE] * 3
+    world.round()
+    assert [(job.state, job.target, job.title) for job in world.store.jobs()] == [("done", target, "New title")]
+
+
+def test_errors_during_a_long_conflict(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-089, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"}, conflict=True)
+    world.round()
+
+    def down(*_args: Any) -> Pull:
+        raise PlatformError("down", 502)
+
+    for _ in range(6):  # more than the attempts of one review
+        with monkeypatch.context() as patch:
+            patch.setattr(world.github, "pull", down)
+            world.round()
+        assert world.store.jobs()[0].attempts == 1
+        world.round(minutes=60)
+    assert [(job.reason, job.attempts) for job in world.store.jobs()] == [(store_module.CONFLICT, 0)]
+    with monkeypatch.context() as patch:
+        patch.setattr(world.github, "pull", down)
+        world.round()
+    target = commit(world.origin, {"main.py": "m = 1\n"})  # the conflict ends while GitHub is not reachable
+    conflict(world, 1, False)
+    world.answers = [NONE] * 3
+    world.round(minutes=60)
+    job = world.store.jobs()[0]
+    assert (job.state, job.target) == ("done", target)
+
+
+def test_no_wait_for_a_review_that_is_switched_off(tmp_path: Path) -> None:
+    """@relation(REV-089, scope=function)"""
+    world = World(tmp_path, "review: {after_push: false}\n")
+    first_review(world)
+    world.push(1, {"c.py": "c = 2\n"}, conflict=True)
+    world.round()
+    assert world.states() == [(1, "done"), (1, "skipped")]
+
+
+def test_command_does_not_wait_for_the_conflict(world: World) -> None:
+    """@relation(REV-089, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"}, conflict=True)
+    world.round()
+    world.service.request("a/b", 1, force=False)
+    world.answers = [NONE] * 3
+    world.round()
+    assert world.states() == [(1, "superseded"), (1, "done")]
+
+
+def test_conflict_is_not_known_yet(world: World) -> None:
+    """@relation(REV-089, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"}, conflict=None)
+    world.round()
+    assert world.states() == [(1, "waiting")]
+    conflict(world, 1, True)
+    world.round(minutes=1)
+    assert world.store.jobs()[0].reason == store_module.CONFLICT
+    conflict(world, 1, None)
+    world.round()
+    assert world.store.jobs()[0].reason == store_module.CONFLICT
+    world.answers = [NONE] * 3
+    world.round(minutes=3)  # GitHub never tells, so the review comes all the same
     assert world.states() == [(1, "done")]
 
 
@@ -703,13 +823,21 @@ def test_app_asks_for_reading_rights_only(key: tuple[str, Any]) -> None:
                                            "head": {"sha": "1"}, "base": {"sha": "2", "ref": "main"}}})
     github = GitHub("https://github.com", 7, key[0], send)
     assert github.pull("a/b", 1).author_id == 0
-    github.pull("a/b", 1)
+    assert github.pull("a/b", 1).conflict is None
     assert [call[0] for call in send.calls] == ["GET", "POST", "GET", "GET"]
     proof = send.calls[0][2]["Authorization"].removeprefix("Bearer ")
     assert jwt.decode(proof, key[1], ["RS256"])["iss"] == "7"
     assert b'"repositories": ["b"]' in send.calls[1][3]
     assert b"write" not in send.calls[1][3]
     assert send.calls[2][2]["Authorization"] == "Bearer t"
+
+
+@pytest.mark.parametrize(("mergeable", "expected"), [(True, False), (False, True), (None, None)])
+def test_conflict_as_github_tells_it(key: tuple[str, Any], mergeable: bool | None, expected: bool | None) -> None:
+    """@relation(REV-089, scope=function)"""
+    send = FakeSend({"/repos/a/b/pulls/1": {"number": 1, "state": "open", "title": "T", "user": None, "mergeable": mergeable,
+                                           "head": {"sha": "1"}, "base": {"sha": "2", "ref": "main"}}})
+    assert GitHub("https://github.com", 7, key[0], send).pull("a/b", 1).conflict is expected
 
 
 def test_own_github_server(key: tuple[str, Any]) -> None:

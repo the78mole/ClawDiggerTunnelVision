@@ -174,7 +174,15 @@ einer Stunde. Ohne das Recht funktioniert alles andere genauso.
 Ein Push nach einem Review startet ein weiteres, wieder erst fünf Minuten nach dem letzten
 Push. Sobald jeder offene Befund auf GitHub eine Antwort hat oder seine Unterhaltung geschlossen
 ist, reicht eine Minute (`quiet_minutes_answered`). Antworten bemerkt der Dienst, wenn er GitHub
-fragt, einmal pro Minute. Gelesen wird nur der neue Teil, ohne das, was aus dem Ziel-Branch kam. Dazu sieht der
+fragt, einmal pro Minute.
+
+Solange ein Pull Request einen Merge-Konflikt hat, warten automatische Reviews, auch das erste, und
+der Eintrag in den Checks sagt das. Sonst bräuchte die Auflösung des Konflikts ein zweites Review. Das
+Review startet von selbst nach dem Push, der den Konflikt löst, oder wenige Minuten, nachdem eine
+Änderung am Ziel-Branch ihn beendet hat. `@clawdigger review` startet es sofort. Wird ein Pull
+Request zum Entwurf, während sein Review wartet, wird er geprüft, sobald er wieder bereit ist.
+
+Nach einem Push wird nur der neue Teil gelesen, ohne das, was aus dem Ziel-Branch kam. Dazu sieht der
 Dienst nach jedem Befund, der noch offen ist:
 
 - **Behoben:** Der Kommentar an der Zeile bekommt den Vermerk „Behoben mit Commit …“ mit dem
