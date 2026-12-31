@@ -71,7 +71,7 @@ beschreibt die [Installationsanleitung](docs/installation_de.md). Für eine einz
   auf Wunsch zu einer festen Uhrzeit und über die Batch API zum halben Preis. Das Ergebnis wird ein Issue. In einem öffentlichen Repository kommen mögliche
   Sicherheitslücken nur in einen privaten Entwurf.
 - **Webseite für dein Netz:** Reviews, Warteschlange, Limits und Verbrauch, auch die Kosten
-  je Repository. Dort kannst du ein Repository pausieren. Die Seite ist
+  je Repository. Dort aktivierst du die Repositories, in denen die GitHub App installiert ist, und kannst sie pausieren. Die Seite ist
   [als Vorgabe aus](docs/installation_de.md#webseite), auf Wunsch
   mit Anmeldung über GitHub oder mit Passwort.
 - **Sicher bei fremdem Code:** Code aus Pull Requests wird nie ausgeführt, und

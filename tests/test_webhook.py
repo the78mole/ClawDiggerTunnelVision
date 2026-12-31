@@ -12,7 +12,6 @@ import sqlite3
 import threading
 import time
 from collections.abc import Iterator
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -102,7 +101,8 @@ def test_unsigned_requests_have_no_effect(receiver: Receiver) -> None:
     ("issue_comment", COMMENT | {"sender": {"type": "Bot"}}, False),
     ("issue_comment", COMMENT | {"issue": {}}, False),
     ("ping", {"zen": "x"}, False),
-    ("pull_request", event(name="other/repo"), False),
+    ("pull_request", event(name="other/repo/x"), False),
+    ("pull_request", event(name="-" * 200_000), False),
     ("pull_request", event(repository=None), False),
     ("pull_request", event(repository={"full_name": 1}), False),
     ("pull_request", event(action=["opened"]), False),  # type: ignore[arg-type]
@@ -113,6 +113,12 @@ def test_unsigned_requests_have_no_effect(receiver: Receiver) -> None:
 def test_only_what_matters_starts_a_look(receiver: Receiver, name: str, data: Any, looks: bool) -> None:
     assert receiver.send(data, name) == (202 if looks else 200)
     assert receiver.named() == (["a/B"] if looks else [])
+
+
+def test_other_repositories_are_left_to_the_service(receiver: Receiver) -> None:
+    """They may be active because of the web page, which the receiver cannot know. @relation(REV-086, scope=function)"""
+    assert receiver.send(event(name="other/repo")) == 202
+    assert Wake(receiver.folder).take("other/repo")
 
 
 def test_github_hears_that_nothing_was_noted(receiver: Receiver) -> None:
@@ -232,7 +238,7 @@ def test_failure_between_two_looks(woken: Woken, monkeypatch: pytest.MonkeyPatch
 
     with monkeypatch.context() as patch:
         patch.setattr(woken.service, "_show_checks", fails)
-        patch.setattr(woken.service, "_settings", replace(woken.settings, publish=("a/b",)))
+        patch.setattr(woken.service._repositories, "publishes", lambda _repository: True)
         assert woken.minutes(1) == 0
     assert woken.minutes(1) == 1
 

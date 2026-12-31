@@ -421,6 +421,8 @@ def check(row: Mapping[str, Any], t: Texts, now: float, command: str) -> Check |
                      steps + t("The result comes into the pull request."))
     if post == "failed":
         return Check("completed", "neutral", t("The review could not be written"), log)
+    if post in (None, "off"):  # finished after somebody has deactivated the repository
+        return Check("completed", "neutral", t("No review"), t("ClawDigger does not write here any more."))
     return newer if post == "superseded" else None
 
 

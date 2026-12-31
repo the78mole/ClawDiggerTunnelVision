@@ -8,8 +8,9 @@ to the database or to the orders of the web page, and many webhooks at once beco
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 
 class Wake:
@@ -26,6 +27,12 @@ class Wake:
             return False
         note.unlink(missing_ok=True)
         return True
+
+    def drop_others(self, repositories: Collection[str]) -> None:
+        """Takes away the notes of repositories in which the service is not active. The receiver does not know which."""
+        for note in self._folder.glob("*"):
+            if unquote(note.name) not in repositories:
+                note.unlink(missing_ok=True)
 
     def _note(self, repository: str) -> Path:
         return self._folder / quote(repository, safe="")

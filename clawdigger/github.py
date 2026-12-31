@@ -1,4 +1,5 @@
-"""Talks to GitHub as a GitHub App. It writes comments and reviews, closes conversations and approves, nothing else.
+"""Talks to GitHub as a GitHub App. It writes comments and reviews, closes conversations, approves and
+proposes the settings file of a repository, nothing else.
 
 @relation(REV-019, scope=file)
 """
@@ -30,13 +31,14 @@ from clawdigger.platform import (
     Remark,
     Spoken,
 )
-from clawdigger.settings import GITHUB
+from clawdigger.settings import GITHUB, REPOSITORY
 
 #: The token gets no more than this, even if the app has more rights.
 PERMISSIONS = {"contents": "read", "metadata": "read", "pull_requests": "read"}
 #: Only for the few requests that write comments. git and all other requests get the token above.
 WRITING = {"metadata": "read", "pull_requests": "write"}
-#: GitHub closes conversations only for those who may write code. This token is used for nothing else.
+#: GitHub closes conversations only for those who may write code. The service also needs these rights to propose
+#: the settings file of a repository. This token is used for nothing else.
 CLOSING = {"contents": "write", "metadata": "read", "pull_requests": "write"}
 #: For GitHub, a reaction to a comment belongs to the issues, also in a pull request. Also for issues themselves.
 REACTING = {"issues": "write", "metadata": "read"}
@@ -135,17 +137,35 @@ class GitHub:
         except (ValueError, TypeError, jwt.PyJWTError) as error:
             raise PlatformError(f"the private key of the GitHub App is not usable: {error}") from error
 
-    def open_pulls(self, repository: str) -> list[Pull]:
-        return [_pull(item) for item in self._pages(repository, "/pulls?state=open&sort=created&direction=desc&")]
+    def installed(self) -> dict[str, str]:
+        """@relation(REV-085, scope=function)"""
+        found = {}
+        for installation in self._all("/app/installations?", self._proof()):
+            if installation.get("suspended_at"):
+                continue
+            token = self._call("POST", f"/app/installations/{installation['id']}/access_tokens", self._proof(),
+                               {"permissions": {"metadata": "read"}})["token"]
+            for item in self._all("/installation/repositories?", token, "repositories"):
+                if REPOSITORY.fullmatch(item["full_name"]):
+                    found[item["full_name"]] = item["default_branch"]
+        return found
 
-    def _pages(self, repository: str, path: str) -> list[dict[str, Any]]:
+    def _all(self, path: str, token: str, key: str = "") -> list[dict[str, Any]]:
+        """All pages of a list. With ``key``, it is inside of an object."""
         found: list[dict[str, Any]] = []
         for page in range(1, _MAX_PAGES + 1):
-            items = self._get(repository, f"{path}per_page=100&page={page}")
+            answer = self._call("GET", f"{path}per_page=100&page={page}", token)
+            items = answer[key] if key else answer
             found += items
             if len(items) < 100:
                 break
         return found
+
+    def open_pulls(self, repository: str) -> list[Pull]:
+        return [_pull(item) for item in self._pages(repository, "/pulls?state=open&sort=created&direction=desc&")]
+
+    def _pages(self, repository: str, path: str) -> list[dict[str, Any]]:
+        return self._all(f"/repos/{repository}{path}", self.token(repository))
 
     def pull(self, repository: str, number: int) -> Pull:
         return _pull(self._get(repository, f"/pulls/{number}"))
@@ -281,7 +301,7 @@ class GitHub:
     def approvals(self, repository: str, number: int) -> list[Approval]:
         # GitHub does not tell what a dismissed review was before.
         return [Approval(**vars(_post(item)), commit=item.get("commit_id") or "", stands=item["state"] == "APPROVED")
-                for item in self._all(repository, f"/pulls/{number}/reviews?") if item["state"] in ("APPROVED", "DISMISSED")]
+                for item in self._every(repository, f"/pulls/{number}/reviews?") if item["state"] in ("APPROVED", "DISMISSED")]
 
     def approve(self, repository: str, number: int, commit: str, text: str) -> None:
         """@relation(REV-012, scope=function)"""
@@ -294,7 +314,7 @@ class GitHub:
         return str(self._get(repository, f"/compare/{quote(branch)}...{head}?per_page=1")["merge_base_commit"]["sha"])
 
     def changed_files(self, repository: str, number: int) -> list[str]:
-        return [name for item in self._all(repository, f"/pulls/{number}/files?")
+        return [name for item in self._every(repository, f"/pulls/{number}/files?")
                 for name in (item["filename"], item.get("previous_filename")) if name]
 
     def ci(self, repository: str, commit: str) -> dict[str, str]:
@@ -302,7 +322,7 @@ class GitHub:
         checks = self._token_for(repository, READING_CHECKS, "Checks", 403)
         path = f"/commits/{commit}"
         found = {}
-        for suite in self._all(repository, f"{path}/check-suites?", checks, "check_suites"):
+        for suite in self._every(repository, f"{path}/check-suites?", checks, "check_suites"):
             app = suite.get("app") or {}
             # GitHub adds an empty one for every app that may write checks. It waits for ever.
             if app.get("id") == self._app_id or (not suite["latest_check_runs_count"] and app.get("slug") != "github-actions"):
@@ -310,7 +330,7 @@ class GitHub:
             # Jobs that need others only appear once those are finished. The suite knows of them.
             if suite["status"] != "completed" or not suite["latest_check_runs_count"]:
                 found[f"suite {suite['id']} of {app.get('slug')}"] = _state(suite)
-        runs = [run for run in self._all(repository, f"{path}/check-runs?", checks, "check_runs")
+        runs = [run for run in self._every(repository, f"{path}/check-runs?", checks, "check_runs")
                 if (run.get("app") or {}).get("id") != self._app_id]
         for run in runs:
             # A newer push or event cancels a workflow and starts it again, both for the same commit.
@@ -319,7 +339,7 @@ class GitHub:
                 for other in runs)
             if not again:
                 found[f"{run['name']} ({run['id']})"] = _state(run)
-        for status in self._all(repository, f"{path}/status?", self._statuses_token(repository), "statuses"):
+        for status in self._every(repository, f"{path}/status?", self._statuses_token(repository), "statuses"):
             found[f"status {status['context']}"] = {"success": "passed", "pending": "running"}.get(status["state"], "failed")
         return found
 
@@ -332,16 +352,12 @@ class GitHub:
                 raise
             return self.token(repository)
 
-    def _all(self, repository: str, path: str, token: str = "", key: str = "") -> list[dict[str, Any]]:
+    def _every(self, repository: str, path: str, token: str = "", key: str = "") -> list[dict[str, Any]]:
         """All entries, or an error if there are too many. An approval must not overlook one."""
-        found: list[dict[str, Any]] = []
-        for page in range(1, _MAX_PAGES + 1):
-            answer = self._call("GET", f"/repos/{repository}{path}per_page=100&page={page}", token or self.token(repository))
-            items = answer[key] if key else answer
-            found += items
-            if len(items) < 100:
-                return found
-        raise PlatformError(f"{path.rstrip('?')} in {repository} has too many entries for an approval", 422)
+        found = self._all(f"/repos/{repository}{path}", token or self.token(repository), key)
+        if len(found) >= 100 * _MAX_PAGES:
+            raise PlatformError(f"{path.rstrip('?')} in {repository} has too many entries for an approval", 422)
+        return found
 
     def mark_seen(self, repository: str, comment: int) -> None:
         """A second time changes nothing.
@@ -401,6 +417,31 @@ class GitHub:
         name = {"ecosystem": "other", "name": repository.split("/")[1]}
         return self._call("POST", path, token, {"summary": title, "description": text, "severity": severity,
                                                 "vulnerabilities": [{"package": name}]})["html_url"]
+
+    def propose_file(self, repository: str, path: str, text: str, branch: str, title: str, body: str) -> str:
+        """Goes on where an interrupted attempt has stopped. @relation(REV-087, scope=function)"""
+        token = self._token_for(repository, CLOSING, "Contents\" and \"Pull requests", 403)
+        where = f"/repos/{repository}"
+        owner = quote(repository.split("/")[0])
+        if before := self._call("GET", f"{where}/pulls?head={owner}:{quote(branch, safe='')}&state=all", token):
+            return before[0]["html_url"]
+        target = self._call("GET", where, token)["default_branch"]
+        try:
+            self._call("GET", f"{where}/git/ref/heads/{quote(branch)}", token)
+        except PlatformError as error:
+            if error.status != 404:
+                raise
+            commit = self._call("GET", f"{where}/git/ref/heads/{quote(target)}", token)["object"]["sha"]
+            self._call("POST", f"{where}/git/refs", token, {"ref": f"refs/heads/{branch}", "sha": commit})
+        try:
+            self._call("GET", f"{where}/contents/{quote(path)}?ref={quote(branch, safe='')}", token)
+        except PlatformError as error:
+            if error.status != 404:
+                raise
+            self._call("PUT", f"{where}/contents/{quote(path)}", token, {
+                "message": title, "content": base64.b64encode(text.encode()).decode(), "branch": branch})
+        return self._call("POST", f"{where}/pulls", token,
+                          {"title": title, "head": branch, "base": target, "body": body})["html_url"]
 
     def _write(self, repository: str, method: str, path: str, body: dict[str, Any]) -> None:
         token = self._token_for(repository, WRITING, "Pull requests")

@@ -25,7 +25,7 @@ Web-Adresse.
 
    | Recht | Zugriff |
    | --- | --- |
-   | Contents | Read-only |
+   | Contents | Read-only (Read and write nur, um [Unterhaltungen zu schließen](#nach-einem-push) und eine [Einstellungsdatei vorzuschlagen](#repositories-aktivieren)) |
    | Pull requests | Read and write (Read-only reicht, solange nichts gepostet wird) |
    | Issues | Read and write (freiwillig, für das Ergebnis eines [ganzen Repositorys](#review-eines-ganzen-repositorys) und für das 👀 an [Befehlen](#befehle-im-pull-request), falls GitHub es sonst ablehnt) |
    | Checks | Read and write (freiwillig, zeigt den [Zustand eines Reviews](#zustand-bei-den-checks), auch nötig für die [Freigabe](#pull-requests-freigeben)) |
@@ -195,8 +195,9 @@ schaltet diese Reviews aus. Ein einzelnes geht dann mit `@clawdigger review` im 
 
 **Unterhaltungen schließen (freiwillig):** GitHub lässt eine App eine Unterhaltung nur dann
 schließen, wenn sie Code schreiben darf. Möchtest du das, stelle in der App *Contents: Read and
-write* ein und bestätige es für die Installation. Der Dienst nutzt dieses Recht für nichts
-anderes: git und alle übrigen Anfragen behalten ihre kleineren Tokens. Wer an den privaten
+write* ein und bestätige es für die Installation. Der Dienst nutzt dieses Recht nur
+dafür und um eine [Einstellungsdatei vorzuschlagen](#repositories-aktivieren): git und alle übrigen
+Anfragen behalten ihre kleineren Tokens. Wer an den privaten
 Schlüssel der App kommt, könnte dann aber Code hochladen. Schütze deinen Hauptbranch mit einer
 Regel, die auch für Apps gilt. Ohne das Recht bleiben die Unterhaltungen offen.
 
@@ -365,7 +366,7 @@ CLAWDIGGER_WEB_PORT=8080
 Nach `docker compose up -d` steht die Seite unter `http://192.168.1.20:8080`.
 
 **Als Vorgabe gibt es keine Anmeldung:** Wer diese Adresse erreicht, liest die Befunde, auch
-die aus privaten Repositories, kann Repositories pausieren, wartende
+die aus privaten Repositories, kann Repositories aktivieren und pausieren, wartende
 Reviews sofort starten und [Reviews ganzer Repositorys](#review-eines-ganzen-repositorys) starten, die bis zu deinen
 Limits Geld kosten. Schalte die [Anmeldung](#anmeldung-auf-der-webseite) ein, und trage trotzdem
 nie eine Adresse ein, die im Internet offen ist. Die Seite läuft in einem eigenen Container ohne
@@ -374,7 +375,8 @@ die Schlüssel des Dienstes, der die Datenbank nur lesen kann.
 Die Links oben rechts führen zum Repository von ClawDigger selbst. Für die Zahl der Sterne fragt
 der Container GitHub höchstens alle sechs Stunden; ohne Zugang zum Internet fehlt sie.
 
-*Repositories* zeigt die Repositories aus `clawdigger.yml`. Unter *Details* steht, welche
+*Repositories* zeigt die Repositories aus `clawdigger.yml` und alle anderen, in denen die GitHub App
+installiert ist, siehe [Repositories aktivieren](#repositories-aktivieren). Unter *Details* steht, welche
 Befehle wie oft liefen, wer sie ausgelöst hat, mit welchen Modellen und zu welchen Kosten.
 Reviews, die angefordert wurden, bevor das festgehalten wurde, stehen dort als *nicht
 festgehalten*.
@@ -391,12 +393,35 @@ Unter *Details* kannst du ein Repository auch **pausieren**:
 - Beendest du die Pause, starten die ausgelassenen Reviews offener Pull Requests von selbst,
   im Rahmen der Limits. Befehle müssen noch einmal geschrieben werden.
 
-Die Kommentare erscheinen nur in Repositories aus der Liste `publish`. Hast du ClawDigger
+Die Kommentare erscheinen nur in Repositories, in denen der Dienst schreibt. Hast du ClawDigger
 installiert, bevor die Seite pausieren oder ganze Repositorys prüfen konnte, übernimm
 `compose.yml` noch einmal: Die Webseite und der Dienst schreiben beide in das Volume `control`.
 
 Für einen Namen wie `clawdigger.lan` statt der IP-Adresse ergänze in `clawdigger.yml`:
 `web: {names: [clawdigger.lan]}`.
+
+### Repositories aktivieren
+
+Installierst du die GitHub App in einem weiteren Repository, erscheint es von selbst unter
+*Repositories*, spätestens nach zehn Minuten oder sofort mit *Liste aktualisieren*. Es ist zunächst
+**nicht aktiviert**: Der Dienst prüft dort nichts, schreibt nichts und kostet nichts. Auf der Seite
+wählst du:
+
+- **Aktivieren:** als stünde das Repository in `clawdigger.yml` unter `repositories` und `publish`.
+- **Aktivieren, aber nichts auf GitHub schreiben** (unter *Details*): Die Ergebnisse stehen nur auf
+  der Seite.
+- **Deaktivieren:** beendet beides. Ein begonnenes Review läuft noch zu Ende, wird aber nicht mehr
+  geschrieben.
+
+Das wirkt nach etwa einer Minute, ohne Neustart. Pull Requests, die dann schon offen sind, werden
+nur auf Befehl geprüft. Die Repositories aus `clawdigger.yml` bleiben aktiv wie bisher, die Seite
+kann sie nur pausieren. Die Auswahl liegt im Volume `control`.
+
+Aktivierst du ein Repository ohne `.clawdigger.yml`, öffnet der Dienst **einen Pull Request**, der die
+Datei anlegt. Alle Einstellungen darin sind auskommentiert. Schließt du ihn, öffnet der Dienst keinen
+weiteren. Dafür braucht die App *Contents* und *Pull requests: Read and write*. Ohne diese Rechte zeigt
+*Details* einen Link, um die Datei auf GitHub anzulegen, ebenso bei Repositories aus
+`clawdigger.yml` und bei solchen, in denen nichts geschrieben wird.
 
 ### Anmeldung auf der Webseite
 
@@ -520,7 +545,7 @@ Beides lässt sich kombinieren. Für jedes Review eines ganzen Repositorys gilt:
 - Mit den zusätzlichen Regeln für `kicad` zählen Schaltpläne und Platinen mit der Größe ihrer
   Beschreibung in Worten. So werden auch größere geprüft.
 
-In Repositories aus der Liste `publish` wird das Ergebnis ein **Issue**. In einem öffentlichen
+In Repositories, in denen der Dienst schreibt, wird das Ergebnis ein **Issue**. In einem öffentlichen
 Repository kann es jeder lesen. Befunde, die Sicherheitslücken sein könnten, stehen darum nicht
 darin: Das Issue sagt nur, dass es welche gibt. Im Zweifel zählt ein Befund dazu. Sie kommen in
 einen privaten Entwurf unter *Security*, *Advisories*, den nur Administratoren des Repositorys

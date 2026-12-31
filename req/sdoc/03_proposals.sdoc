@@ -575,6 +575,29 @@ RELATIONS:
   VALUE: REV-073
 
 [REQUIREMENT]
+MID: 68502717b3d1435ab7d318fa278f96b2
+UID: PROP-045
+STATUS: Proposed
+STAGE: Base
+TITLE: An activated repository starts anew
+STATEMENT: >>>
+When a repository is activated, pull requests that are open at that time should only be reviewed after a command. When it is deactivated, reviews that have begun should be finished, and all others dropped.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet. Otherwise a click could start many paid reviews at once.
+<<<
+COMMENT: >>>
+[DE] Ein aktiviertes Repository beginnt neu
+
+Aussage: Wird ein Repository aktiviert, sollen Pull Requests, die dann schon offen sind, nur auf Befehl geprüft werden. Wird es deaktiviert, sollen begonnene Reviews fertig laufen und alle anderen entfallen.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt. Sonst könnte ein Klick viele bezahlte Reviews auf einmal starten.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-086
+
+[REQUIREMENT]
 MID: c27f4a90e6b14d58a3910d5e8f6b7a12
 UID: PROP-046
 STATUS: Proposed

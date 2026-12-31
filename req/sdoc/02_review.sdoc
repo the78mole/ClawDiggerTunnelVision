@@ -972,17 +972,17 @@ STATUS: Verified
 STAGE: Base
 TITLE: Close conversations of fixed findings
 STATEMENT: >>>
-If the GitHub App may write code, the service must close the conversation of a fixed finding. It must use this right only to close conversations.
+If the GitHub App may write code, the service must close the conversation of a fixed finding. It must use this right only to close conversations and to propose a settings file (REV-087).
 <<<
 COMMENT: >>>
-[Claude] Derived from a request by the78mole of 30.12.2026.
+[Claude] Derived from a request by the78mole of 30.12.2026. The settings file was added with the request of 31.12.2026.
 <<<
 COMMENT: >>>
 [DE] Unterhaltungen behobener Befunde schließen
 
-Aussage: Darf die GitHub App Code schreiben, muss der Dienst die Unterhaltung eines behobenen Befunds schließen. Er darf dieses Recht nur zum Schließen von Unterhaltungen nutzen.
+Aussage: Darf die GitHub App Code schreiben, muss der Dienst die Unterhaltung eines behobenen Befunds schließen. Er darf dieses Recht nur nutzen, um Unterhaltungen zu schließen und eine Einstellungsdatei vorzuschlagen (REV-087).
 
-Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet.
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet. Die Einstellungsdatei kam mit dem Wunsch vom 31.12.2026 dazu.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -1734,6 +1734,75 @@ Kommentar: [Claude] Aus Wünschen von the78mole vom 31.12.2026 abgeleitet. Der C
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-003
+
+[REQUIREMENT]
+MID: e966bea2a7f84843940b1690ae491536
+UID: REV-085
+STATUS: Verified
+STAGE: Base
+TITLE: Find the repositories of the GitHub App
+STATEMENT: >>>
+The service must fetch the list of repositories in which the GitHub App is installed from GitHub regularly and when a person asks for it on the web page. The web page must show repositories that are new there without a change of the settings file.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026.
+<<<
+COMMENT: >>>
+[DE] Die Repositories der GitHub App finden
+
+Aussage: Der Dienst muss die Liste der Repositories, in denen die GitHub App installiert ist, regelmäßig und auf Wunsch einer Person auf der Webseite von GitHub holen. Die Webseite muss neue Repositories zeigen, ohne dass die Einstellungsdatei geändert wird.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-048
+
+[REQUIREMENT]
+MID: 325dd774a4764856a5a39629aeafc0cb
+UID: REV-086
+STATUS: Verified
+STAGE: Base
+TITLE: Activate a repository on the web page
+STATEMENT: >>>
+A newly found repository must be deactivated until a person activates it on the web page. Until then, the service must not review or write anything there. Activating and deactivating must work without a restart. Repositories in the settings file must stay active.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026. That a deactivated repository gets no comment either, unlike a paused one, is a proposal by Claude.
+<<<
+COMMENT: >>>
+[DE] Ein Repository auf der Webseite aktivieren
+
+Aussage: Ein neu gefundenes Repository muss deaktiviert sein, bis eine Person es auf der Webseite aktiviert. Bis dahin darf der Dienst dort nichts prüfen und nichts schreiben. Aktivieren und Deaktivieren müssen ohne Neustart gehen. Repositories in der Einstellungsdatei müssen aktiv bleiben.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Dass ein deaktiviertes Repository anders als ein pausiertes auch keinen Kommentar bekommt, ist ein Vorschlag von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-085
+
+[REQUIREMENT]
+MID: 5be4a1970bc24513b717add33c47fd7d
+UID: REV-087
+STATUS: Verified
+STAGE: Base
+TITLE: Propose a settings file
+STATEMENT: >>>
+If a repository that is activated with writing to GitHub has never had a `.clawdigger.yml`, the service must open one pull request that adds it. If it lacks the rights for this, or may not write in the repository, the web page must show a link to create the file.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026. Opening it only on activation and only once is a proposal by Claude.
+<<<
+COMMENT: >>>
+[DE] Eine Einstellungsdatei vorschlagen
+
+Aussage: Hatte ein Repository, das mit Schreiben auf GitHub aktiviert wird, noch nie eine `.clawdigger.yml`, muss der Dienst einen Pull Request öffnen, der sie anlegt. Fehlen ihm dafür die Rechte oder darf er in dem Repository nicht schreiben, muss die Webseite einen Link zum Anlegen der Datei zeigen.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Dass er erst beim Aktivieren und nur einmal entsteht, ist ein Vorschlag von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-086
 
 [REQUIREMENT]
 MID: 5b0e7c1d94a64f3e8d2a6c7f1b93e048

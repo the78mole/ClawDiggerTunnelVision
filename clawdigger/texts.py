@@ -67,6 +67,7 @@ _GERMAN = {
     "the GitHub App needs the permission \"Contents: Read and write\" for this":
         "Die GitHub App braucht dafür das Recht „Contents: Read and write“",
     "GitHub refused: {}": "GitHub hat abgelehnt: {}",
+    "ClawDigger does not write here any more.": "ClawDigger schreibt hier nicht mehr.",
     "You may not start a deep review here.": "Ein tiefes Review darfst du hier nicht starten.",
     "Commands, each at the beginning of a line:": "Befehle, jeweils am Anfang einer Zeile:",
     "review what is new": "Neues prüfen", "the whole change again with the better model": "die ganze Änderung noch einmal mit dem besseren Modell",
