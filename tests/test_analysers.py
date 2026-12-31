@@ -176,6 +176,7 @@ ASYNC = "async fn a(m: &Mutex<i32>) {{ let mut g = m.lock().unwrap(); {} }}"
     (ASYNC.format("b().await; *g = 1;"), "lock-held-across-await"),
     (ASYNC.format("if *g > 0 { b().await?; }"), "lock-held-across-await"),
     (ASYNC.format("*g = 1; drop(g); b().await;"), None),
+    (ASYNC.format("b().await; drop(g);"), "lock-held-across-await"),
     (ASYNC.format("tokio::spawn(async { b().await }); *g = 1;"), None),
     ("fn a() -> Result<()> { f.read(&mut b)?; Ok(()) }", "io-amount-ignored"),
     ("async fn a() { f.write(&b).await.unwrap(); }", "io-amount-ignored"),
@@ -190,6 +191,8 @@ ASYNC = "async fn a(m: &Mutex<i32>) {{ let mut g = m.lock().unwrap(); {} }}"
     ("fn a() { thread::sleep(d); }", None),
     ("fn a() { Client::builder().danger_accept_invalid_certs(true).build() }", "certificate-not-checked"),
     ('fn a() { Command::new("sh").arg("-c").arg(format!("ls {x}")).status(); }', "shell-command-from-text"),
+    ('fn a() { Command::new("sh").args(["-c", &format!("ls {x}")]).status(); }', "shell-command-from-text"),
+    ('fn a() { Command::new("sh").args(["-c", "ls"]).status(); }', None),
     ('fn a() { Command::new("ls").arg(format!("--sort={x}")).status(); }', None),
     ("fn a() -> u8 { unsafe { MaybeUninit::uninit().assume_init() } }", "uninitialised-value"),
     ("fn a() { for i in 0..v.len() - 1 {} }", "length-minus-one-in-range"),
@@ -200,6 +203,16 @@ ASYNC = "async fn a(m: &Mutex<i32>) {{ let mut g = m.lock().unwrap(); {} }}"
 def test_rules_for_rust(repo: Path, code: str, rule: str | None) -> None:  # noqa: F811
     """@relation(REV-077, scope=function)"""
     assert messages(repo, "ast-grep", {"a.rs": f"// a\n{code}\n"}) == ([("a.rs", 2, rule)] if rule else [])
+
+
+def test_change_inside_a_long_call(repo: Path) -> None:  # noqa: F811
+    """@relation(REV-077, scope=function)"""
+    code = "fn a() {{\n    let c = Client::builder()\n        .a(1)\n{}        .build();\n    dbg!(1);\n    dbg!(1);\n}}\n"
+    line = "        .danger_accept_invalid_certs(true)\n"
+    found = [("a.rs", 2, "certificate-not-checked"), ("a.rs", 6, "unfinished-code"), ("a.rs", 7, "unfinished-code")]
+    assert messages(repo, "ast-grep", {"a.rs": code.format(line)}) == found  # once, although it has three lines
+    change(repo, {"b.rs": code.format("")})
+    assert messages(repo, "ast-grep", {"b.rs": code.format(line)}) == [("b.rs", 4, "certificate-not-checked")]
 
 
 def test_every_analyser_has_a_sample_for_the_check_of_the_image() -> None:

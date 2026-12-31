@@ -70,6 +70,8 @@ class Analyser:
     pack: str = ""
     #: Another program that the command starts.
     needs: str = ""
+    #: Names every line of a place. Only the first changed one becomes a message.
+    every_line: bool = False
 
 
 def _suffix(*endings: str) -> Callable[[str], bool]:
@@ -195,7 +197,10 @@ def _zsh_errors(_out: str, err: str):
 
 def _ast_grep(out: str, _err: str):
     for item in _json(out):
-        yield item["file"], item["range"]["start"]["line"] + 1, item["ruleId"], item["message"]
+        first, last = (item["range"][end]["line"] + 1 for end in ("start", "end"))
+        place = f" (lines {first} to {last})" if last > first else ""
+        for line in range(first, last + 1):
+            yield item["file"], line, item["ruleId"], item["message"] + place
 
 
 _CPPCHECK = re.compile(r"^(?P<file>.+?)\t(?P<line>\d+)\t(?P<id>\S+)\t(?P<text>.*)$")
@@ -237,7 +242,7 @@ ANALYSERS = [
     # @relation(REV-077, scope=line)
     # Clippy would have to compile the dependencies, which executes their code.
     Analyser("ast-grep", _suffix(".rs"), ["ast-grep", "scan", f"--rule={RUST_RULES}", "--no-ignore=hidden",
-                                          "--no-ignore=dot", "--no-ignore=vcs", "--json=compact"], _ast_grep, (0,)),
+                                          "--no-ignore=dot", "--no-ignore=vcs", "--json=compact"], _ast_grep, (0,), every_line=True),
     # Also checks the scripts and styles inside HTML.
     Analyser("biome", _suffix(*_WEB),
              ["biome", "lint", "--config-path={config}", "--reporter=json", "--max-diagnostics=none"], _biome),
@@ -322,7 +327,7 @@ def _report(analyser: Analyser, paths: list[str], snapshot: Snapshot, check: Che
     except OutputError as error:
         report.state = f"failed: {error}"
         return report
-    seen, with_error = set(), set()
+    seen, with_error, places = set(), set(), set()
     for path, line, rule, text in found:
         if rule == SYNTAX:
             # One missing character often gives many errors. Templates are only
@@ -332,6 +337,10 @@ def _report(analyser: Analyser, paths: list[str], snapshot: Snapshot, check: Che
             with_error.add(path)
         elif line not in snapshot.changed_lines.get(path, ()):
             continue
+        elif analyser.every_line and " (lines " in text:
+            if (path, rule, text) in places:
+                continue
+            places.add((path, rule, text))
         message = Message(analyser.name, path, line, rule, text)
         if message not in seen:
             seen.add(message)

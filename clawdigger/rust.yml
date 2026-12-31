@@ -46,9 +46,8 @@ rule:
           - pattern: $M.read().expect($$$)
           - pattern: $M.write().unwrap()
           - pattern: $M.write().expect($$$)
-    - precedes: {stopBy: end, any: [{kind: await_expression}, {has: {kind: await_expression, stopBy: {any: [{kind: closure_expression}, {kind: async_block}, {kind: function_item}]}}}]}
-    - not:
-        precedes: {stopBy: end, pattern: drop($GUARD);}
+    # The search ends where the guard is dropped.
+    - precedes: {stopBy: {pattern: drop($GUARD);}, any: [{kind: await_expression}, {has: {kind: await_expression, stopBy: {any: [{kind: closure_expression}, {kind: async_block}, {kind: function_item}]}}}]}
 constraints:
   GUARD: {regex: "^(mut )?[a-z_][A-Za-z0-9_]*$", not: {regex: "^_$"}}
 ---
@@ -119,10 +118,10 @@ language: rust
 severity: warning
 message: A shell gets a command that is put together from text. A value from outside can add commands of its own
 rule:
-  pattern: $C.arg($TEXT)
+  any: [{pattern: $C.arg($TEXT)}, {pattern: $C.args($TEXT)}]
   regex: "Command::new\\(\\s*\"(/(usr/)?bin/)?(sh|bash|zsh|dash|cmd|cmd\\.exe|powershell|pwsh)\""
 constraints:
-  TEXT: {regex: "^&?format!"}
+  TEXT: {any: [{regex: "^&?format!"}, {has: {pattern: format!($$$), stopBy: end}}]}
 ---
 # clippy::uninit_assumed_init
 id: uninitialised-value
