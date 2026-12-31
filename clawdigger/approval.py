@@ -58,11 +58,11 @@ def _of_reviewed(platform: Platform, repository: str, pull: Pull, review: Mappin
     # With another target branch, the same commit can bring more changes than the review has seen.
     if platform.merge_base(repository, pull.base_branch, pull.head) != review["base"]:
         return Decision("no", "The target branch is not the one of the review.")
+    if review["unread"]:
+        return Decision("no", "The change contains files that the review does not read.", review["unread"])
     files = platform.changed_files(repository, pull.number)
-    for patterns, reason in ((settings.not_approved, "The change contains files that only a person may approve."),
-                             (settings.ignore, "The change contains files that the review does not read.")):
-        if path := next((path for path in files if matches(path, patterns)), ""):
-            return Decision("no", reason, path)
+    if path := next((path for path in files if matches(path, settings.not_approved)), ""):
+        return Decision("no", "The change contains files that only a person may approve.", path)
     checks = _checks(platform.ci(repository, pull.head))
     return wait if wait and checks.state == "yes" else checks
 
@@ -87,6 +87,8 @@ def matches(path: str, patterns: Iterable[str]) -> bool:
 
 
 def _covers(pattern: str, path: str) -> bool:
+    if re.search(r"\[[^\]]*\[[:.=]", pattern):  # such as [[:digit:]], which Python does not know
+        return True
     try:
         return bool(re.fullmatch(f"{_expression(pattern.rstrip('/'))}(?:/.*)?", path, re.IGNORECASE | re.DOTALL))
     except re.error:  # such as [z-a]

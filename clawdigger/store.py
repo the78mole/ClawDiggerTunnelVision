@@ -204,6 +204,7 @@ ALTER TABLE parts ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0;
 """, """
 -- Where the change begins, only of a job that ended because not a single file was new since the last review.
 ALTER TABLE jobs ADD COLUMN base TEXT NOT NULL DEFAULT '';
+ALTER TABLE jobs ADD COLUMN unread TEXT;
 """)
 VERSION = len(_SCHEMAS)
 
@@ -240,6 +241,7 @@ class Job:
     deep: bool  # with the better model, and the whole change again
     comment: int | None  # comment with the command that asked for it, the cost counts for that command
     base: str  # merge base, only if not a single file was new since the last review
+    unread: str | None  # one of the changed files that the review leaves out, empty if there is none
 
 
 @dataclass(frozen=True)
@@ -884,25 +886,29 @@ class Store:
         """Not a single file of the change is new since the last review, so that one also holds for this commit."""
         self._db.execute("UPDATE jobs SET base = ? WHERE id = ?", (base, job.id))
 
+    def keep_unread(self, job: Job, path: str) -> None:
+        self._db.execute("UPDATE jobs SET unread = ? WHERE id = ?", (path, job.id))
+
     def written_review(self, repository: str, number: int, head: str) -> dict[str, Any] | None:
         """What an approval of the commit ``head`` has to know of the newest review of the pull request.
 
-        ``base`` is empty if the review does not hold for this commit. ``busy``: another one is to come.
+        ``base`` is empty if the review does not hold for this commit, or if it is not known whether it has left out files.
+        ``unread``: one of these files. ``busy``: another review is to come.
         """
         row = self._db.execute(
-            "SELECT jobs.id, head, posts.state, verdict, pending, json_extract(reviews.data, '$.base') AS base "
+            "SELECT jobs.id, head, posts.state, verdict, pending, unread, json_extract(reviews.data, '$.base') AS base "
             "FROM posts JOIN jobs ON jobs.id = posts.job JOIN reviews USING (job) "
             "WHERE repository = ? AND number = ? ORDER BY posts.job DESC LIMIT 1", (repository, number)).fetchone()
         if row is None:
             return None
-        base = row["base"] if row["head"] == head else ""
+        base, unread = (row["base"] if row["head"] == head and row["unread"] is not None else ""), row["unread"]
         if not base and (same := self._db.execute(
-                "SELECT base FROM jobs WHERE repository = ? AND number = ? AND head = ? AND id > ? AND state = 'skipped' "
+                "SELECT base, unread FROM jobs WHERE repository = ? AND number = ? AND head = ? AND id > ? AND state = 'skipped' "
                 "AND base <> '' ORDER BY id DESC LIMIT 1", (repository, number, head, row["id"])).fetchone()):
-            base = same["base"]
+            base, unread = same["base"], same["unread"]
         busy = self._db.execute("SELECT 1 FROM jobs WHERE repository = ? AND number = ? AND state IN "
                                 "('waiting', 'running', 'batch')", (repository, number)).fetchone()
-        return dict(row) | {"base": base, "busy": busy is not None}
+        return dict(row) | {"base": base, "unread": unread, "busy": busy is not None}
 
     def is_list_waiting(self, repository: str, number: int) -> bool:
         """Whether the newest list of findings of a pull request is still to be written."""

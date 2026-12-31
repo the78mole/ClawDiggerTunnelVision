@@ -24,6 +24,7 @@ from clawdigger.service import SETTINGS_AGE
 from clawdigger.settings import (
     NOT_APPROVED,
     REPO_FILE,
+    ReviewSettings,
     for_repository,
     installation,
 )
@@ -203,7 +204,9 @@ def test_another_target_branch_is_read_as_a_whole(desk: Desk) -> None:
     assert (data["since"], data["reviewed_lines"]) == ("", 3)
 
 
-def test_merge_of_the_target_branch_keeps_the_review(desk: Desk) -> None:
+@pytest.mark.parametrize("more", ["after_push: true\n", "after_push: false\n"])
+def test_merge_of_the_target_branch_keeps_the_review(desk: Desk, more: str) -> None:
+    commit(desk.world.origin, {REPO_FILE: "approve: {enabled: true}\n" + more})
     head = reviewed(desk)
     assert desk.look() == [head]
     origin = desk.world.origin
@@ -224,10 +227,16 @@ def test_push_of_unread_files_gets_no_approval(desk: Desk) -> None:
     desk.world.push(1, {"data.csv": "1\n"}, fork=False)
     desk.world.round()
     assert desk.look() == []
-    desk.files = ["b.py", "web/yarn.lock"]
-    later(desk.world, 1)
-    desk.change(fork=False)
+    commit(desk.world.origin, {REPO_FILE: "approve: {enabled: true}\nignore: [gen/**]\n"})
+    desk.world.push(1, {"gen/a.py": "a = 1\n", "d.py": "d = 1\n"}, fork=False)
+    desk.world.answers = [NONE, NONE, NONE, GUIDE]
+    desk.world.round()
+    assert desk.world.states()[-1] == (1, "done")
+    # The settings of the target branch have counted for the review, whatever those of the default branch say now.
+    desk.world.service._read["a/b"] = ReviewSettings(approve=True), desk.world.now + SETTINGS_AGE
     assert desk.look() == []
+    (_, said), = desk.world.service._decided.items()
+    assert said.endswith("The change contains files that the review does not read. gen/a.py")
 
 
 def test_waiting_review_does_not_protect_an_approval(desk: Desk) -> None:
@@ -254,8 +263,7 @@ def test_interrupted_withdrawal(desk: Desk, monkeypatch: pytest.MonkeyPatch, bro
     assert desk.given[0].stands is (broken == "dismiss")
     monkeypatch.undo()
     desk.checks = green
-    # Without the text it cannot be told from one that a person has dismissed.
-    assert desk.look() == ([head] if broken == "dismiss" else [])
+    assert desk.look() == [head]
 
 
 def test_review_under_way_neither_gives_nor_takes(desk: Desk) -> None:
@@ -349,7 +357,7 @@ def test_patterns(path: str, expected: bool) -> None:
 
 
 @pytest.mark.parametrize("pattern", [
-    "docs", "docs/*", "docs/**", "**/x.md", "**/docs/*.md", "*.md", "docs/[a-x]*", "docs/[!a]*", "docs/\\*", "?ocs/x.md", "**"])
+    "docs", "docs/*", "docs/**", "**/x.md", "**/docs/*.md", "*.md", "docs/[a-x]*", "docs/[!a]*", "docs/\\*", "?ocs/x.md", "**", "docs/[[:lower:]]*"])
 def test_patterns_cover_what_git_ignores(repo: Path, pattern: str) -> None:  # noqa: F811
     commit(repo, dict.fromkeys(["docs/x.md", "docs/a/b.md", "x.md", "a/docs/y.md", "docs/*", "docs/a.md"], "x\n"))
     listed = git(repo, "-c", "core.quotepath=off", "ls-files", "--", f":(glob){pattern}").splitlines()
@@ -376,7 +384,7 @@ def test_reasons_have_a_translation() -> None:
     """Those that people read. Nothing is taken back for "wait"."""
     source = Path(approval.__file__).read_text(encoding="utf-8")
     known = [text for text in texts._GERMAN if f'"{text}"' in source]
-    assert len(known) == source.count('Decision("no", "') + 3 - 1  # NEW_PUSH and both kinds of files, one reason stands twice
+    assert len(known) == source.count('Decision("no", "') + 1 - 1  # NEW_PUSH, one reason stands twice
 
 
 class Server:

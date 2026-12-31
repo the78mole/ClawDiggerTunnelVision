@@ -24,6 +24,7 @@ _GERMAN = {
     "approval, but they rely on a review by a language model, which can be wrong.":
         "Kein Befund ist offen, alle Unterhaltungen sind geschlossen, und die Checks sind grün. Über diese Freigabe "
         "entscheiden feste Regeln, sie stützen sich aber auf das Review eines Sprachmodells, das sich irren kann.",
+    "ClawDigger does not approve this any more.": "ClawDigger gibt das nicht mehr frei.",
     "The approval was taken back.": "Die Freigabe wurde zurückgenommen.",
     "There was a new push.": "Es gab einen neuen Push.",
     "The pull request comes from a fork.": "Der Pull Request kommt aus einem Fork.",

@@ -37,6 +37,7 @@ from clawdigger import (
 from clawdigger.control import PUBLISH, Control, Found, Repositories, Setup
 from clawdigger.lists import Lists
 from clawdigger.platform import (
+    Approval,
     Conversation,
     Platform,
     PlatformError,
@@ -231,6 +232,7 @@ class Service:
         self._told_volume = False
         self._decided: dict[tuple[str, int], str] = {}  # what the log has said about approvals
         self._checks_at: dict[str, float] = {}
+        self._unmarked: dict[int, str] = {}  # texts for withdrawn approvals that GitHub did not take yet
         self._read: dict[str, tuple[ReviewSettings | None, float]] = {}
         self._reports: dict[tuple[int, int], list[analysers.Report]] = {}
         self._check = checkers.remote(settings.checkers) if settings.checkers else partial(analysers.check_here, lists=settings.lists)
@@ -489,7 +491,12 @@ class Service:
         standing = [item for item in here if item.stands and not item.text.startswith(approval.WITHDRAWN_MARK)]
         for item in mine:
             if item.stands and item not in standing:
-                self._withdraw(repository, pull.number, item.id, approval.NEW_PUSH if item not in here else "")
+                self._withdraw(repository, pull.number, item, approval.NEW_PUSH if item not in here else "")
+        for item in here:
+            if text := self._unmarked.get(item.id):
+                self._platform.rewrite_review(repository, pull.number, item.id, text)
+                del self._unmarked[item.id]
+                return approval.Decision("wait", detail="The text of an approval was behind.")  # until it is read again
         if settings is None:
             return approval.Decision("no", detail="The settings of the repository cannot be read.")
         if not standing and self._control.paused_since(repository) is not None:
@@ -498,7 +505,7 @@ class Service:
                                    settings)
         if decision.state == "no":
             for item in standing:
-                self._withdraw(repository, pull.number, item.id, decision.reason)
+                self._withdraw(repository, pull.number, item, decision.reason)
         elif decision.state == "yes" and not standing:
             if any(item.text.startswith(approval.MARK) for item in here):
                 return approval.Decision("no", "A person has dismissed the approval of this commit.")
@@ -508,17 +515,21 @@ class Service:
             self._platform.approve(repository, pull.number, pull.head, f"{approval.MARK}\n{text}")
         return decision
 
-    def _withdraw(self, repository: str, number: int, review: int, reason: str) -> None:
+    def _withdraw(self, repository: str, number: int, item: Approval, reason: str) -> None:
         """The text comes first. Otherwise, after an interruption, it would look as if a person had dismissed the approval,
-        and the commit would never get another one.
+        and the commit would never get another one. It is also true if GitHub refuses to dismiss the approval.
         """
         t = self._texts(self._language(repository))
-        text = " ".join(t(part) for part in ("The approval was taken back.", reason) if part)
-        try:
-            self._platform.rewrite_review(repository, number, review, f"{approval.WITHDRAWN_MARK}\n{text}")
-        except PlatformError as error:  # taking it back matters more
-            log.warning("%s#%d: the approval keeps its text: %s", repository, number, error)
-        self._platform.dismiss(repository, number, review, text)
+        if not item.text.startswith(approval.WITHDRAWN_MARK):
+            shown = " ".join(t(part) for part in ("ClawDigger does not approve this any more.", reason) if part)
+            text = f"{approval.WITHDRAWN_MARK}\n{shown}"
+            try:
+                self._platform.rewrite_review(repository, number, item.id, text)
+            except PlatformError as error:  # taking it back matters more
+                log.warning("%s#%d: the approval keeps its text for now: %s", repository, number, error)
+                self._unmarked[item.id] = text
+        self._platform.dismiss(repository, number, item.id,
+                               " ".join(t(part) for part in ("The approval was taken back.", reason) if part))
 
     def _may_be_reviewed(self, repository: str, pull: Pull) -> tuple[bool, str]:
         """Also gives the group of the author, which decides about batches.
@@ -1388,9 +1399,12 @@ class Service:
             settings = replace(settings, model=job.model)
         base = mirror.merge_base(folder, job.target, job.head)
         since, earlier, look_again = self._earlier(job, folder, base)
+        snapshot = Snapshot.open(folder, base, job.head, settings.ignore, since)
+        self._store.keep_unread(job, next(iter(snapshot.ignored_files), ""))
+        if since and not snapshot.touched_files:  # for example only the target branch was merged
+            self._store.keep_base(job, base)
         if not (settings.after_push or job.requested) and self._store.earlier_review(job):
             raise NotReviewed("skipped", "reviews after a push are switched off")
-        snapshot = Snapshot.open(folder, base, job.head, settings.ignore, since)
         # What counts for the model. Packages are compared without it.
         counting = replace(snapshot, ignore=(*settings.ignore, *DATA))
         moved = [finding for finding in earlier if finding.path in snapshot.moved_files] if since else []
@@ -1399,8 +1413,6 @@ class Service:
         if free:
             snapshot, look_again = counting, False  # the other findings stay as they are
         elif not counting.touched_files and not moved:
-            if since and not snapshot.touched_files:  # for example only the target branch was merged
-                self._store.keep_base(job, base)
             raise NotReviewed("skipped", "only generated or ignored files and data" if not since else
                               "nothing new since the last review, except generated or ignored files and data")
         lines = readable(snapshot, settings).size
