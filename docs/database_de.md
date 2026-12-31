@@ -46,8 +46,8 @@ So liest du die Linien:
 Der Text an der Linie nennt die Spalte, die verknüpft. `job` zeigt immer auf `jobs.id`,
 `repository` auf `repositories.name` und `comment` auf `commands.comment`.
 
-Zwei weitere Verknüpfungen über Werte fehlen im Diagramm: `notes` und `told` nennen ihren Pull
-Request wie `jobs` mit `repository` und `number`. Eine Tabelle der Pull Requests gibt es nicht.
+Im Diagramm fehlt, dass `notes` und `told` ihren Pull Request wie `jobs` mit `repository` und
+`number` nennen. Eine Tabelle der Pull Requests gibt es nicht.
 
 ## Warteschlange und Befehle
 
@@ -243,7 +243,8 @@ erDiagram
     }
 ```
 
-- **`posts`**: Reviews, die in den Pull Request geschrieben werden. `state` ist `waiting`, `done`,
+- **`posts`**: Reviews, die auf GitHub geschrieben werden, in den Pull Request oder beim ganzen
+  Repository in ein Issue und den Entwurf eines Advisorys. `state` ist `waiting`, `done`,
   `superseded`, `failed` oder `off` (das Repository steht nicht in der Einstellung `publish`). `guide` ist,
   was das Modell über die Änderung sagt, `verdict` und `pending` sind das Ergebnis und die Zahl der offenen
   Befunde. `conversations` hält als JSON fest, welche Unterhaltungen geschlossen sind. Mit der
@@ -280,7 +281,8 @@ erDiagram
     }
 ```
 
-- **`whole_reviews`**: eine Zeile für jeden Auftrag mit `number = 0`. `left_out` nennt die Dateien, die zu
+- **`whole_reviews`**: eine Zeile für jedes angebotene Review eines ganzen Repositorys. Ein Auftrag
+  mit `number = 0` hat keine, wenn er vorher gescheitert ist. `left_out` nennt die Dateien, die zu
   groß sind. `issue` ist das Issue mit den Befunden, `advisory` die Adresse des Entwurfs mit den
   vertraulichen, und `refused` sagt, warum es keinen gibt. Über `mark` findet der Dienst beide auf GitHub
   wieder. `ended` ist der Grund, falls das Review vorzeitig aufhörte.

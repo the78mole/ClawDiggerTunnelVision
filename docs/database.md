@@ -46,8 +46,8 @@ How to read the lines:
 The text on a line names the column that makes the link. `job` always points to `jobs.id`,
 `repository` to `repositories.name` and `comment` to `commands.comment`.
 
-There are two more links by value that the diagram leaves out. `notes` and `told` name their
-pull request with `repository` and `number`, as `jobs` does. There is no table of pull requests.
+The diagram leaves out that `notes` and `told` name their pull request with `repository` and
+`number`, as `jobs` does. There is no table of pull requests.
 
 ## Queue and commands
 
@@ -242,7 +242,8 @@ erDiagram
     }
 ```
 
-- **`posts`**: reviews that are written into the pull request. `state` is `waiting`, `done`,
+- **`posts`**: reviews that are written to GitHub, into the pull request, or for a whole repository into an
+  issue and a draft of an advisory. `state` is `waiting`, `done`,
   `superseded`, `failed` or `off` (the repository is not in the setting `publish`). `guide` is what the
   model says about the change, `verdict` and `pending` are the result and the number of open
   findings. `conversations` holds which conversations are closed, as JSON. It has nothing to do with
@@ -279,7 +280,8 @@ erDiagram
     }
 ```
 
-- **`whole_reviews`**: one row for every job with `number = 0`. `left_out` lists the files that are too
+- **`whole_reviews`**: one row for every offered review of a whole repository. A job with
+  `number = 0` has none if its order failed before that. `left_out` lists the files that are too
   large. `issue` is the issue with the findings, `advisory` the address of the draft with the
   confidential ones, and `refused` says why there is none. `mark` finds both again on GitHub. `ended` is why
   the review stopped early.
