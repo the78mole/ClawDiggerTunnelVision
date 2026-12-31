@@ -392,7 +392,9 @@ installiert, übernimm `compose.yml` noch einmal. Danach
   übernehmen. Stelle einen Reverse Proxy mit Zertifikat vor die Seite, aber lass sie in deinem
   Netz: Ist derselbe Proxy aus dem Internet erreichbar, schützt ein Name, den es nur in deinem Netz
   gibt, nicht. Der Proxy braucht dann auch eine Liste der Adressen, die hinein dürfen (*Access
-  Lists* im Nginx Proxy Manager). Der Proxy muss den Header `Host` weitergeben, der Nginx Proxy Manager macht das von
+  Lists* im Nginx Proxy Manager). Prüfe vorher im Log des Proxy Hosts, ob Besucher aus dem Internet
+  dort mit ihrer öffentlichen Adresse als *Client* stehen. Stehen sie mit einer privaten da, etwa
+  wegen des NAT von Docker oder des Routers, lässt die Liste sie hinein. Der Proxy muss den Header `Host` weitergeben, der Nginx Proxy Manager macht das von
   selbst. Über `CLAWDIGGER_WEB_ADDRESS` bleibt der Port der Seite unverschlüsselt erreichbar.
   Sperre ihn mit einer Firewall für alle außer dem Proxy.
 - **Falsche Passwörter:** Nach fünf hintereinander wird nur noch ein Versuch alle 30 Sekunden

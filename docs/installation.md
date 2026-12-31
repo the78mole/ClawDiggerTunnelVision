@@ -380,7 +380,9 @@ had the sign-in, take over `compose.yml` once more. Then
   over a session. Put a reverse proxy with a certificate in front of the page, but keep it in
   your network: if the internet reaches the same proxy, a name that only exists in your network is
   no protection, so the proxy also needs a list of the addresses that may use it (*Access Lists*
-  in Nginx Proxy Manager). The proxy has to pass on the header `Host`, as Nginx Proxy Manager does by
+  in Nginx Proxy Manager). First check in the log of the proxy host that visitors from the internet
+  appear with their public address as *Client*. If they appear with a private one, for example
+  because of the NAT of Docker or of the router, the list lets them in. The proxy has to pass on the header `Host`, as Nginx Proxy Manager does by
   itself. With `CLAWDIGGER_WEB_ADDRESS`, the port of the page stays reachable without
   encryption. Close it with a firewall for all but the proxy.
 - **Wrong passwords:** after five in a row, only one attempt every 30 seconds is checked, for
