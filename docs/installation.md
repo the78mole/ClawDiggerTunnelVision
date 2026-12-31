@@ -218,7 +218,7 @@ decide about it, never the model. All of them must be met:
 - The pull request is no draft, does not come from a fork and was not opened by the app itself.
 - It changes no files that the review does not read: lock files, other generated files and those under
   `ignore`. Here the settings of the target branch count, as for the review itself. A file that was
-  left out counts as unread until the command `review` has the whole change read again.
+  left out counts as unread until the command `review deep` has read the whole change.
 - It changes no files that only a person may approve. These are by default the workflows and settings
   of GitHub, the settings of ClawDigger, and changes to databases and infrastructure. `not_files`
   replaces this list:

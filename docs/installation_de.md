@@ -225,7 +225,7 @@ Haken. Darüber entscheiden feste Regeln, nie das Modell. Alle müssen erfüllt 
   geöffnet.
 - Er ändert keine Dateien, die das Review nicht liest: Lock-Dateien, andere erzeugte Dateien und die
   unter `ignore`. Hier zählen wie beim Review selbst die Einstellungen im Ziel-Branch. Eine
-  ausgelassene Datei gilt als ungelesen, bis der Befehl `review` die ganze Änderung neu lesen lässt.
+  ausgelassene Datei gilt als ungelesen, bis der Befehl `review deep` die ganze Änderung liest.
 - Er ändert keine Dateien, die nur ein Mensch freigeben darf. Als Vorgabe sind das die Workflows und
   Einstellungen von GitHub, die Einstellungen von ClawDigger und Änderungen an Datenbanken und
   Infrastruktur. `not_files` ersetzt diese Liste:
