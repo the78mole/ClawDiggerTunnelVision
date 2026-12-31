@@ -4,7 +4,7 @@ The list belongs to the RustSec project (CC0, entries taken over from GitHub: CC
 
 Runs as a program of its own, so that a hostile file can only end this process:
 ``python -I rustsec.py LIST FILE...`` prints one JSON object per package with a known vulnerability, see
-``vulnerabilities.Hit``. Nothing from ``Cargo.lock`` is executed or compiled.
+``vulnerabilities.Hit``, and one without ``id`` per file that cannot be read. Nothing from ``Cargo.lock`` is executed or compiled.
 
 @relation(REV-078, scope=file)
 """
@@ -133,32 +133,46 @@ def _entry(text: str) -> tuple[str, Advisory] | None:
 _SOURCES = ("registry+https://github.com/rust-lang/crates.io-index", "sparse+https://index.crates.io/")
 
 
+_FIELD = re.compile(r"""\s*(name|version)\s*=\s*(["'])(.*?)\2\s*(?:#.*)?""")
+
+
 def packages(data: bytes) -> dict[tuple[str, str], int]:
-    """Name and version of every package from crates.io, with the line of its version."""
+    """Name and version of every package from crates.io, with the line of its version.
+
+    Raises ``ValueError`` if nobody can say which packages the file names.
+    """
     if len(data) > MAX_LOCK:
-        return {}
+        raise ValueError("too large")
     text = data.decode("utf-8", "replace")
     try:
         entries = tomllib.loads(text).get("package", [])
         chosen = {(entry["name"], entry["version"]) for entry in entries if entry.get("source") in _SOURCES}
-    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-        return {}
+        if not all(isinstance(part, str) for package in chosen for part in package):
+            raise ValueError("a name or a version is no text")
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError) as error:
+        raise ValueError(f"no lock file: {error}") from error
     found: dict[tuple[str, str], int] = {}
     name = ""
     for number, line in enumerate(text.split("\n"), 1):
-        key, _, value = line.strip().partition(" = ")
-        if key == "[[package]]":
+        if line.strip().startswith("["):
             name = ""
-        elif key == "name":
-            name = value.strip('"')
-        elif key == "version" and (name, value.strip('"')) in chosen:
-            found.setdefault((name, value.strip('"')), number)
-    return found
+        elif match := _FIELD.fullmatch(line):
+            if match[1] == "name":
+                name = match[3]
+            elif (name, match[3]) in chosen:
+                found.setdefault((name, match[3]), number)
+    # TOML allows other ways to write the same. No package may get lost by that, only its line.
+    return {package: found.get(package, 1) for package in sorted(chosen)}
 
 
 def main(source: str, *paths: str) -> int:
-    chosen = {path: found for path in paths if (found := packages(Path(path).read_bytes()))}
-    if not chosen:
+    chosen = {}
+    for path in paths:
+        try:
+            chosen[path] = packages(Path(path).read_bytes())
+        except ValueError as error:
+            print(json.dumps({"file": path, "line": 1, "id": "", "reason": str(error)}))
+    if not any(chosen.values()):
         return 0
     try:
         entries = read(Path(source).read_bytes())

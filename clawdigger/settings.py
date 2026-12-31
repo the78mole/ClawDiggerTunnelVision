@@ -22,6 +22,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
+from clawdigger.analysers import LISTS
 from clawdigger.provider import EFFORTS, PRICES, SMALL_PRICES
 
 log = logging.getLogger("clawdigger")
@@ -127,7 +128,7 @@ class Settings:
     model_key_file: Path | None = None
     data: Path = Path("/data")
     control: Path = Path("/control")  # what a person has set on the web page
-    lists: Path = Path("/lists")  # what analysers compare with, a folder for every tool
+    lists: Path = LISTS  # what analysers compare with, a folder for every tool
     wake: Path = Path("/wake")  # which repositories a webhook has named
     checkers: Path | None = None
     poll_seconds: int = 60

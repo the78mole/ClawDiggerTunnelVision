@@ -75,7 +75,7 @@ class Analyser:
     #: Names every line of a place. Only the first changed one becomes a message.
     every_line: bool = False
     #: Folder with the list that it compares with, see ``lists``. ``run`` leaves it out, see ``vulnerabilities``.
-    list: str = ""
+    list_name: str = ""
 
 
 def _suffix(*endings: str) -> Callable[[str], bool]:
@@ -262,11 +262,11 @@ ANALYSERS = [
     Analyser("zsh", _zsh, ["zsh", "-f", "-n"], _zsh_errors, one_by_one=True),
     Analyser("emulation", _workflow, [sys.executable, "-I", emulation.__file__], _emulation, (0,)),
     Analyser("RustSec", lambda path: PurePosixPath(path).name == "Cargo.lock",
-             [sys.executable, "-I", rustsec.__file__, "{list}"], _packages, (0,), list="rustsec"),
+             [sys.executable, "-I", rustsec.__file__, "{list}"], _packages, (0,), list_name="rustsec"),
 ]
 
 #: Names of the analysers that compare with a list. Everybody can read these lists.
-WITH_LIST = frozenset(analyser.name for analyser in ANALYSERS if analyser.list)
+WITH_LIST = frozenset(analyser.name for analyser in ANALYSERS if analyser.list_name)
 
 _CONFIG = {
     "oxlint.json": {"categories": {"correctness": "warn", "suspicious": "warn"}},
@@ -299,7 +299,7 @@ def run(snapshot: Snapshot, analysers: list[Analyser] | None = None, check: Chec
     kinds = {path: _kind(snapshot, path) for path in files}
     reports = []
     for analyser in ANALYSERS if analysers is None else analysers:
-        if analyser.list or analyser.pack and analyser.pack not in packs:
+        if analyser.list_name or analyser.pack and analyser.pack not in packs:
             continue
         if chosen := [path for path in files if analyser.applies(kinds[path])]:
             reports.append(_report(analyser, chosen, snapshot, check or check_here))
@@ -375,7 +375,7 @@ def check_here(analyser: Analyser, files: dict[str, bytes], lists: Path | None =
         config.mkdir()
         for file, content in _CONFIG.items():
             (config / file).write_text(json.dumps(content), encoding="utf-8")
-        options = [part.replace("{config}", str(config)).replace("{list}", str((lists or LISTS) / analyser.list / "list")) for part in analyser.command[1:]]
+        options = [part.replace("{config}", str(config)).replace("{list}", str((lists or LISTS) / analyser.list_name / "list")) for part in analyser.command[1:]]
         # "./" keeps a file named like an option from being read as one.
         names = [f"./{path}" for path in files]
         for chosen in [[name] for name in names] if analyser.one_by_one else [names]:

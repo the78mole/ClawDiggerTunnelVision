@@ -92,6 +92,9 @@ _GERMAN = {
     "A language model has found this. Check each finding before you publish anything.":
         "Das hat ein Sprachmodell gefunden. Prüfe jeden Befund, bevor du etwas veröffentlichst.",
     # Known vulnerabilities in packages
+    "Comparison with the list of known vulnerabilities, {}: {}": "Vergleich mit der Liste bekannter Sicherheitslücken, {}: {}",
+    "This change only touches generated files or data. So only the packages were compared, without the model.":
+        "Diese Änderung betrifft nur generierte Dateien oder Daten. Deshalb wurden nur die Pakete verglichen, ohne das Modell.",
     "`{0}` {1} has a known vulnerability: {2}, {3}": "`{0}` {1} hat eine bekannte Sicherheitslücke: {2}, {3}",
     "`{0}` {1} can break memory safety without unsafe code: {2}, {3}":
         "`{0}` {1} kann die Speichersicherheit auch ohne unsafe-Code verletzen: {2}, {3}",

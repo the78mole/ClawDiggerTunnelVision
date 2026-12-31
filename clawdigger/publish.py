@@ -520,7 +520,8 @@ def confidential(found: Mapping[str, Any]) -> bool:
 
     @relation(REV-053, scope=function)
     """
-    if found["analyser"] in analysers.WITH_LIST:  # The list is public, and so is Cargo.lock wherever this matters.
+    # The list is public, and so is Cargo.lock wherever this matters. The model could write this name, too.
+    if found["analyser"] in analysers.WITH_LIST and found.get("search") == 0:
         return False
     return found["kind"] == "defect" and bool(
         found.get("security") or found["severity"] == "critical" or found["analyser"] == "zizmor" or _SECURITY_RULE.match(found["rule"])
@@ -555,6 +556,8 @@ def whole_issue(data: Mapping[str, Any], mark: str, advisory: str, repository: s
               + t("This is only a hint, not an approval.")]
     if data["parts"]["done"] < data["parts"]["total"]:
         lines += ["", t("Only {} of {} parts were reviewed.", data["parts"]["done"], data["parts"]["total"])]
+    lines += [line for report in data["reports"] if report["tool"] in analysers.WITH_LIST and report["state"] != "ran"
+              for line in ("", t("Comparison with the list of known vulnerabilities, {}: {}", report["tool"], _line(report["state"])))]
     if data["left_out"]:
         paths = ", ".join(_code(_readable(path)) for path in data["left_out"][:MAX_FILES])
         more = f", {t('{} more', len(data['left_out']) - MAX_FILES)}" if len(data["left_out"]) > MAX_FILES else ""

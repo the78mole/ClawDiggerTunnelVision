@@ -10,6 +10,7 @@ request says nothing about the repository.
 
 from __future__ import annotations
 
+import http.client
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
@@ -34,7 +35,7 @@ class Source:
     check: Callable[[bytes], object]
 
 
-#: By the name of the folder, which an analyser names in ``Analyser.list``.
+#: By the name of the folder, which an analyser names in ``Analyser.list_name``.
 SOURCES = {
     # 0.7 MB at the end of 2026
     "rustsec": Source("https://codeload.github.com/rustsec/advisory-db/tar.gz/refs/heads/main", 20_000_000, rustsec.read),
@@ -56,7 +57,7 @@ def download(source: Source, mark: str) -> tuple[bytes | None, str]:
         if error.code == 304:
             return None, mark
         raise ListError(f"no list, the server answers {error.code}") from error
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, http.client.HTTPException) as error:  # the last one if the answer breaks off
         raise ListError(f"no list: {error}") from error
 
 

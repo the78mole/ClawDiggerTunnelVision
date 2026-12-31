@@ -563,7 +563,8 @@ im Stand vor der Änderung.
   GitHub schickt sie nur, wenn sie sich geändert hat, und erfährt nichts über dein Repository. Gemeldet werden Pakete
   von crates.io, die der Pull Request hinzufügt oder aktualisiert, bei einem ganzen Repository alle. Antwortet
   GitHub nicht, gilt die letzte Kopie, und die Tabelle der Prüfer nennt deren Tag. Pakete, die nur niemand mehr pflegt, werden nicht gemeldet.
-  Ein Pull Request, der nur die `Cargo.lock` ändert, bekommt kein Review.
+  Auch ein Pull Request, der nur die `Cargo.lock` ändert, wird verglichen, ohne Modell und ohne Kosten.
+  Ein Review bekommt er nur, wenn es etwas zu melden gibt.
   Die Liste liegt im Volume `lists`, das für jedes Werkzeug, das eine braucht, einen Ordner hat. Der Container
   der Prüfer kann es nur lesen. Hast du ClawDigger installiert, bevor es dieses Volume gab, übernimm die
   `compose.yml` noch einmal, sonst fehlt nur dieser Vergleich.

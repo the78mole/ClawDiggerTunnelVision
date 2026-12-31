@@ -544,7 +544,8 @@ it which documents belong to the project, in the state before the change.
   sends it if it has changed, and learns nothing about your repository. A finding names packages from
   crates.io that the pull request adds or updates, for a whole repository all of them. If GitHub does not answer,
   the last copy counts, and the table of the analysers names its day. Packages that are only unmaintained are not reported.
-  A pull request that changes nothing but `Cargo.lock` gets no review.
+  A pull request that changes nothing but `Cargo.lock` is compared, too, without the model and without cost.
+  It only gets a review if there is something to report.
   The list lies in the volume `lists`, which has a folder for every tool that needs one. The container of the
   analysers can only read it. If you installed ClawDigger before it had this volume, take over `compose.yml` once
   more, otherwise only this comparison is missing.

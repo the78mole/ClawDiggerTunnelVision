@@ -27,6 +27,7 @@ from clawdigger import (
     mirror,
     output,
     publish,
+    vulnerabilities,
     whole,
 )
 from clawdigger.control import Control
@@ -1099,11 +1100,16 @@ class Service:
         post = self._store.post(job.id)
         if post and post["guide"]:
             return json.loads(post["guide"])
+        snapshot = Snapshot.open(folder, base, job.head, settings.ignore)
+        if not replace(snapshot, ignore=(*settings.ignore, *DATA)).touched_files:
+            text = self._texts(settings.language, job)(
+                "This change only touches generated files or data. So only the packages were compared, without the model.")
+            return {"summary": text, "parts": [], "cut": False, "model": job.model or settings.model, "dollars": 0.0, "usage": {}}
         model = self._settings.guide_model
         provider = self._provider(model, "medium",
                                   lambda usage: self._store.spend(job, model, usage, self._clock()))
         try:
-            change = readable(Snapshot.open(folder, base, job.head, settings.ignore), settings)
+            change = readable(snapshot, settings)
             found = guide.ask(provider, change, f"{job.title}\n\n{job.description}", settings.language, secrets.token_hex(8))
         except ProviderError as error:
             log.warning("%s: no description of the change: %s", name, error)
@@ -1180,13 +1186,21 @@ class Service:
         if not (settings.after_push or job.requested) and self._store.earlier_review(job):
             raise NotReviewed("skipped", "reviews after a push are switched off")
         snapshot = Snapshot.open(folder, base, job.head, settings.ignore, since)
-        if not replace(snapshot, ignore=(*settings.ignore, *DATA)).touched_files and not (
-                since and {finding.path for finding in earlier} & set(snapshot.moved_files)):
+        # What counts for the model. Packages are compared without it.
+        counting = replace(snapshot, ignore=(*settings.ignore, *DATA))
+        moved = [finding for finding in earlier if finding.path in snapshot.moved_files] if since else []
+        packages = [finding for finding in moved if finding.search == 0 and finding.analyser in analysers.WITH_LIST]
+        free = not counting.touched_files and packages == moved and bool(moved or vulnerabilities.concerns(snapshot))
+        if free:
+            snapshot, look_again = counting, False  # the other findings stay as they are
+        elif not counting.touched_files and not moved:
             raise NotReviewed("skipped", "only generated or ignored files and data" if not since else
                               "nothing new since the last review, except generated or ignored files and data")
         lines = readable(snapshot, settings).size
         dollars = limits.estimate(settings.model, lines, self._store.earlier_reviews(settings.model))
-        batch = not begun and not job.requested and job.author_group in settings.batch
+        if free:
+            dollars = 0.0
+        batch = not free and not begun and not job.requested and job.author_group in settings.batch
         if batch:
             dollars *= BATCH_SHARE
         now = self._clock()
@@ -1217,6 +1231,9 @@ class Service:
                         settings, lambda shown: analysers.run(shown, check=self._check, packs=settings.rules),
                         job.marker, earlier, look_again, self._texts(settings.language, job),
                         lambda progress: self._store.keep_progress(job, progress), self._vulnerabilities)
+        if free and not result.fixed and all(finding.origin for finding in result.findings):  # there is nothing new to say
+            states = "".join(f", {report.tool}: {report.state}" for report in result.reports if report.tool in analysers.WITH_LIST)
+            raise NotReviewed("skipped", "only generated or ignored files and data" + states)
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, output.data(result),
                                 output.markdown(result), self._clock(), job.repository in self._settings.publish)
         log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)

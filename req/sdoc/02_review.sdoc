@@ -1696,7 +1696,7 @@ STATUS: Verified
 STAGE: Base
 TITLE: Known vulnerabilities in Rust packages
 STATEMENT: >>>
-If a change adds or updates packages in a Cargo.lock, the service must compare them with the current RustSec list without a model and report those with a known vulnerability. For a whole repository, it must compare all packages.
+If a change adds or updates packages in a Cargo.lock, the service must compare them with the current RustSec list without a model and report those with a known vulnerability. For a whole repository, it must compare all packages. A pure update (REV-015) must be compared as well and stays skipped only if there is nothing to report.
 <<<
 COMMENT: >>>
 [Claude] Derived from a request by the78mole on 31.12.2026.
@@ -1704,7 +1704,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Bekannte Lücken in Rust-Paketen
 
-Aussage: Wenn eine Änderung Pakete in einer Cargo.lock hinzufügt oder aktualisiert, muss der Dienst sie ohne Modell mit der aktuellen Liste von RustSec vergleichen und die mit einer bekannten Lücke melden. Bei einem ganzen Repository muss er alle Pakete vergleichen.
+Aussage: Wenn eine Änderung Pakete in einer Cargo.lock hinzufügt oder aktualisiert, muss der Dienst sie ohne Modell mit der aktuellen Liste von RustSec vergleichen und die mit einer bekannten Lücke melden. Bei einem ganzen Repository muss er alle Pakete vergleichen. Auch ein reines Update (REV-015) muss er vergleichen, und nur wenn es nichts zu melden gibt, bleibt es übersprungen.
 
 Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet.
 <<<

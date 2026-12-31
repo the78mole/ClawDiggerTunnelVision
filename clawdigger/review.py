@@ -453,10 +453,7 @@ def review(
         _add_vulnerabilities(replace(snapshot, since=""), vulnerabilities, texts, result,
                              [finding for finding in known if finding.analyser in analysers.WITH_LIST])
     known = [finding for finding in known if finding.analyser not in analysers.WITH_LIST]
-    kept, fresh = _known_facts(facts, known, result)
-    room = max(0, MAX_FACTS - len(kept))
-    result.findings += kept + fresh[:room]
-    result.dropped += [Dropped(fact, f"more than {MAX_FACTS} errors in the requirements") for fact in fresh[room:]]
+    _add(facts, known, result, "errors in the requirements")
     _sort(result)
     result.cost = result.usage.cost(provider.model)
     return result
@@ -468,11 +465,14 @@ def _add_vulnerabilities(snapshot: Snapshot, vulnerabilities: Vulnerabilities, t
 
     @relation(REV-078, scope=function)
     """
-    facts, unknown = [], set()
+    earlier = list(earlier)
     for found in vulnerabilities.find(snapshot):
         result.reports.append(found.report)
-        if not found.complete:
-            unknown.add(found.report.tool)
+        own = [finding for finding in earlier if finding.analyser == found.report.tool]
+        earlier = [finding for finding in earlier if finding not in own]
+        lost = [finding for finding in own if not found.complete or finding.path in found.unread]
+        result.findings += lost  # nobody knows if they are fixed
+        facts = []
         for hit in found.hits:
             title = t(TEXTS["unsound" if hit.unsound else "known"], hit.package, hit.version, hit.id, hit.title)
             more = [t(TEXTS["fixed"], " / ".join(hit.fixed)) if hit.fixed else t(TEXTS["not-fixed"])]
@@ -483,23 +483,29 @@ def _add_vulnerabilities(snapshot: Snapshot, vulnerabilities: Vulnerabilities, t
             facts.append(Finding("defect", hit.id, "low" if hit.unsound else "medium", hit.path, hit.line, title,
                                  " ".join(more), found.report.tool, search=0, key=(hit.id, hit.package, hit.version)))
             found.report.messages.append(analysers.Message(found.report.tool, hit.path, hit.line, hit.id, title))
-    earlier = list(earlier)
-    result.findings += [finding for finding in earlier if finding.analyser in unknown]  # nobody knows if they are fixed
-    kept, fresh = _known_facts(facts, [finding for finding in earlier if finding.analyser not in unknown], result)
-    room = max(0, MAX_FACTS - len(kept))
-    result.findings += kept + fresh[:room]
-    result.dropped += [Dropped(fact, f"more than {MAX_FACTS} known vulnerabilities") for fact in fresh[room:]]
+        if more := _add(facts, [finding for finding in own if finding not in lost], result, "known vulnerabilities",
+                        None if snapshot.is_whole else MAX_FACTS):
+            found.report.state += f", {more} more are not listed"
+    _add([], earlier, result, "")  # the change does not touch their files any more
 
 
 def add_facts(snapshot: Snapshot, settings: ReviewSettings, texts: Texts, result: Review,
               vulnerabilities: Vulnerabilities | None = None) -> None:
-    """The errors in the requirements of a whole repository, for a review that was made in parts."""
+    """The known vulnerabilities and the errors in the requirements of a whole repository, for a review in parts."""
     if vulnerabilities:
         _add_vulnerabilities(snapshot, vulnerabilities, texts, result)
     facts = _facts(requirements.check(snapshot, settings.need_parent).problems, settings, texts)
-    result.findings += facts[:MAX_FACTS]
-    result.dropped += [Dropped(fact, f"more than {MAX_FACTS} errors in the requirements") for fact in facts[MAX_FACTS:]]
+    _add(facts, [], result, "errors in the requirements")
     _sort(result)
+
+
+def _add(facts: list[Finding], earlier: list[Finding], result: Review, what: str, limit: int | None = MAX_FACTS) -> int:
+    """Puts findings of a fixed check into the result. Gives the number of those that are too many."""
+    kept, fresh = _known_facts(facts, earlier, result)
+    room = len(fresh) if limit is None else max(0, limit - len(kept))
+    result.findings += kept + fresh[:room]
+    result.dropped += [Dropped(fact, f"more than {limit} {what}") for fact in fresh[room:]]
+    return len(fresh[room:])
 
 
 def _facts(problems: list[requirements.Problem], settings: ReviewSettings, t: Texts) -> list[Finding]:

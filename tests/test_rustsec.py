@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import tarfile
@@ -13,7 +14,7 @@ from typing import Any
 
 import pytest
 from test_review import change, repo  # noqa: F401
-from test_service import commit
+from test_service import World, commit, decision, finding, review_of
 from test_whole import NONE, Whole
 
 from clawdigger import analysers, checkers, lists, publish, rustsec, texts
@@ -122,8 +123,28 @@ def test_packages_with_the_line_of_their_version() -> None:
     text = lock(("time", "0.1.43"), ("time", "0.3.47")) + '\n[[package]]\nname = "own"\nversion = "0.1.0"\n'
     assert rustsec.packages(text.encode()) == {("time", "0.1.43"): 5, ("time", "0.3.47"): 10}
     assert rustsec.packages(lock(("a", "1.0.0"), source='source = "git+https://example.org/a"\n').encode()) == {}
-    for broken in (b"[[package", b"package = 1", b"package = [1]", b"\xff"):
-        assert rustsec.packages(broken) == {}
+    for broken in (b"[[package", b"package = 1", b"package = [1]", b"\xff", b"#" * (rustsec.MAX_LOCK + 1),
+                   lock(("a", "1")).replace('"1"', "1").encode()):
+        with pytest.raises(ValueError, match="no lock file|too large"):
+            rustsec.packages(broken)
+
+
+@pytest.mark.parametrize(("written", "line"), [
+    ('version="0.1.43"', 5), ("version = '0.1.43'  # note", 5), ('"version" = "0.1.43"', 1), ('version = "0.1.4\\u0033"', 1)])
+def test_no_package_gets_lost_by_the_way_it_is_written(written: str, line: int) -> None:
+    text = lock(("time", "0.1.43")).replace('version = "0.1.43"', written)
+    assert rustsec.packages(text.encode()) == {("time", "0.1.43"): line}
+
+
+def test_interrupted_answer_leaves_the_last_list(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-079, scope=function)"""
+    class Broken(io.BytesIO):
+        def read(self, *_: Any) -> bytes:
+            raise http.client.IncompleteRead(b"")
+
+    lists.Lists(tmp_path, Server(archive(entry()))).refresh("rustsec")
+    monkeypatch.setattr("urllib.request.urlopen", lambda *_args, **_more: Broken())
+    assert len(lists.Lists(tmp_path).refresh("rustsec")) == 10
 
 
 def look(snapshot: Snapshot, server: Server, folder: Path, earlier: list[Finding] | None = None) -> Review:
@@ -145,6 +166,7 @@ def test_pull_request_only_gets_what_it_brings(repo: Path, tmp_path: Path) -> No
     assert found.title == "`b` 1.0.0 has a known vulnerability: RUSTSEC-2020-0002, Segfault in b"
     assert found.text == "There is no fixed version yet."
     assert not publish.confidential(vars(found))  # everybody can read the list
+    assert publish.confidential(vars(found) | {"search": 1, "security": True})  # only the model says that it is from there
     assert [(report.tool, report.files, report.state, len(report.messages)) for report in result.reports] == [
         ("RustSec", 1, "ran", 1)]
     known = Finding(**vars(found) | {"origin": {"job": 1}})
@@ -157,6 +179,70 @@ def test_pull_request_only_gets_what_it_brings(repo: Path, tmp_path: Path) -> No
     server.down = False
     fixed = look(change(repo, {"Cargo.lock": lock(("time", "0.1.43"))}), server, tmp_path / "lists", [known])
     assert (fixed.findings, [item.finding for item in fixed.fixed]) == ([], [known])
+
+
+def test_unreadable_file_is_not_clean(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    commit(repo, {"Cargo.lock": lock(("a", "1.0.0")), "x/Cargo.lock": lock(("a", "1.0.0"))})
+    server = Server(archive(entry()))
+    first = look(change(repo, {"x/Cargo.lock": lock(("time", "0.1.43"))}), server, tmp_path / "lists")
+    known = [Finding(**vars(found) | {"origin": {"job": 1}}) for found in first.findings]
+    broken = change(repo, {"x/Cargo.lock": "<<<<<<< a\n", "Cargo.lock": lock(("time", "0.1.43"))})
+    result = look(broken, server, tmp_path / "lists", known)
+    assert (len(known), result.fixed, result.reports[0].state) == (1, [], "ran, could not read x/Cargo.lock")
+    assert [found.path for found in result.findings] == ["x/Cargo.lock", "Cargo.lock"]
+    commit(repo, {"Cargo.lock": "<<<<<<< a\n"})  # nobody knows what was there before
+    mended = change(repo, {"Cargo.lock": lock(("time", "0.1.43"))})
+    assert [found.path for found in look(mended, server, tmp_path / "lists").findings] == ["Cargo.lock"]
+    monkeypatch.setattr(analysers, "MAX_FILE", 10)
+    assert look(mended, server, tmp_path / "lists").reports[0].state == "ran, could not read Cargo.lock"
+
+
+def test_moved_file_brings_nothing_new(repo: Path, tmp_path: Path) -> None:  # noqa: F811
+    text = lock(("time", "0.1.43"), ("a", "1.0.0"))
+    commit(repo, {"old/Cargo.lock": text})
+    (repo / "old" / "Cargo.lock").unlink()
+    moved = change(repo, {"new/Cargo.lock": text})
+    assert moved.tree.keys() >= {"new/Cargo.lock"} and "old/Cargo.lock" not in moved.tree
+    assert look(moved, Server(archive(entry())), tmp_path / "lists").findings == []
+
+
+def test_too_many_are_counted(repo: Path, tmp_path: Path) -> None:  # noqa: F811
+    server = Server(archive(*(entry(number=number) for number in range(1, 26))))
+    shown = change(repo, {"Cargo.lock": lock(("time", "0.1.43"))})
+    result = look(shown, server, tmp_path / "lists")
+    assert (len(result.findings), result.reports[0].state) == (20, "ran, 5 more are not listed")
+    assert len(look(Snapshot.whole(repo, shown.head), server, tmp_path / "lists").findings) == 25
+
+
+def test_review_of_a_pull_request(tmp_path: Path) -> None:
+    """From the service on, also if only the packages change, which costs nothing."""
+    world = World(tmp_path)
+    server, folder = Server(archive(entry())), tmp_path / "lists"
+    world.service._vulnerabilities = Vulnerabilities(  # type: ignore[attr-defined]
+        lists.Lists(folder, server), partial(analysers.check_here, lists=folder))
+    world.push(1, {"Cargo.lock": lock(("time", "0.1.43")), "a.csv": "1\n"})
+    world.round()
+    data = review_of(world, 1)
+    assert ([found["rule"] for found in data["findings"]], data["cost"], world.store.spent()) == (["RUSTSEC-2020-0001"], 0, [])
+    world.push(1, {"b.py": "a = 1\n"})
+    world.answers = [{"findings": [finding()]}, {"decisions": [decision(1, "keep")]}]
+    world.round()
+    data = review_of(world, 2)
+    assert (sorted(found["analyser"] for found in data["findings"]), data["fixed"]) == (["", "RustSec"], [])
+    world.push(1, {"Cargo.lock": lock(("time", "0.3.0"))})
+    world.round()
+    data = review_of(world, 3)
+    assert [item["finding"]["analyser"] for item in data["fixed"]] == ["RustSec"]
+    assert ([found["analyser"] for found in data["findings"]], data["cost"]) == ([""], 0)
+    world.push(1, {"Cargo.lock": lock(("time", "0.3.1"))})
+    world.round()
+    assert world.states()[-1] == (1, "skipped")
+    for files, reason in (({"uv.lock": "x\n"}, ""), ({"x/Cargo.lock": lock(("a", "1.0.0"))}, ", RustSec: ran"),
+                          ({"x/Cargo.lock": "x"}, ", RustSec: ran, could not read x/Cargo.lock")):
+        world.push(2, files)
+        world.round()
+        job = world.store.jobs()[0]
+        assert (job.state, job.reason) == ("skipped", "only generated or ignored files and data" + reason)
 
 
 def test_whole_repository_is_compared_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -176,6 +262,9 @@ def test_whole_repository_is_compared_once(tmp_path: Path, monkeypatch: pytest.M
     assert [(found["path"], found["rule"]) for found in data["findings"]] == [("x/Cargo.lock", "RUSTSEC-2020-0001")]
     assert (len(world.issues), world.advisories) == (1, [])
     assert "Fixed in version" in json.dumps(world.issues)
+    assert "Comparison with" not in json.dumps(world.issues)
+    data["reports"][-1]["state"] = "ran with the list of 2026-12-01"
+    assert "vulnerabilities, RustSec: ran with the list of 2026-12-01" in publish.whole_issue(data, "", "", "", Texts("English"))
 
 
 def test_every_text_has_a_translation() -> None:
