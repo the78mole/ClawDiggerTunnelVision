@@ -205,7 +205,7 @@ Regel, die auch für Apps gilt. Ohne das Recht bleiben die Unterhaltungen offen.
 
 ```yaml
 approve:                         # in clawdigger.yml, nicht möglich in .clawdigger.yml
-  repositories: [besitzer/name]  # sie müssen auch unter publish stehen
+  repositories: [besitzer/name]  # auch unter publish, oder auf der Webseite mit Schreiben auf GitHub aktiviert
 ```
 
 In diesen Repositories gibt die App einen Pull Request frei, und GitHub zeigt neben ihrem Namen

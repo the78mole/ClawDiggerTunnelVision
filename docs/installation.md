@@ -199,7 +199,7 @@ conversations stay open.
 
 ```yaml
 approve:                      # in clawdigger.yml, not possible in .clawdigger.yml
-  repositories: [owner/name]  # they also have to be in publish
+  repositories: [owner/name]  # also in publish, or activated on the web page with writing to GitHub
 ```
 
 In these repositories, the app approves a pull request, and GitHub shows a green tick next to its
