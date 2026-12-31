@@ -489,4 +489,6 @@ def _pull(item: dict[str, Any]) -> Pull:
         draft=bool(item.get("draft")), open=item["state"] == "open",
         author=author.get("login", ""), author_id=author.get("id", 0),
         fork=source is None or source != target,  # there is no source if the fork was deleted
+        # GitHub works this out in the background, and only after somebody has asked for this one pull request.
+        conflict=None if item.get("mergeable") is None else not item["mergeable"],
     )

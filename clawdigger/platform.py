@@ -30,6 +30,7 @@ class Pull:
     author: str
     author_id: int
     fork: bool = True  # whether the change comes from another repository, also if that is not known
+    conflict: bool | None = None  # with the target branch. ``None``: not known (yet), as always in ``open_pulls``
 
 
 @dataclass(frozen=True)

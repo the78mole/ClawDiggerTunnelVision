@@ -68,7 +68,15 @@ from clawdigger.settings import (
     for_repository,
 )
 from clawdigger.snapshot import Snapshot, SnapshotError
-from clawdigger.store import LIMIT, NOTE_MARK, WEB_PAGE, Job, Store, can_start_now
+from clawdigger.store import (
+    CONFLICT,
+    LIMIT,
+    NOTE_MARK,
+    WEB_PAGE,
+    Job,
+    Store,
+    can_start_now,
+)
 from clawdigger.texts import Texts, translate
 from clawdigger.vulnerabilities import Vulnerabilities
 from clawdigger.wake import Wake
@@ -102,6 +110,12 @@ WEBHOOKS_TRUSTED = 24 * 3600.0
 #: Seconds until a review looks again whether the batches have left enough of a limit.
 RESERVED_POLL = 600
 
+#: Seconds until a review looks again whether the merge conflict is gone. A push ends the wait at once.
+CONFLICT_POLL = 300
+
+#: Seconds until GitHub is asked again if it does not know yet whether there is a conflict, and until that does not matter any more.
+CONFLICT_UNKNOWN, CONFLICT_PATIENCE = 15, 120
+
 #: Seconds until the settings of a repository are read again for approvals, and for the language of checks and answers.
 SETTINGS_AGE = 600
 
@@ -120,6 +134,12 @@ CLOSED = "the pull request is closed"
 
 #: Reason of a job that ended because its repository is paused.
 PAUSED = "the repository is paused"
+
+#: Reason of a job that ended because its pull request has become a draft.
+DRAFT = "the pull request is a draft"
+
+#: Reason of a job that ended because its pull request has another commit now, which gets a job of its own.
+MOVED = "the pull request has another commit now"
 
 #: Reason of a review of a whole repository that a person has stopped.
 STOPPED = "stopped on the web page"
@@ -231,6 +251,7 @@ class Service:
         self._settle_at = 0.0
         self._told_volume = False
         self._decided: dict[tuple[str, int], str] = {}  # what the log has said about approvals
+        self._unknown_since: dict[int, float] = {}  # jobs for which GitHub has not told yet whether there is a conflict
         self._checks_at: dict[str, float] = {}
         self._unmarked: dict[int, str] = {}  # texts for withdrawn approvals that GitHub did not take yet
         self._read: dict[str, tuple[ReviewSettings | None, float]] = {}
@@ -410,9 +431,11 @@ class Service:
             if latest and latest.head != pull.head and latest.state in ("running", "batch"):
                 settled = False
             # A review that runs is finished first. The next look then finds the push.
-            again = [CLOSED] if paused or pull.draft or (latest and latest.requested) else [CLOSED, PAUSED]
+            again = [CLOSED, MOVED] if pull.draft else [CLOSED, MOVED, DRAFT]
+            if not (paused or pull.draft or (latest and latest.requested)):
+                again.append(PAUSED)
             if latest and latest.head == pull.head and latest.state == "skipped" and latest.reason in again:
-                self._store.postpone(latest, now + 60 * self._settings.quiet_minutes, "")  # opened again, or no pause
+                self._store.postpone(latest, now + 60 * self._settings.quiet_minutes, "")  # opened again, no draft or no pause any more
                 continue
             if (pull.draft or (latest and latest.state in ("before", "running", "batch"))
                     or self._store.has_job(repository, pull.number, pull.head)):
@@ -1387,10 +1410,18 @@ class Service:
         # A review that has begun is always finished, whatever it costs.
         begun = job.batch_since is not None or self._store.answer(job, 1) is not None
         # Asked again here, because after a pause of the service the queue is older than the last look.
-        if not (job.requested or begun or self._platform.pull(job.repository, job.number).open):
+        pull = None if job.requested or begun else self._platform.pull(job.repository, job.number)
+        if pull and not pull.open:
             raise NotReviewed("skipped", CLOSED)
         if not begun and self._control.paused_since(job.repository) is not None:
             raise NotReviewed("skipped", PAUSED)
+        # A long wait can be over before the next look at GitHub has found a push.
+        if pull and pull.head != job.head:
+            raise NotReviewed("skipped", MOVED)
+        if pull and pull.draft:
+            raise NotReviewed("skipped", DRAFT)
+        if pull:  # the target branch can have gone on, or be another one now
+            job = self._store.renew(job, self._platform.newest_commit(job.repository, pull.base_branch), pull.title, pull.body)
         folder = self._fetch(job)
         settings = self._settings_of(folder, job.target)
         if job.deep:
@@ -1416,6 +1447,10 @@ class Service:
         elif not counting.touched_files and not moved:
             raise NotReviewed("skipped", "only generated or ignored files and data" if not since else
                               "nothing new since the last review, except generated or ignored files and data")
+        if pull and self._waits_for_merge(job, pull, name):  # last, so it promises no review that would be skipped
+            return
+        if job.reason == CONFLICT:
+            job = self._store.forget_reason(job)
         lines = readable(snapshot, settings).size
         dollars = limits.estimate(settings.model, lines, self._store.earlier_reviews(settings.model))
         if free:
@@ -1460,6 +1495,25 @@ class Service:
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, output.data(result),
                                 output.markdown(result), self._clock(), self._repositories.publishes(job.repository))
         log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)
+
+    def _waits_for_merge(self, job: Job, pull: Pull, name: str) -> bool:
+        """Puts the review off while there is a merge conflict. Its solution would need another review.
+
+        A push replaces the job. But a conflict can also end without one, when the target branch changes.
+
+        @relation(REV-089, scope=function)
+        """
+        now = self._clock()
+        if pull.conflict is None and now - self._unknown_since.setdefault(job.id, now) < CONFLICT_PATIENCE:
+            self._store.postpone(job, now + CONFLICT_UNKNOWN, job.reason)
+            return True
+        self._unknown_since.pop(job.id, None)
+        if not pull.conflict:
+            return False
+        if job.reason != CONFLICT:
+            log.info("%s: waits, %s", name, CONFLICT)
+        self._store.postpone(job, now + CONFLICT_POLL, CONFLICT, 0)  # errors on different days do not add up
+        return True
 
     def _earlier(self, job: Job, folder: Path, base: str) -> tuple[str, list[Finding], bool]:
         """Commit and open findings of the last review of the pull request, and whether they can be fixed by now.
