@@ -14,7 +14,7 @@ from typing import Any
 
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 _START = re.compile(r"## (?:Summary|Zusammenfassung)\s*")
-_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
+_FENCE = re.compile(r" {0,3}(`{3,}(?=[^`]*$)|~{3,})")
 _NO_ISSUE = re.compile(r"^Issue: #?[ \t]*$", re.MULTILINE)
 
 

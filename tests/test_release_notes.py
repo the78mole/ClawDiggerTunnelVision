@@ -37,6 +37,7 @@ Internal.
     ("## Zusammenfassung\n\nKürzer.\n\nIssue: #12", "Kürzer.\n\nIssue: #12"),
     ("## Summary\n\n```sh\n# restart\n~~~\n## b\n```\n\nDone.\n\n## Approach\n\nx", "```sh\n# restart\n~~~\n## b\n```\n\nDone."),
     ("```\n## Summary\nx\n```\n## Summary\ny", "y"),
+    ("## Summary\n\n```pytest``` runs.\n\n## Approach\n\nx", "```pytest``` runs."),
     ("Only a text", ""),
     ("", ""),
     (None, ""),
