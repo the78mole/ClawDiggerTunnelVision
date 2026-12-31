@@ -1,6 +1,6 @@
 """The web page: what it shows, and that it changes nothing but pauses and orders.
 
-@relation(REV-040, REV-048, REV-049, REV-052, REV-072, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-052, REV-072, REV-091, REV-092, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
@@ -9,7 +9,8 @@ import http.client
 import os
 import sqlite3
 import threading
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterator
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -28,18 +29,23 @@ from clawdigger.store import Job, Store, StoreError
 NOW = 1_800_000_000.0
 DAY = 24 * 3600
 EVIL = '<script>alert("x")</script>'
+OWN_SCRIPT = '<script src="/web.js" defer></script>'
 
 
 class Site:
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, folder: Path, newest: Callable[[], str | None] = lambda: None) -> None:
         self.path = folder / "clawdigger.sqlite3"
         self.control = folder / "control"
         self.control.mkdir()
         self.store = Store(self.path)
         settings = installation("github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\n"
                                 f"data: {folder}\ncontrol: {folder / 'control'}\nweb: {{names: [digger.lan]}}\n")
-        self.server = web.server(settings, ("127.0.0.1", 0), lambda: NOW)
+        self.server = web.server(settings, ("127.0.0.1", 0), lambda: NOW, newest=newest)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
 
     def get(self, path: str = "/", language: str = "en", host: str = "127.0.0.1", method: str = "GET") -> tuple[int, str]:
         connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)
@@ -80,8 +86,7 @@ class Site:
 def site(tmp_path: Path) -> Iterator[Site]:
     site = Site(tmp_path)
     yield site
-    site.server.shutdown()
-    site.server.server_close()
+    site.close()
 
 
 def test_overview(site: Site) -> None:
@@ -107,7 +112,7 @@ def test_review_and_text_of_strangers(site: Site) -> None:
     job = site.review(1, finding(title=EVIL, text=f"`a < b` {EVIL}", path="b c.py"))
     for path in ("/", f"/jobs/{job.id}", "/consumption"):
         status, page = site.get(path)
-        assert (status, "<script" in page) == (200, False)
+        assert (status, page.count("<script"), page.count(OWN_SCRIPT)) == (200, 1, 1)
         assert "default-src 'none'" in site.headers["Content-Security-Policy"]
     _, page = site.get(f"/jobs/{job.id}")
     assert "<code>a &lt; b</code>" in page
@@ -263,7 +268,7 @@ def test_repositories_and_what_ran_there(site: Site) -> None:
     assert row["dollars"] == pytest.approx(sum(dollars for _, dollars in site.store.spent()))
     assert row["dollars"] - row["recent"] == pytest.approx(Usage(input=1_000_000, output=1234).cost("claude-sonnet-5-6"))
     _, page = site.get("/repositories/a/b")
-    assert "<script" not in page
+    assert page.count("<script") == page.count(OWN_SCRIPT) == 1
     assert "automatic review</td><td>ClawDigger</td><td class=\"right\">2</td><td><span class=\"line\">claude-sonnet-5-6: 2 ×" in page
     assert "not recorded" in page
     assert "a/b#1<" in page
@@ -406,7 +411,7 @@ def test_result_of_a_whole_repository(site: Site) -> None:
     _, page = site.get(f"/jobs/{number}")
     assert "1 of 3 (stopped)" in page
     assert "Not reviewed, too large" in page
-    assert "<script" not in page
+    assert page.count("<script") == page.count(OWN_SCRIPT) == 1
     assert "/pull/0" not in page
     assert f"/blob/{'c' * 40}/a.py#L1" in page
     assert f'Last time: <a href="/jobs/{number}">' in site.get("/repositories/a/b")[1]
@@ -419,7 +424,7 @@ def test_result_of_a_whole_repository(site: Site) -> None:
     _, page = site.get(f"/jobs/{number}")
     assert '<a href="https://github.com/a/b/issues/12">Issue 12</a>' in page
     assert "Confidential findings only stand here: " in page
-    assert "<script" not in page
+    assert page.count("<script") == page.count(OWN_SCRIPT) == 1
     site.store.keep_advisory(job, "https://github.com/a/b/security/advisories/GHSA-1", "")
     assert '/advisories/GHSA-1">Draft of a security advisory</a>' in site.get(f"/jobs/{number}")[1]
 
@@ -521,3 +526,102 @@ def test_stars_are_asked_for_rarely() -> None:
         assert (stars(), stars()) == (5, 5)
         assert done.acquire(timeout=5)
     assert len(asked) == 4
+
+
+# Version -----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("own", "newest", "shown", "hidden"), [
+    ("0.9.1", "0.10.0", "Update to 0.10.0 available", "up to date"),
+    ("0.10.0", "0.10.0", "up to date", "Update to"),
+    ("0.10.1", "0.10.0", "up to date", "Update to"),
+    ("0.10.0", None, "Version 0.10.0", "up to date"),
+    ("0.0.0", "0.10.0", "Version 0.0.0", "Update to"),
+])
+def test_version_and_update(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, own: str, newest: str | None, shown: str,
+                            hidden: str) -> None:
+    """@relation(REV-091, scope=function)"""
+    monkeypatch.setattr(web, "version", lambda _name: own)
+    site = Site(tmp_path, lambda: newest)
+    try:
+        for path in ("/", "/repositories", "/consumption", "/x"):
+            _, page = site.get(path)
+            assert f"Version {own}" in page
+            assert shown in page
+            assert hidden not in page
+            assert (f'href="{project.REPOSITORY}/releases/tag/v{newest}"' in page) == shown.startswith("Update")
+    finally:
+        site.close()
+
+
+def test_page_for_signing_in_hides_the_version() -> None:
+    """@relation(REV-091, scope=function)"""
+    assert "Version" not in web.Frame("en").html("x", "")
+
+
+def test_newest_release() -> None:
+    """@relation(REV-091, scope=function)"""
+    asked: list[str] = []
+    answers: list[Any] = [{"tag_name": "v1.20.3"}, PlatformError("down"), {"tag_name": f"v1.0.0{EVIL}"}, {}, {"tag_name": "1.21.0"}]
+
+    def ask(_method: str, address: str, _headers: dict[str, str], _body: bytes | None) -> Any:
+        asked.append(address)
+        answer = answers[len(asked) - 1]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    newest = project.Newest(ask, lambda: -1.0)  # never asks by itself
+    seen = []
+    for _ in answers:
+        newest.refresh()
+        seen.append(newest())
+    assert seen == ["1.20.3"] * 4 + ["1.21.0"]
+    assert set(asked) == {"https://api.github.com/repos/the78mole/ClawDiggerTunnelVision/releases/latest"}
+
+
+# Changes while the page is open --------------------------------------------------
+
+
+def test_events_tell_about_changes(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-092, scope=function)"""
+    monkeypatch.setattr(web, "LOOK", 0.02)
+    connection = http.client.HTTPConnection("127.0.0.1", site.server.server_port, timeout=10)
+    connection.request("GET", "/events", headers={"Host": "127.0.0.1"})
+    answer = connection.getresponse()
+    assert (answer.status, answer.headers["Content-Type"]) == (200, "text/event-stream")
+    came = threading.Semaphore(0)
+
+    def read() -> None:
+        while line := answer.readline():
+            if line == b"data: changed\n":
+                came.release()
+
+    threading.Thread(target=read, daemon=True).start()
+    assert came.acquire(timeout=5)  # at once, because something may have changed before
+    assert not came.acquire(timeout=0.3)
+    for change in (lambda: site.job(), lambda: (site.control / "pause-a%2Fb").touch(),
+                   lambda: (site.control / "pause-a%2Fb").unlink()):
+        time.sleep(0.05)
+        change()
+        assert came.acquire(timeout=5)
+        while came.acquire(timeout=0.2):  # one change can be several writes
+            pass
+    monkeypatch.setattr(web, "AT_LEAST", 0.1)  # some things only change with the time
+    assert came.acquire(timeout=5)
+    connection.close()
+
+
+def test_only_the_own_script_may_run(site: Site) -> None:
+    """@relation(REV-092, scope=function)"""
+    status, script = site.get("/web.js")
+    assert status == 200
+    assert "EventSource" in script
+    assert site.headers["Content-Type"].startswith("text/javascript")
+    _, page = site.get()
+    assert page.count("<script") == page.count(OWN_SCRIPT) == 1
+    policy = site.headers["Content-Security-Policy"].split("; ")
+    assert "script-src 'self'" in policy
+    assert "connect-src 'self'" in policy
+    assert '<noscript><meta http-equiv="refresh" content="60"></noscript>' in page
+    assert "<script" not in web.Frame("en").html("x", "", menu=False)

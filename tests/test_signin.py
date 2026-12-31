@@ -81,7 +81,7 @@ def site(tmp_path: Path) -> Iterator[Site]:
 
 
 def test_nothing_without_sign_in(site: Site) -> None:
-    for path in ("/", "/repositories", "/repositories/a/b", "/consumption", "/jobs/1", "/x"):
+    for path in ("/", "/repositories", "/repositories/a/b", "/consumption", "/jobs/1", "/events", "/x"):
         for cookie in ("", f"{signin.SESSION}=", f"{signin.SESSION}=wrong"):
             status, page = site.ask("GET", path, cookie=cookie)
             assert (status, site.location, page) == (303, "/sign-in", "")
@@ -241,3 +241,16 @@ def test_hash_is_not_shown_and_command(monkeypatch: pytest.MonkeyPatch, capsys: 
     installation(f"{BASE}web: {{sign_in: {{password: {{hash: '{printed}'}}}}}}\n")
     monkeypatch.setattr(getpass, "getpass", lambda _: "too short")
     assert cli.main(["password"]) == 2
+
+
+def test_events_end_with_the_session(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-057, REV-092, scope=function)"""
+    monkeypatch.setattr(web, "LOOK", 0.02)
+    site.by_password()
+    session = site.cookie.split(";")[0]
+    connection = http.client.HTTPConnection("127.0.0.1", site.server.server_port, timeout=5)
+    connection.request("GET", "/events", headers={"Host": "digger.example.com", "Cookie": session})
+    answer = connection.getresponse()
+    assert answer.readline() == b"data: changed\n"
+    assert site.ask("POST", "/sign-out", cookie=session)[0] == 303
+    assert b"data" not in answer.read().replace(b"data: changed", b"", 1)  # comes to an end

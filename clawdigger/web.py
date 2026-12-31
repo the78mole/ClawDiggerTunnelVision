@@ -4,13 +4,14 @@ It runs in a process of its own that has no keys and no write access to the
 database, only the secret with which people sign in through GitHub. It can only
 activate or pause a repository, order a review of all of it and start a waiting review,
 which the service then carries out. Titles and findings contain text of strangers, so
-everything goes through ``_e`` and the page allows no scripts.
+everything goes through ``_e`` and the page allows no scripts but the file web.js.
 
-@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, REV-091, REV-092, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
 
+import contextlib
 import ipaddress
 import json
 import logging
@@ -21,7 +22,9 @@ from datetime import date, datetime, timedelta
 from html import escape
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.metadata import version
 from importlib.resources import files
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, parse_qsl, quote, urlsplit
 
@@ -41,9 +44,14 @@ PAGE = 30  # jobs on one page
 DAYS = 30  # days in the chart
 #: Seconds without a sign of life after which the service counts as stuck.
 SILENCE = 900
+#: Seconds between two looks for changes while a browser shows a page.
+LOOK = 1.0
+#: After so many seconds, the browser is told to look in any case: some things only change with the time, such as
+#: limits. Reverse proxies also end connections that stay silent for a minute.
+AT_LEAST = 30.0
 
 _HEADERS = {
-    "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; "
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; "
                                "frame-ancestors 'none'",
     "X-Content-Type-Options": "nosniff",
     # With "no-referrer", browsers would hide from do_POST that a form is from this page.
@@ -176,6 +184,7 @@ _GERMAN = {
     "Repository": "Repository", "Total": "Summe", "Day": "Tag", "This page does not exist.": "Diese Seite gibt es nicht.",
     "Sign in": "Anmelden", "Sign out": "Abmelden", "Sign in with GitHub": "Mit GitHub anmelden", "Name": "Name",
     "Password": "Passwort", "or": "oder", "Sponsor": "Sponsern", "{} stars": "{} Sterne", "ClawDigger on GitHub": "ClawDigger auf GitHub",
+    "Version {}": "Version {}", "up to date": "aktuell", "Update to {} available": "Update auf {} verfügbar",
     "The name or the password is wrong.": "Der Name oder das Passwort ist falsch.",
     "Too many wrong passwords. Wait {} seconds.": "Zu viele falsche Passwörter. Warte {} Sekunden.",
     "This sign-in has expired. Please start again.": "Diese Anmeldung ist abgelaufen. Bitte beginne noch einmal.",
@@ -199,20 +208,30 @@ class Frame:
         return _e(shown).format(*(_e(str(value)) for value in values))
 
     def html(self, title: str, body: str, refresh: int = 0, menu: bool = True) -> str:
-        """``refresh``: seconds until the browser loads the page again, 0: never."""
-        again = f'<meta http-equiv="refresh" content="{refresh}">' if refresh else ""
+        """``refresh``: seconds until a browser without scripts loads the page again, 0: never.
+
+        ``menu``: whether it is a page for people who may see everything. Only they get news.
+        """
+        again = f'<noscript><meta http-equiv="refresh" content="{refresh}"></noscript>' if refresh else ""
+        if menu:
+            again += '<script src="/web.js" defer></script>'
         links = (f'<nav><a href="/">{self._t("Overview")}</a> · '
                  f'<a href="/repositories">{self._t("Repositories")}</a> · '
                  f'<a href="/consumption">{self._t("Consumption")}</a></nav>') if menu else ""
         person = (f'<form class="person" method="post" action="/sign-out"><span class="quiet">{_e(self._person)}</span>'
                   f'<button>{self._t("Sign out")}</button></form>') if self._person else ""
-        brand = '<strong><img src="/logo.png" alt="" width="32" height="32">ClawDigger</strong>' if menu else ""
+        brand = ('<div class="brand"><img src="/logo.png" alt="" width="40" height="40"><div><strong>ClawDigger</strong>'
+                 f'{self._version()}</div></div>') if menu else ""
         header = f'<header>{brand}{links}<div class="corner">{self._project()}{person}</div></header>'
         return (
             f'<!DOCTYPE html><html lang="{self.language}"><head><meta charset="utf-8">{again}'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{title} - ClawDigger</title><link rel="stylesheet" href="/web.css">'
             f'<link rel="icon" type="image/png" href="/logo.png"></head><body>{header}<main>{body}</main></body></html>')
+
+    def _version(self) -> str:
+        """Nothing for people who have not signed in, because it would tell them which holes are still open."""
+        return ""
 
     def _project(self) -> str:
         """Links to the project itself. @relation(REV-059, scope=function)"""
@@ -253,11 +272,22 @@ class Page(Frame):
     """Builds the pages for one request."""
 
     def __init__(self, settings: Settings, store: Store, language: str, now: float, person: str = "",
-                 stars: int | None = None) -> None:
+                 stars: int | None = None, newest: str | None = None) -> None:
         super().__init__(language, person, stars)
+        self._newest = newest
         self._settings, self._store, self._now = settings, store, now
         self._control = Control(settings.control)
         self._repositories = Repositories(settings, self._control)
+
+    def _version(self) -> str:
+        """@relation(REV-091, scope=function)"""
+        own = version("clawdigger")
+        newer = project.is_newer(self._newest, own)
+        shown = f'<span class="quiet">{self._t("Version {}", own)}{"" if newer is not False else " · " + self._t("up to date")}</span>'
+        if newer:
+            shown += (f'<a class="update" href="{project.REPOSITORY}/releases/tag/v{self._newest}">'
+                      f'{self._t("Update to {} available", self._newest)}</a>')
+        return f'<div class="version">{shown}</div>'
 
     def _dollars(self, value: float) -> str:
         return f"{self._number(value, 2)} $"
@@ -437,7 +467,7 @@ class Page(Frame):
                           f"<h2>{self._t('Whole repository')}</h2>", self._whole(name)]
             parts += [f"<h2>{self._t('Commands')}</h2>", self._commands(name)]
         parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before, _address(name), name)]
-        # Without scripts, only loading it again can show what the service has done.
+        # In a browser without scripts, only loading it again can show what the service has done.
         # An offer changes nothing by itself, and loading it again would undo what somebody is just choosing.
         job = self._store.open_whole(name)
         busy = before is None and (job and job.state != "offered" or self._control.order(name))
@@ -860,13 +890,27 @@ def _known_host(header: str, names: tuple[str, ...]) -> bool:
     return True
 
 
+def _state_of(database: Path, control: Path) -> list[tuple[str, int, int]]:
+    """Differs once the service or a person has changed something. Without a file, it is as if it were empty."""
+    found = [database, database.with_name(f"{database.name}-wal")]
+    with contextlib.suppress(OSError):
+        found += sorted(control.iterdir())
+    state = []
+    for file in found:
+        with contextlib.suppress(OSError):
+            facts = file.stat()
+            state.append((file.name, facts.st_mtime_ns, facts.st_size))
+    return state
+
+
 def server(settings: Settings, address: tuple[str, int], clock: Callable[[], float] = time.time,
-           ask: Send = send, stars: Callable[[], int | None] = lambda: None) -> ThreadingHTTPServer:
+           ask: Send = send, stars: Callable[[], int | None] = lambda: None,
+           newest: Callable[[], str | None] = lambda: None) -> ThreadingHTTPServer:
     """The server, not started yet. ``ask`` sends the questions to GitHub when somebody signs in."""
     ways = SignIn(settings, clock, ask)
     if not ways.needed:
         log.warning("the web page has no sign-in: everybody who reaches it can use it, see web.sign_in")
-    style, logo = (files("clawdigger").joinpath(name).read_bytes() for name in ("web.css", "logo.png"))
+    style, script, logo = (files("clawdigger").joinpath(name).read_bytes() for name in ("web.css", "web.js", "logo.png"))
     path = settings.data / "clawdigger.sqlite3"
     control = Control(settings.control)
     repositories = Repositories(settings, control)
@@ -1009,6 +1053,8 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                 return None
             if self.path == "/web.css":
                 return self._send(HTTPStatus.OK, style, "text/css")
+            if self.path == "/web.js":
+                return self._send(HTTPStatus.OK, script, "text/javascript")
             if self.path == "/logo.png":
                 return self._send(HTTPStatus.OK, logo, "image/png", {"Cache-Control": "max-age=86400"})
             where = urlsplit(self.path).path
@@ -1020,6 +1066,8 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                 return self._send(HTTPStatus.OK, Frame(self._language(), stars=stars()).sign_in(ways))
             if ways.needed and where == "/sign-in":
                 return self._go("/")
+            if where == "/events":
+                return self._events()
             try:
                 self._send(*self._page())
             except StoreError as error:
@@ -1028,10 +1076,31 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                 log.exception("the page %r failed", self.path.replace("\n", " "))
                 self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "This page failed. See the log.", "text/plain")
 
+        def _events(self) -> None:
+            """Says when something may have changed, and nothing about what. The browser then fetches the page.
+
+            @relation(REV-092, scope=function)
+            """
+            self.send_response(HTTPStatus.OK)
+            # nginx would otherwise keep the messages back.
+            for name, value in (_HEADERS | {"Content-Type": "text/event-stream", "X-Accel-Buffering": "no"}).items():
+                self.send_header(name, value)
+            self.end_headers()
+            told, at = None, 0.0
+            while not ways.needed or self._person():
+                state = _state_of(path, settings.control)
+                if state != told or time.monotonic() - at >= AT_LEAST:
+                    told, at = state, time.monotonic()
+                    try:
+                        self.wfile.write(b"data: changed\n\n")
+                    except OSError:
+                        return  # the browser has left
+                time.sleep(LOOK)
+
         def _page(self) -> tuple[HTTPStatus, str]:
             store = Store.reading(path)
             try:
-                page = Page(settings, store, self._language(), clock(), self._person(), stars())
+                page = Page(settings, store, self._language(), clock(), self._person(), stars(), newest())
                 where = urlsplit(self.path)
                 found = None
                 number = parse_qs(where.query).get("before", [""])[0]

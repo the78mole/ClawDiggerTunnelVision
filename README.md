@@ -66,7 +66,7 @@ your own computer there is the [dry run](#dry-run). Some parts are [still to com
   started on the web page, after you have seen the expected cost, on request at a time of your
   choice and with the Batch API at half the price. The result becomes an issue. In a public repository, possible security holes only go into a private draft.
 - **Web page for your network:** reviews, queue, limits and consumption, also the cost of
-  every repository. There you activate the repositories in which the GitHub App is installed, and can pause them. The page is
+  every repository. There you activate the repositories in which the GitHub App is installed, and can pause them. It also shows whether an update is available. The page is
   [off by default](docs/installation.md#web-page), with an
   optional sign-in through GitHub or with a password.
 - **Safe with code from strangers:** code from pull requests is never

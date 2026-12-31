@@ -332,6 +332,15 @@ die Schlüssel des Dienstes, der die Datenbank nur lesen kann.
 Die Links oben rechts führen zum Repository von ClawDigger selbst. Für die Zahl der Sterne fragt
 der Container GitHub höchstens alle sechs Stunden; ohne Zugang zum Internet fehlt sie.
 
+Unter dem Namen steht die Version, die gerade läuft, und ob es eine neuere gibt, mit einem Link zu
+deren Release Notes. Danach fragt der Container GitHub höchstens einmal in der Stunde. Die Seite
+installiert nichts, siehe *Update* unter [Gut zu wissen](#gut-zu-wissen). Die Seite zum Anmelden zeigt die Version nicht.
+
+Die Seite aktualisiert sich selbst, solange sie offen ist. Änderungen erscheinen nach etwa zwei Sekunden,
+und was du gerade eintippst, bleibt stehen. Das macht ein kleines Skript von ClawDigger über eine normale Verbindung
+(Server-Sent Events), ein Reverse Proxy braucht dafür keine WebSockets. In einem Browser ohne Skripte wird die Seite
+ab und zu neu geladen.
+
 *Repositories* zeigt die Repositories aus `clawdigger.yml` und alle anderen, in denen die GitHub App
 installiert ist, siehe [Repositories aktivieren](#repositories-aktivieren). Unter *Details* steht, welche
 Befehle wie oft liefen, wer sie ausgelöst hat, mit welchen Modellen und zu welchen Kosten.

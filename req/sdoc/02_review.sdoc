@@ -1803,3 +1803,49 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Da
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-086
+
+[REQUIREMENT]
+MID: af4f396562be439f9f6ec1f405ad4afb
+UID: REV-091
+STATUS: Verified
+STAGE: Base
+TITLE: Version and updates on the web page
+STATEMENT: >>>
+The web page must show which version is running, and whether a newer release is available and which one.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026. Asking GitHub at most once an hour, and not showing the version on the page for signing in, are proposals by Claude.
+<<<
+COMMENT: >>>
+[DE] Version und Updates auf der Webseite
+
+Aussage: Die Webseite muss zeigen, welche Version läuft, und ob es ein neueres Release gibt und welches.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Dass GitHub höchstens einmal in der Stunde gefragt wird und dass die Seite zum Anmelden die Version nicht zeigt, sind Vorschläge von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040
+
+[REQUIREMENT]
+MID: 6839d7dbe10347059f5db7f820033f4a
+UID: REV-092
+STATUS: Implemented
+STAGE: Base
+TITLE: Web page that updates itself
+STATEMENT: >>>
+While a page of the web interface is open, it must show changes within a few seconds, without being loaded again and without undoing what a person is typing or choosing. In a browser without scripts, it must stay usable.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026. Server-Sent Events instead of WebSockets are a proposal by Claude: the page only has to receive, and the web server that comes with Python is enough. The only script allowed is a file of ClawDigger. A test proves what the server sends, not what the script does in the browser.
+<<<
+COMMENT: >>>
+[DE] Webseite, die sich selbst aktualisiert
+
+Aussage: Solange eine Seite der Weboberfläche offen ist, muss sie Änderungen nach wenigen Sekunden zeigen, ohne neu geladen zu werden und ohne rückgängig zu machen, was eine Person gerade eintippt oder auswählt. In einem Browser ohne Skripte muss sie benutzbar bleiben.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Server-Sent Events statt WebSockets sind ein Vorschlag von Claude: Die Seite muss nur empfangen, und der Webserver, den Python mitbringt, reicht dafür. Erlaubt ist nur ein Skript, eine Datei von ClawDigger. Ein Test belegt, was der Server sendet, nicht, was das Skript im Browser macht.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040
