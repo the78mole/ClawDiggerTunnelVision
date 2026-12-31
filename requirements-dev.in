@@ -1,3 +1,6 @@
+# The packages of the service in the same versions as in the image.
+-c requirements.txt
+
 # Tools for tests and for building the package. The service itself is installed
 # afterwards with "pip install --no-build-isolation --no-deps -e .".
 pytest==9.2.0

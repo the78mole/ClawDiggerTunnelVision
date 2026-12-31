@@ -217,7 +217,7 @@ Der Workflow [`OpenSSF Scorecard`](.github/workflows/scorecard.yml) bewertet nac
 Push auf `main` und einmal pro Woche, wie gut das Repository abgesichert ist. Das Badge
 oben führt zum Ergebnis. [`CodeQL`](.github/workflows/codeql.yml) sucht im Code und in den
 Workflows nach Sicherheitslücken, auch bei jedem Pull Request. [`Fuzzing`](.github/workflows/fuzz.yml)
-gibt zufällige Eingaben an alles, was fremden Text liest.
+gibt zufällige Eingaben an die Parser für fremden Text.
 
 ### Übersichtsseite
 

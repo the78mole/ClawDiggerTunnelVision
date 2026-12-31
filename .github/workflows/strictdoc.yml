@@ -136,8 +136,8 @@ jobs:
               fi
             fi
             echo
-            echo "The workflow \"Build\" does not start by itself for this pull request."
-            echo "It can be started for the branch under Actions > Build > Run workflow."
+            echo "The workflows \"Build\" and \"CodeQL\" do not start by themselves for this pull request."
+            echo "The rules for main need both. Start them for the branch under Actions > Run workflow."
           } > "$RUNNER_TEMP/body.md"
           # A rerun creates the pull request afterwards if creating it failed
           # after the push.

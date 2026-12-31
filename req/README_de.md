@@ -82,9 +82,9 @@ Anforderungen direkt im Browser, ohne Server:
 Der Workflow `StrictDoc` wendet die Datei auf die SDoc-Dateien an, löscht sie
 aus dem Branch und öffnet einen Pull Request. Der Pull Request nennt das
 Ergebnis je Knoten. Bei einem Konflikt bleibt der betroffene Knoten
-unverändert. Der Workflow `Build` startet für diesen Pull Request nicht von
-selbst. Er lässt sich unter "Actions", "Build", "Run workflow" für den Branch
-starten.
+unverändert. Die Workflows `Build` und `CodeQL` starten für diesen Pull Request
+nicht von selbst, die Regeln für `main` verlangen aber beide. Starte sie unter
+"Actions", "Run workflow" für den Branch.
 
 Der Workflow braucht die Einstellung "Allow GitHub Actions to create and
 approve pull requests" unter "Settings", "Actions", "General".

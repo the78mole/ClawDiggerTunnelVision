@@ -81,9 +81,9 @@ requirements directly in the browser, without a server:
 
 The workflow `StrictDoc` applies the file to the SDoc files, deletes it from
 the branch and opens a pull request. The pull request names the result per
-node. On a conflict, the affected node stays unchanged. The workflow `Build`
-does not start by itself for this pull request. It can be started for the
-branch under "Actions", "Build", "Run workflow".
+node. On a conflict, the affected node stays unchanged. The workflows `Build`
+and `CodeQL` do not start by themselves for this pull request, but the rules
+for `main` need both. Start them for the branch under "Actions", "Run workflow".
 
 The workflow needs the setting "Allow GitHub Actions to create and approve
 pull requests" under "Settings", "Actions", "General".

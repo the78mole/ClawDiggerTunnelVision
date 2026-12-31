@@ -2,7 +2,7 @@
 
 name: Fuzzing
 
-# Feeds random input to everything that reads text from strangers, with Atheris
+# Feeds random input to the parsers for text from strangers, with Atheris
 # (libFuzzer). A finding turns the job red and attaches the input (crash-*) as an
 # artifact. The corpus grows from run to run in the cache, the first files are in
 # fuzz/corpus.
@@ -26,7 +26,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: fuzz-${{ github.ref }}
+  # The weekly run has a group of its own, so that a push does not end it.
+  group: fuzz-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -36,7 +37,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [kicad, requirements, settings, workflow, comment]
+        # All of TARGETS in the script, tests/test_fuzz.py compares them.
+        target: [kicad, requirements, settings, code, workflow, comment]
     env:
       TARGET: ${{ matrix.target }}
       # Ten minutes once a week, otherwise one.

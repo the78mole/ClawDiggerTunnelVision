@@ -1,4 +1,4 @@
-"""Atheris fuzzer for everything in ClawDigger that reads text from strangers.
+"""Atheris fuzzer for the parsers in ClawDigger that read text from strangers.
 
 One target per call, the input is an arbitrary byte stream:
 
@@ -15,11 +15,13 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import atheris
 
 with atheris.instrument_imports(include=["clawdigger"]):
-    from clawdigger import commands, emulation, kicad, publish, requirements, settings, syntax
+    from clawdigger import commands, emulation, kicad, publish, requirements, settings, syntax, usages
+    from clawdigger.snapshot import split_lines
 
 SETTINGS = settings.Settings(app_id=1, private_key_file=Path("key.pem"), repositories=("owner/name",))
 #: Between the state before and after the change.
@@ -44,6 +46,40 @@ def fuzz_requirements(data: bytes) -> None:
     for node in nodes:
         if not node.line <= node.last_line <= data.count(b"\n") + 1:
             raise AssertionError(f"lines {node.line} to {node.last_line}")
+
+
+class Files:
+    """The part of a ``Snapshot`` that the readers of code need, without git. All lines are changed."""
+
+    def __init__(self, files: dict[str, bytes], removed: bytes) -> None:
+        self.tree = {path: SimpleNamespace(regular=True, size=len(data)) for path, data in files.items()}
+        self.removed_lines = split_lines(removed)
+        # The second file is not part of the change, so names can be used there.
+        self.changed_lines = {path: set(range(1, len(split_lines(data)) + 1)) for path, data in list(files.items())[:1]}
+        self._files = files
+
+    def content(self, path: str) -> bytes:
+        return self._files[path]
+
+    def contents(self, paths: list[str]) -> dict[str, bytes]:
+        return {path: self._files[path] for path in paths}
+
+    def word(self, name: str) -> list[tuple[str, int, str]]:
+        return [(path, number, line) for path, data in self._files.items()
+                for number, line in enumerate(split_lines(data), 1) if name in line]
+
+
+def fuzz_code(data: bytes) -> None:
+    """Names and ``@relation`` markers in code, and the tree of requirements: code, document, removed lines."""
+    code, _, rest = data.partition(BORDER)
+    document, _, removed = rest.partition(BORDER)
+    files = Files({"a.py": code, "b.sdoc": document}, removed)
+    usages.text(usages.find(files))
+    tree = requirements.Tree(files, SimpleNamespace(of=lambda path: "", chosen=lambda path: True))
+    for problem in tree.problems():
+        if problem.line < 1:
+            raise AssertionError(f"line {problem.line}")
+    tree.elsewhere  # noqa: B018, only computed when it is read
 
 
 def fuzz_settings(data: bytes) -> None:
@@ -76,7 +112,7 @@ def fuzz_comment(data: bytes) -> None:
 
 
 TARGETS = {"kicad": fuzz_kicad, "requirements": fuzz_requirements, "settings": fuzz_settings,
-           "workflow": fuzz_workflow, "comment": fuzz_comment}
+           "code": fuzz_code, "workflow": fuzz_workflow, "comment": fuzz_comment}
 
 
 def main() -> None:

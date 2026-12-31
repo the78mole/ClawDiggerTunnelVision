@@ -38,7 +38,7 @@ COPY --from=package /dist /tmp/dist
 COPY requirements.txt /tmp/dist/
 RUN --mount=from=uv,source=/uv,target=/bin/uv \
     uv pip install --system --require-hashes -r /tmp/dist/requirements.txt \
-    && uv pip install --system --no-deps /tmp/dist/*.whl && rm -r /tmp/dist \
+    && uv pip install --system --no-deps /tmp/dist/*.whl && uv pip check --system && rm -r /tmp/dist \
     && useradd --uid 10001 --create-home clawdigger \
     && install -d -o clawdigger -g clawdigger /data /control /run/clawdigger
 # Programs of the service come first, then those of the analysers.

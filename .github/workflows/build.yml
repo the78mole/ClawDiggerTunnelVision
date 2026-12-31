@@ -120,7 +120,9 @@ jobs:
           pip wheel . --no-build-isolation --no-deps --wheel-dir dist
       - name: Check program
         run: |
-          pip install dist/*.whl
+          pip install --no-deps dist/*.whl
+          # Fails if requirements-dev.txt no longer fits pyproject.toml.
+          pip check
           out="$(clawdigger --version)"
           echo "$out"
           test "$out" = "clawdigger ${CLAWDIGGER_VERSION}"
@@ -371,7 +373,7 @@ jobs:
       - name: Sign the image
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-name: ghcr.io/the78mole/clawdiggertunnelvision
+          subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.join.outputs.digest }}
 
   site:

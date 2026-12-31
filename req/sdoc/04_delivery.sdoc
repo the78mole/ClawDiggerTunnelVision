@@ -167,7 +167,7 @@ STATUS: Implemented
 STAGE: Base
 TITLE: Fuzzing
 STATEMENT: >>>
-Everything that reads text from pull requests or from the settings of a repository must be tested with random input, after every change to the code and once a week.
+The parsers for documents, settings, code and comments of a repository must be tested with random input, after every change to the code and once a week.
 <<<
 COMMENT: >>>
 [Claude] Requested by the78mole on 30.12.2026, after the first result of OpenSSF Scorecard.
@@ -175,7 +175,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Fuzzing
 
-Aussage: Alles, was Text aus Pull Requests oder aus den Einstellungen eines Repositorys liest, muss mit zufälligen Eingaben getestet werden, nach jeder Änderung am Code und einmal pro Woche.
+Aussage: Die Parser für Dokumente, Einstellungen, Code und Kommentare eines Repositorys müssen mit zufälligen Eingaben getestet werden, nach jeder Änderung am Code und einmal pro Woche.
 
 Kommentar: [Claude] Von the78mole am 30.12.2026 beauftragt, nach dem ersten Ergebnis von OpenSSF Scorecard.
 <<<

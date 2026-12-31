@@ -214,7 +214,7 @@ The workflow [`OpenSSF Scorecard`](.github/workflows/scorecard.yml) rates the se
 practice of this repository after every push to `main` and once a week. The badge above
 leads to the result. [`CodeQL`](.github/workflows/codeql.yml) searches the code and the
 workflows for security flaws, also in every pull request. [`Fuzzing`](.github/workflows/fuzz.yml)
-feeds random input to everything that reads text from strangers.
+feeds random input to the parsers for text from strangers.
 
 ### Overview page
 
