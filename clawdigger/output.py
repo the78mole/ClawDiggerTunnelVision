@@ -35,7 +35,8 @@ def markdown(review: Review) -> str:
                 rule += f", stands since job {finding.origin['job']}"
             if finding.search == 0:
                 lines += [f"### {level}{finding.title}", "", f"`{finding.path}:{finding.line}`{rule}", "",
-                          "Found by a fixed check of the requirements, without the model.", ""]
+                          "Found by a fixed check, without the model.", "",
+                          *([finding.text, ""] if finding.text != finding.title else [])]
                 continue
             source = f"\n\nFirst reported by {finding.analyser}." if finding.analyser else ""
             if finding.search == 2:

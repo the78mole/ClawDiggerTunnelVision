@@ -9,16 +9,27 @@ import os
 import re
 import signal
 import sys
+import tempfile
 import threading
 import time
 from collections.abc import Callable
 from datetime import datetime
+from functools import partial
 from importlib.metadata import version
 from pathlib import Path
 
-from clawdigger import analysers, checkers, limits, output, service, web, webhook
+from clawdigger import (
+    analysers,
+    checkers,
+    limits,
+    output,
+    service,
+    web,
+    webhook,
+)
 from clawdigger.analysers import NotInstalledError, OutputError
 from clawdigger.github import GitHub
+from clawdigger.lists import Lists
 from clawdigger.platform import Platform, PlatformError
 from clawdigger.project import Stars
 from clawdigger.provider import EFFORTS, PRICES, AnthropicProvider, ProviderError
@@ -35,10 +46,12 @@ from clawdigger.settings import (
 from clawdigger.signin import MIN_PASSWORD, hash_of
 from clawdigger.snapshot import Snapshot, SnapshotError
 from clawdigger.store import Store, StoreError, plain
+from clawdigger.vulnerabilities import Vulnerabilities
 
 CONFIG = Path(os.environ.get("CLAWDIGGER_CONFIG", "/etc/clawdigger/clawdigger.yml"))
 _SAMPLES = ("a.py", "a.sh", ".github/workflows/a.yml", "Dockerfile", "a.js", "a.c", "a.cpp", "a.html", "a.json",
-            "a.zsh", "a.ino", "a.vhd", "a.rs")
+            "a.zsh", "a.ino", "a.vhd", "a.rs",
+            "Cargo.lock")
 _WORKFLOW = b"on: push\njobs: {a: {runs-on: ubuntu-latest, steps: [{run: echo}]}}\n"
 
 
@@ -88,8 +101,10 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:
         return command
 
     add("serve", _serve, "run the service: ask GitHub for pull requests and review them")
-    add("checkers", _checkers, "run the static analysers for the service").add_argument(
-        "--socket", type=Path, required=True, help="Unix socket to listen on")
+    behind = add("checkers", _checkers, "run the static analysers for the service")
+    behind.add_argument("--socket", type=Path, required=True, help="Unix socket to listen on")
+    behind.add_argument("--lists", type=Path, default=analysers.LISTS,
+                        help="folder with the lists that they compare with (default: %(default)s)")
     add("analysers", _analysers, "test every static analyser of this computer")
     add("password", _password, "ask for a password and print the hash for web.sign_in.password in the settings")
     page = add("web", _web, "show reviews, queue, repositories and consumption on a web page")
@@ -173,7 +188,7 @@ def _webhook(args: argparse.Namespace) -> int:
 def _checkers(args: argparse.Namespace) -> int:
     # The first process of a container ignores signals that it does not handle.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    checkers.serve(args.socket)
+    checkers.serve(args.socket, args.lists)
     return 0
 
 
@@ -264,8 +279,10 @@ def _dry_run(args: argparse.Namespace) -> int:
         provider = AnthropicProvider(args.model, args.effort, args.max_cost)
         settings = ReviewSettings(language=args.language, clean_code=bool(args.principles),
                                   principles=tuple(args.principles), rules=tuple(args.rules))
-        result = review(snapshot, provider, description, settings,
-                        lambda shown: analysers.run(shown, packs=settings.rules))
+        with tempfile.TemporaryDirectory(prefix="clawdigger-") as folder:
+            found = Vulnerabilities(Lists(Path(folder)), partial(analysers.check_here, lists=Path(folder)))
+            result = review(snapshot, provider, description, settings,
+                            lambda shown: analysers.run(shown, packs=settings.rules), vulnerabilities=found)
     except (SnapshotError, OSError) as error:
         print(f"clawdigger: {error}", file=sys.stderr)
         return 2

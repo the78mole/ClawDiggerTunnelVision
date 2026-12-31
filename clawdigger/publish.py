@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
+from clawdigger import analysers
 from clawdigger.platform import Check, Conversation, Placed, Remark
 from clawdigger.review import SEVERITIES
 from clawdigger.store import plain, waits_for_attempt
@@ -519,6 +520,8 @@ def confidential(found: Mapping[str, Any]) -> bool:
 
     @relation(REV-053, scope=function)
     """
+    if found["analyser"] in analysers.WITH_LIST:  # The list is public, and so is Cargo.lock wherever this matters.
+        return False
     return found["kind"] == "defect" and bool(
         found.get("security") or found["severity"] == "critical" or found["analyser"] == "zizmor" or _SECURITY_RULE.match(found["rule"])
         or _SECURITY_WORD.search(f"{found['title']} {found['text']}"))

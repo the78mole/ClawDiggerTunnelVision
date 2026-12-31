@@ -91,6 +91,14 @@ _GERMAN = {
     "Not reviewed, too large": "Nicht geprüft, zu groß", "{} more": "{} weitere",
     "A language model has found this. Check each finding before you publish anything.":
         "Das hat ein Sprachmodell gefunden. Prüfe jeden Befund, bevor du etwas veröffentlichst.",
+    # Known vulnerabilities in packages
+    "`{0}` {1} has a known vulnerability: {2}, {3}": "`{0}` {1} hat eine bekannte Sicherheitslücke: {2}, {3}",
+    "`{0}` {1} can break memory safety without unsafe code: {2}, {3}":
+        "`{0}` {1} kann die Speichersicherheit auch ohne unsafe-Code verletzen: {2}, {3}",
+    "Fixed in version {0}.": "Behoben in Version {0}.",
+    "There is no fixed version yet.": "Es gibt noch keine Version, in der das behoben ist.",
+    "It only affects these systems: {0}.": "Es betrifft nur diese Systeme: {0}.",
+    "Other names: {0}.": "Andere Namen: {0}.",
     # Problems of requirements
     "StrictDoc cannot read this document: a line is neither a node nor a field, or a text has no end (<<<).":
         "StrictDoc kann dieses Dokument nicht lesen: Eine Zeile ist weder Knoten noch Feld, oder ein Text hat kein Ende (<<<).",

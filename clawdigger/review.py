@@ -23,12 +23,13 @@ from clawdigger.provider import Provider, ProviderError, Tool, Usage
 from clawdigger.settings import PACKS, PRINCIPLES, ReviewSettings
 from clawdigger.snapshot import Snapshot, split_lines
 from clawdigger.texts import Texts
+from clawdigger.vulnerabilities import TEXTS, Vulnerabilities
 
 SEVERITIES = ("critical", "high", "medium", "low")
 BLOCKING = SEVERITIES[:3]
 MAX_REMARKS = 5
 SMALL_PUSH = 400  # lines of the new part up to which one search is enough
-MAX_FACTS = 20  # errors in the tree of requirements
+MAX_FACTS = 20  # errors in the tree of requirements, and also known vulnerabilities
 _TEXT = {"type": "string"}
 _SOURCERY = re.compile(
     r"^(#{1,6}) Summary by Sourcery\b.*?(?=^(?!\1#)#{1,6} |\Z)", re.DOTALL | re.MULTILINE)
@@ -350,6 +351,7 @@ def review(
     marker: str = "", earlier: Iterable[Finding] = (),
     look_again: bool = True, texts: Texts | None = None,
     on_progress: Callable[[Progress], None] = lambda progress: None,
+    vulnerabilities: Vulnerabilities | None = None,
 ) -> Review:
     """Runs the analysers and all passes. Raises ``ProviderError`` if a pass fails.
 
@@ -444,8 +446,14 @@ def review(
         error.usage.add(result.usage)
         raise
     result.requirements = checked.tree
-    facts = _facts(problems, settings, texts or Texts(language))
-    kept, fresh = _known_facts(facts, [finding for finding in earlier if finding.search == 0], result)
+    texts = texts or Texts(language)
+    facts = _facts(problems, settings, texts)
+    known = [finding for finding in earlier if finding.search == 0]
+    if not snapshot.only and vulnerabilities:
+        _add_vulnerabilities(replace(snapshot, since=""), vulnerabilities, texts, result,
+                             [finding for finding in known if finding.analyser in analysers.WITH_LIST])
+    known = [finding for finding in known if finding.analyser not in analysers.WITH_LIST]
+    kept, fresh = _known_facts(facts, known, result)
     room = max(0, MAX_FACTS - len(kept))
     result.findings += kept + fresh[:room]
     result.dropped += [Dropped(fact, f"more than {MAX_FACTS} errors in the requirements") for fact in fresh[room:]]
@@ -454,8 +462,40 @@ def review(
     return result
 
 
-def add_facts(snapshot: Snapshot, settings: ReviewSettings, texts: Texts, result: Review) -> None:
+def _add_vulnerabilities(snapshot: Snapshot, vulnerabilities: Vulnerabilities, t: Texts, result: Review,
+                         earlier: Iterable[Finding] = ()) -> None:
+    """Packages with a known vulnerability. The model has no say in them.
+
+    @relation(REV-078, scope=function)
+    """
+    facts, unknown = [], set()
+    for found in vulnerabilities.find(snapshot):
+        result.reports.append(found.report)
+        if not found.complete:
+            unknown.add(found.report.tool)
+        for hit in found.hits:
+            title = t(TEXTS["unsound" if hit.unsound else "known"], hit.package, hit.version, hit.id, hit.title)
+            more = [t(TEXTS["fixed"], " / ".join(hit.fixed)) if hit.fixed else t(TEXTS["not-fixed"])]
+            if hit.systems:
+                more.append(t(TEXTS["only-on"], ", ".join(hit.systems)))
+            if hit.aliases:
+                more.append(t(TEXTS["other-names"], ", ".join(hit.aliases)))
+            facts.append(Finding("defect", hit.id, "low" if hit.unsound else "medium", hit.path, hit.line, title,
+                                 " ".join(more), found.report.tool, search=0, key=(hit.id, hit.package, hit.version)))
+            found.report.messages.append(analysers.Message(found.report.tool, hit.path, hit.line, hit.id, title))
+    earlier = list(earlier)
+    result.findings += [finding for finding in earlier if finding.analyser in unknown]  # nobody knows if they are fixed
+    kept, fresh = _known_facts(facts, [finding for finding in earlier if finding.analyser not in unknown], result)
+    room = max(0, MAX_FACTS - len(kept))
+    result.findings += kept + fresh[:room]
+    result.dropped += [Dropped(fact, f"more than {MAX_FACTS} known vulnerabilities") for fact in fresh[room:]]
+
+
+def add_facts(snapshot: Snapshot, settings: ReviewSettings, texts: Texts, result: Review,
+              vulnerabilities: Vulnerabilities | None = None) -> None:
     """The errors in the requirements of a whole repository, for a review that was made in parts."""
+    if vulnerabilities:
+        _add_vulnerabilities(snapshot, vulnerabilities, texts, result)
     facts = _facts(requirements.check(snapshot, settings.need_parent).problems, settings, texts)
     result.findings += facts[:MAX_FACTS]
     result.dropped += [Dropped(fact, f"more than {MAX_FACTS} errors in the requirements") for fact in facts[MAX_FACTS:]]

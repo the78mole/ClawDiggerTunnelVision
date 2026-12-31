@@ -18,6 +18,7 @@ from clawdigger.review import Dropped, Finding, Review
 from clawdigger.settings import DATA, ReviewSettings
 from clawdigger.snapshot import Snapshot
 from clawdigger.texts import Texts
+from clawdigger.vulnerabilities import Vulnerabilities
 
 #: Title of the job.
 TITLE = "Whole repository"
@@ -78,8 +79,9 @@ def split(shown: Snapshot, settings: ReviewSettings) -> tuple[list[Part], list[s
     return parts, left_out
 
 
-def combine(done: Iterable[dict[str, Any]], shown: Snapshot, settings: ReviewSettings, texts: Texts) -> Review:
-    """One review from the data of the finished parts. The requirements are checked here, once for all."""
+def combine(done: Iterable[dict[str, Any]], shown: Snapshot, settings: ReviewSettings, texts: Texts,
+            vulnerabilities: Vulnerabilities | None = None) -> Review:
+    """One review from the data of the finished parts. The requirements and the packages are checked here, once for all."""
     parts = list(done)
     result = Review(parts[0]["model"], shown.base, shown.head, 0, [])
     reports: dict[str, analysers.Report] = {}
@@ -107,7 +109,7 @@ def combine(done: Iterable[dict[str, Any]], shown: Snapshot, settings: ReviewSet
                 result.dropped.append(Dropped(finding, "another part has already reported this place"))
         result.dropped += [Dropped(Finding.stored(item["finding"]), item["reason"]) for item in data["dropped"]]
     result.reports = list(reports.values())
-    review.add_facts(shown, settings, texts, result)
+    review.add_facts(shown, settings, texts, result, vulnerabilities)
     return result
 
 

@@ -21,6 +21,7 @@ services:
     volumes:
       - data:/data
       - control:/control  # takes the orders of the web page away
+      - lists:/lists  # puts the lists there with which the checkers compare
       - wake:/wake  # takes the notes of the webhook receiver away
       - socket:/run/clawdigger
       - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
@@ -39,6 +40,7 @@ services:
     network_mode: none
     volumes:
       - socket:/run/clawdigger
+      - lists:/lists:ro  # known vulnerabilities, a folder for every tool
     tmpfs: [/tmp]
     mem_limit: 2g
     pids_limit: 256
@@ -86,5 +88,6 @@ networks:
 volumes:
   data:
   control:
+  lists:
   wake:
   socket:

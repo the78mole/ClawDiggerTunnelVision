@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -29,6 +30,7 @@ from clawdigger import (
     whole,
 )
 from clawdigger.control import Control
+from clawdigger.lists import Lists
 from clawdigger.platform import (
     Conversation,
     Platform,
@@ -62,6 +64,7 @@ from clawdigger.settings import (
 from clawdigger.snapshot import Snapshot, SnapshotError
 from clawdigger.store import LIMIT, NOTE_MARK, WEB_PAGE, Job, Store, can_start_now
 from clawdigger.texts import Texts, translate
+from clawdigger.vulnerabilities import Vulnerabilities
 from clawdigger.wake import Wake
 
 log = logging.getLogger("clawdigger")
@@ -210,7 +213,8 @@ class Service:
         self._checks_at: dict[str, float] = {}
         self._languages: dict[str, tuple[str, float]] = {}
         self._reports: dict[tuple[int, int], list[analysers.Report]] = {}
-        self._check = checkers.remote(settings.checkers) if settings.checkers else analysers.check_here
+        self._check = checkers.remote(settings.checkers) if settings.checkers else partial(analysers.check_here, lists=settings.lists)
+        self._vulnerabilities = Vulnerabilities(Lists(settings.lists), self._check)
 
     # Asking GitHub -------------------------------------------------------
 
@@ -738,7 +742,7 @@ class Service:
     def _finish_whole(self, job: Job, name: str, shown: Snapshot, settings: ReviewSettings, texts: Texts) -> None:
         self._store.give_up_parts(job)  # of a part that has sent its next batch while somebody stopped it at once
         count = self._store.parts(job)
-        result = whole.combine(self._store.finished_parts(job), shown, settings, texts)
+        result = whole.combine(self._store.finished_parts(job), shown, settings, texts, self._vulnerabilities)
         data = whole.data(result, count["done"], count["total"], self._store.left_out(job),
                           self._store.whole_result(job)["ended"])
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, data, output.markdown(result),
@@ -1212,7 +1216,7 @@ class Service:
         result = review(snapshot, KeepingProvider(inner, self._store, job), f"{job.title}\n\n{job.description}",
                         settings, lambda shown: analysers.run(shown, check=self._check, packs=settings.rules),
                         job.marker, earlier, look_again, self._texts(settings.language, job),
-                        lambda progress: self._store.keep_progress(job, progress))
+                        lambda progress: self._store.keep_progress(job, progress), self._vulnerabilities)
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, output.data(result),
                                 output.markdown(result), self._clock(), job.repository in self._settings.publish)
         log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)

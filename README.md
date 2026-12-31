@@ -38,6 +38,8 @@ your own computer there is the [dry run](#dry-run). Some parts are [still to com
 - **Requirements in StrictDoc:** a fixed check, without the model, finds
   duplicate UIDs, missing parents, circles and requirements that no code names
   any more. The model gets the tree around every changed requirement.
+- **Known vulnerabilities in Rust packages:** a fixed check, without the model, compares a changed
+  `Cargo.lock` with the current list of [RustSec](https://rustsec.org).
 - **Few false alarms:** a counter-check tries to refute every finding before it
   is published.
 - **Open rules:** the [review rules](clawdigger/rules) are part of the

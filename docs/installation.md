@@ -539,6 +539,15 @@ it which documents belong to the project, in the state before the change.
   waits for batches and also takes a review out of them. For a [whole
   repository](#review-of-a-whole-repository), you choose it when you start. Anthropic stores requests and
   answers of batches for 29 days.
+- **List of known vulnerabilities:** if a pull request changes a `Cargo.lock`, or a whole repository
+  has one, the service asks `codeload.github.com` for the list of [RustSec](https://rustsec.org) (0.7 MB). GitHub only
+  sends it if it has changed, and learns nothing about your repository. A finding names packages from
+  crates.io that the pull request adds or updates, for a whole repository all of them. If GitHub does not answer,
+  the last copy counts, and the table of the analysers names its day. Packages that are only unmaintained are not reported.
+  A pull request that changes nothing but `Cargo.lock` gets no review.
+  The list lies in the volume `lists`, which has a folder for every tool that needs one. The container of the
+  analysers can only read it. If you installed ClawDigger before it had this volume, take over `compose.yml` once
+  more, otherwise only this comparison is missing.
 - **Containers of their own:** the static analysers read files of strangers. They run in a
   container without network, keys and data.
 - **Restart:** an interrupted review goes on with the answers it already has.
