@@ -212,6 +212,7 @@ class Service:
         self._control = Control(settings.control)
         self._repositories = Repositories(settings, self._control)
         self._find_at = 0.0
+        self._leave_at: dict[str, float] = {}
         self._setup_at: dict[str, float] = {}
         self._wake = Wake(settings.wake)
         self._woken_at: dict[str, float] = {}
@@ -226,8 +227,9 @@ class Service:
 
     # Finding and activating repositories ---------------------------------
 
-    def find(self) -> None:
-        """Brings the list of repositories for the web page up to date, regularly and when a person asks for it.
+    def update_repositories(self) -> None:
+        """Follows what was activated and deactivated on the web page, brings the list there up to date, regularly and when
+        a person asks for it, and proposes missing settings files.
 
         New ones are only shown. The service does nothing there until a person activates them.
 
@@ -236,7 +238,8 @@ class Service:
         if not self._control.possible:
             return
         for repository, choice in self._control.deactivated().items():
-            if self._store.is_known(repository) and not self._repositories.is_fixed(repository):
+            if (self._store.is_known(repository) and not self._repositories.is_fixed(repository)
+                    and self._clock() >= self._leave_at.get(repository, 0)):
                 self._leave(repository, choice)
         if self._control.is_searching or self._clock() >= self._find_at:
             self._find_at = self._clock() + FIND_POLL
@@ -268,16 +271,21 @@ class Service:
         """What has begun is finished, but not written to GitHub any more. When the repository is activated again, it
         counts as new, so not everything that was opened in the meantime is reviewed at once.
         """
-        if whole_job := self._store.open_whole(repository):
+        whole_job = self._store.open_whole(repository)
+        if whole_job and not self._store.whole_result(whole_job)["ended"]:
             self._carry_out(repository, f"stop {whole_job.id}")
         if not self._store.leave(repository, INACTIVE):
             return  # the next round looks again
-        log.info("%s: not active any more", repository)
         if choice == PUBLISH:
             try:  # or they would show for ever that a review waits
                 self._show_checks(repository)
-            except (PlatformError, KeyError, TypeError) as error:
-                log.warning("%s: the checks stay as they are: %s", repository, error)
+            except PlatformError as error:
+                log.warning("%s: the checks are not finished: %s", repository, error)
+                if not 400 <= error.status < 500 or error.status == 429:
+                    self._leave_at[repository] = self._clock() + RETRIES[0]
+                    return
+        self._store.forget_repository(repository)
+        log.info("%s: not active any more", repository)
         for known in (self._look_at, self._woken_at, self._setup_at):
             known.pop(repository, None)
 
@@ -287,15 +295,14 @@ class Service:
         Only where a person has activated the repository with writing to GitHub. Otherwise the web page has a link.
         """
         before = self._control.setup(repository)
-        if before and before.exists:
-            return
         if self._platform.file(repository, REPO_FILE) is not None:
-            self._control.keep_setup(repository, Setup(exists=True))
+            if before != Setup(exists=True):
+                self._control.keep_setup(repository, Setup(exists=True))
             return
-        if before and before.pull:
+        if before and (before.pull or before.removed):
             return
-        setup = Setup()
-        if not self._repositories.is_fixed(repository) and self._repositories.publishes(repository):
+        setup = Setup(removed=before is not None and before.exists)
+        if not setup.removed and not self._repositories.is_fixed(repository) and self._repositories.publishes(repository):
             try:
                 setup = Setup(pull=self._platform.propose_file(repository, REPO_FILE, starter.TEXT, starter.BRANCH,
                                                                starter.TITLE, starter.BODY))
@@ -364,12 +371,20 @@ class Service:
         """Gives the open pull requests, and whether nothing is left that only another look finds."""
         pulls = self._platform.open_pulls(repository)
         now = self._clock()
+        if self._control.begins_anew(repository):
+            self._store.forget_repository(repository)
         if not self._store.is_known(repository):
             # Otherwise the start would review everything that is open at once.
             for pull in pulls:
+                latest = self._store.latest_job(repository, pull.number)
+                if latest and latest.state in ("waiting", "running", "batch"):
+                    continue  # has begun before the repository was deactivated, and is finished
+                # With "requested" also if there was a review of this commit, before the repository was deactivated.
                 self._store.add_job(repository, pull.number, pull.head, pull.base, pull.title, "", now=now,
-                                    ready_at=now, state="before", reason="was open before the service started")
+                                    ready_at=now, state="before", reason="was open before the service started",
+                                    requested=latest is not None)
             self._store.add_repository(repository, now)
+            self._control.finish_first_look(repository)
             log.info("%s: %d open pull requests are left out", repository, len(pulls))
             return pulls, True
         for job in self._store.drop_waiting(repository, [pull.number for pull in pulls], CLOSED):
@@ -1403,7 +1418,7 @@ def serve(settings: Settings, platform: Platform, provider: NewProvider, stop: t
         until = time.monotonic() + settings.poll_seconds
         while not stop.wait(min(ORDER_POLL, max(0.0, until - time.monotonic()))) and time.monotonic() < until:
             try:
-                service.find()
+                service.update_repositories()
             except Exception:
                 log.exception("the list of repositories is not up to date")
             try:

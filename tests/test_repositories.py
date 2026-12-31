@@ -73,7 +73,7 @@ def world(tmp_path: Path) -> Installed:
 
 
 def test_new_repositories_are_found_but_nothing_happens_there(world: Installed) -> None:
-    world.service.find()
+    world.service.update_repositories()
     assert world.control.found() == Found(world.now, {"a/b": "main", "c/d": "dev"})
     world.push(1, {"b.py": "b = 1\n"})
     world.answers = [NONE] * 9
@@ -86,23 +86,23 @@ def test_new_repositories_are_found_but_nothing_happens_there(world: Installed) 
 
 
 def test_list_is_renewed_regularly_and_on_request(world: Installed) -> None:
-    world.service.find()
-    world.service.find()
+    world.service.update_repositories()
+    world.service.update_repositories()
     assert world.searches == 1
     world.control.search()
-    world.service.find()
+    world.service.update_repositories()
     assert (world.searches, world.control.is_searching) == (2, False)
     before = world.control.found()
     world.now += 600
     world.installed = PlatformError("GET /app: 500", 500)
-    world.service.find()
+    world.service.update_repositories()
     assert world.control.found() == Found(before.at, before.branches, "GET /app: 500")
 
 
 def test_activated_repository_is_reviewed(world: Installed) -> None:
     world.push(1, {"b.py": "b = 1\n"})
     world.control.activate("c/d", QUIET)
-    world.service.find()
+    world.service.update_repositories()
     world.service.poll()
     assert world.jobs_of("c/d") == []  # what was open before is left out
     world.push(2, {"c.py": "c = 1\n"})
@@ -119,7 +119,7 @@ def test_deactivated_repository_starts_anew(world: Installed) -> None:
     world.push(1, {"b.py": "b = 1\n"})
     world.service.poll()
     world.control.deactivate("c/d")
-    world.service.find()
+    world.service.update_repositories()
     assert world.jobs_of("c/d") == ["skipped"]
     assert not world.store.is_known("c/d")
     assert world.shown[-1] == "completed"  # and no check waits for ever
@@ -133,6 +133,73 @@ def test_deactivated_repository_starts_anew(world: Installed) -> None:
     assert world.jobs_of("c/d") == ["skipped", "waiting"]
 
 
+def test_what_was_opened_in_the_meantime_is_left_out(world: Installed) -> None:
+    """Also if the service has known the repository all the time, and also after the next push."""
+    world.control.activate("c/d", QUIET)
+    world.service.poll()
+    world.push(1, {"b.py": "b = 1\n"})
+    world.answers = [NONE] * 9
+    world.round()
+    assert world.jobs_of("c/d") == ["done"]
+    world.control.deactivate("c/d")
+    world.push(2, {"c.py": "c = 1\n"})
+    world.control.activate("c/d", QUIET)
+    world.service.poll()
+    for number in (1, 2):
+        world.push(number, {"b.py": "b = 2\n"})
+    world.service.poll()
+    assert world.jobs_of("c/d") == ["done"]
+    assert not world.control.begins_anew("c/d")
+
+
+def test_checks_are_finished_before_a_repository_is_forgotten(world: Installed) -> None:
+    world.control.activate("c/d", PUBLISH)
+    world.service.poll()
+    world.push(1, {"b.py": "b = 1\n"})
+    world.service.poll()
+    world.now += 360
+    world.answers = [NONE] * 9
+    assert world.shown == ["queued"]
+    keep = world.store.keep_review
+
+    def deactivated_meanwhile(*args: Any, **more: Any) -> None:
+        world.control.deactivate("c/d")
+        keep(*args[:-1], False, **more)
+
+    world.store.keep_review = deactivated_meanwhile  # type: ignore[method-assign]
+    world.service.work()
+    show = world.github.show_check  # type: ignore[attr-defined]
+
+    def down(*_args: Any) -> int:
+        raise PlatformError("down", 502)
+
+    world.github.show_check = down  # type: ignore[attr-defined]
+    world.service.update_repositories()
+    assert world.store.is_known("c/d")
+    world.github.show_check = show  # type: ignore[attr-defined]
+    world.now += 300
+    world.service.update_repositories()
+    assert world.shown == ["queued", "completed"]
+    assert not world.store.is_known("c/d")
+
+
+def test_whole_repository_is_stopped_once(world: Installed) -> None:
+    world.control.activate("c/d", QUIET)
+    world.service.poll()
+    number = world.store.offer("c/d", "c" * 40, "Whole", False, [(5, ("a.py",)), (5, ("b.py",))], [], 1.0, world.now)
+    job = world.store.job(number)
+    assert job
+    world.store.start_whole(job, world.now, True)
+    assert world.store.begin_part(job, 1)
+    world.control.deactivate("c/d")
+    world.service.update_repositories()
+    world.store.postpone(job, world.now + 30, "")
+    world.service.update_repositories()
+    job = world.store.job(number)
+    assert job
+    assert (job.state, job.ready_at) == ("waiting", world.now + 30)
+
+
 def test_what_has_begun_is_finished_first(world: Installed) -> None:
     world.control.activate("c/d", QUIET)
     world.service.poll()
@@ -143,16 +210,16 @@ def test_what_has_begun_is_finished_first(world: Installed) -> None:
     job = world.store.next_job(world.now)
     assert job
     world.control.deactivate("c/d")
-    world.service.find()
+    world.service.update_repositories()
     assert world.store.is_known("c/d")
     world.store.finish(job, "done")
-    world.service.find()
+    world.service.update_repositories()
     assert not world.store.is_known("c/d")
 
 
 def test_settings_of_the_installation_stay(world: Installed) -> None:
     (world.settings.control / "active-a%2Fb").write_text("publish ended")
-    world.service.find()
+    world.service.update_repositories()
     assert world.store.is_known("a/b")
     assert world.proposed == []
 
@@ -172,29 +239,42 @@ def test_webhook_only_counts_where_the_service_is_active(world: Installed) -> No
 def test_pull_request_for_the_settings_comes_once(world: Installed) -> None:
     world.control.activate("c/d", PUBLISH)
     for _ in range(3):
-        world.service.find()
+        world.service.update_repositories()
         world.now += 600
     assert world.proposed == ["c/d"]
     assert world.control.setup("c/d") == Setup(pull=PULL)
     assert world.control.setup("a/b") == Setup()  # named in the settings, so only the link
     world.push(1, {REPO_FILE: "effort: low\n"})
     world.github.file = lambda _repository, _path: ""  # type: ignore[method-assign]
-    world.service.find()
+    world.service.update_repositories()
     assert world.control.setup("c/d") == Setup(exists=True)
+
+
+def test_removed_settings_file_is_not_proposed(world: Installed) -> None:
+    world.control.activate("c/d", PUBLISH)
+    read = world.github.file
+    world.github.file = lambda _repository, _path: ""  # type: ignore[method-assign]
+    world.service.update_repositories()
+    world.github.file = read  # type: ignore[method-assign]
+    for _ in range(2):
+        world.now += 600
+        world.service.update_repositories()
+    assert world.control.setup("c/d") == Setup(removed=True)
+    assert world.proposed == []
 
 
 def test_without_the_right_there_is_a_link(world: Installed) -> None:
     world.control.activate("c/d", PUBLISH)
     world.refusal = PlatformError("no permission", 403)
-    world.service.find()
+    world.service.update_repositories()
     assert world.control.setup("c/d") == Setup(refused="no permission")
     world.now += 600
     world.refusal = PlatformError("busy", 502)
-    world.service.find()
+    world.service.update_repositories()
     assert world.control.setup("c/d") == Setup(refused="no permission")
     world.now += 600
     world.refusal = None
-    world.service.find()
+    world.service.update_repositories()
     assert world.control.setup("c/d") == Setup(pull=PULL)
 
 

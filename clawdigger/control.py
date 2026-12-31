@@ -26,6 +26,7 @@ log = logging.getLogger("clawdigger")
 #: What a person has chosen for a repository: reviews also in the pull requests, or only on the web page.
 PUBLISH, QUIET = "publish", "quiet"
 _ENDED = " ended"
+_ACTIVE = "active-"
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,7 @@ class Setup:
     exists: bool = False
     pull: str = ""  # address of the pull request that adds it
     refused: str = ""  # why there is none
+    removed: bool = False  # there was a file, so its absence is a decision, and nothing is proposed
 
 
 class Control:
@@ -106,30 +108,47 @@ class Control:
 
     def activate(self, repository: str, choice: str) -> None:
         self.end_pause(repository)
-        self._write(f"active-{quote(repository, safe='')}", choice)
+        self._first_look(repository).touch()  # before, so that no look comes in between
+        self._write(self._activation(repository), choice)
 
     def deactivate(self, repository: str) -> None:
         self.finish_order(repository)
         if choice := self.activated().get(repository):
-            self._write(f"active-{quote(repository, safe='')}", choice + _ENDED)
+            self._write(self._activation(repository), choice + _ENDED)
+
+    def begins_anew(self, repository: str) -> bool:
+        """Whether the repository was activated and the service has not looked at it since."""
+        return self._first_look(repository).exists()
+
+    def finish_first_look(self, repository: str) -> None:
+        self._first_look(repository).unlink(missing_ok=True)
+
+    def _first_look(self, repository: str) -> Path:
+        return self._folder / f"first-{quote(repository, safe='')}"
+
+    def _activation(self, repository: str) -> str:
+        return f"{_ACTIVE}{quote(repository, safe='')}"
 
     def _activations(self) -> dict[str, str]:
         found = {}
-        for path in sorted(self._folder.glob("active-*")):
+        for path in sorted(self._folder.glob(f"{_ACTIVE}*")):
             state = path.read_text(encoding="ascii", errors="replace")
             if state.removesuffix(_ENDED) in (PUBLISH, QUIET):
-                found[unquote(path.name.removeprefix("active-"))] = state
+                found[unquote(path.name.removeprefix(_ACTIVE))] = state
         return found
 
     # Settings files in the repositories ------------------------------------
 
     def setup(self, repository: str) -> Setup | None:
         """``None``: the service has not looked yet."""
-        data = self._read(f"setup-{quote(repository, safe='')}")
+        data = self._read(self._setup_file(repository))
         return Setup(**data) if data else None
 
     def keep_setup(self, repository: str, setup: Setup) -> None:
-        self._write(f"setup-{quote(repository, safe='')}", json.dumps(vars(setup)))
+        self._write(self._setup_file(repository), json.dumps(vars(setup)))
+
+    def _setup_file(self, repository: str) -> str:
+        return f"setup-{quote(repository, safe='')}"
 
     def _read(self, name: str) -> dict[str, Any]:
         """Without a usable file, it is as if there were none. The service then writes it again."""

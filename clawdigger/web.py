@@ -871,9 +871,9 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
     control = Control(settings.control)
     repositories = Repositories(settings, control)
 
-    def pages(only_active: bool = False) -> dict[str, str]:
+    def pages() -> dict[str, str]:
         """The repositories by their address. Which there are can change at any time."""
-        return {_address(name): name for name in (*repositories.active(), *(() if only_active else repositories.inactive()))}
+        return {_address(name): name for name in (*repositories.active(), *repositories.inactive())}
 
     class Handler(BaseHTTPRequestHandler):
         timeout = 20
@@ -919,7 +919,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             if name is None:
                 return self._search(body, person)
             order = _order(body, clock())
-            fits = (order in ("activate", "quiet")) != (name in pages(only_active=True).values())
+            fits = (order in ("activate", "quiet")) != (name in repositories.active())
             if not order or not fits or (order == "deactivate" and repositories.is_fixed(name)):
                 return self._send(HTTPStatus.BAD_REQUEST, "Unknown action.", "text/plain")
             try:

@@ -142,7 +142,11 @@ def test_states(row: dict[str, Any], expected: tuple[str, str, str]) -> None:
     check = publish.check(empty | row, Texts("English"), 60, "")
     assert check is not None
     assert (check.status, check.conclusion, check.summary) == expected
-    assert publish.check(empty, Texts("English"), 60, "") is None
+    assert publish.check(empty | {"post": "done"}, Texts("English"), 60, "") is None
+    for post in (None, "off"):  # the repository was deactivated while the review ran
+        ended = publish.check(empty | {"post": post}, Texts("English"), 60, "")
+        assert ended is not None
+        assert (ended.status, ended.summary) == ("completed", "ClawDigger does not write here any more.")
 
 
 @pytest.mark.parametrize(("row", "title"), [
