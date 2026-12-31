@@ -1,0 +1,354 @@
+"""Approvals of pull requests, given and taken back by fixed rules.
+
+@relation(REV-011, REV-012, REV-088, PROP-046, scope=file)
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from test_publish import BOT, Board, found, later
+from test_review import finding, git
+from test_service import World
+
+from clawdigger import approval, texts
+from clawdigger.github import GitHub
+from clawdigger.platform import Approval, PlatformError
+from clawdigger.settings import (
+    NOT_APPROVED,
+    SettingsError,
+    for_repository,
+    installation,
+)
+
+
+class Desk:
+    """The part of the platform that has to do with approvals."""
+
+    def __init__(self, world: World, board: Board) -> None:
+        self.world, self.board = world, board
+        self.given: list[Approval] = []
+        self.checks = {"Tests": "passed", "Release": "skipped"}
+        self.files = ["b.py"]
+        self.reasons: list[str] = []
+        self.fail: PlatformError | None = None
+        github: Any = world.github
+        rewrite = github.rewrite_review
+        github.approvals = lambda *_given: list(self.given)
+        github.approve = self.approve
+        github.dismiss = self.dismiss
+        github.merge_base = lambda _repository, branch, head: git(world.origin, "merge-base", branch, head)
+        github.changed_files = lambda *_given: self.files
+        github.ci = self.ci
+
+        def rewrite_review(repository: str, number: int, review: int, text: str) -> None:
+            self.given = [replace(item, text=text) if item.id == review else item for item in self.given]
+            rewrite(repository, number, review, text)
+
+        github.rewrite_review = rewrite_review
+
+    def ci(self, *_given: Any) -> dict[str, str]:
+        if self.fail:
+            raise self.fail
+        return self.checks
+
+    def approve(self, _repository: str, _number: int, commit: str, text: str) -> None:
+        self.given.append(Approval(1000 + len(self.given), BOT, text, commit, True))
+
+    def dismiss(self, _repository: str, _number: int, review: int, reason: str) -> None:
+        self.given = [replace(item, stands=False) if item.id == review else item for item in self.given]
+        self.reasons.append(reason)
+
+    def look(self) -> list[str]:
+        """The commits with an approval after two looks. The first one can have brought the list of findings up to date."""
+        for _ in range(2):
+            self.world.service.poll()
+            while self.world.service.work():
+                pass
+        return [item.commit for item in self.given if item.stands]
+
+    def change(self, **values: Any) -> None:
+        self.world.github.pulls = [replace(self.world.github.pulls[0], **values)]
+
+
+CONFIG = "publish: [a/b]\napprove: {repositories: [a/b]}\n"
+
+
+@pytest.fixture
+def world(tmp_path: Path) -> World:
+    return World(tmp_path, CONFIG)
+
+
+@pytest.fixture
+def desk(world: World) -> Desk:
+    return Desk(world, Board(world))
+
+
+def reviewed(desk: Desk, *findings: dict[str, Any]) -> str:
+    head = found(desk.world, *findings)
+    desk.change(fork=False)
+    return head
+
+
+def test_approval_without_findings(desk: Desk) -> None:
+    head = reviewed(desk)
+    assert desk.look() == [head]
+    assert desk.look() == [head]
+    assert len(desk.given) == 1
+    assert desk.given[0].text.startswith(f"{approval.MARK}\nNo finding is open")
+
+
+def test_every_finding_and_conversation_counts(desk: Desk) -> None:
+    """Also a small finding, and a conversation of somebody else."""
+    head = reviewed(desk, finding(severity="low"))
+    foreign = replace(desk.board.placed[0], id=77, author="someone", text="Why?")
+    desk.board.placed.append(foreign)
+    assert desk.look() == []
+    desk.board.closed[desk.board.placed[0].id] = "someone"
+    assert desk.look() == []
+    desk.board.closed[77] = "someone"
+    assert desk.look() == [head]
+    del desk.board.closed[77]
+    assert desk.look() == []
+    assert desk.reasons == ["There are open conversations."]
+    desk.board.closed[77] = "someone"
+    assert desk.look() == [head]  # this service took it back itself, so it may give it again
+
+
+def test_push_takes_the_approval_back_at_once(desk: Desk) -> None:
+    reviewed(desk)
+    desk.look()
+    head = desk.world.push(1, {"c.py": "c = 1\n"}, fork=False)
+    assert desk.look() == []
+    assert desk.reasons == [approval.NEW_PUSH]
+    later(desk.world, 1)  # another push with its review
+    desk.change(fork=False)
+    (approved,) = desk.look()
+    assert approved not in ("", head)
+
+
+def test_approval_that_a_person_has_dismissed_does_not_come_back(desk: Desk) -> None:
+    reviewed(desk)
+    desk.look()
+    desk.given = [replace(desk.given[0], stands=False)]
+    assert desk.look() == []
+    assert len(desk.given) == 1
+
+
+@pytest.mark.parametrize(("checks", "before", "after"), [
+    ({"Tests": "failed", "Lint": "running"}, False, False),
+    ({"Tests": "running", "Lint": "passed"}, False, True),  # what stands is not taken back for a check that runs again
+    ({"Tests": "skipped"}, False, False),
+    ({}, False, False),
+])
+def test_checks_have_to_be_green(desk: Desk, checks: dict[str, str], before: bool, after: bool) -> None:
+    head = reviewed(desk)
+    green, desk.checks = desk.checks, checks
+    assert desk.look() == ([head] if before else [])
+    desk.checks = green
+    assert desk.look() == [head]
+    desk.checks = checks
+    assert desk.look() == ([head] if after else [])
+
+
+@pytest.mark.parametrize("values", [{"fork": True}, {"draft": True}, {"author": BOT}])
+def test_pull_requests_without_an_approval(desk: Desk, values: dict[str, Any]) -> None:
+    reviewed(desk)
+    desk.change(**values)
+    assert desk.look() == []
+    assert desk.given == []
+
+
+def test_files_that_only_a_person_may_approve(desk: Desk) -> None:
+    reviewed(desk)
+    desk.files = ["b.py", ".github/workflows/ci.yml"]
+    assert desk.look() == []
+
+
+def test_another_target_branch_needs_another_review(desk: Desk) -> None:
+    """The same commit can bring more there than the review has seen."""
+    head = reviewed(desk)
+    assert desk.look() == [head]
+    origin = desk.world.origin
+    empty = git(origin, "commit-tree", "-m", "x", git(origin, "write-tree"))
+    git(origin, "branch", "old", empty)
+    desk.world.github.merge_base = lambda _repository, branch, _head: empty if branch == "old" else "?"  # type: ignore[attr-defined]
+    desk.change(base_branch="old")
+    assert desk.look() == []
+
+
+def test_review_under_way_neither_gives_nor_takes(desk: Desk) -> None:
+    head = reviewed(desk)
+    service = desk.world.service
+    service.request("a/b", 1, force=False)
+    service.poll()
+    assert desk.given == []
+    job = desk.world.store.latest_job("a/b", 1)
+    assert job is not None
+    desk.world.store.finish(job, "failed", "x")
+    assert desk.look() == [head]
+    service.request("a/b", 1, force=False)
+    service.poll()
+    assert [item.stands for item in desk.given] == [True]
+
+
+def test_only_where_it_is_switched_on(tmp_path: Path) -> None:
+    desk = Desk(world := World(tmp_path, "publish: [a/b]\n"), Board(world))
+    reviewed(desk)
+    assert desk.look() == []
+
+
+def test_paused_repository(desk: Desk) -> None:
+    reviewed(desk)
+    desk.world.service._control.paused_since = lambda _repository: 1.0  # type: ignore[method-assign]
+    assert desk.look() == []
+
+
+def test_missing_right_is_said_once(desk: Desk, caplog: pytest.LogCaptureFixture) -> None:
+    reviewed(desk)
+    desk.fail = PlatformError("no permission", 403)
+    caplog.set_level("INFO")
+    assert desk.look() == []
+    assert caplog.text.count("no permission") == 1
+
+
+def test_checks_are_looked_for_every_minute_despite_webhooks(desk: Desk) -> None:
+    head = reviewed(desk)
+    service = desk.world.service
+    desk.checks = {"Tests": "running"}
+    service._woken_at["a/b"] = desk.world.now
+    service.poll()
+    assert "a/b" not in service._look_at
+    desk.checks = {"Tests": "passed"}
+    service.poll()
+    assert [item.commit for item in desk.given] == [head]
+    assert "a/b" in service._look_at
+
+
+@pytest.mark.parametrize(("path", "expected"), [
+    (".github/workflows/ci.yml", True), (".GitHub/x", True), ("a/.github/x", False), (".clawdigger.yml", True),
+    ("migrations/1.py", True), ("app/db/migrations/v/1.py", True), ("migrations.py", False),
+    ("x.sql", True), ("a/b.sql", True), ("a/b.sqlite", False), ("a/b\n.tf", True), ("clawdigger/yml", False),
+])
+def test_patterns(path: str, expected: bool) -> None:
+    assert approval.matches(path, NOT_APPROVED) is expected
+
+
+def test_only_the_installation_can_switch_it_on() -> None:
+    small = "github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\n"
+    assert installation(small).approve == ()
+    own = installation(f"{small}approve: {{repositories: [a/b], not_files: [docs/**]}}\n")
+    assert (own.approve, own.not_approved) == (("a/b",), ("docs/**",))
+    with pytest.raises(SettingsError, match="unknown setting 'approve'"):
+        for_repository(own, "approve: {repositories: [a/b]}\n")
+
+
+def test_reasons_have_a_translation() -> None:
+    """Those that people read. Nothing is taken back for "wait"."""
+    source = Path(approval.__file__).read_text(encoding="utf-8")
+    known = [text for text in texts._GERMAN if f'"{text}"' in source]
+    assert len(known) == source.count('Decision("no", "') + 1  # and NEW_PUSH
+
+
+class Server:
+    """Answers of GitHub about one commit."""
+
+    def __init__(self, suites: list[dict[str, Any]], runs: list[dict[str, Any]], statuses: list[dict[str, Any]],
+                 rights: tuple[str, ...] = ("checks", "statuses")) -> None:
+        self.found = {"check-suites": {"check_suites": suites}, "check-runs": {"check_runs": runs},
+                      "status": {"state": "pending", "statuses": statuses}}
+        self.rights = rights
+        self.calls: list[tuple[str, str, Any]] = []
+
+    def __call__(self, method: str, address: str, _headers: dict[str, str], body: bytes | None) -> Any:
+        path, sent = address.removeprefix("https://api.github.com/repos/a/b"), json.loads(body or b"null")
+        if path.endswith("/access_tokens"):
+            if any(right in ("checks", "statuses") and right not in self.rights for right in sent["permissions"]):
+                raise PlatformError("not granted", 422)
+            return {"token": "x", "expires_at": "2099-01-01T00:00:00Z"}
+        self.calls.append((method, path, sent))
+        if "/commits/" in path:
+            return self.found[path.split("/")[3].split("?")[0]]
+        if "/files?" in path:
+            page = int(path.rpartition("=")[2])
+            return [{"filename": f"{page}-{n}", "previous_filename": "old"} for n in range(100 if page < 3 else 1)]
+        if "/reviews?" in path:
+            return [{"id": n, "user": {"login": BOT}, "body": "x", "state": state, "commit_id": "c"}
+                    for n, state in enumerate(("COMMENTED", "APPROVED", "DISMISSED"))]
+        return {"id": 5}
+
+
+@pytest.fixture(scope="module")
+def key() -> str:
+    return rsa.generate_private_key(65537, 2048).private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+
+
+ACTIONS, OWN, OTHER = ({"id": 15368, "slug": "github-actions"}, {"id": 7, "slug": "digger"}, {"id": 9, "slug": "codecov"})
+
+
+def suite(app: dict[str, Any], count: int, status: str = "completed", conclusion: str | None = "success") -> dict[str, Any]:
+    return {"id": 1, "app": app, "latest_check_runs_count": count, "status": status, "conclusion": conclusion}
+
+
+def run(number: int, name: str, conclusion: str | None, app: dict[str, Any] = ACTIONS) -> dict[str, Any]:
+    return {"id": number, "name": name, "app": app, "status": "completed" if conclusion else "in_progress",
+            "conclusion": conclusion}
+
+
+@pytest.mark.parametrize(("suites", "runs", "statuses", "states"), [
+    ([suite(OTHER, 0, "queued", None), suite(OWN, 1, "queued", None)], [run(1, "ClawDigger", None, OWN)], [], []),
+    ([suite(ACTIONS, 2)], [run(1, "Tests", "success"), run(2, "Release", "skipped")], [], ["passed", "skipped"]),
+    ([suite(ACTIONS, 1, "in_progress", None)], [run(1, "Tests", "success")], [], ["passed", "running"]),
+    ([suite(ACTIONS, 0, conclusion="action_required")], [], [], ["failed"]),
+    ([], [run(1, "Tests", "timed_out"), run(2, "Tests", "success")], [], ["failed", "passed"]),
+    ([], [run(1, "Tests", "cancelled"), run(2, "Tests", "success")], [], ["passed"]),
+    ([], [run(1, "Tests", "success"), run(2, "Tests", "cancelled")], [], ["failed", "passed"]),
+    ([], [], [{"context": "a", "state": "success"}, {"context": "b", "state": "error"},
+              {"context": "c", "state": "pending"}], ["failed", "passed", "running"]),
+])
+def test_checks_of_github(key: str, suites: Any, runs: Any, statuses: Any, states: list[str]) -> None:
+    github = GitHub("https://github.com", 7, key, Server(suites, runs, statuses))
+    assert sorted(github.ci("a/b", "c").values()) == states
+
+
+def test_requests_to_github(key: str) -> None:
+    server = Server([], [], [], rights=("checks",))
+    github = GitHub("https://github.com", 7, key, server)
+    assert github.ci("a/b", "c") == {}  # without the right for statuses
+    assert github.approvals("a/b", 3) == [Approval(1, BOT, "x", "c", True), Approval(2, BOT, "x", "c", False)]
+    assert len(github.changed_files("a/b", 3)) == 402
+    github.approve("a/b", 3, "c", "text")
+    github.dismiss("a/b", 3, 4, "why")
+    assert [call for call in server.calls if call[0] != "GET"] == [
+        ("POST", "/pulls/3/reviews", {"event": "APPROVE", "body": "text", "commit_id": "c"}),
+        ("PUT", "/pulls/3/reviews/4/dismissals", {"message": "why"})]
+    with pytest.raises(PlatformError, match="Checks: Read and write") as error:
+        GitHub("https://github.com", 7, key, Server([], [], [], rights=())).ci("a/b", "c")
+    assert error.value.status == 403
+
+
+def test_too_many_files_are_an_error(key: str) -> None:
+    def server(_method: str, address: str, *_more: Any) -> Any:
+        return [{"filename": "x"}] * 100 if "/files?" in address else {
+            "id": 5, "token": "x", "expires_at": "2099-01-01T00:00:00Z"}
+
+    with pytest.raises(PlatformError, match="too many entries"):
+        GitHub("https://github.com", 7, key, server).changed_files("a/b", 3)
+
+
+@pytest.mark.parametrize(("source", "fork"), [({"id": 1}, False), ({"id": 2}, True), (None, True)])
+def test_fork_is_recognised(key: str, source: Any, fork: bool) -> None:
+    pull = {"number": 1, "head": {"sha": "h", "repo": source}, "base": {"sha": "b", "ref": "main", "repo": {"id": 1}},
+            "title": "T", "state": "open"}
+
+    def server(_method: str, address: str, *_more: Any) -> Any:
+        return pull if "/pulls/" in address else {"id": 5, "token": "x", "expires_at": "2099-01-01T00:00:00Z"}
+
+    assert GitHub("https://github.com", 7, key, server).pull("a/b", 1).fork is fork

@@ -278,7 +278,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: f3c03ec81de94e69b5885fcb6e5d3ca0
 UID: REV-011
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: Approval by fixed code
 STATEMENT: >>>
@@ -301,7 +301,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 3289483f3b59446c8c24ceeeeed07a69
 UID: REV-012
-STATUS: Agreed
+STATUS: Verified
 STAGE: Later
 TITLE: Real approval per repository
 STATEMENT: >>>
@@ -1734,3 +1734,26 @@ Kommentar: [Claude] Aus Wünschen von the78mole vom 31.12.2026 abgeleitet. Der C
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-003
+
+[REQUIREMENT]
+MID: 5b0e7c1d94a64f3e8d2a6c7f1b93e048
+UID: REV-088
+STATUS: Verified
+STAGE: Base
+TITLE: Approval once all findings are done
+STATEMENT: >>>
+Where the approval is enabled, the service must approve a pull request once all findings are done, all conversations are closed and the review of the newest commit has brought no new finding.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026. The conditions of REV-011 hold as well.
+<<<
+COMMENT: >>>
+[DE] Freigabe, sobald alle Befunde erledigt sind
+
+Aussage: Wo die Freigabe eingeschaltet ist, muss der Dienst einen Pull Request freigeben, sobald alle Befunde erledigt und alle Unterhaltungen geschlossen sind und das Review des neuesten Commits keinen neuen Befund gebracht hat.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Die Bedingungen von REV-011 gelten zusätzlich.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004

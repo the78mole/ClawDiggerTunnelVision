@@ -861,6 +861,15 @@ class Store:
             "WHERE repository = ? AND number = ? ORDER BY posts.job DESC LIMIT 1", (repository, number)).fetchone()
         return row if row and row["state"] == "done" and row["findings"] else None
 
+    def written_review(self, repository: str, number: int) -> sqlite3.Row | None:
+        """What an approval has to know of the newest review of a pull request. ``busy``: another one is to come."""
+        return self._db.execute(
+            "SELECT head, posts.state, verdict, pending, json_extract(reviews.data, '$.base') AS base, EXISTS ("
+            "SELECT 1 FROM jobs AS other WHERE other.repository = jobs.repository AND other.number = jobs.number "
+            "AND other.state IN ('waiting', 'running', 'batch')) AS busy "
+            "FROM posts JOIN jobs ON jobs.id = posts.job JOIN reviews USING (job) "
+            "WHERE repository = ? AND number = ? ORDER BY posts.job DESC LIMIT 1", (repository, number)).fetchone()
+
     def is_list_waiting(self, repository: str, number: int) -> bool:
         """Whether the newest list of findings of a pull request is still to be written."""
         row = self._db.execute("SELECT posts.state FROM posts JOIN jobs ON jobs.id = job "

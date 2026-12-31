@@ -46,7 +46,9 @@ your own computer there is the [dry run](#dry-run). Some parts are [still to com
   repository, every one with its source. They also cover clean code.
 - **Reviews in the pull request:** a guide that describes the change, a list of the
   findings by severity, a comment on each line, and the state among the checks. It
-  never approves and never blocks a merge.
+  never blocks a merge.
+- **[Approval](docs/installation.md#approve-pull-requests), if you switch it on:** fixed rules
+  approve a pull request once every finding is done and the checks are green.
 - **Review after a push:** only the new part is read again. Fixed findings are marked,
   and their conversations closed if the app has the right to do so.
 - **[Commands](#commands):** start a review, a deep review or a new guide with a comment.

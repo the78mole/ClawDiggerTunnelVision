@@ -26,7 +26,8 @@ web address.
    | Contents | Read-only |
    | Pull requests | Read and write (Read-only is enough as long as nothing is published) |
    | Issues | Read and write (optional, for the result of a [whole repository](#review-of-a-whole-repository), and for the 👀 on [commands](#commands-in-a-pull-request) if GitHub refuses it otherwise) |
-   | Checks | Read and write (optional, shows the [state of a review](#state-among-the-checks)) |
+   | Checks | Read and write (optional, shows the [state of a review](#state-among-the-checks), also needed to [approve](#approve-pull-requests)) |
+   | Commit statuses | Read-only (optional, only to [approve](#approve-pull-requests) in private repositories) |
    | Repository security advisories | Read and write (optional, for possible security holes in a [whole repository](#review-of-a-whole-repository)) |
    | Metadata | Read-only (set by GitHub) |
 
@@ -125,7 +126,8 @@ repositories, every finished review appears in the pull request:
   analysers, the cost and the tokens. The next review of the pull request replaces it.
 - **Review:** the result and a list of all findings with their severity and a link to the
   comment on the line. Findings are unfolded while they are open and folded when they are
-  done. Without findings there is no review. It never approves and never blocks.
+  done. Without findings there is no review. It never blocks, and it only approves if you
+  [switch that on](#approve-pull-requests).
 
 The app needs *Pull requests: Read and write*. If you change the permission later, GitHub
 asks you to accept it for the installation. The service only uses the right to write for
@@ -156,7 +158,7 @@ the titles of what was found so far. The counter-check still drops some of these
 it, and also at the end, the entry shows which ones.
 
 The entry is green without open blocking findings and otherwise neutral. Neither blocks a merge,
-and green is not an approval. If a review fails or is refused, the entry is neutral, too.
+and green alone is not an approval. If a review fails or is refused, the entry is neutral, too.
 
 If you add the permission later, accept it for the installation. The service notices it within an
 hour. Without it, everything else works all the same.
@@ -192,6 +194,44 @@ installation. The service uses this right for nothing else: git and all other re
 their smaller tokens. But whoever gets hold of the private key of the app could then push code.
 Protect your main branch with a rule that also holds for apps. Without the right, the
 conversations stay open.
+
+### Approve pull requests
+
+```yaml
+approve:                      # in clawdigger.yml, not possible in .clawdigger.yml
+  repositories: [owner/name]  # they also have to be in publish
+```
+
+In these repositories, the app approves a pull request, and GitHub shows a green tick next to its
+name. Fixed rules decide about it, never the model. All of them must be met:
+
+- The newest commit has a finished review, against the same target branch.
+- Every finding is fixed or its conversation is closed, also the small ones. All other conversations
+  in the pull request are closed, too.
+- The checks of the commit are green: none failed or still running, and at least one passed. Skipped
+  ones do not matter.
+- The pull request is no draft, does not come from a fork and was not opened by the app itself.
+- It changes no files that only a person may approve. These are by default the workflows and settings
+  of GitHub, the settings of ClawDigger, and changes to databases and infrastructure. `not_files`
+  replaces this list:
+
+```yaml
+approve:
+  repositories: [owner/name]
+  not_files: [.github/**, .clawdigger.yml, "**/migrations/**", "**/*.sql", "**/*.tf"]
+```
+
+A new push takes the approval back within a minute, and so does everything else that breaks a rule,
+such as a conversation that somebody opens again. If you dismiss the approval yourself, it does not
+come back for this commit. If you switch the setting off, approvals that stand already stay. The log
+of the service says for every commit why it has no approval.
+
+**Before you switch it on:** if a branch needs an approval before a merge, that of the app can count
+and replace the look of a person. The rules rely on a review by a language model, which overlooks
+things. It also reads the text of the pull request, which could try to influence it.
+
+The app needs *Checks: Read and write*, and in a private repository also *Commit statuses: Read-only*.
+If the branch is protected and only some people may dismiss reviews, add the app to them.
 
 ### Commands in a pull request
 

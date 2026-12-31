@@ -21,6 +21,13 @@ repositories:
 # issue there, see the installation guide.
 # publish: []
 
+# In these repositories the app also approves pull requests, once every finding is done and the checks
+# are green. An approval can count for the rules of a branch. Read docs/installation.md first.
+# Changes to files in "not_files" are left to a person.
+# approve:
+#   repositories: []
+#   not_files: [.github/**, .clawdigger.yml, "**/migrations/**", "**/*.sql", "**/*.tf"]
+
 # Model that describes the change in the guide. It costs about a cent.
 # guide:
 #   model: claude-haiku-5-5

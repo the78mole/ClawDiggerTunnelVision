@@ -20,6 +20,7 @@ from typing import Any, Protocol
 
 from clawdigger import (
     analysers,
+    approval,
     checkers,
     commands,
     guide,
@@ -215,6 +216,7 @@ class Service:
         self._told_wake = False
         self._settle_at = 0.0
         self._told_volume = False
+        self._decided: dict[tuple[str, int], str] = {}  # what the log has said about approvals
         self._checks_at: dict[str, float] = {}
         self._languages: dict[str, tuple[str, float]] = {}
         self._reports: dict[tuple[int, int], list[analysers.Report]] = {}
@@ -261,6 +263,7 @@ class Service:
                     self._listen(repository)
                 self._show_checks(repository)
                 settled = self._follow(repository, pulls) and settled
+                settled = self._approve(repository, pulls) and settled  # last, because a changed list counts
         except (PlatformError, KeyError, TypeError) as error:
             log.error("%s: %s", repository, error if isinstance(error, PlatformError) else repr(error))
             return
@@ -334,6 +337,60 @@ class Service:
                          repository, pull.number)
                 self._store.renew_post(shown["job"], self._clock())
         return settled
+
+    def _approve(self, repository: str, pulls: list[Pull]) -> bool:
+        """Approves what needs nothing any more, and takes back approvals that do not hold any more.
+
+        GitHub is asked for the approvals every time, so what a person did there and what an interruption left counts.
+        Gives whether nothing is left that only another look finds: no webhook tells of the end of the checks.
+
+        @relation(REV-011, REV-012, REV-088, scope=function)
+        """
+        if repository not in self._settings.approve:
+            return True
+        settled = True
+        for pull in pulls:
+            try:
+                decision = self._approve_one(repository, pull)
+            except PlatformError as error:  # the others must not wait, one of them can have an old approval
+                decision = approval.Decision("wait" if error.status not in (403, 404, 422) else "no", str(error))
+            said = " ".join(filter(None, (pull.head[:12], decision.state, decision.reason, decision.detail)))
+            if self._decided.get((repository, pull.number)) != said:
+                self._decided[repository, pull.number] = said
+                log.info("%s#%d: approval of %s", repository, pull.number, said)
+            settled = settled and decision.state != "wait"
+        return settled
+
+    def _approve_one(self, repository: str, pull: Pull) -> approval.Decision:
+        own = self._platform.own_name()
+        mine = [item for item in self._platform.approvals(repository, pull.number) if item.author == own]
+        for item in mine:
+            if item.stands and item.commit != pull.head:
+                self._withdraw(repository, pull.number, item.id, approval.NEW_PUSH)
+        here = [item for item in mine if item.commit == pull.head]
+        standing = [item for item in here if item.stands]
+        if not standing and self._control.paused_since(repository) is not None:
+            return approval.Decision("no", PAUSED)
+        decision = approval.decide(self._platform, repository, pull, self._store.written_review(repository, pull.number),
+                                   self._settings.not_approved)
+        if decision.state == "no":
+            for item in standing:
+                self._withdraw(repository, pull.number, item.id, decision.reason)
+        elif decision.state == "yes" and not standing:
+            if any(item.text.startswith(approval.MARK) for item in here):
+                return approval.Decision("no", "a person has dismissed the approval of this commit")
+            text = self._texts(self._language(repository))(
+                "No finding is open, all conversations are closed, and the checks are green. Fixed rules decide about this "
+                "approval, but they rely on a review by a language model, which can be wrong.")
+            self._platform.approve(repository, pull.number, pull.head, f"{approval.MARK}\n{text}")
+        return decision
+
+    def _withdraw(self, repository: str, number: int, review: int, reason: str) -> None:
+        t = self._texts(self._language(repository))
+        self._platform.dismiss(repository, number, review, t(reason))
+        # Without this second step, it looks as if a person had dismissed it. Then the commit gets no approval any more.
+        self._platform.rewrite_review(repository, number, review,
+                                      f"{approval.WITHDRAWN_MARK}\n{t('The approval was taken back.')} {t(reason)}")
 
     def _may_be_reviewed(self, repository: str, pull: Pull) -> tuple[bool, str]:
         """Also gives the group of the author, which decides about batches.
@@ -1329,6 +1386,8 @@ def serve(settings: Settings, platform: Platform, provider: NewProvider, stop: t
     service = Service(settings, platform, store, provider)
     log.info("started with %d repositories, writes comments in: %s", len(settings.repositories),
              ", ".join(settings.publish) or "none")
+    if settings.approve:
+        log.info("approves pull requests in: %s", ", ".join(settings.approve))
     while not stop.is_set():
         try:
             service.poll()

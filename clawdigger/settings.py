@@ -66,6 +66,10 @@ GENERATED = (
 DATA = ("**/*.csv", "**/*.tsv", "**/*.parquet", "**/*.ndjson", "**/*.geojson")
 
 
+#: Files whose change only a person may approve: what a merge cannot take back, and what decides about checks and reviews.
+NOT_APPROVED = (".github/**", ".clawdigger.yml", "**/migrations/**", "**/*.sql", "**/*.tf")
+
+
 class SettingsError(Exception):
     """A settings file is wrong. The text names file and line."""
 
@@ -122,6 +126,8 @@ class Settings:
     private_key_file: Path
     repositories: tuple[str, ...]
     publish: tuple[str, ...] = ()  # repositories in which the service writes comments
+    approve: tuple[str, ...] = ()  # repositories in which it approves pull requests, if they are in ``publish``, too
+    not_approved: tuple[str, ...] = NOT_APPROVED
     guide_model: str = "claude-haiku-5-5"
     deep_model: str = "claude-opus-5-6"
     url: str = GITHUB
@@ -292,6 +298,8 @@ _INSTALLATION = _mapping({
     "whole_repository": _mapping({"start_at": _clock_time}),
     "people": _mapping({"authors": _list(_choice(*GROUPS)), "allow": _list(_account), "block": _list(_account),
                         "commands": _list(_choice(*GROUPS)), "deep": _list(_choice(*GROUPS))}),
+    "approve": _mapping({"repositories": _list(_pattern(_REPOSITORY, "a repository such as owner/name")),
+                         "not_files": _list(_GLOB)}),
     "models": _list(_choice(*PRICES), minimum=1),
     "limits": _mapping({"five_hours": _dollars, "week": _dollars, "month": _dollars,
                         "month_starts_on": _integer(1, 28)}),
@@ -394,6 +402,8 @@ def installation(text: str) -> Settings:
         values["guide_model"] = found["guide"]["model"]
     if "model" in found.get("deep", {}):
         values["deep_model"] = found["deep"]["model"]
+    approve = found.get("approve", {})
+    values |= {name: approve[key] for name, key in (("approve", "repositories"), ("not_approved", "not_files")) if key in approve}
     values |= _web(found.get("web", {}))
     if "url" in github:
         values["url"] = github["url"]
