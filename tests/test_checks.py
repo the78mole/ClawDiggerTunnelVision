@@ -90,6 +90,17 @@ def test_new_push_replaces_a_waiting_review(world: World, checks: Checks) -> Non
     assert checks.runs[1][0] == head
 
 
+def test_merge_conflict_is_named(world: World, checks: Checks) -> None:
+    """@relation(REV-089, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"}, conflict=True)
+    world.round()
+    for _ in range(2):  # the same while it is about to look again
+        world.service.poll()
+        assert checks.runs[0][2] == Check("queued", "", "The review waits until the merge conflict is resolved",
+                                          "Then it starts by itself. `@digger review` starts it at once.")
+        world.now += 600
+
+
 def test_no_entry_for_what_is_not_reviewed(world: World, checks: Checks) -> None:
     world.push(1, {"b.py": "a = 1\n"}, author=9)
     world.round()

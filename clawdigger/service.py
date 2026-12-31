@@ -66,7 +66,15 @@ from clawdigger.settings import (
     for_repository,
 )
 from clawdigger.snapshot import Snapshot, SnapshotError
-from clawdigger.store import LIMIT, NOTE_MARK, WEB_PAGE, Job, Store, can_start_now
+from clawdigger.store import (
+    CONFLICT,
+    LIMIT,
+    NOTE_MARK,
+    WEB_PAGE,
+    Job,
+    Store,
+    can_start_now,
+)
 from clawdigger.texts import Texts, translate
 from clawdigger.vulnerabilities import Vulnerabilities
 from clawdigger.wake import Wake
@@ -99,6 +107,12 @@ WEBHOOKS_TRUSTED = 24 * 3600.0
 
 #: Seconds until a review looks again whether the batches have left enough of a limit.
 RESERVED_POLL = 600
+
+#: Seconds until a review looks again whether the merge conflict is gone. A push ends the wait at once.
+CONFLICT_POLL = 300
+
+#: Seconds until GitHub is asked again if it does not know yet whether there is a conflict, and until that does not matter any more.
+CONFLICT_UNKNOWN, CONFLICT_PATIENCE = 15, 120
 
 #: Seconds until the language of a repository is read again for checks and answers.
 LANGUAGE_AGE = 600
@@ -228,6 +242,7 @@ class Service:
         self._told_wake = False
         self._settle_at = 0.0
         self._told_volume = False
+        self._unknown_since: dict[int, float] = {}  # jobs for which GitHub has not told yet whether there is a conflict
         self._checks_at: dict[str, float] = {}
         self._languages: dict[str, tuple[str, float]] = {}
         self._reports: dict[tuple[int, int], list[analysers.Report]] = {}
@@ -1298,10 +1313,15 @@ class Service:
         # A review that has begun is always finished, whatever it costs.
         begun = job.batch_since is not None or self._store.answer(job, 1) is not None
         # Asked again here, because after a pause of the service the queue is older than the last look.
-        if not (job.requested or begun or self._platform.pull(job.repository, job.number).open):
+        pull = None if job.requested or begun else self._platform.pull(job.repository, job.number)
+        if pull and not pull.open:
             raise NotReviewed("skipped", CLOSED)
         if not begun and self._control.paused_since(job.repository) is not None:
             raise NotReviewed("skipped", PAUSED)
+        if pull and self._waits_for_merge(job, pull, name):
+            return
+        if pull and job.reason == CONFLICT:  # the target branch has gone on, or is another one now
+            job = self._store.renew(job, self._platform.newest_commit(job.repository, pull.base_branch), pull.title, pull.body)
         folder = self._fetch(job)
         settings = self._settings_of(folder, job.target)
         if job.deep:
@@ -1367,6 +1387,25 @@ class Service:
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, output.data(result),
                                 output.markdown(result), self._clock(), self._repositories.publishes(job.repository))
         log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)
+
+    def _waits_for_merge(self, job: Job, pull: Pull, name: str) -> bool:
+        """Puts the review off while there is a merge conflict. Its solution would need another review.
+
+        A push replaces the job. But a conflict can also end without one, when the target branch changes.
+
+        @relation(REV-089, scope=function)
+        """
+        now = self._clock()
+        if pull.conflict is None and now - self._unknown_since.setdefault(job.id, now) < CONFLICT_PATIENCE:
+            self._store.postpone(job, now + CONFLICT_UNKNOWN, job.reason)
+            return True
+        self._unknown_since.pop(job.id, None)
+        if not pull.conflict:
+            return False
+        if job.reason != CONFLICT:
+            log.info("%s: waits, %s", name, CONFLICT)
+        self._store.postpone(job, now + CONFLICT_POLL, CONFLICT)
+        return True
 
     def _earlier(self, job: Job, folder: Path) -> tuple[str, list[Finding], bool]:
         """Commit and open findings of the last review of the pull request, and whether they can be fixed by now.

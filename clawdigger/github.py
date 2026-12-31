@@ -420,4 +420,6 @@ def _pull(item: dict[str, Any]) -> Pull:
         base_branch=item["base"]["ref"], title=item["title"], body=item.get("body") or "",
         draft=bool(item.get("draft")), open=item["state"] == "open",
         author=author.get("login", ""), author_id=author.get("id", 0),
+        # GitHub works this out in the background, and only after somebody has asked for this one pull request.
+        conflict=None if item.get("mergeable") is None else not item["mergeable"],
     )

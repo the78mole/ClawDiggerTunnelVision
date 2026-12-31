@@ -22,7 +22,7 @@ from urllib.parse import quote
 from clawdigger import analysers
 from clawdigger.platform import Check, Conversation, Placed, Remark
 from clawdigger.review import SEVERITIES
-from clawdigger.store import plain, waits_for_attempt
+from clawdigger.store import CONFLICT, plain, waits_for_attempt
 from clawdigger.texts import Texts
 
 #: GitHub refuses comments with more than 65536 characters.
@@ -391,12 +391,15 @@ def check(row: Mapping[str, Any], t: Texts, now: float, command: str) -> Check |
     It never blocks a merge, and errors are not named, because their texts are meant for the log.
     ``command`` starts the review at once, and is empty if nothing does.
 
-    @relation(REV-044, REV-072, scope=function)
+    @relation(REV-044, REV-072, REV-089, scope=function)
     """
     newer = Check("completed", "skipped", t("Replaced by a newer review"), t("Replaced by a newer review"))
     log = t("The log of the service has the reason.")
     state, post = row["state"], row["post"]
     start = f" {t('`{}` starts it at once.', command)}" if command else ""
+    if state == "waiting" and row["reason"] == CONFLICT:
+        return Check("queued", "", t("The review waits until the merge conflict is resolved"),
+                     t("Then it starts by itself.") + start)
     if state == "waiting":
         text = t("An attempt failed. The next one starts by itself.") if waits_for_attempt(row) else (
             safe(plain(row["reason"])) or t("It starts by itself."))

@@ -29,6 +29,7 @@ class Pull:
     open: bool
     author: str
     author_id: int
+    conflict: bool | None = None  # with the target branch. ``None``: not known (yet), as always in ``open_pulls``
 
 
 @dataclass(frozen=True)

@@ -1803,3 +1803,28 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Da
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-086
+
+[REQUIREMENT]
+MID: ad7737eb300a42e3b862495f61dd6ba4
+UID: REV-089
+STATUS: Verified
+STAGE: Base
+TITLE: Wait while there is a merge conflict
+STATEMENT: >>>
+While a pull request has a merge conflict with its target branch, an automatic review of it that has not begun must wait, and its check run must say so. When the conflict ends, also without a push, the review must start by itself. A review that a person asks for must not wait for this.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026. If the platform does not tell within two minutes whether there is a conflict, the review starts all the same. This limit is a proposal by Claude.
+<<<
+COMMENT: >>>
+[DE] Bei einem Merge-Konflikt warten
+
+Aussage: Solange ein Pull Request einen Merge-Konflikt mit seinem Ziel-Branch hat, muss ein automatisches Review davon, das noch nicht begonnen hat, warten, und sein Check-Run muss das sagen. Endet der Konflikt, auch ohne Push, muss das Review von selbst starten. Ein Review, das eine Person anfordert, darf darauf nicht warten.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Sagt die Plattform nicht innerhalb von zwei Minuten, ob es einen Konflikt gibt, startet das Review trotzdem. Diese Grenze ist ein Vorschlag von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-022
+- TYPE: Parent
+  VALUE: REV-044
