@@ -237,6 +237,9 @@ empfängt die Webhooks. Er prüft die Signatur von GitHub und sagt dem Dienst nu
 Repository er nachsehen soll. Er hat keine Datenbank, keinen API-Schlüssel und keinen Schlüssel
 der App.
 
+Für den Nginx Proxy Manager gibt es auch eine Anleitung mit einer Prüfung nach jedem Schritt:
+[Webhooks hinter dem Nginx Proxy Manager](webhooks-nginx-proxy-manager_de.md).
+
 **1. Empfänger.** Erzeuge ein Geheimnis und trage die Adresse in deinem Netz in die Datei `.env`
 ein. Ist die Webseite an, stehen in `COMPOSE_PROFILES` beide Namen:
 
@@ -261,7 +264,7 @@ der Webseite nach außen frei**, sie hat keine Anmeldung. Für Nginx Proxy Manag
 - *Details*: dein Name, Schema `http`, Adresse des Rechners, Port `8081`. *Cache Assets* und
   *Websockets Support* bleiben aus: Mit *Cache Assets* kommen Pfade wie `/web.css` am Filter
   vorbei.
-- *SSL*: ein Zertifikat, *Force SSL*.
+- *SSL*: ein Zertifikat, *Force SSL*. Prüfe nach dem Speichern, ob *Force SSL* noch an ist.
 - *Custom locations*: leer.
 - *Advanced*: der Inhalt von
   [deploy/nginx-proxy-manager.conf](../deploy/nginx-proxy-manager.conf). Das weist alle anderen

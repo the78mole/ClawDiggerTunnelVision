@@ -229,6 +229,9 @@ You need a name on the internet and a reverse proxy with HTTPS. A container of i
 the webhooks. It checks the signature of GitHub and only tells the service which repository to
 look at. It has no database, no API key and no key of the app.
 
+For Nginx Proxy Manager, there is also a guide with a check after every step:
+[Webhooks behind Nginx Proxy Manager](webhooks-nginx-proxy-manager.md).
+
 **1. Receiver.** Create a secret, and enter the address in your network in the file `.env`. If
 the web page is on, `COMPOSE_PROFILES` contains both names:
 
@@ -252,7 +255,7 @@ the port of the web page**, it has no sign-in. For Nginx Proxy Manager:
 
 - *Details*: your name, scheme `http`, address of the computer, port `8081`. *Cache Assets* and
   *Websockets Support* stay off: with *Cache Assets*, paths such as `/web.css` pass the filter.
-- *SSL*: a certificate, *Force SSL*.
+- *SSL*: a certificate, *Force SSL*. Check after saving that *Force SSL* is still on.
 - *Custom locations*: empty.
 - *Advanced*: the content of
   [deploy/nginx-proxy-manager.conf](../deploy/nginx-proxy-manager.conf). It refuses all other
