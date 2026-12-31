@@ -24,6 +24,34 @@ every later push, answers commands and writes into the repositories that you nam
 described in the [installation guide](docs/installation.md). For a single change on
 your own computer there is the [dry run](#dry-run). Some parts are [still to come](#still-to-come).
 
+## What it looks like
+
+A finding in the pull request, here from [#58](https://github.com/the78mole/ClawDiggerTunnelVision/pull/58)
+of this repository: the line, the severity, the reason, and after the next push the note that it is fixed.
+
+<p align="center"><img src="docs/screenshots/pr-conversation.png" alt="Conversation at a line of a pull request: ClawDigger reports a finding of medium severity and later marks it as fixed with a commit, below it the answer of the author" width="800"></p>
+
+The overview of the web page shows the limits, the queue and the last reviews. The figures and the
+repositories `example/…` are sample data.
+
+<p align="center"><img src="docs/screenshots/web-overview-en.png" alt="Web page, overview: used share of the limits for 5 hours, week and month, the queue with a button to start a review now, and the last reviews with result, lines and cost" width="800"></p>
+
+<details><summary><b>More pictures:</b> reviewer's guide, list of findings, consumption</summary>
+
+The reviewer's guide describes the change and names the order in which to read it:
+
+<p align="center"><img src="docs/screenshots/pr-guide.png" alt="Reviewer's guide in a pull request: summary of the change, the result, and the parts in reading order with their files" width="800"></p>
+
+The list of all findings, which follows every push:
+
+<p align="center"><img src="docs/screenshots/pr-findings.png" alt="List of the findings of a pull request with their severity, every one marked as fixed with a commit and a reason" width="800"></p>
+
+The consumption on the web page, with sample data:
+
+<p align="center"><img src="docs/screenshots/web-consumption-en.png" alt="Web page, consumption: a bar chart with the cost per day, below it tokens and cost for every repository and model" width="800"></p>
+
+</details>
+
 ## What it does
 
 - **Real analysers and a language model together:** the service brings open

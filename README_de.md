@@ -25,6 +25,34 @@ beschreibt die [Installationsanleitung](docs/installation_de.md). Für eine einz
 Änderung auf dem eigenen Rechner gibt es den [Trockenlauf](#trockenlauf). Einiges
 [fehlt noch](#was-noch-fehlt).
 
+## Wie es aussieht
+
+Ein Befund im Pull Request, hier aus [#58](https://github.com/the78mole/ClawDiggerTunnelVision/pull/58)
+dieses Repositorys: die Zeile, der Schweregrad, die Begründung und nach dem nächsten Push der Vermerk, dass er behoben ist.
+
+<p align="center"><img src="docs/screenshots/pr-conversation.png" alt="Unterhaltung an einer Zeile eines Pull Requests: ClawDigger meldet einen mittleren Befund und vermerkt ihn später als behoben mit einem Commit, darunter die Antwort des Autors" width="800"></p>
+
+Die Übersicht der Webseite zeigt die Limits, die Warteschlange und die letzten Reviews. Die Zahlen und
+die Repositories `example/…` sind Beispieldaten.
+
+<p align="center"><img src="docs/screenshots/web-overview-de.png" alt="Webseite, Übersicht: verbrauchter Anteil der Limits für 5 Stunden, Woche und Monat, die Warteschlange mit einem Knopf zum sofortigen Start und die letzten Reviews mit Ergebnis, Zeilen und Kosten" width="800"></p>
+
+<details><summary><b>Weitere Bilder:</b> Reviewer's Guide, Liste der Befunde, Verbrauch</summary>
+
+Der Reviewer's Guide beschreibt die Änderung und nennt die Reihenfolge zum Lesen:
+
+<p align="center"><img src="docs/screenshots/pr-guide.png" alt="Reviewer's Guide in einem Pull Request: Zusammenfassung der Änderung, das Ergebnis und die Teile in Lesereihenfolge mit ihren Dateien" width="800"></p>
+
+Die Liste aller Befunde, die jedem Push folgt:
+
+<p align="center"><img src="docs/screenshots/pr-findings.png" alt="Liste der Befunde eines Pull Requests mit Schweregrad, jeder als behoben mit Commit und Begründung vermerkt" width="800"></p>
+
+Der Verbrauch auf der Webseite, mit Beispieldaten:
+
+<p align="center"><img src="docs/screenshots/web-consumption-de.png" alt="Webseite, Verbrauch: ein Balkendiagramm mit den Kosten je Tag, darunter Tokens und Kosten je Repository und Modell" width="800"></p>
+
+</details>
+
 ## Was er kann
 
 - **Echte Prüfer und Sprachmodell zusammen:** Der Dienst bringt statische
