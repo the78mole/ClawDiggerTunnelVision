@@ -819,8 +819,8 @@ class Store:
         return row["id"]
 
     def forget_guide(self, job: int) -> None:
-        """The next attempt to write asks the model again."""
-        self._db.execute("UPDATE posts SET guide = NULL WHERE job = ?", (job,))
+        """The next attempt to write asks the model again, also if the review did not need it."""
+        self._db.execute("UPDATE posts SET guide = '' WHERE job = ?", (job,))
 
     def add_post(self, job: int, now: float, comment: int | None = None) -> None:
         """Also for a second attempt. If the model has given a guide, it is kept."""

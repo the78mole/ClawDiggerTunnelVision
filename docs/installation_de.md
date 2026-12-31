@@ -187,7 +187,8 @@ mit bis zu 400 neuen Zeilen bekommt darum eine Suche und eine Gegenprüfung, sta
 ersten Review. Rechne dafür mit rund einem halben Dollar mit `claude-sonnet-5-6`, bei großen Projekten
 auch mehr.
 
-Pushes nur mit erzeugten Dateien oder Daten starten kein Review. `after_push: false`
+Pushes nur mit erzeugten Dateien oder Daten starten kein Review, außer eine `Cargo.lock` bringt etwas
+Neues zu melden, siehe unten bei der Liste bekannter Lücken. `after_push: false`
 schaltet diese Reviews aus. Ein einzelnes geht dann mit `@clawdigger review` im Pull Request.
 
 **Unterhaltungen schließen (freiwillig):** GitHub lässt eine App eine Unterhaltung nur dann
@@ -583,6 +584,16 @@ im Stand vor der Änderung.
   und holt auch ein laufendes Review aus ihnen heraus. Beim [ganzen
   Repository](#review-eines-ganzen-repositorys) wählst du sie beim Start. Anthropic speichert Anfragen
   und Antworten von Batches 29 Tage.
+- **Liste bekannter Lücken:** Ändert ein Pull Request eine `Cargo.lock` oder hat ein ganzes
+  Repository eine, fragt der Dienst bei `codeload.github.com` nach der Liste von [RustSec](https://rustsec.org) (0,7 MB).
+  GitHub schickt sie nur, wenn sie sich geändert hat, und erfährt nichts über dein Repository. Gemeldet werden Pakete
+  von crates.io, die der Pull Request hinzufügt oder aktualisiert, bei einem ganzen Repository alle. Antwortet
+  GitHub nicht, gilt die letzte Kopie, und die Tabelle der Prüfer nennt deren Tag. Pakete, die nur niemand mehr pflegt, werden nicht gemeldet.
+  Auch ein Pull Request, der nur die `Cargo.lock` ändert, wird verglichen, ohne Modell und ohne Kosten.
+  Ein Review bekommt er nur, wenn es etwas zu melden gibt.
+  Die Liste liegt im Volume `lists`, das für jedes Werkzeug, das eine braucht, einen Ordner hat. Der Container
+  der Prüfer kann es nur lesen. Hast du ClawDigger installiert, bevor es dieses Volume gab, übernimm die
+  `compose.yml` noch einmal, sonst fehlt nur dieser Vergleich.
 - **Eigene Container:** Die statischen Prüfer lesen Dateien von Fremden. Sie laufen in
   einem Container ohne Netz, Schlüssel und Daten.
 - **Neustart:** Ein unterbrochenes Review läuft mit den Antworten weiter, die es schon hat.

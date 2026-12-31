@@ -1690,6 +1690,52 @@ RELATIONS:
   VALUE: REV-003
 
 [REQUIREMENT]
+MID: 2f8b6a1c94d04e7fa35c0b7de1f69a48
+UID: REV-078
+STATUS: Verified
+STAGE: Base
+TITLE: Known vulnerabilities in Rust packages
+STATEMENT: >>>
+If a change adds or updates packages in a Cargo.lock, the service must compare them with the current RustSec list without a model and report those with a known vulnerability. For a whole repository, it must compare all packages. A pure update (REV-015) must be compared as well and stays skipped only if there is nothing to report.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026.
+<<<
+COMMENT: >>>
+[DE] Bekannte Lücken in Rust-Paketen
+
+Aussage: Wenn eine Änderung Pakete in einer Cargo.lock hinzufügt oder aktualisiert, muss der Dienst sie ohne Modell mit der aktuellen Liste von RustSec vergleichen und die mit einer bekannten Lücke melden. Bei einem ganzen Repository muss er alle Pakete vergleichen. Auch ein reines Update (REV-015) muss er vergleichen, und nur wenn es nichts zu melden gibt, bleibt es übersprungen.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-003
+
+[REQUIREMENT]
+MID: 9d3c5e7ab81f4c26a0d47b9e6f1283c5
+UID: REV-079
+STATUS: Verified
+STAGE: Base
+TITLE: Published lists for the analysers
+STATEMENT: >>>
+The service must fetch the published lists with which analysers compare, only when a review needs them and only if they have changed. It must put them into a folder that the analysers can only read, with a folder of its own for every tool. If a list cannot be fetched, the last copy must count, and the review must name its day.
+<<<
+COMMENT: >>>
+[Claude] Derived from requests by the78mole on 31.12.2026. The container of the analysers keeps having no network.
+<<<
+COMMENT: >>>
+[DE] Veröffentlichte Listen für die Prüfer
+
+Aussage: Der Dienst muss die veröffentlichten Listen, mit denen Prüfer vergleichen, nur dann holen, wenn ein Review sie braucht, und nur, wenn sie sich geändert haben. Er muss sie in einem Ordner ablegen, den die Prüfer nur lesen können, mit einem eigenen Ordner für jedes Werkzeug. Lässt sich eine Liste nicht holen, muss die letzte Kopie gelten, und das Review muss deren Tag nennen.
+
+Kommentar: [Claude] Aus Wünschen von the78mole vom 31.12.2026 abgeleitet. Der Container der Prüfer hat weiterhin kein Netz.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-003
+
+[REQUIREMENT]
 MID: e966bea2a7f84843940b1690ae491536
 UID: REV-085
 STATUS: Verified

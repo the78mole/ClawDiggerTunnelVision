@@ -106,5 +106,5 @@ def estimate(model: str, lines: int, earlier: Sequence[tuple[int, float]]) -> fl
 
     @relation(REV-026, scope=function)
     """
-    ratios = [cost / _formula(model, count) for count, cost in earlier]
+    ratios = [cost / _formula(model, count) for count, cost in earlier if cost]  # without the model, a review costs nothing
     return _formula(model, lines) * (median(ratios) if len(ratios) >= 3 else 1.0)

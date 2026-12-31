@@ -39,6 +39,8 @@ beschreibt die [Installationsanleitung](docs/installation_de.md). Für eine einz
 - **Anforderungen in StrictDoc:** Eine feste Prüfung ohne Modell findet doppelte
   UIDs, fehlende Parents, Kreise und Anforderungen, die kein Code mehr nennt.
   Das Modell bekommt den Baum um jede geänderte Anforderung.
+- **Bekannte Lücken in Rust-Paketen:** Eine feste Prüfung ohne das Modell vergleicht eine
+  geänderte `Cargo.lock` mit der aktuellen Liste von [RustSec](https://rustsec.org).
 - **Wenige Fehlalarme:** Eine Gegenprüfung versucht, jeden Befund zu
   widerlegen, bevor er veröffentlicht wird.
 - **Offene Regeln:** Die [Prüfregeln](clawdigger/rules) liegen im Repository,

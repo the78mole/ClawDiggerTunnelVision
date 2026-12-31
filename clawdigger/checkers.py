@@ -35,13 +35,13 @@ def _receive(connection: socket.socket) -> bytes:
     return b"".join(parts)
 
 
-def _answer(request: bytes) -> dict[str, object]:
+def _answer(request: bytes, lists: Path | None = None) -> dict[str, object]:
     try:
         given = json.loads(request)
         # The name is not unique: cppcheck stands there for C and for C++.
         analyser = analysers.ANALYSERS[given["number"]]
         files = {path: base64.b64decode(content) for path, content in given["files"].items()}
-        return {"rows": analysers.check_here(analyser, files)}
+        return {"rows": analysers.check_here(analyser, files, lists)}
     except NotInstalledError:
         return {"missing": True}
     except Exception as error:  # noqa: BLE001 - the service learns about every failure
@@ -52,7 +52,7 @@ class _Handler(socketserver.BaseRequestHandler):
     def handle(self) -> None:
         self.request.settimeout(60)
         try:
-            answer = _answer(_receive(self.request))
+            answer = _answer(_receive(self.request), self.server.lists)
             self.request.sendall(json.dumps(answer).encode())
         except (OSError, OutputError) as error:
             print(f"checkers: {error}", flush=True)
@@ -60,9 +60,10 @@ class _Handler(socketserver.BaseRequestHandler):
 
 class _Server(socketserver.ThreadingUnixStreamServer):
     daemon_threads = True
+    lists: Path | None = None
 
 
-def serve(path: Path) -> None:
+def serve(path: Path, lists: Path | None = None) -> None:
     """Answers requests until the process ends."""
     path.unlink(missing_ok=True)
     # The service is another user in the same group. The mask counts from the first moment, unlike a later "chmod".
@@ -71,6 +72,7 @@ def serve(path: Path) -> None:
         server = _Server(str(path), _Handler)
     finally:
         os.umask(before)  # the analysers need folders of their own
+    server.lists = lists
     with server:
         server.serve_forever()
 

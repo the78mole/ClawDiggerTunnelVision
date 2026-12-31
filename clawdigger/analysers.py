@@ -17,12 +17,14 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from clawdigger import emulation, syntax
+from clawdigger import emulation, rustsec, syntax
 from clawdigger.snapshot import Snapshot
 from clawdigger.vhdl import __file__ as VHDL_CHECK
 
 TIMEOUT = 180
 MAX_FILE = 2_000_000
+#: Where the folders with the lists are, one for every tool.
+LISTS = Path("/lists")
 #: Rules of our own for ast-grep.
 RUST_RULES = str(Path(__file__).with_name("rust.yml"))
 #: Rule name of an error that makes the whole file unreadable.
@@ -46,6 +48,10 @@ class Report:
     files: int
     state: str = "ran"
     messages: list[Message] = field(default_factory=list)
+
+    @property
+    def failed(self) -> bool:
+        return self.state.startswith(("failed", "not installed"))
 
 
 class OutputError(Exception):
@@ -72,6 +78,8 @@ class Analyser:
     needs: str = ""
     #: Names every line of a place. Only the first changed one becomes a message.
     every_line: bool = False
+    #: Folder with the list that it compares with, see ``lists``. ``run`` leaves it out, see ``vulnerabilities``.
+    list_name: str = ""
 
 
 def _suffix(*endings: str) -> Callable[[str], bool]:
@@ -180,6 +188,12 @@ def _syntax(out: str, _err: str):
         yield item["file"], item["line"], SYNTAX, item["text"]
 
 
+def _packages(out: str, _err: str):
+    for line in out.splitlines():
+        item = _json(line)
+        yield item["file"], item["line"], item["id"], line
+
+
 def _emulation(out: str, _err: str):
     for line in out.splitlines():
         item = _json(line)
@@ -251,8 +265,12 @@ ANALYSERS = [
     # "-n" reads the script without running it, "-f" leaves out the start files.
     Analyser("zsh", _zsh, ["zsh", "-f", "-n"], _zsh_errors, one_by_one=True),
     Analyser("emulation", _workflow, [sys.executable, "-I", emulation.__file__], _emulation, (0,)),
+    Analyser("RustSec", lambda path: PurePosixPath(path).name == "Cargo.lock",
+             [sys.executable, "-I", rustsec.__file__, "{list}"], _packages, (0,), list_name="rustsec"),
 ]
 
+#: Names of the analysers that compare with a list. Everybody can read these lists.
+WITH_LIST = frozenset(analyser.name for analyser in ANALYSERS if analyser.list_name)
 
 _CONFIG = {
     "oxlint.json": {"categories": {"correctness": "warn", "suspicious": "warn"}},
@@ -285,7 +303,7 @@ def run(snapshot: Snapshot, analysers: list[Analyser] | None = None, check: Chec
     kinds = {path: _kind(snapshot, path) for path in files}
     reports = []
     for analyser in ANALYSERS if analysers is None else analysers:
-        if analyser.pack and analyser.pack not in packs:
+        if analyser.list_name or analyser.pack and analyser.pack not in packs:
             continue
         if chosen := [path for path in files if analyser.applies(kinds[path])]:
             reports.append(_report(analyser, chosen, snapshot, check or check_here))
@@ -349,7 +367,7 @@ def _report(analyser: Analyser, paths: list[str], snapshot: Snapshot, check: Che
     return report
 
 
-def check_here(analyser: Analyser, files: dict[str, bytes]) -> list[Row]:
+def check_here(analyser: Analyser, files: dict[str, bytes], lists: Path | None = None) -> list[Row]:
     """Runs one analyser on this computer. The messages have the paths of the repository."""
     program = shutil.which(analyser.command[0])
     if program is None or (analyser.needs and shutil.which(analyser.needs) is None):
@@ -361,7 +379,7 @@ def check_here(analyser: Analyser, files: dict[str, bytes]) -> list[Row]:
         config.mkdir()
         for file, content in _CONFIG.items():
             (config / file).write_text(json.dumps(content), encoding="utf-8")
-        options = [part.replace("{config}", str(config)) for part in analyser.command[1:]]
+        options = [part.replace("{config}", str(config)).replace("{list}", str((lists or LISTS) / analyser.list_name / "list")) for part in analyser.command[1:]]
         # "./" keeps a file named like an option from being read as one.
         names = [f"./{path}" for path in files]
         for chosen in [[name] for name in names] if analyser.one_by_one else [names]:
