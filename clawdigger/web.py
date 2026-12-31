@@ -161,7 +161,7 @@ class Frame:
             parts.append(f'<p class="bad" role="alert">⚠ {self._t(str(error), *error.values)}</p>')
         if ways.github:
             # With the whole address, because GitHub sends the browser back there, and cookies belong to one name.
-            parts.append(f'<p><a class="button" href="{_e(ways.address)}/sign-in/github">{self._t("Sign in with GitHub")}</a></p>')
+            parts.append(f'<p><a class="button" href="{_e(ways.address)}{signin.START}">{self._t("Sign in with GitHub")}</a></p>')
         if ways.has_password:
             if ways.github:
                 parts.append(f'<h2>{self._t("or with a password")}</h2>')
@@ -738,7 +738,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             if self.path == "/web.css":
                 return self._send(HTTPStatus.OK, style, "text/css")
             where = urlsplit(self.path).path
-            if ways.github and where in ("/sign-in/github", signin.CALLBACK):
+            if ways.github and where in (signin.START, signin.CALLBACK):
                 return self._sign_in_by_github()
             if ways.needed and not self._person():
                 if where != "/sign-in":

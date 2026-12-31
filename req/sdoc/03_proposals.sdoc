@@ -326,19 +326,19 @@ MID: a0bebddbca8e462797b29d26b4b292af
 UID: PROP-014
 STATUS: Proposed
 STAGE: Base
-TITLE: Web page without a sign-in
+TITLE: Web page off by default
 STATEMENT: >>>
-The web page should have no sign-in, but should be switched off by default and only be reachable at the address that the user enters.
+The web page should be switched off by default and only be reachable at the address that the user enters.
 <<<
 COMMENT: >>>
-[Claude] Proposal by Claude, not confirmed yet.
+[Claude] Proposal by Claude, not confirmed yet. The first wording was "without a sign-in", which PROP-041 has replaced.
 <<<
 COMMENT: >>>
-[DE] Webseite ohne Anmeldung
+[DE] Webseite als Vorgabe aus
 
-Aussage: Die Webseite soll keine Anmeldung haben, aber als Vorgabe ausgeschaltet und nur unter der Adresse erreichbar sein, die der Nutzer einträgt.
+Aussage: Die Webseite soll als Vorgabe ausgeschaltet und nur unter der Adresse erreichbar sein, die der Nutzer einträgt.
 
-Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt. Zuerst hieß es "ohne Anmeldung", das hat PROP-041 ersetzt.
 <<<
 RELATIONS:
 - TYPE: Parent

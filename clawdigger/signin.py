@@ -30,7 +30,8 @@ log = logging.getLogger("clawdigger")
 
 SESSION = "clawdigger-session"
 STARTED = "clawdigger-github"  # cookie of the browser that has gone to GitHub
-CALLBACK = "/sign-in/github/callback"
+START = "/sign-in/github"
+CALLBACK = f"{START}/callback"
 
 LIFETIME = 24 * 3600  # seconds until a person has to sign in again
 STARTED_LIFETIME = 600
