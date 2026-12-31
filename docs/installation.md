@@ -334,15 +334,18 @@ People sign in with their GitHub account, with a name and a password, or either 
 is meant for when GitHub is not available. As soon as one of the two is set up, nothing can be
 seen or changed without signing in.
 
-**GitHub.** In the settings of your GitHub App, under *General*:
+For Nginx Proxy Manager, there is also a guide with a check after every step:
+[Web page with sign-in behind Nginx Proxy Manager](web-page-nginx-proxy-manager.md).
 
-1. *Callback URL*: the address of the page as in your browser, with
+**GitHub.** In the settings of your GitHub App:
+
+1. *General*, *Redirect URI*: the address of the page as in your browser, with
    `/sign-in/github/callback` at the end, for example
    `https://clawdigger.example.com/sign-in/github/callback`. It has to match exactly. GitHub
    does not have to reach it, only your browser. *Request user authorization (OAuth) during
    installation* stays off.
 2. Note the *Client ID*. It is not the app ID.
-3. *Generate a new client secret*. It goes into a file next to `compose.yml`, not into the
+3. *Credentials*, *Client secrets*, *New secret*. It goes into a file next to `compose.yml`, not into the
    folder `secrets`, which the web page cannot read:
 
 ```sh

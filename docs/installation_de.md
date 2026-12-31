@@ -345,15 +345,18 @@ Man meldet sich mit seinem GitHub-Konto an, mit Name und Passwort oder wahlweise
 Passwort ist für den Fall gedacht, dass GitHub nicht erreichbar ist. Sobald eins von beiden
 eingerichtet ist, lässt sich ohne Anmeldung nichts mehr ansehen oder ändern.
 
-**GitHub.** In den Einstellungen deiner GitHub App, unter *General*:
+Für den Nginx Proxy Manager gibt es auch eine Anleitung mit einer Prüfung nach jedem Schritt:
+[Webseite mit Anmeldung hinter dem Nginx Proxy Manager](web-page-nginx-proxy-manager_de.md).
 
-1. *Callback URL*: die Adresse der Seite wie in deinem Browser, mit
+**GitHub.** In den Einstellungen deiner GitHub App:
+
+1. *General*, *Redirect URI*: die Adresse der Seite wie in deinem Browser, mit
    `/sign-in/github/callback` am Ende, zum Beispiel
    `https://clawdigger.example.com/sign-in/github/callback`. Sie muss genau übereinstimmen.
    GitHub muss sie nicht erreichen, nur dein Browser. *Request user authorization (OAuth) during
    installation* bleibt aus.
 2. Notiere die *Client ID*. Sie ist nicht die App-ID.
-3. *Generate a new client secret*. Es kommt in eine Datei neben `compose.yml`, nicht in den
+3. *Credentials*, *Client secrets*, *New secret*. Es kommt in eine Datei neben `compose.yml`, nicht in den
    Ordner `secrets`, den die Webseite nicht lesen kann:
 
 ```sh
