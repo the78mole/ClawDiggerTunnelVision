@@ -531,7 +531,7 @@ def test_limits_hold_before_every_part_in_batches(tmp_path: Path, monkeypatch: p
     monkeypatch.setattr(whole, "PART_LINES", 2)
     world = Whole(tmp_path, "limits: {five_hours: 0.4}\n")
     commit(world.origin, {"b.py": "b = 1\nbb = 2\n"})
-    start_in_batches(world)  # a part costs about 0.35 $, so the second one does not fit
+    start_in_batches(world)  # a part costs about 0.26 $, so the second one does not fit
     assert (world.job().state, len(world.batches.sent)) == ("batch", 1)
     world.batches.answers = [answer(NONE)] * 3
     for number in range(3):
