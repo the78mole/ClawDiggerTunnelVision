@@ -338,7 +338,7 @@ class Page(Frame):
         for window in limits.windows(self._settings.limits, self._store.spent(), self._now):
             until = self._t("not begun")
             if window.resets_at:
-                until = f'{self._t("resets {}", self._time(window.resets_at))} {self._left(window)}'
+                until = f'{self._t("resets {}", self._time(window.resets_at))} <span class="line">{self._left(window)}</span>'
             share = 100 * min(1.0, window.used / window.limit)
             of = self._t("{} of {}", self._dollars(window.used), self._dollars(window.limit))
             cards.append(
