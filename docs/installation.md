@@ -170,7 +170,8 @@ Once every open finding on GitHub has a reply or its conversation is closed, one
 While a pull request has a merge conflict, automatic reviews wait, also the first one, and the entry
 among the checks says so. Otherwise the solution of the conflict would need a second review. The review
 starts by itself after the push that solves the conflict, or a few minutes after a change of the
-target branch has ended it. `@clawdigger review` starts it at once.
+target branch has ended it. `@clawdigger review` starts it at once. A pull request that becomes a draft while its review waits is
+reviewed once it is ready again.
 
 A review after a push reads only the new part, without what came from the target branch, and looks at every
 finding that still stands:

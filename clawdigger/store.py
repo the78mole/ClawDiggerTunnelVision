@@ -548,10 +548,14 @@ class Store:
             (ready_at, reason, job.attempts if attempts is None else attempts, job.id))
 
     def renew(self, job: Job, target: str, title: str, description: str) -> Job:
-        """Brings a job up to date that has waited for long and starts now."""
-        self._db.execute("UPDATE jobs SET target = ?, title = ?, description = ?, reason = '' WHERE id = ?",
+        """Brings a job up to date that has waited for long."""
+        self._db.execute("UPDATE jobs SET target = ?, title = ?, description = ? WHERE id = ?",
                          (target, title, description, job.id))
-        return replace(job, target=target, title=title, description=description, reason="")
+        return replace(job, target=target, title=title, description=description)
+
+    def forget_reason(self, job: Job) -> Job:
+        self._db.execute("UPDATE jobs SET reason = '' WHERE id = ?", (job.id,))
+        return replace(job, reason="")
 
     def continue_interrupted(self) -> int:
         """Jobs that ran when the service stopped start again, with the answers they already have."""

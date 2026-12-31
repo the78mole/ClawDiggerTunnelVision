@@ -175,7 +175,8 @@ fragt, einmal pro Minute.
 Solange ein Pull Request einen Merge-Konflikt hat, warten automatische Reviews, auch das erste, und
 der Eintrag in den Checks sagt das. Sonst bräuchte die Auflösung des Konflikts ein zweites Review. Das
 Review startet von selbst nach dem Push, der den Konflikt löst, oder wenige Minuten, nachdem eine
-Änderung am Ziel-Branch ihn beendet hat. `@clawdigger review` startet es sofort.
+Änderung am Ziel-Branch ihn beendet hat. `@clawdigger review` startet es sofort. Wird ein Pull
+Request zum Entwurf, während sein Review wartet, wird er geprüft, sobald er wieder bereit ist.
 
 Nach einem Push wird nur der neue Teil gelesen, ohne das, was aus dem Ziel-Branch kam. Dazu sieht der
 Dienst nach jedem Befund, der noch offen ist:

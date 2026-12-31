@@ -436,6 +436,69 @@ def test_push_that_solves_the_conflict(world: World) -> None:
     assert world.states() == [(1, "superseded"), (1, "done")]
 
 
+def test_push_that_the_queue_sees_first(world: World) -> None:
+    """@relation(REV-089, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"}, conflict=True)
+    world.round()
+    world.push(1, {"b.py": "a = 2\n"})
+    world.now += 600
+    assert world.service.work()  # before the next look at GitHub
+    assert world.store.jobs()[0].reason == service_module.MOVED
+    world.answers = [NONE] * 3
+    world.round()
+    assert world.states() == [(1, "skipped"), (1, "done")]
+
+
+def test_draft_while_the_conflict_is_solved(world: World) -> None:
+    """@relation(REV-089, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"}, conflict=True)
+    world.round()
+    ready = replace(world.github.pulls[0], conflict=False)
+    world.github.pulls = [replace(ready, draft=True)]
+    world.round()
+    world.round()
+    assert [(job.state, job.reason) for job in world.store.jobs()] == [("skipped", service_module.DRAFT)]
+    world.github.pulls = [ready]
+    world.answers = [NONE] * 3
+    world.round()
+    assert world.states() == [(1, "done")]
+
+
+def test_errors_during_a_long_conflict(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-089, scope=function)"""
+    world.push(1, {"b.py": "a = 1\n"}, conflict=True)
+    world.round()
+
+    def down(*_args: Any) -> Pull:
+        raise PlatformError("down", 502)
+
+    for _ in range(6):  # more than the attempts of one review
+        with monkeypatch.context() as patch:
+            patch.setattr(world.github, "pull", down)
+            world.round()
+        assert world.store.jobs()[0].attempts == 1
+        world.round(minutes=60)
+    assert [(job.reason, job.attempts) for job in world.store.jobs()] == [(store_module.CONFLICT, 0)]
+    with monkeypatch.context() as patch:
+        patch.setattr(world.github, "pull", down)
+        world.round()
+    target = commit(world.origin, {"main.py": "m = 1\n"})  # the conflict ends while GitHub is not reachable
+    conflict(world, 1, False)
+    world.answers = [NONE] * 3
+    world.round(minutes=60)
+    job = world.store.jobs()[0]
+    assert (job.state, job.target) == ("done", target)
+
+
+def test_no_wait_for_a_review_that_is_switched_off(tmp_path: Path) -> None:
+    """@relation(REV-089, scope=function)"""
+    world = World(tmp_path, "review: {after_push: false}\n")
+    first_review(world)
+    world.push(1, {"c.py": "c = 2\n"}, conflict=True)
+    world.round()
+    assert world.states() == [(1, "done"), (1, "skipped")]
+
+
 def test_command_does_not_wait_for_the_conflict(world: World) -> None:
     """@relation(REV-089, scope=function)"""
     world.push(1, {"b.py": "a = 1\n"}, conflict=True)

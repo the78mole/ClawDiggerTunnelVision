@@ -133,6 +133,12 @@ CLOSED = "the pull request is closed"
 #: Reason of a job that ended because its repository is paused.
 PAUSED = "the repository is paused"
 
+#: Reason of a job that ended because its pull request has become a draft.
+DRAFT = "the pull request is a draft"
+
+#: Reason of a job that ended because its pull request has another commit now, which gets a job of its own.
+MOVED = "the pull request has another commit now"
+
 #: Reason of a review of a whole repository that a person has stopped.
 STOPPED = "stopped on the web page"
 
@@ -420,9 +426,11 @@ class Service:
             if latest and latest.head != pull.head and latest.state in ("running", "batch"):
                 settled = False
             # A review that runs is finished first. The next look then finds the push.
-            again = [CLOSED] if paused or pull.draft or (latest and latest.requested) else [CLOSED, PAUSED]
+            again = [CLOSED, MOVED] if pull.draft else [CLOSED, MOVED, DRAFT]
+            if not (paused or pull.draft or (latest and latest.requested)):
+                again.append(PAUSED)
             if latest and latest.head == pull.head and latest.state == "skipped" and latest.reason in again:
-                self._store.postpone(latest, now + 60 * self._settings.quiet_minutes, "")  # opened again, or no pause
+                self._store.postpone(latest, now + 60 * self._settings.quiet_minutes, "")  # opened again, no draft or no pause any more
                 continue
             if (pull.draft or (latest and latest.state in ("before", "running", "batch"))
                     or self._store.has_job(repository, pull.number, pull.head)):
@@ -1318,9 +1326,12 @@ class Service:
             raise NotReviewed("skipped", CLOSED)
         if not begun and self._control.paused_since(job.repository) is not None:
             raise NotReviewed("skipped", PAUSED)
-        if pull and self._waits_for_merge(job, pull, name):
-            return
-        if pull and job.reason == CONFLICT:  # the target branch has gone on, or is another one now
+        # A long wait can be over before the next look at GitHub has found a push.
+        if pull and pull.head != job.head:
+            raise NotReviewed("skipped", MOVED)
+        if pull and pull.draft:
+            raise NotReviewed("skipped", DRAFT)
+        if pull and (job.reason == CONFLICT or job.attempts):  # the target branch has gone on, or is another one now
             job = self._store.renew(job, self._platform.newest_commit(job.repository, pull.base_branch), pull.title, pull.body)
         folder = self._fetch(job)
         settings = self._settings_of(folder, job.target)
@@ -1343,6 +1354,10 @@ class Service:
         elif not counting.touched_files and not moved:
             raise NotReviewed("skipped", "only generated or ignored files and data" if not since else
                               "nothing new since the last review, except generated or ignored files and data")
+        if pull and self._waits_for_merge(job, pull, name):  # last, so it promises no review that would be skipped
+            return
+        if job.reason == CONFLICT:
+            job = self._store.forget_reason(job)
         lines = readable(snapshot, settings).size
         dollars = limits.estimate(settings.model, lines, self._store.earlier_reviews(settings.model))
         if free:
@@ -1404,7 +1419,7 @@ class Service:
             return False
         if job.reason != CONFLICT:
             log.info("%s: waits, %s", name, CONFLICT)
-        self._store.postpone(job, now + CONFLICT_POLL, CONFLICT)
+        self._store.postpone(job, now + CONFLICT_POLL, CONFLICT, 0)  # errors on different days do not add up
         return True
 
     def _earlier(self, job: Job, folder: Path) -> tuple[str, list[Finding], bool]:
