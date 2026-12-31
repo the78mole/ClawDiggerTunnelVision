@@ -66,11 +66,12 @@ strictdoc export . --output-dir output
 
 **Python packages** are pinned with hashes in the `requirements*.txt` files. Do not edit them by
 hand. Change `pyproject.toml` or the `.in` file, and run the command in the first lines of
-the `.txt` file with [uv](https://docs.astral.sh/uv/). After a change to `pyproject.toml`:
+the `.txt` file with [uv](https://docs.astral.sh/uv/). Keep the `=` in its options: Renovate reads
+this command and accepts no space there. After a change to `pyproject.toml`:
 
 ```sh
-uv pip compile --universal --generate-hashes --python-version 3.12 pyproject.toml --output-file requirements.txt
-uv pip compile --universal --generate-hashes --python-version 3.12 pyproject.toml requirements-dev.in --output-file requirements-dev.txt
+uv pip compile --universal --generate-hashes --python-version=3.12 pyproject.toml --output-file=requirements.txt
+uv pip compile --universal --generate-hashes --python-version=3.12 pyproject.toml requirements-dev.in --output-file=requirements-dev.txt
 ```
 
 **Fuzzing** needs Linux on x86_64 and Python 3.12 to 3.14. New code that reads text from strangers

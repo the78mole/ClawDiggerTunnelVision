@@ -68,12 +68,13 @@ strictdoc export . --output-dir output
 
 **Python-Pakete** sind in den Dateien `requirements*.txt` mit Hashes festgelegt. Ändere sie nicht
 von Hand, sondern `pyproject.toml` oder die `.in`-Datei, und führe mit
-[uv](https://docs.astral.sh/uv/) den Befehl aus den ersten Zeilen der `.txt`-Datei aus. Nach einer
+[uv](https://docs.astral.sh/uv/) den Befehl aus den ersten Zeilen der `.txt`-Datei aus. Behalte das
+`=` in den Optionen bei: Renovate liest diesen Befehl und erlaubt dort kein Leerzeichen. Nach einer
 Änderung an `pyproject.toml`:
 
 ```sh
-uv pip compile --universal --generate-hashes --python-version 3.12 pyproject.toml --output-file requirements.txt
-uv pip compile --universal --generate-hashes --python-version 3.12 pyproject.toml requirements-dev.in --output-file requirements-dev.txt
+uv pip compile --universal --generate-hashes --python-version=3.12 pyproject.toml --output-file=requirements.txt
+uv pip compile --universal --generate-hashes --python-version=3.12 pyproject.toml requirements-dev.in --output-file=requirements-dev.txt
 ```
 
 **Fuzzing** braucht Linux auf x86_64 und Python 3.12 bis 3.14. Neuer Code, der fremden Text liest,
