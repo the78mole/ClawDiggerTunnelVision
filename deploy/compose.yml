@@ -21,6 +21,7 @@ services:
     volumes:
       - data:/data
       - control:/control  # takes the orders of the web page away
+      - wake:/wake  # takes the notes of the webhook receiver away
       - socket:/run/clawdigger
       - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
       - ./secrets:/run/secrets:ro
@@ -56,7 +57,31 @@ services:
       - control:/control
       - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
 
+  # Receives webhooks of GitHub, behind a reverse proxy with HTTPS. The internet can reach it,
+  # so it has no database, no key and no network with the other containers, only the secret of
+  # the webhook. It starts only with "webhook" in COMPOSE_PROFILES in the file .env.
+  webhook:
+    <<: *common
+    profiles: [webhook]
+    command: webhook --address 0.0.0.0
+    ports: ["${CLAWDIGGER_WEBHOOK_ADDRESS:-127.0.0.1}:${CLAWDIGGER_WEBHOOK_PORT:-8081}:8081"]
+    networks: [webhook]
+    volumes:
+      - wake:/wake
+      - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
+      - type: bind
+        source: ./secrets/webhook-secret
+        target: /run/secrets/webhook-secret
+        read_only: true
+        bind: {create_host_path: false}
+    mem_limit: 256m
+    pids_limit: 64
+
+networks:
+  webhook:
+
 volumes:
   data:
   control:
+  wake:
   socket:
