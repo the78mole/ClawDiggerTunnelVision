@@ -1104,7 +1104,8 @@ class Service:
         post = self._store.post(job.id)
         if post and post["guide"]:
             return json.loads(post["guide"])
-        if not data["usage"]["calls"]:  # The review did not ask the model either. The last description still fits the code.
+        ordered = post is not None and post["guide"] == ""  # by a command, see forget_guide
+        if not data["usage"]["calls"] and not ordered:  # The last description still fits the code.
             before = self._store.earlier_review(job)
             last = self._store.post(before["job"]) if before else None
             found = (json.loads(last["guide"]) if last and last["guide"] else None) or {

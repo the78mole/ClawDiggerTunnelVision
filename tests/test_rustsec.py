@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from test_publish import GUIDE, Board
+from test_commands import Talk
+from test_publish import GUIDE
 from test_review import change, repo  # noqa: F401
 from test_service import World, commit, decision, finding, review_of
 from test_whole import NONE, Whole
@@ -218,7 +219,7 @@ def test_too_many_are_counted(repo: Path, tmp_path: Path) -> None:  # noqa: F811
 def test_review_of_a_pull_request(tmp_path: Path) -> None:
     """From the service on, also if only the packages change, which costs nothing."""
     world = World(tmp_path, "publish: [a/b]\n")
-    board = Board(world)
+    board = Talk(world)
     server, folder = Server(archive(entry())), tmp_path / "lists"
     world.service._vulnerabilities = Vulnerabilities(  # type: ignore[attr-defined]
         lists.Lists(folder, server), partial(analysers.check_here, lists=folder))
@@ -238,6 +239,10 @@ def test_review_of_a_pull_request(tmp_path: Path) -> None:
     assert [item["finding"]["analyser"] for item in data["fixed"]] == ["RustSec"]
     assert ([found["analyser"] for found in data["findings"]], data["cost"]) == ([""], 0)
     assert GUIDE["summary"] in board.guides[0].text  # the last one, which costs nothing
+    board.say("@digger guide")
+    world.answers = [GUIDE | {"summary": "Again."}]
+    world.round()
+    assert any("Again." in post.text for post in board.guides)
     world.push(1, {"Cargo.lock": lock(("time", "0.3.1"))})
     world.round()
     assert world.states()[-1] == (1, "skipped")
