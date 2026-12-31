@@ -23,11 +23,11 @@ cppcheck==1.5.3 \
     --hash=sha256:df9c7aef139516605fc61c5c5d033c979b5ae80c1878d60bb277afc1b8516c25 \
     --hash=sha256:eaee4fe4aae463693479a58058554b72f0b0a0be780d9ab99799e214110a5ab9
     # via -r deploy/analysers/requirements.in
-hadolint-bin==2.15.1 \
-    --hash=sha256:2dbbf293728f1e4232bb3f8a8165009ce27f2f70957381eeb5e501d08679769c \
-    --hash=sha256:9d810140051c6068d002202a420e5705ffa9fff42e7fc0f54e67f90e6845723d \
-    --hash=sha256:bed607e611b0f7e4ef78e4bba9bdf39504d8234d3eadfe86d702f2bff14ac2d5 \
-    --hash=sha256:df1696d766373cac8f2fe0938230d65efb9348557816f402868e0769de62916c
+hadolint-bin==2.17.0 \
+    --hash=sha256:391571545aebab0128819b918132bd7f874af459bd0ace8c09ec8c7648bea38f \
+    --hash=sha256:75482e196950904259442ca97ba52026d96ae427218b92266e3a8ae436cba3a9 \
+    --hash=sha256:be90ccde4209bb7a895fc86c6213c4e7c4b1d2db2dfa9b8865e859957d62d90d \
+    --hash=sha256:d7a184da1f14bbf5651f921cf64aeff371eaa57a5a6926a269fa9b297e965eae
     # via -r deploy/analysers/requirements.in
 importlib-metadata==10.2.0 \
     --hash=sha256:9413a2029fd9ca5669d27f1386071bbfe3c7ebca0545692ec975088241fe1d79 \
