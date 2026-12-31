@@ -83,6 +83,8 @@ class Answer:
 
 class Provider(Protocol):
     model: str
+    #: Called before every request to the model. What it raises ends ``ask``.
+    before_request: Callable[[], None]
 
     def ask(
         self, system: str, material: str, task: str, tools: list[Tool], schema: dict[str, Any]
@@ -124,6 +126,7 @@ class AnthropicProvider:
         self.max_cost = max_cost
         self._spent = 0.0
         self._on_usage = on_usage
+        self.before_request: Callable[[], None] = lambda: None
         self._client = client or anthropic.Anthropic(max_retries=5)
 
     def ask(
@@ -137,6 +140,7 @@ class AnthropicProvider:
                 raise ProviderError(f"cost limit of {self.max_cost:.2f} $ reached", usage)
             if tools:  # without tools, the API refuses a choice
                 talk.request["tool_choice"] = {"type": "none" if talk.turns == MAX_TURNS else "auto"}
+            self.before_request()
             try:
                 message, batched = self._send(talk)
             except anthropic.AnthropicError as error:

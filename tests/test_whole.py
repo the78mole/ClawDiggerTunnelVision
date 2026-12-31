@@ -666,3 +666,30 @@ def test_batch_that_is_sent_during_the_stop_is_taken_back(world: Whole, monkeypa
     world.now += 31
     world.work()
     assert (world.job().state, world.batches.states) == ("skipped", ["canceling"])
+
+
+@pytest.mark.parametrize("batch", ["", " batch"])
+def test_stop_at_once_before_the_first_request(world: Whole, monkeypatch: pytest.MonkeyPatch, batch: str) -> None:
+    """@relation(REV-076, scope=function)"""
+    monkeypatch.setattr("clawdigger.analysers.run", lambda *_, **_more: world.order(f"abort {world.job().id}") or [])
+    world.order("standard")
+    world.order(f"start {world.job().id}{batch}")
+    world.work()
+    assert (world.job().state, world.store.spent(), world.batches.sent) == ("skipped", [], [])
+
+
+def test_stop_at_once_while_the_tools_run(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-076, scope=function)"""
+    monkeypatch.setattr("clawdigger.provider._result", lambda *_: world.order(f"abort {world.job().id}") or {})
+    world.batches.answers = [answer()]
+    start_in_batches(world, f" by={world.now:.0f}")
+    assert (world.job().state, len(world.batches.direct)) == ("skipped", 1)
+
+
+def test_parts_stay_in_batches_if_the_full_price_does_not_fit(tmp_path: Path) -> None:
+    """@relation(REV-075, scope=function)"""
+    world = Whole(tmp_path, "limits: {five_hours: 0.6}\n")  # a part costs about 0.35 $ in batches, or 0.70 $
+    start_in_batches(world, f" by={world.now + 7200:.0f}")
+    world.now += 7000
+    world.work()
+    assert (world.job().state, world.batches.states, world.batches.direct) == ("batch", ["in_progress"], [])

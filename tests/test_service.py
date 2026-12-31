@@ -149,7 +149,10 @@ class World:
             return BatchProvider(model, "medium", conversation, hurry, client=self.batches, on_usage=on_usage)
 
         class Provider(FakeProvider):
+            before_request = staticmethod(lambda: None)
+
             def ask(self, *args: Any) -> Answer:
+                self.before_request()
                 answer = world.answers.pop(0)
                 on_usage(Usage(input=100_000, calls=1))
                 if isinstance(answer, BaseException):

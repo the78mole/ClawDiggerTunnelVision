@@ -490,6 +490,21 @@ def test_provider_runs_tools_and_counts_every_call() -> None:
     assert [(r["content"], r["is_error"]) for r in results] == [("y", False), ("KeyError: 'nothing'", True)]
 
 
+def test_the_provider_asks_before_every_request() -> None:
+    """@relation(REV-076, scope=function)"""
+
+    def stop() -> None:
+        raise InterruptedError
+
+    client = FakeClient(message("end_turn", TEXT))
+    provider = AnthropicProvider("claude-sonnet-5-6", client=client)
+    provider.before_request = stop
+    with pytest.raises(InterruptedError):
+        provider.ask("s", "m", "t", [], {})
+    provider.before_request = lambda: None
+    assert provider.ask("s", "m", "t", [], {}).data == {"a": 1}
+
+
 @pytest.mark.parametrize("reason", ["refusal", "max_tokens"])
 def test_incomplete_answer_is_an_error_with_its_cost(reason: str) -> None:
     """@relation(REV-025, scope=function)"""

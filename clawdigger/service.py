@@ -647,8 +647,10 @@ class Service:
         finish_by = self._store.whole_result(job)["finish_by"]
         hurry = finish_by is not None and now + len(parts) * PART_SECONDS >= finish_by
         for part in begun:
-            if part["ready_at"] <= now and self._has_next_step(job, name, part, settings, hurry):
-                self._step_in_batches(job, name, part, settings, folder, hurry)
+            # The limits have only been checked for the price of batches. If the rest does not fit, it stays there.
+            direct = hurry and self._may_begin(job, self._estimate(model, part["lines"]) * (1 - BATCH_SHARE)).start
+            if part["ready_at"] <= now and self._has_next_step(job, name, part, settings, direct):
+                self._step_in_batches(job, name, part, settings, folder, direct)
                 return
         waiting = [part for part in parts if not part["begun"]]
         if waiting and len(begun) < BATCH_PARTS:
@@ -1116,18 +1118,23 @@ class Service:
 
     def _new_inner(self, job: Job, model: str, effort: str, hurry: bool, part: int = 0,
                    can_abort: bool = False) -> Provider:
-        """With ``can_abort``, the review ends after the answer that the model is just writing. That one is paid anyway.
+        """With ``can_abort``, no request goes out any more once somebody has stopped the review at once. An answer that
+        the model is just writing is paid anyway.
 
         @relation(REV-076, scope=function)
         """
         def on_usage(usage: Usage) -> None:
             self._store.spend(job, model, usage, self._clock())
-            if can_abort and not self._store.parts(job)["open"]:
+
+        def check() -> None:
+            if not self._store.parts(job)["open"]:
                 raise Aborted
 
-        if job.batch_since is None:
-            return self._provider(model, effort, on_usage)
-        return self._provider(model, effort, on_usage, KeptConversation(self._store, job, part), hurry)
+        kept = () if job.batch_since is None else (KeptConversation(self._store, job, part), hurry)
+        provider = self._provider(model, effort, on_usage, *kept)
+        if can_abort:
+            provider.before_request = check
+        return provider
 
     def _later(self, job: Job, reason: str) -> None:
         if job.attempts >= len(RETRIES) and not job.number:
