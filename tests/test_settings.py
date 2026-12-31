@@ -160,3 +160,13 @@ def test_example_file_shows_the_defaults() -> None:
     # Settings that are commented out begin with "# " and a lower case word with a colon, or are indented.
     shown = re.sub(r"^((?:  )?)# (?=[a-z_]+:(?: |$)| {2,})", r"\1", text, flags=re.MULTILINE)
     assert installation(shown.replace("url: https://github.example.com", "url: https://github.com")) == example
+
+
+def test_names_and_numbers_of_accounts() -> None:
+    """@relation(REV-058, scope=function)"""
+    settings = installation(SMALL + "people: {allow: [7, Mole, '123', 'renovate[bot]', a_b], block: [mole]}\n")
+    assert settings.allow == (7, "mole", "123", "renovate[bot]", "a_b")
+    assert settings.block == ("mole",)
+    for wrong in ("0", "0123", "on", "null", "a b", "'@mole'", "-x", "[a]", "1.5"):
+        with pytest.raises(SettingsError, match="name of a GitHub account or its number"):
+            installation(SMALL + f"people: {{allow: [{wrong}]}}\n")

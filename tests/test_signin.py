@@ -92,7 +92,12 @@ def test_nothing_without_sign_in(site: Site) -> None:
     assert f'href="{ADDRESS}/sign-in/github"' in page
     assert 'type="password"' in page
     assert "/repositories" not in page
+    assert page.index('type="password"') < page.index("/sign-in/github") < page.rindex("<svg")
     assert site.ask("GET", "/web.css")[0] == 200
+    connection = http.client.HTTPConnection("127.0.0.1", site.server.server_port, timeout=10)
+    connection.request("GET", "/logo.png", headers={"Host": "digger.example.com"})
+    logo = connection.getresponse()
+    assert (logo.headers["Content-Type"], logo.read(4)) == ("image/png", b"\x89PNG")
 
 
 def test_password_and_sign_out(site: Site, caplog: pytest.LogCaptureFixture) -> None:
@@ -183,9 +188,30 @@ def test_answers_that_do_not_belong_to_this_browser(site: Site) -> None:
     assert len(site.asked) == 1
 
 
+def test_accounts_by_name(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-058, PROP-042, scope=function)"""
+    site = Site(tmp_path, GITHUB.replace("[77]", "[The-Mole, 5]"))
+
+    def status(number: int, login: str) -> int:
+        site.account = {"id": number, "login": login}
+        question, cookie = site.at_github()
+        return site.back(question["state"], cookie)[0]
+
+    assert status(78, "mole") == 403
+    assert (status(77, "the-mole"), status(77, "THE-MOLE"), status(5, "x")) == (303, 303, 303)
+    assert status(78, "the-mole") == 403  # somebody else has taken the name
+    assert "belonged to account 77 and now belongs to account 78" in caplog.text
+    (site.control / "account-the-mole").unlink()
+    site.control.rmdir()
+    assert status(77, "the-mole") == 403  # better nobody than anybody
+    assert "Take over compose.yml once more" in caplog.text
+    site.server.shutdown()
+    site.server.server_close()
+
+
 def test_only_password(tmp_path: Path) -> None:
     site = Site(tmp_path, BY_PASSWORD)
-    assert "GitHub" not in site.ask("GET", "/sign-in")[1]
+    assert "/sign-in/github" not in site.ask("GET", "/sign-in")[1]
     assert site.ask("GET", "/sign-in/github")[0] == 303
     assert site.location == "/sign-in"
     site.server.shutdown()

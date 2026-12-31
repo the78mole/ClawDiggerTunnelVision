@@ -20,6 +20,7 @@ from clawdigger import analysers, checkers, limits, output, service, web, webhoo
 from clawdigger.analysers import NotInstalledError, OutputError
 from clawdigger.github import GitHub
 from clawdigger.platform import Platform, PlatformError
+from clawdigger.project import Stars
 from clawdigger.provider import EFFORTS, PRICES, AnthropicProvider, ProviderError
 from clawdigger.review import review
 from clawdigger.settings import (
@@ -157,7 +158,7 @@ def _password(_args: argparse.Namespace) -> int:
 def _web(args: argparse.Namespace) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    web.server(_settings(args), (args.address, args.port)).serve_forever()
+    web.server(_settings(args), (args.address, args.port), stars=Stars()).serve_forever()
     return 0
 
 

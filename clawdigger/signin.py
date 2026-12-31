@@ -22,6 +22,7 @@ from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlencode
 
+from clawdigger.control import Control
 from clawdigger.github import API_VERSION, Send, api_of, send
 from clawdigger.platform import PlatformError
 from clawdigger.settings import GitHubSignIn, PasswordSignIn, Settings, SettingsError
@@ -106,8 +107,8 @@ def _challenge(verifier: str) -> str:
 
 
 class _GitHub:
-    def __init__(self, settings: GitHubSignIn, url: str, address: str, ask: Send) -> None:
-        self._settings, self._url, self._ask = settings, url, ask
+    def __init__(self, settings: GitHubSignIn, url: str, address: str, control: Control, ask: Send) -> None:
+        self._settings, self._url, self._control, self._ask = settings, url, control, ask
         self._secret = settings.client_secret_file.read_text(encoding="utf-8").strip()
         if not self._secret:
             raise SettingsError(f"{settings.client_secret_file} is empty")
@@ -134,8 +135,8 @@ class _GitHub:
             log.error("sign-in with GitHub: %s", error)
             raise SignInError("GitHub has not confirmed the sign-in. The log of the web page says why.") from error
         number, name = person.get("id"), in_one_line(str(person.get("login")))
-        if number not in self._settings.accounts:
-            log.warning("sign-in refused: GitHub account %s (%s) is not in web.sign_in.github.accounts", name, number)
+        if not (isinstance(number, int) and self._control.is_listed(self._settings.accounts, number, name)):
+            log.warning("sign-in refused: GitHub account %s (%s), see web.sign_in.github.accounts", name, number)
             raise SignInError("The GitHub account {} may not sign in here. Its number is {}.", name, number)
         return name
 
@@ -167,7 +168,7 @@ class SignIn:
         self._clock = clock
         self.address = settings.web_address
         self._password = _Password(settings.password, clock) if settings.password else None
-        self.github = (_GitHub(settings.github_sign_in, settings.url, settings.web_address, ask)
+        self.github = (_GitHub(settings.github_sign_in, settings.url, settings.web_address, Control(settings.control), ask)
                        if settings.github_sign_in else None)
         self._sessions: dict[str, tuple[str, float]] = {}
 

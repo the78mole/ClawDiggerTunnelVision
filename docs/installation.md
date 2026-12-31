@@ -314,6 +314,9 @@ limits. Switch on the [sign-in](#sign-in-on-the-web-page), and all the same neve
 address that is open to the internet. The page runs in a container of its own without the keys
 of the service, which can only read the database.
 
+The links in the upper right corner lead to ClawDigger's own repository. For the number of stars
+the container asks GitHub at most every six hours; without access to the internet it is left out.
+
 *Repositories* lists the repositories of `clawdigger.yml`. *Details* shows which commands ran
 how often, who started them, with which models and at what cost. Reviews that were
 ordered before this was recorded stand there as *not recorded*. There you can also **pause** a repository:
@@ -371,7 +374,7 @@ web:
     github:
       client_id: Iv23...
       client_secret_file: /run/web-secrets/github-client-secret
-      accounts: [1234567]                    # only these: gh api users/NAME --jq .id
+      accounts: [your-name, colleague]       # only these GitHub accounts
     password:
       name: admin
       hash: v1:...                           # the line that the command has printed
@@ -381,9 +384,20 @@ Leave out `github` or `password` if you do not want it. If you installed ClawDig
 had the sign-in, take over `compose.yml` once more. Then
 `docker compose up -d --force-recreate web`.
 
-- **Accounts:** only the numbers in the list. Rights in the repositories do not matter. The name
-  of an account can change hands, its number cannot. If somebody else tries it, the page shows
-  the number of their account.
+- **Accounts:** only those in the list, by their name on GitHub or by their number. All of them may
+  do everything on the page. Rights in the repositories do not matter.
+- **Names can change hands:** if somebody renames their account, anybody can take the old name. So
+  ClawDigger keeps the number of the account that first signs in under a name, and refuses any
+  other one later. If a different person is meant to have the name, delete the kept number:
+  `docker compose exec service rm /control/account-NAME`, with the name in lower case. A number
+  in the list instead of a name is safe from the start: `gh api users/NAME --jq .id`. The same
+  holds for `people.allow` in `clawdigger.yml`.
+- **Blocked names:** a name in `people.block` blocks whoever has it. Accounts that show up here under it
+  from then on stay blocked after they are renamed, and so does the one kept for the name when it was
+  allowed. If somebody was renamed before you block them, or to block only one account, write the
+  number.
+- **Names in quotes:** a name that only consists of digits needs quotes, such as `"12345"`. Without
+  them, it is the number of another account. Names such as `"on"` or `"renovate[bot]"` need them, too.
 - **HTTPS:** without it, everybody who can listen in your network can read the password and take
   over a session. Put a reverse proxy with a certificate in front of the page, but keep it in
   your network: if the internet reaches the same proxy, a name that only exists in your network is

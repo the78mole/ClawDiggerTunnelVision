@@ -311,8 +311,10 @@ class Service:
         @relation(REV-020, REV-031, scope=function)
         """
         settings = self._settings
-        named = pull.author_id in settings.allow
-        if pull.author_id in settings.block or not (named or settings.authors):
+        if self._control.is_blocked(settings.block, pull.author_id, pull.author):
+            return False, ""
+        named = self._control.is_listed(settings.allow, pull.author_id, pull.author)
+        if not (named or settings.authors):
             return False, ""
         group = self._platform.group(repository, pull.author, pull.author_id)
         return named or group in settings.authors, group
@@ -375,7 +377,8 @@ class Service:
         """
         t = self._texts(self._language(repository))
         name = f"{repository}#{comment.number}"
-        group = "" if comment.author_id in self._settings.block else self._platform.group(
+        group = "" if self._control.is_blocked(
+            self._settings.block, comment.author_id, comment.author) else self._platform.group(
             repository, comment.author, comment.author_id)
         if group not in self._settings.commands:
             log.info("%s: %s may not use commands: %s", name, comment.author, command)

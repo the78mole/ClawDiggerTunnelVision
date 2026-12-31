@@ -324,6 +324,9 @@ Limits Geld kosten. Schalte die [Anmeldung](#anmeldung-auf-der-webseite) ein, un
 nie eine Adresse ein, die im Internet offen ist. Die Seite läuft in einem eigenen Container ohne
 die Schlüssel des Dienstes, der die Datenbank nur lesen kann.
 
+Die Links oben rechts führen zum Repository von ClawDigger selbst. Für die Zahl der Sterne fragt
+der Container GitHub höchstens alle sechs Stunden; ohne Zugang zum Internet fehlt sie.
+
 *Repositories* zeigt die Repositories aus `clawdigger.yml`. Unter *Details* steht, welche
 Befehle wie oft liefen, wer sie ausgelöst hat, mit welchen Modellen und zu welchen Kosten.
 Reviews, die angefordert wurden, bevor das festgehalten wurde, stehen dort als *nicht
@@ -384,7 +387,7 @@ web:
     github:
       client_id: Iv23...
       client_secret_file: /run/web-secrets/github-client-secret
-      accounts: [1234567]                    # nur diese: gh api users/NAME --jq .id
+      accounts: [dein-name, kollegin]        # nur diese GitHub-Konten
     password:
       name: admin
       hash: v1:...                           # die Zeile, die der Befehl ausgegeben hat
@@ -394,9 +397,21 @@ Lass `github` oder `password` weg, wenn du es nicht willst. Hast du ClawDigger v
 installiert, übernimm `compose.yml` noch einmal. Danach
 `docker compose up -d --force-recreate web`.
 
-- **Konten:** nur die Nummern in der Liste. Rechte in den Repositories spielen keine Rolle. Der
-  Name eines Kontos kann den Besitzer wechseln, seine Nummer nicht. Versucht es jemand anderes,
-  zeigt die Seite die Nummer seines Kontos.
+- **Konten:** nur die in der Liste, mit ihrem Namen auf GitHub oder ihrer Nummer. Sie alle dürfen
+  auf der Seite alles. Rechte in den Repositories spielen keine Rolle.
+- **Namen können den Besitzer wechseln:** Benennt jemand sein Konto um, kann jeder den alten Namen
+  nehmen. ClawDigger merkt sich deshalb die Nummer des Kontos, das sich zuerst unter einem Namen
+  anmeldet, und lehnt später jedes andere ab. Soll der Name jetzt einer anderen Person gehören,
+  lösche die gemerkte Nummer: `docker compose exec service rm /control/account-NAME`, mit dem
+  Namen in Kleinbuchstaben. Eine Nummer in der Liste statt eines Namens ist von Anfang an sicher:
+  `gh api users/NAME --jq .id`. Dasselbe gilt für `people.allow` in `clawdigger.yml`.
+- **Gesperrte Namen:** Ein Name in `people.block` sperrt, wer ihn gerade trägt. Konten, die ab dann hier
+  unter ihm auftauchen, bleiben auch nach einer Umbenennung gesperrt, ebenso das Konto, das ClawDigger
+  sich gemerkt hat, als der Name erlaubt war. Hat sich jemand schon vor dem Sperren umbenannt, oder
+  willst du nur ein Konto sperren, trage die Nummer ein.
+- **Namen in Anführungszeichen:** Ein Name nur aus Ziffern braucht Anführungszeichen, etwa `"12345"`.
+  Ohne sie ist er die Nummer eines anderen Kontos. Auch Namen wie `"on"` oder `"renovate[bot]"`
+  brauchen sie.
 - **HTTPS:** Ohne kann jeder, der in deinem Netz mithört, das Passwort lesen und eine Anmeldung
   übernehmen. Stelle einen Reverse Proxy mit Zertifikat vor die Seite, aber lass sie in deinem
   Netz: Ist derselbe Proxy aus dem Internet erreichbar, schützt ein Name, den es nur in deinem Netz

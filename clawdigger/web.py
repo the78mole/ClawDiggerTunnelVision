@@ -6,7 +6,7 @@ pause a repository and order a review of all of it, which the service then
 carries out. Titles and findings contain text of strangers, so
 everything goes through ``_e`` and the page allows no scripts.
 
-@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from importlib.resources import files
 from typing import Any
 from urllib.parse import parse_qs, quote, urlsplit
 
-from clawdigger import limits, signin
+from clawdigger import limits, project, signin
 from clawdigger.control import Control
 from clawdigger.github import Send, send
 from clawdigger.publish import confidential
@@ -42,13 +42,25 @@ DAYS = 30  # days in the chart
 SILENCE = 900
 
 _HEADERS = {
-    "Content-Security-Policy": "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'self'; "
+    "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; "
                                "frame-ancestors 'none'",
     "X-Content-Type-Options": "nosniff",
     # With "no-referrer", browsers would hide from do_POST that a form is from this page.
     "Referrer-Policy": "same-origin",
     "Cache-Control": "no-store",
 }
+#: Logo of GitHub, from its Octicons (MIT license, Copyright GitHub Inc.).
+_GITHUB_LOGO = (
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'
+    "M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314"
+    ".09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-."
+    "629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5."
+    "098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.25"
+    "5-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.2"
+    "25 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-."
+    "966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.65"
+    "1.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"
+    '"/></svg>')
 _GERMAN = {
     "Overview": "Übersicht", "Consumption": "Verbrauch", "Limits": "Limits", "Queue": "Warteschlange",
     "Reviews": "Reviews", "Nothing is waiting.": "Nichts wartet.", "No reviews yet.": "Noch keine Reviews.",
@@ -116,7 +128,7 @@ _GERMAN = {
     "Last time:": "Zuletzt:",
     "Repository": "Repository", "Total": "Summe", "Day": "Tag", "This page does not exist.": "Diese Seite gibt es nicht.",
     "Sign in": "Anmelden", "Sign out": "Abmelden", "Sign in with GitHub": "Mit GitHub anmelden", "Name": "Name",
-    "Password": "Passwort", "or with a password": "oder mit einem Passwort",
+    "Password": "Passwort", "or": "oder", "Sponsor": "Sponsern", "{} stars": "{} Sterne", "ClawDigger on GitHub": "ClawDigger auf GitHub",
     "The name or the password is wrong.": "Der Name oder das Passwort ist falsch.",
     "Too many wrong passwords. Wait {} seconds.": "Zu viele falsche Passwörter. Warte {} Sekunden.",
     "This sign-in has expired. Please start again.": "Diese Anmeldung ist abgelaufen. Bitte beginne noch einmal.",
@@ -131,8 +143,8 @@ _GERMAN = {
 class Frame:
     """What all pages have in common, and the page for signing in, which needs no database."""
 
-    def __init__(self, language: str, person: str = "") -> None:
-        self.language, self._person = language, person
+    def __init__(self, language: str, person: str = "", stars: int | None = None) -> None:
+        self.language, self._person, self._stars = language, person, stars
 
     def _t(self, text: str, *values: object) -> str:
         """A text of this file in the language of the reader. ``values`` are escaped."""
@@ -147,43 +159,57 @@ class Frame:
                  f'<a href="/consumption">{self._t("Consumption")}</a></nav>') if menu else ""
         person = (f'<form class="person" method="post" action="/sign-out"><span class="quiet">{_e(self._person)}</span>'
                   f'<button>{self._t("Sign out")}</button></form>') if self._person else ""
+        brand = '<strong><img src="/logo.png" alt="" width="32" height="32">ClawDigger</strong>' if menu else ""
+        header = f'<header>{brand}{links}<div class="corner">{self._project()}{person}</div></header>'
         return (
             f'<!DOCTYPE html><html lang="{self.language}"><head><meta charset="utf-8">{again}'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{title} - ClawDigger</title><link rel="stylesheet" href="/web.css"></head><body>'
-            f'<header><strong>ClawDigger</strong>{links}{person}</header><main>{body}</main></body></html>')
+            f'<title>{title} - ClawDigger</title><link rel="stylesheet" href="/web.css">'
+            f'<link rel="icon" type="image/png" href="/logo.png"></head><body>{header}<main>{body}</main></body></html>')
+
+    def _project(self) -> str:
+        """Links to the project itself. @relation(REV-059, scope=function)"""
+        stars = "" if self._stars is None else (
+            f'<a href="{project.REPOSITORY}/stargazers" aria-label="{self._t("{} stars", self._stars)}">'
+            f'★ {self._number(self._stars)}</a>')
+        links = (f'<a href="{project.REPOSITORY}" aria-label="{self._t("ClawDigger on GitHub")}">{_GITHUB_LOGO}GitHub</a>'
+                 f'{stars}<a href="{project.PAGES}">Pages</a><a href="{project.SPONSOR}">♥ {self._t("Sponsor")}</a>')
+        return f'<div class="project">{links}</div>'
+
+    def _number(self, value: float, digits: int = 0) -> str:
+        text = f"{value:,.{digits}f}"
+        return text.translate(str.maketrans(",.", ".,")) if self.language == "de" else text
 
     def sign_in(self, ways: SignIn, error: SignInError | None = None) -> str:
         """@relation(REV-057, scope=function)"""
         title = self._t("Sign in")
-        parts = [f"<h1>{title}</h1>"]
+        parts = ['<div class="card box"><img src="/logo.png" alt="" width="112" height="112"><h1>ClawDigger</h1>']
         if error:
-            parts.append(f'<p class="bad" role="alert">⚠ {self._t(str(error), *error.values)}</p>')
+            parts.append(f'<p class="alert" role="alert">{self._t(str(error), *error.values)}</p>')
+        if ways.has_password:
+            parts.append(
+                '<form method="post" action="/sign-in">'
+                f'<label>{self._t("Name")}<input name="name" autocomplete="username" autocapitalize="none" required '
+                f'autofocus></label><label>{self._t("Password")}<input name="password" type="password" '
+                f'autocomplete="current-password" required></label><button class="main">{title}</button></form>')
+        if ways.has_password and ways.github:
+            parts.append(f'<div class="or">{self._t("or")}</div>')
         if ways.github:
             # With the whole address, because GitHub sends the browser back there, and cookies belong to one name.
-            parts.append(f'<p><a class="button" href="{_e(ways.address)}{signin.START}">{self._t("Sign in with GitHub")}</a></p>')
-        if ways.has_password:
-            if ways.github:
-                parts.append(f'<h2>{self._t("or with a password")}</h2>')
-            parts.append(
-                '<form class="sign-in" method="post" action="/sign-in">'
-                f'<label>{self._t("Name")}<input name="name" autocomplete="username" autocapitalize="none" required></label>'
-                f'<label>{self._t("Password")}<input name="password" type="password" autocomplete="current-password" required>'
-                f'</label><button>{title}</button></form>')
+            parts.append(f'<a class="button github" href="{_e(ways.address)}{signin.START}">{_GITHUB_LOGO}'
+                         f'{self._t("Sign in with GitHub")}</a>')
+        parts.append("</div>")
         return self.html(title, "".join(parts), menu=False)
 
 
 class Page(Frame):
     """Builds the pages for one request."""
 
-    def __init__(self, settings: Settings, store: Store, language: str, now: float, person: str = "") -> None:
-        super().__init__(language, person)
+    def __init__(self, settings: Settings, store: Store, language: str, now: float, person: str = "",
+                 stars: int | None = None) -> None:
+        super().__init__(language, person, stars)
         self._settings, self._store, self._now = settings, store, now
         self._control = Control(settings.control)
-
-    def _number(self, value: float, digits: int = 0) -> str:
-        text = f"{value:,.{digits}f}"
-        return text.translate(str.maketrans(",.", ".,")) if self.language == "de" else text
 
     def _dollars(self, value: float) -> str:
         return f"{self._number(value, 2)} $"
@@ -626,12 +652,12 @@ def _known_host(header: str, names: tuple[str, ...]) -> bool:
 
 
 def server(settings: Settings, address: tuple[str, int], clock: Callable[[], float] = time.time,
-           ask: Send = send) -> ThreadingHTTPServer:
+           ask: Send = send, stars: Callable[[], int | None] = lambda: None) -> ThreadingHTTPServer:
     """The server, not started yet. ``ask`` sends the questions to GitHub when somebody signs in."""
     ways = SignIn(settings, clock, ask)
     if not ways.needed:
         log.warning("the web page has no sign-in: everybody who reaches it can use it, see web.sign_in")
-    style = files("clawdigger").joinpath("web.css").read_bytes()
+    style, logo = (files("clawdigger").joinpath(name).read_bytes() for name in ("web.css", "logo.png"))
     path = settings.data / "clawdigger.sqlite3"
     control = Control(settings.control)
     pages = {_address(name): name for name in settings.repositories}
@@ -711,7 +737,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             try:
                 token = ways.by_password(name, password)
             except SignInError as error:
-                return self._send(HTTPStatus.FORBIDDEN, Frame(self._language()).sign_in(ways, error))
+                return self._send(HTTPStatus.FORBIDDEN, Frame(self._language(), stars=stars()).sign_in(ways, error))
             # The browser says itself how it reaches the page, also behind a reverse proxy.
             encrypted = self.headers["Origin"].lower().startswith("https://")
             return self._go("/", signin.cookie(signin.SESSION, token, signin.LIFETIME, encrypted))
@@ -729,7 +755,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             try:
                 token = ways.begin(ways.github.finish(self._cookie(signin.STARTED), state, code))
             except SignInError as error:
-                return self._send(HTTPStatus.FORBIDDEN, Frame(self._language()).sign_in(ways, error))
+                return self._send(HTTPStatus.FORBIDDEN, Frame(self._language(), stars=stars()).sign_in(ways, error))
             return self._go("/", signin.cookie(signin.SESSION, token, signin.LIFETIME, encrypted))
 
         def do_GET(self) -> None:
@@ -737,13 +763,15 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                 return None
             if self.path == "/web.css":
                 return self._send(HTTPStatus.OK, style, "text/css")
+            if self.path == "/logo.png":
+                return self._send(HTTPStatus.OK, logo, "image/png", {"Cache-Control": "max-age=86400"})
             where = urlsplit(self.path).path
             if ways.github and where in (signin.START, signin.CALLBACK):
                 return self._sign_in_by_github()
             if ways.needed and not self._person():
                 if where != "/sign-in":
                     return self._go("/sign-in")
-                return self._send(HTTPStatus.OK, Frame(self._language()).sign_in(ways))
+                return self._send(HTTPStatus.OK, Frame(self._language(), stars=stars()).sign_in(ways))
             if ways.needed and where == "/sign-in":
                 return self._go("/")
             try:
@@ -757,7 +785,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
         def _page(self) -> tuple[HTTPStatus, str]:
             store = Store.reading(path)
             try:
-                page = Page(settings, store, self._language(), clock(), self._person())
+                page = Page(settings, store, self._language(), clock(), self._person(), stars())
                 where = urlsplit(self.path)
                 found = None
                 number = parse_qs(where.query).get("before", [""])[0]
@@ -782,7 +810,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             self.send_response(status)
             for name, value in (_HEADERS | (more or {})).items():
                 self.send_header(name, value)
-            self.send_header("Content-Type", f"{kind}; charset=utf-8")
+            self.send_header("Content-Type", f"{kind}; charset=utf-8" if kind.startswith("text/") else kind)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
