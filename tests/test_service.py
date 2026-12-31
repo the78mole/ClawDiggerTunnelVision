@@ -799,6 +799,14 @@ def test_commands_show_the_result(
     shown = capsys.readouterr().out
     assert "a/b#1" in shown
     assert "0.60 $, 1 lines" in shown
+    world.push(2, {"c.py": "a = 1\n"})
+    world.service.poll()
+    job = world.store.latest_job("a/b", 2)
+    assert job is not None
+    world.store.postpone(job, world.now + 60, "limit: 0.50 $ are left")
+    assert cli.main(["status", "--config", str(config)]) == 0
+    shown = capsys.readouterr().out
+    assert "0.50 $ are left" in shown and "limit: " not in shown
     assert cli.main(["show", "--config", str(config), "1"]) == 0
     assert "a/b#1 T?[2J" in capsys.readouterr().out
     assert cli.main(["show", "--config", str(config), "9"]) == 1

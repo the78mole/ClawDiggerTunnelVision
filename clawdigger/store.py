@@ -241,6 +241,11 @@ def waits_for_attempt(job: Mapping[str, Any]) -> bool:
     return job["attempts"] > 0 and not job["reason"].startswith(LIMIT)
 
 
+def plain(reason: str) -> str:
+    """The reason of a job as people read it, without the mark for limits."""
+    return reason.removeprefix(LIMIT)
+
+
 class StoreError(Exception):
     """The database cannot be used."""
 

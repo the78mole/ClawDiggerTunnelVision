@@ -393,6 +393,15 @@ def test_waiting_review_is_started(site: Site) -> None:
     assert "Webseite" in site.get("/repositories/a/b", "de")[1]
 
 
+def test_mark_for_limits_is_not_shown(site: Site) -> None:
+    """@relation(REV-072, scope=function)"""
+    job = site.job(1)
+    site.store.postpone(job, NOW + 60, "limit: 0.50 $ are left")
+    for path in ("/", f"/jobs/{job.id}"):
+        _, page = site.get(path)
+        assert "0.50 $ are left" in page and "limit: " not in page and "Start now" not in page
+
+
 def test_reviews_without_the_button(site: Site) -> None:
     site.job(1, requested=True)
     site.job(2, ready_at=NOW - 1)  # only others are first

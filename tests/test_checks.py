@@ -241,7 +241,8 @@ def test_limit_after_a_failed_attempt(world: World, checks: Checks) -> None:
     assert job.reason.startswith("limit: ")
     assert not can_start_now(vars(job), world.now)
     world.service.poll()
-    assert "at once" not in checks.runs[0][2].summary
+    summary = checks.runs[0][2].summary
+    assert "at once" not in summary and "are left" in summary and "limit: " not in summary
 
 
 @pytest.mark.parametrize(("change", "expected"), [

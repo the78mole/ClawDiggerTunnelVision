@@ -31,7 +31,7 @@ from clawdigger.github import Send, send
 from clawdigger.publish import confidential
 from clawdigger.settings import Settings
 from clawdigger.signin import SignIn, SignInError
-from clawdigger.store import WEB_PAGE, Job, Store, StoreError, can_start_now
+from clawdigger.store import WEB_PAGE, Job, Store, StoreError, can_start_now, plain
 
 log = logging.getLogger("clawdigger")
 
@@ -267,7 +267,7 @@ class Page(Frame):
         for job in self._store.queue():
             when = self._t("from {}", self._time(job.ready_at)) if job.state == "waiting" else ""
             rows.append([self._pull(job.id, job.repository, job.number, job.title), self._t(job.state),
-                         " · ".join(filter(None, (when, _e(job.reason)))) + self._start(job)])
+                         " · ".join(filter(None, (when, _e(plain(job.reason))))) + self._start(job)])
         if not rows:
             return f'<p class="quiet">{self._t("Nothing is waiting.")}</p>'
         return self._table(("Pull request", "State", "Next step"), rows)
@@ -289,7 +289,7 @@ class Page(Frame):
         rows = []
         for row in found[:PAGE]:
             done = row["state"] == "done"
-            result = self._t(row["state"]) + (f": {_e(row['reason'])}" if row["reason"] else "")
+            result = self._t(row["state"]) + (f": {_e(plain(row['reason']))}" if row["reason"] else "")
             if done:
                 count = self._t("{} finding" if row["findings"] == 1 else "{} findings", row["findings"])
                 result = f"{self._verdict(row['verdict'])}<br>{count}"
@@ -395,7 +395,7 @@ class Page(Frame):
                     + form.format(self._button(f"start-{job.id}", "Start") + self._button(f"stop-{job.id}", "Do not start"))
                     + f'<p class="quiet">{text}</p>{self._limits()}')
         when = f" {self._t('from {}', self._time(job.ready_at))}" if job.state == "waiting" else ""
-        reason = f": {_e(job.reason)}" if job.reason else ""
+        reason = f": {_e(plain(job.reason))}" if job.reason else ""
         so_far = self._t("{} of {} parts are finished, {} of about {}.", count["done"], count["total"],
                          self._dollars(self._store.cost(job)), self._dollars(job.estimate))
         stop = form.format(self._button(f"stop-{job.id}", "Stop")) if count["open"] else ""
@@ -406,7 +406,7 @@ class Page(Frame):
         job: Job | None = self._store.latest_job(name, 0)
         if job is None:
             return ""
-        reason = f": {_e(job.reason)}" if job.reason else ""
+        reason = f": {_e(plain(job.reason))}" if job.reason else ""
         return (f'<p>{self._t("Last time:")} <a href="/jobs/{job.id}">{self._time(job.created)}</a>, '
                 f'{self._t(job.state)}{reason}</p>')
 
@@ -459,7 +459,7 @@ class Page(Frame):
             parts = [f'<h1>{name}</h1><p><a href="{_address(job.repository)}">{_e(job.repository)}</a></p>']
         review = self._store.review(number)
         if review is None:
-            reason = f": {_e(job.reason)}" if job.reason else ""
+            reason = f": {_e(plain(job.reason))}" if job.reason else ""
             when = f" {self._t('from {}', self._time(job.ready_at))}" if job.state == "waiting" else ""
             parts.append(f"<p>{self._t(job.state)}{when}{reason}</p>{self._start(job)}")
             return self.html(name, "".join(parts), refresh=60 if job.state in ("waiting", "running", "batch") else 0)

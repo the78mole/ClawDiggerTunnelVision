@@ -34,7 +34,7 @@ from clawdigger.settings import (
 )
 from clawdigger.signin import MIN_PASSWORD, hash_of
 from clawdigger.snapshot import Snapshot, SnapshotError
-from clawdigger.store import Store, StoreError
+from clawdigger.store import Store, StoreError, plain
 
 CONFIG = Path(os.environ.get("CLAWDIGGER_CONFIG", "/etc/clawdigger/clawdigger.yml"))
 _SAMPLES = ("a.py", "a.sh", ".github/workflows/a.yml", "Dockerfile", "a.js", "a.c", "a.cpp", "a.html", "a.json",
@@ -207,7 +207,7 @@ def _status(args: argparse.Namespace) -> int:
     print()
     for job in store.jobs():
         found = store.review(job.id)
-        more = f"{found['dollars']:.2f} $, {found['lines']} lines" if found else job.reason
+        more = f"{found['dollars']:.2f} $, {found['lines']} lines" if found else plain(job.reason)
         if job.state == "waiting":
             more = f"from {_time(job.ready_at)} {more}"
         post = store.post(job.id)
