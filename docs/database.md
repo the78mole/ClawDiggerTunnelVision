@@ -120,7 +120,7 @@ erDiagram
   - `marker` is a random text that separates foreign text in the prompts. `batch_since` is set if the
     review uses the Batch API.
 - **`commands`**: comments whose command is done, so that none is carried out twice. `comment` is the
-  ID of the comment on GitHub. `command` and `author` are empty if the command was refused, or is
+  ID of the comment on GitHub. For a review started on the web page it is the negative ID of the job. `command` and `author` are empty if the command was refused, or is
   older than these columns.
 - **`notes`**: short answers that wait to be written into a pull request. They are deleted afterwards.
 - **`told`**: which notes about a limit a pull request has had since its last review, so that

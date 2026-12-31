@@ -121,7 +121,8 @@ erDiagram
   - `marker` ist ein zufälliger Text, der fremden Text in den Prompts abgrenzt. `batch_since` ist gesetzt,
     wenn das Review die Batch API nutzt.
 - **`commands`**: Kommentare, deren Befehl erledigt ist, damit keiner doppelt ausgeführt wird. `comment` ist
-  die ID des Kommentars auf GitHub. `command` und `author` sind leer, wenn der Befehl abgelehnt wurde oder
+  die ID des Kommentars auf GitHub, bei einem auf der Webseite gestarteten Review die negative ID des
+  Auftrags. `command` und `author` sind leer, wenn der Befehl abgelehnt wurde oder
   älter als diese Spalten ist.
 - **`notes`**: kurze Antworten, die noch in einen Pull Request geschrieben werden. Danach werden sie gelöscht.
 - **`told`**: welche Hinweise auf ein Limit ein Pull Request seit seinem letzten Review schon bekommen
