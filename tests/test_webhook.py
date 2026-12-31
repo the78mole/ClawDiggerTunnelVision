@@ -102,6 +102,7 @@ def test_unsigned_requests_have_no_effect(receiver: Receiver) -> None:
     ("issue_comment", COMMENT | {"issue": {}}, False),
     ("ping", {"zen": "x"}, False),
     ("pull_request", event(name="other/repo/x"), False),
+    ("pull_request", event(name="-" * 200_000), False),
     ("pull_request", event(repository=None), False),
     ("pull_request", event(repository={"full_name": 1}), False),
     ("pull_request", event(action=["opened"]), False),  # type: ignore[arg-type]
