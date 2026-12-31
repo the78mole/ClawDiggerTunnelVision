@@ -444,6 +444,19 @@ class Store:
             "UPDATE jobs SET requested = 1, ready_at = ?, comment = ? "
             "WHERE id = ? AND batch_since IS NOT NULL AND state IN ('batch', 'running')", (now, comment, job.id)).rowcount > 0
 
+    def shorten(self, repository: str, number: int, ready_at: float, answered: bool) -> bool:
+        """Lets the automatic review of a pull request that only waits for further pushes start at ``ready_at``.
+
+        Waits for a limit or another attempt have a reason and stay. ``True``: it still waits for longer than that.
+        """
+        condition = ("repository = ? AND number = ? AND state = 'waiting' AND reason = '' AND NOT requested "
+                     "AND ready_at > ?")
+        if answered:
+            self._db.execute(f"UPDATE jobs SET ready_at = ? WHERE {condition}", (ready_at, repository, number, ready_at))
+            return False
+        return self._db.execute(f"SELECT 1 FROM jobs WHERE {condition}",
+                                (repository, number, ready_at)).fetchone() is not None
+
     def postpone(self, job: Job, ready_at: float, reason: str, attempts: int | None = None) -> None:
         self._db.execute(
             f"UPDATE jobs SET state = {_WAITING}, ready_at = ?, reason = ?, attempts = ? WHERE id = ?",

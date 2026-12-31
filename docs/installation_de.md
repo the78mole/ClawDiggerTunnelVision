@@ -165,7 +165,9 @@ einer Stunde. Ohne das Recht funktioniert alles andere genauso.
 ### Nach einem Push
 
 Ein Push nach einem Review startet ein weiteres, wieder erst fünf Minuten nach dem letzten
-Push. Gelesen wird nur der neue Teil, ohne das, was aus dem Ziel-Branch kam. Dazu sieht der
+Push. Sobald jeder offene Befund auf GitHub eine Antwort hat oder seine Unterhaltung geschlossen
+ist, reicht eine Minute (`quiet_minutes_answered`). Antworten bemerkt der Dienst, wenn er GitHub
+fragt, einmal pro Minute. Gelesen wird nur der neue Teil, ohne das, was aus dem Ziel-Branch kam. Dazu sieht der
 Dienst nach jedem Befund, der noch offen ist:
 
 - **Behoben:** Der Kommentar an der Zeile bekommt den Vermerk „Behoben mit Commit …“ mit dem
@@ -230,7 +232,8 @@ Request und nennt den Befehl, der es trotzdem startet.
 
 Ohne Webhooks fragt der Dienst GitHub einmal pro Minute. Mit ihnen meldet GitHub Neues selbst:
 Ein Befehl wie `@clawdigger review` wirkt dann nach Sekunden. Automatische Reviews warten
-weiterhin `quiet_minutes` nach dem letzten Push.
+weiterhin `quiet_minutes` nach dem letzten Push, oder kürzer, sobald
+[alle Befunde beantwortet sind](#nach-einem-push).
 
 Du brauchst einen Namen im Internet und einen Reverse Proxy mit HTTPS. Ein eigener Container
 empfängt die Webhooks. Er prüft die Signatur von GitHub und sagt dem Dienst nur, in welchem

@@ -47,6 +47,7 @@ class Board:
         github.remarks = lambda _repository, _number: self.placed
         self.placed: list[Placed] = []
         self.closed: dict[int, str] = {}
+        self.answered: set[int] = set()
         self.may_close = True
         self.seen: list[int] = []
 
@@ -86,7 +87,8 @@ class Board:
         self.done = [replace(post, text=text) if post.id == review else post for post in self.done]
 
     def conversations(self, _repository: str, _number: int) -> dict[int, Conversation]:
-        return {post.id: Conversation(f"T{post.id}", post.id in self.closed, self.closed.get(post.id, ""))
+        return {post.id: Conversation(f"T{post.id}", post.id in self.closed, self.closed.get(post.id, ""),
+                                      post.id in self.answered)
                 for post in self.placed}
 
     def close_conversation(self, _repository: str, conversation: str) -> None:
@@ -314,6 +316,52 @@ def test_list_follows_the_conversations(world: World, board: Board) -> None:
     job = world.store.latest_job("a/b", 1)
     post = job and world.store.post(job.id)
     assert post is not None and post["attempts"] == 0
+
+
+def test_push_waits_less_once_all_findings_are_answered(world: World, board: Board) -> None:
+    """@relation(REV-071, scope=function)"""
+    found(world, finding(), finding(title="Second"))
+    first, second = (post.id for post in board.placed)
+
+    def wait() -> float:
+        world.service.poll()
+        while world.service.work():  # writes the list again after a conversation was closed
+            pass
+        job = world.store.latest_job("a/b", 1)
+        assert job is not None and job.state == "waiting"
+        return job.ready_at - world.now
+
+    world.push(1, {"c.py": "c = 1\n"})
+    assert wait() == 300
+    board.answered.add(first)
+    world.now += 60
+    assert wait() == 240  # one finding still has no answer
+    board.closed[second] = "someone"
+    assert wait() == 60
+    world.now += 30
+    assert wait() == 30  # another look does not start the time again
+    world.push(1, {"c.py": "c = 2\n"})
+    assert wait() == 60
+    job = world.store.latest_job("a/b", 1)
+    assert job is not None
+    world.store.postpone(job, world.now + 1800, "a limit")
+    assert wait() == 1800
+
+
+def test_answers_are_looked_for_every_minute_despite_webhooks(world: World, board: Board) -> None:
+    """@relation(REV-071, scope=function)"""
+    found(world, finding())
+    world.service.poll()
+    while world.service.work():
+        pass
+    world.push(1, {"c.py": "c = 1\n"})
+    world.service._woken_at["a/b"] = world.now
+    world.service.poll()
+    board.answered.add(board.placed[0].id)
+    world.now += 60
+    world.service.poll()
+    job = world.store.latest_job("a/b", 1)
+    assert job is not None and job.ready_at == world.now + 60
 
 
 def test_change_of_a_conversation_during_the_next_review(world: World, board: Board) -> None:
@@ -604,11 +652,11 @@ class Server:
             return {"errors": [{"type": "FORBIDDEN"}]} if sent["variables"]["id"] == "T9" else {"data": {}}
         if path == "/graphql":
             more = sent["variables"]["after"] is None
-            nodes = [{"id": "T1", "isResolved": True, "resolvedBy": {"login": "x"}, "comments": {"nodes": [
+            nodes = [{"id": "T1", "isResolved": True, "resolvedBy": {"login": "x"}, "comments": {"totalCount": 1, "nodes": [
                 {"url": "https://github.com/a/b/pull/3#discussion_r5097545801"}]}}] if more else [
-                {"id": "T2", "isResolved": False, "resolvedBy": None, "comments": {"nodes": [
+                {"id": "T2", "isResolved": False, "resolvedBy": None, "comments": {"totalCount": 2, "nodes": [
                     {"url": "https://github.com/a/b/pull/3#discussion_r6"}]}},
-                {"id": "T3", "isResolved": False, "resolvedBy": None, "comments": {"nodes": []}}]
+                {"id": "T3", "isResolved": False, "resolvedBy": None, "comments": {"totalCount": 0, "nodes": []}}]
             return {"data": {"repository": {"pullRequest": {"reviewThreads": {
                 "pageInfo": {"hasNextPage": more, "endCursor": "c"}, "nodes": nodes}}}}}
         if "/compare/" in path:
@@ -659,7 +707,7 @@ def test_conversations(key: str) -> None:
     server = Server()
     github = GitHub("https://github.com", 7, key, server)
     assert github.conversations("a/b", 3) == {
-        5097545801: Conversation("T1", True, "x"), 6: Conversation("T2", False, "")}
+        5097545801: Conversation("T1", True, "x"), 6: Conversation("T2", False, "", True)}
     github.close_conversation("a/b", "T1")
     github.rewrite_review("a/b", 3, 8, "text")
     assert [(method, path) for method, path, token, _ in server.calls if token == "Bearer closes"] == [("POST", "/graphql")]

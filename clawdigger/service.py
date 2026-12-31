@@ -233,7 +233,7 @@ class Service:
                 if ask:
                     self._listen(repository)
                 self._show_checks(repository)
-                self._follow(repository, pulls)
+                settled = self._follow(repository, pulls) and settled
         except (PlatformError, KeyError, TypeError) as error:
             log.error("%s: %s", repository, error if isinstance(error, PlatformError) else repr(error))
             return
@@ -279,22 +279,31 @@ class Service:
                 self._tell_pause(added)
         return pulls, settled
 
-    def _follow(self, repository: str, pulls: list[Pull]) -> None:
+    def _follow(self, repository: str, pulls: list[Pull]) -> bool:
         """Writes the list of findings again after somebody has closed or opened a conversation.
 
         GitHub does not say so in the list of pull requests, so every one with findings is asked for. This asks no model.
 
-        @relation(REV-054, scope=function)
+        A review that waits for further pushes comes sooner if every open finding has an answer. Gives whether nothing is
+        left that only another look finds: no webhook tells of an answer.
+
+        @relation(REV-054, REV-071, scope=function)
         """
+        settled = True
+        soon = self._clock() + 60 * self._settings.quiet_minutes_answered
         for pull in pulls:
             shown = self._store.last_list(repository, pull.number)
             if shown is None or shown["conversations"] == "{}":
                 continue
             before = json.loads(shown["conversations"] or "null")
-            if before is None or before != _closed(before, self._platform.conversations(repository, pull.number)):
+            talks = self._platform.conversations(repository, pull.number) if before else {}
+            if before and self._store.shorten(repository, pull.number, soon, _answered(before, talks)):
+                settled = False
+            if before is None or before != _closed(before, talks):
                 log.info("%s#%d: conversations were closed or opened, the list of findings is written again",
                          repository, pull.number)
                 self._store.renew_post(shown["job"], self._clock())
+        return settled
 
     def _may_be_reviewed(self, repository: str, pull: Pull) -> tuple[bool, str]:
         """Also gives the group of the author, which decides about batches.
@@ -1043,6 +1052,12 @@ class Service:
 def _closed(comments: Iterable[str], conversations: dict[int, Conversation]) -> dict[str, bool]:
     """Whether the conversations of these comments are closed. Keys of JSON are texts."""
     return {comment: int(comment) in conversations and conversations[int(comment)].closed for comment in comments}
+
+
+def _answered(comments: Iterable[str], conversations: dict[int, Conversation]) -> bool:
+    """Whether somebody has replied in each of these conversations or closed it. This service never replies there."""
+    talks = [conversations.get(int(comment)) for comment in comments]
+    return all(talk is not None and (talk.closed or talk.answered) for talk in talks)
 
 
 def _help(t: publish.Texts, slug: str) -> str:

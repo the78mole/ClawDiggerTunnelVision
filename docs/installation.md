@@ -161,6 +161,8 @@ hour. Without it, everything else works all the same.
 ### After a push
 
 A push after a review starts another one, again when nothing was pushed for five minutes.
+Once every open finding on GitHub has a reply or its conversation is closed, one minute is enough
+(`quiet_minutes_answered`). The service notices replies when it asks GitHub, once a minute.
 It reads only the new part, without what came from the target branch, and looks at every
 finding that still stands:
 
@@ -223,7 +225,7 @@ request, with the command that starts it all the same.
 
 Without webhooks, the service asks GitHub once a minute. With them, GitHub reports news itself:
 a command such as `@clawdigger review` then works within seconds. Automatic reviews still wait
-`quiet_minutes` after the last push.
+`quiet_minutes` after the last push, or less once [all findings are answered](#after-a-push).
 
 You need a name on the internet and a reverse proxy with HTTPS. A container of its own receives
 the webhooks. It checks the signature of GitHub and only tells the service which repository to

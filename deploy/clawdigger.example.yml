@@ -92,6 +92,8 @@ repositories:
 # Seconds between two questions to GitHub, and minutes without a push before a review.
 # poll_seconds: 60
 # quiet_minutes: 5
+# Shorter, once every open finding of the last review has a reply or is closed.
+# quiet_minutes_answered: 1
 
 # Fits to compose.yml.
 data: /data

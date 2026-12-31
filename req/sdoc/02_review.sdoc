@@ -1380,6 +1380,29 @@ RELATIONS:
   VALUE: REV-042
 
 [REQUIREMENT]
+MID: 1706602519d747028f5915a9d2905310
+UID: REV-071
+STATUS: Verified
+STAGE: Base
+TITLE: Shorter wait once all findings are answered
+STATEMENT: >>>
+Once every open finding that stands as a comment in a pull request has a reply or its conversation is closed, the automatic review after a push must wait for a shorter, separately configurable time, by default one minute.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026.
+<<<
+COMMENT: >>>
+[DE] Kürzere Wartezeit, sobald alle Befunde beantwortet sind
+
+Aussage: Sobald jeder offene Befund, der als Kommentar im Pull Request steht, eine Antwort hat oder seine Unterhaltung geschlossen ist, muss das automatische Review nach einem Push eine kürzere, eigens einstellbare Zeit warten, in der Vorgabe eine Minute.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-005
+
+[REQUIREMENT]
 MID: ba746c58a23543b498b41f13a9f1b9e7
 UID: REV-055
 STATUS: Verified

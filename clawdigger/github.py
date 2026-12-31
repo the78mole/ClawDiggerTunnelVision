@@ -51,7 +51,7 @@ API_VERSION = "2022-11-28"
 _CONVERSATIONS = """query($owner: String!, $name: String!, $number: Int!, $after: String) {
   repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $after) {
     pageInfo { hasNextPage endCursor }
-    nodes { id isResolved resolvedBy { login } comments(first: 1) { nodes { url } } } } } } }"""
+    nodes { id isResolved resolvedBy { login } comments(first: 1) { totalCount nodes { url } } } } } } }"""
 _CLOSE = "mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }"
 _MAX_PAGES = 20
 
@@ -220,7 +220,7 @@ class GitHub:
                     if comments := thread["comments"]["nodes"]:
                         by = (thread["resolvedBy"] or {}).get("login", "")
                         found[int(comments[0]["url"].rpartition("discussion_r")[2])] = Conversation(
-                            thread["id"], thread["isResolved"], by)
+                            thread["id"], thread["isResolved"], by, thread["comments"]["totalCount"] > 1)
                 page = threads["pageInfo"]
             except (KeyError, TypeError, ValueError) as error:
                 raise PlatformError(f"no usable answer about conversations: {str(answer)[:300]}") from error

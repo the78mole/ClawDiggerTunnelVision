@@ -81,6 +81,7 @@ class Conversation:
     id: str
     closed: bool
     by: str  # who has closed it
+    answered: bool = False  # whether there is a comment after the first one
 
 
 @dataclass(frozen=True)
