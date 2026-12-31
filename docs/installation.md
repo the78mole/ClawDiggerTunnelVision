@@ -23,7 +23,7 @@ web address.
 
    | Permission | Access |
    | --- | --- |
-   | Contents | Read-only |
+   | Contents | Read-only (Read and write only to [close conversations](#after-a-push) and to [propose a settings file](#activate-repositories)) |
    | Pull requests | Read and write (Read-only is enough as long as nothing is published) |
    | Issues | Read and write (optional, for the result of a [whole repository](#review-of-a-whole-repository), and for the 👀 on [commands](#commands-in-a-pull-request) if GitHub refuses it otherwise) |
    | Checks | Read and write (optional, shows the [state of a review](#state-among-the-checks)) |
@@ -187,8 +187,8 @@ reviews off. A single one is then possible with `@clawdigger review` in the pull
 
 **Close conversations (optional):** GitHub only lets an app resolve a conversation if it may
 write code. If you want that, set *Contents: Read and write* in the app and accept it for the
-installation. The service uses this right for nothing else: git and all other requests keep
-their smaller tokens. But whoever gets hold of the private key of the app could then push code.
+installation. The service only uses this right for that and to [propose a settings
+file](#activate-repositories): git and all other requests keep their smaller tokens. But whoever gets hold of the private key of the app could then push code.
 Protect your main branch with a rule that also holds for apps. Without the right, the
 conversations stay open.
 
@@ -311,7 +311,7 @@ CLAWDIGGER_WEB_PORT=8080
 After `docker compose up -d`, the page is at `http://192.168.1.20:8080`.
 
 **By default there is no sign-in:** everyone who reaches this address reads the findings, also
-those of private repositories, can pause repositories, can start
+those of private repositories, can activate and pause repositories, can start
 waiting reviews at once and [reviews of whole repositories](#review-of-a-whole-repository), which cost money up to your
 limits. Switch on the [sign-in](#sign-in-on-the-web-page), and all the same never enter an
 address that is open to the internet. The page runs in a container of its own without the keys
@@ -320,7 +320,8 @@ of the service, which can only read the database.
 The links in the upper right corner lead to ClawDigger's own repository. For the number of stars
 the container asks GitHub at most every six hours; without access to the internet it is left out.
 
-*Repositories* lists the repositories of `clawdigger.yml`. *Details* shows which commands ran
+*Repositories* lists the repositories of `clawdigger.yml` and all others in which the GitHub App is
+installed, see [Activate repositories](#activate-repositories). *Details* shows which commands ran
 how often, who started them, with which models and at what cost. Reviews that were
 ordered before this was recorded stand there as *not recorded*.
 
@@ -335,12 +336,32 @@ Under *Details* you can also **pause** a repository:
 - When you end the pause, the reviews that were left out in open pull requests start by
   themselves, within the limits. Commands have to be written again.
 
-The comments only appear in repositories in the list `publish`. If you installed ClawDigger
-before the page could pause or review whole repositories, take over `compose.yml` once more:
+The comments only appear in repositories in which the service writes. If you installed ClawDigger
+before the page could pause or activate repositories or review whole ones, take over `compose.yml` once more:
 the web page and the service both write to the volume `control`.
 
 For a name such as `clawdigger.lan` instead of the IP address, add it to
 `clawdigger.yml`: `web: {names: [clawdigger.lan]}`.
+
+### Activate repositories
+
+Install the GitHub App in another repository, and it appears under *Repositories* by itself,
+at the latest after ten minutes or at once with *Update the list*. It is **not activated** at first:
+the service reviews nothing there, writes nothing and costs nothing. On the page you choose:
+
+- **Activate:** as if the repository stood under `repositories` and `publish` in `clawdigger.yml`.
+- **Activate, but write nothing on GitHub** (under *Details*): the results only stand on the page.
+- **Deactivate:** ends both. A review that has begun is still finished, but not written any more.
+
+It takes effect within about a minute, without a restart. Pull requests that are open at that time
+are only reviewed after a command. The repositories in `clawdigger.yml` stay active as before, the
+page can only pause them. The choice is kept in the volume `control`.
+
+When you activate a repository without a `.clawdigger.yml`, the service opens **one pull request**
+that adds the file. All settings in it are commented out. If you close it, the service does not
+open another one. For this, the app needs *Contents* and *Pull requests: Read and write*. Without
+these rights, *Details* shows a link to create the file on GitHub, as for repositories
+from `clawdigger.yml` and those where nothing is written.
 
 ### Sign-in on the web page
 
@@ -460,7 +481,7 @@ Both can be combined. What applies to every review of a whole repository:
 - With the additional rules for `kicad`, schematics and boards count with the size of their
   description in words, so larger ones are reviewed, too.
 
-In repositories in the list `publish`, the result becomes an **issue**. In a public repository,
+In repositories in which the service writes, the result becomes an **issue**. In a public repository,
 everybody can read it. So findings that could be security holes are not in it: the issue only
 says that there are some. When in doubt, a finding counts as one. They go into a private draft
 under *Security*, *Advisories*, which only the administrators of the repository and people they

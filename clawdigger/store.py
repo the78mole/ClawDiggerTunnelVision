@@ -361,6 +361,19 @@ class Store:
     def add_repository(self, repository: str, now: float) -> None:
         self._db.execute("INSERT OR IGNORE INTO repositories (name, first_seen) VALUES (?, ?)", (repository, now))
 
+    def leave(self, repository: str, reason: str) -> bool:
+        """Ends what has not begun. If nothing else is open, it also forgets that the repository is known and gives
+        ``True``."""
+        with self._transaction():
+            self._db.execute(
+                "UPDATE jobs SET state = 'skipped', reason = ? WHERE repository = ? AND number > 0 AND state = 'waiting' "
+                "AND NOT EXISTS (SELECT 1 FROM answers WHERE job = jobs.id)", (reason, repository))
+            if self._db.execute("SELECT 1 FROM jobs WHERE repository = ? AND state IN ('waiting', 'running', 'batch')",
+                                (repository,)).fetchone():
+                return False
+            self._db.execute("DELETE FROM repositories WHERE name = ?", (repository,))
+            return True
+
     # Commands in comments --------------------------------------------------
 
     def comments_until(self, repository: str) -> str:

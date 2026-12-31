@@ -1,21 +1,52 @@
-"""What the web page and the service have to tell each other: what a person has set there, and known accounts.
+"""What the web page and the service have to tell each other: what a person has set there, known accounts, and the
+repositories in which the GitHub App is installed.
 
 A folder of its own with small files, so the web page needs no write access to the database.
 
-@relation(REV-049, REV-052, REV-058, REV-072, PROP-016, PROP-042, scope=file)
+@relation(REV-049, REV-052, REV-058, REV-072, REV-079, REV-080, REV-081, PROP-016, PROP-042, PROP-045, scope=file)
 """
 
 from __future__ import annotations
 
 import contextlib
+import json
 import logging
 import os
 import tempfile
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import quote
+from typing import Any
+from urllib.parse import quote, unquote
+
+from clawdigger.settings import Settings
 
 log = logging.getLogger("clawdigger")
+
+#: What a person has chosen for a repository: reviews also in the pull requests, or only on the web page.
+PUBLISH, QUIET = "publish", "quiet"
+_ENDED = " ended"
+
+
+@dataclass(frozen=True)
+class Found:
+    """The repositories in which the GitHub App is installed, with their default branches."""
+
+    at: float = 0.0
+    branches: Mapping[str, str] | None = None  # None: GitHub has never answered
+    error: str = ""  # of the last attempt
+
+    def has(self, repository: str) -> bool:
+        return repository.lower() in {name.lower() for name in self.branches or {}}
+
+
+@dataclass(frozen=True)
+class Setup:
+    """The settings file in a repository. Without ``exists`` and ``pull``, a person has to create it."""
+
+    exists: bool = False
+    pull: str = ""  # address of the pull request that adds it
+    refused: str = ""  # why there is none
 
 
 class Control:
@@ -43,6 +74,76 @@ class Control:
 
     def end_pause(self, repository: str) -> None:
         self._pause(repository).unlink(missing_ok=True)
+
+    # Repositories of the GitHub App: the service writes the list, the web page can ask for a new one ---
+
+    def found(self) -> Found:
+        data = self._read("found")
+        return Found(**data) if data else Found()
+
+    def keep_found(self, found: Found) -> None:
+        self._write("found", json.dumps(vars(found)))
+
+    def search(self) -> None:
+        (self._folder / "search").touch()
+
+    @property
+    def is_searching(self) -> bool:
+        return (self._folder / "search").exists()
+
+    def finish_search(self) -> None:
+        (self._folder / "search").unlink(missing_ok=True)
+
+    # Activated repositories: one file each. It stays when somebody ends that, so the service can clean up ---
+
+    def activated(self) -> dict[str, str]:
+        """The repositories that are active because of the web page, with ``PUBLISH`` or ``QUIET``."""
+        return {name: state for name, state in self._activations().items() if not state.endswith(_ENDED)}
+
+    def deactivated(self) -> dict[str, str]:
+        """Those that were active before, with the same choice."""
+        return {name: state.removesuffix(_ENDED) for name, state in self._activations().items() if state.endswith(_ENDED)}
+
+    def activate(self, repository: str, choice: str) -> None:
+        self.end_pause(repository)
+        self._write(f"active-{quote(repository, safe='')}", choice)
+
+    def deactivate(self, repository: str) -> None:
+        self.finish_order(repository)
+        if choice := self.activated().get(repository):
+            self._write(f"active-{quote(repository, safe='')}", choice + _ENDED)
+
+    def _activations(self) -> dict[str, str]:
+        found = {}
+        for path in sorted(self._folder.glob("active-*")):
+            state = path.read_text(encoding="ascii", errors="replace")
+            if state.removesuffix(_ENDED) in (PUBLISH, QUIET):
+                found[unquote(path.name.removeprefix("active-"))] = state
+        return found
+
+    # Settings files in the repositories ------------------------------------
+
+    def setup(self, repository: str) -> Setup | None:
+        """``None``: the service has not looked yet."""
+        data = self._read(f"setup-{quote(repository, safe='')}")
+        return Setup(**data) if data else None
+
+    def keep_setup(self, repository: str, setup: Setup) -> None:
+        self._write(f"setup-{quote(repository, safe='')}", json.dumps(vars(setup)))
+
+    def _read(self, name: str) -> dict[str, Any]:
+        """Without a usable file, it is as if there were none. The service then writes it again."""
+        try:
+            data = json.loads((self._folder / name).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def _write(self, name: str, text: str) -> None:
+        """Nobody ever sees half of it."""
+        new = self._folder / f"new-{name}"
+        new.write_text(text, encoding="utf-8")
+        os.replace(new, self._folder / name)
 
     # Orders for a review of the whole repository: one line per repository ---
 
@@ -148,6 +249,33 @@ class Control:
 
     def _pause(self, repository: str) -> Path:
         return self._folder / f"pause-{quote(repository, safe='')}"
+
+
+class Repositories:
+    """Where the service is active: the repositories of its settings, and those that were activated on the web page."""
+
+    def __init__(self, settings: Settings, control: Control) -> None:
+        self._settings, self._control = settings, control
+        self._fixed = {name.lower() for name in settings.repositories}
+
+    def is_fixed(self, repository: str) -> bool:
+        """Whether the settings contain it. Then the web page can only pause it."""
+        return repository.lower() in self._fixed
+
+    def active(self) -> tuple[str, ...]:
+        return (*self._settings.repositories, *(name for name in self._control.activated() if not self.is_fixed(name)))
+
+    def inactive(self) -> tuple[str, ...]:
+        """The other ones in which the GitHub App is installed."""
+        active = {name.lower() for name in self.active()}
+        return tuple(name for name in sorted(self._control.found().branches or {}, key=str.lower)
+                     if name.lower() not in active)
+
+    def publishes(self, repository: str) -> bool:
+        """Whether the service writes there."""
+        if self.is_fixed(repository):
+            return repository in self._settings.publish
+        return self._control.activated().get(repository) == PUBLISH
 
 
 def _number_in(path: Path) -> int | None:

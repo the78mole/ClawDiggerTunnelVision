@@ -118,7 +118,16 @@ class Platform(Protocol):
         Those of issues are among them, or a long list of them would hide where to go on.
         """
 
-    # Only these functions write, and only for repositories in ``publish``.
+    def installed(self) -> dict[str, str]:
+        """All repositories to which this service has access, with the names of their default branches."""
+
+    # Only these functions write, and only for repositories in which the service may.
+
+    def propose_file(self, repository: str, path: str, text: str, branch: str, title: str, body: str) -> str:
+        """Opens a pull request that adds a file, and gives its address.
+
+        If there ever was one from ``branch``, also a closed one, it gives that instead.
+        """
 
     def own_name(self) -> str:
         """The author of what this service writes."""

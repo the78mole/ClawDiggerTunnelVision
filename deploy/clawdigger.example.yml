@@ -11,7 +11,8 @@ github:
 anthropic:
   api_key_file: /run/secrets/anthropic-api-key
 
-# Only these repositories are reviewed. The app must be installed there.
+# These repositories are reviewed. The app must be installed there. Others in which it is
+# installed can be activated on the web page.
 repositories:
   - owner/name
 

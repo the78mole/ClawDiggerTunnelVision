@@ -1,10 +1,12 @@
 """The service: asks GitHub for pull requests, keeps a queue and works it off.
 
-It writes to its own database, and comments to the repositories in ``publish``.
+It writes to its own database, and comments to the repositories in ``publish`` or activated for that
+on the web page.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import math
@@ -26,9 +28,10 @@ from clawdigger import (
     mirror,
     output,
     publish,
+    starter,
     whole,
 )
-from clawdigger.control import Control
+from clawdigger.control import PUBLISH, Control, Found, Repositories, Setup
 from clawdigger.platform import (
     Conversation,
     Platform,
@@ -84,6 +87,9 @@ ORDER_POLL = 5
 #: Seconds between two regular looks at a repository as long as webhooks arrive. GitHub does not repeat a lost one.
 FALLBACK_POLL = 600
 
+#: Seconds between two questions for the repositories of the GitHub App, and for the settings file of one that has none.
+FIND_POLL = 600
+
 #: Seconds after the last webhook from which the service relies on its own looks again.
 WEBHOOKS_TRUSTED = 24 * 3600.0
 
@@ -111,6 +117,9 @@ PAUSED = "the repository is paused"
 
 #: Reason of a review of a whole repository that a person has stopped.
 STOPPED = "stopped on the web page"
+
+#: Reason of a job that ended because somebody has deactivated its repository.
+INACTIVE = "the repository is not active any more"
 
 #: The same if the parts that had begun were not finished either.
 ABORTED = "stopped at once on the web page"
@@ -201,6 +210,9 @@ class Service:
         self._provider = provider
         self._clock = clock
         self._control = Control(settings.control)
+        self._repositories = Repositories(settings, self._control)
+        self._find_at = 0.0
+        self._setup_at: dict[str, float] = {}
         self._wake = Wake(settings.wake)
         self._woken_at: dict[str, float] = {}
         self._look_at: dict[str, float] = {}
@@ -212,6 +224,91 @@ class Service:
         self._reports: dict[tuple[int, int], list[analysers.Report]] = {}
         self._check = checkers.remote(settings.checkers) if settings.checkers else analysers.check_here
 
+    # Finding and activating repositories ---------------------------------
+
+    def find(self) -> None:
+        """Brings the list of repositories for the web page up to date, regularly and when a person asks for it.
+
+        New ones are only shown. The service does nothing there until a person activates them.
+
+        @relation(REV-079, REV-080, REV-081, PROP-045, scope=function)
+        """
+        if not self._control.possible:
+            return
+        for repository, choice in self._control.deactivated().items():
+            if self._store.is_known(repository) and not self._repositories.is_fixed(repository):
+                self._leave(repository, choice)
+        if self._control.is_searching or self._clock() >= self._find_at:
+            self._find_at = self._clock() + FIND_POLL
+            self._control.finish_search()  # first, or an error would repeat it every few seconds
+            self._search()
+        for repository in self._repositories.active():
+            if self._clock() >= self._setup_at.get(repository, 0):
+                self._setup_at[repository] = self._clock() + FIND_POLL
+                try:
+                    self._set_up(repository)
+                except (PlatformError, KeyError, TypeError) as error:
+                    log.warning("%s: %s is not looked for: %s", repository, REPO_FILE,
+                                error if isinstance(error, PlatformError) else repr(error))
+
+    def _search(self) -> None:
+        before = self._control.found()
+        try:
+            branches = self._platform.installed()
+        except (PlatformError, KeyError, TypeError) as error:
+            text = str(error) if isinstance(error, PlatformError) else repr(error)
+            log.error("the repositories of the GitHub App are not known: %s", text)
+            self._control.keep_found(Found(before.at, before.branches, text))
+            return
+        if new := sorted(set(branches) - set(before.branches or {}) - set(self._repositories.active())):
+            log.info("the GitHub App is installed in, but not active: %s", ", ".join(new))
+        self._control.keep_found(Found(self._clock(), branches))
+
+    def _leave(self, repository: str, choice: str) -> None:
+        """What has begun is finished, but not written to GitHub any more. When the repository is activated again, it
+        counts as new, so not everything that was opened in the meantime is reviewed at once.
+        """
+        if whole_job := self._store.open_whole(repository):
+            self._carry_out(repository, f"stop {whole_job.id}")
+        if not self._store.leave(repository, INACTIVE):
+            return  # the next round looks again
+        log.info("%s: not active any more", repository)
+        if choice == PUBLISH:
+            try:  # or they would show for ever that a review waits
+                self._show_checks(repository)
+            except (PlatformError, KeyError, TypeError) as error:
+                log.warning("%s: the checks stay as they are: %s", repository, error)
+        for known in (self._look_at, self._woken_at, self._setup_at):
+            known.pop(repository, None)
+
+    def _set_up(self, repository: str) -> None:
+        """Looks for the settings file. If there is none, it opens a pull request for it, once.
+
+        Only where a person has activated the repository with writing to GitHub. Otherwise the web page has a link.
+        """
+        before = self._control.setup(repository)
+        if before and before.exists:
+            return
+        if self._platform.file(repository, REPO_FILE) is not None:
+            self._control.keep_setup(repository, Setup(exists=True))
+            return
+        if before and before.pull:
+            return
+        setup = Setup()
+        if not self._repositories.is_fixed(repository) and self._repositories.publishes(repository):
+            try:
+                setup = Setup(pull=self._platform.propose_file(repository, REPO_FILE, starter.TEXT, starter.BRANCH,
+                                                               starter.TITLE, starter.BODY))
+                log.info("%s: pull request for %s: %s", repository, REPO_FILE, setup.pull)
+            except PlatformError as error:
+                if not 400 <= error.status < 500 or error.status == 429:
+                    raise  # the next look tries again
+                setup = Setup(refused=str(error))
+                if setup != before:
+                    log.warning("%s: no pull request for %s: %s", repository, REPO_FILE, error)
+        if setup != before:
+            self._control.keep_setup(repository, setup)
+
     # Asking GitHub -------------------------------------------------------
 
     def poll(self) -> None:
@@ -219,7 +316,7 @@ class Service:
 
         @relation(REV-002, PROP-040, scope=function)
         """
-        for repository in self._settings.repositories:
+        for repository in self._repositories.active():
             paused = self._control.paused_since(repository) is not None  # no webhook tells the end of a pause
             self._look(repository, paused or self._clock() >= self._look_at.get(repository, 0))
         self._store.sign_of_life("poll", self._clock())
@@ -229,7 +326,10 @@ class Service:
 
         @relation(REV-002, REV-022, PROP-040, scope=function)
         """
-        for repository in self._settings.repositories:
+        active = self._repositories.active()
+        with contextlib.suppress(OSError):  # reported below, as soon as a note matters
+            self._wake.drop_others(active)
+        for repository in active:
             try:
                 named = self._wake.take(repository)
             except OSError as error:  # the note would stay there and start a look again and again
@@ -247,7 +347,7 @@ class Service:
         wait_until = self._look_at.pop(repository, None)  # after any failure, the next round asks again
         try:
             pulls, settled = self._poll(repository) if ask else ([], False)
-            if repository in self._settings.publish:
+            if self._repositories.publishes(repository):
                 if ask:
                     self._listen(repository)
                 self._show_checks(repository)
@@ -460,7 +560,7 @@ class Service:
 
         @relation(REV-051, scope=function)
         """
-        if job.repository not in self._settings.publish:
+        if not self._repositories.publishes(job.repository):
             return
         if force:
             new = self._store.mark_told(job, text)  # also for a requested review, or the next push would repeat it
@@ -480,7 +580,7 @@ class Service:
 
         @relation(REV-052, scope=function)
         """
-        for repository in self._settings.repositories:
+        for repository in self._repositories.active():
             if not (order := self._control.order(repository)):
                 continue
             if not self._control.possible:  # the order would stay there and be carried out again and again
@@ -514,7 +614,7 @@ class Service:
             self._control.finish_start(number)  # first, or an error would repeat it every few seconds
             job = self._store.job(number)
             if (job is None or not can_start_now(vars(job), self._clock())
-                    or job.repository not in self._settings.repositories
+                    or job.repository not in self._repositories.active()
                     or self._control.paused_since(job.repository) is not None):
                 log.info("job %d is not started from the web page, because it does not wait any more or is paused", number)
                 continue
@@ -527,7 +627,7 @@ class Service:
                 continue
             self._store.finish_command(by, job.repository, job.number, "", self._clock(),
                                        str(commands.Command("review", job.deep)), person or WEB_PAGE)
-            if job.repository in self._settings.publish:
+            if self._repositories.publishes(job.repository):
                 try:  # not only at the next look, by which a short review can be over and would get no entry
                     self._show_checks(job.repository)
                 except (PlatformError, KeyError, TypeError) as error:
@@ -743,7 +843,7 @@ class Service:
                           self._store.whole_result(job)["ended"])
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, data, output.markdown(result),
                                 self._clock())
-        if job.repository in self._settings.publish:
+        if self._repositories.publishes(job.repository):
             self._store.add_post(job.id, self._clock())
         log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)
 
@@ -836,7 +936,7 @@ class Service:
         note = self._store.next_note(self._clock())
         if note is None:
             return False
-        if note["repository"] not in self._settings.publish:  # switched off since then
+        if not self._repositories.publishes(note["repository"]):  # switched off since then
             self._store.remove_note(note["id"])
             return True
         try:
@@ -861,8 +961,8 @@ class Service:
 
         ``comment`` is the one with the command, if there is one.
         """
-        if repository not in self._settings.repositories:
-            raise ValueError(f"{repository} is not in the list of repositories")
+        if repository not in self._repositories.active():
+            raise ValueError(f"{repository} is not in the list of repositories, and not activated on the web page")
         pull = self._platform.pull(repository, number)
         latest = self._store.latest_job(repository, number)
         if latest and latest.head == pull.head and latest.deep == deep:
@@ -924,7 +1024,7 @@ class Service:
         job = self._store.job(number)
         if job is None or self._store.review(number) is None:
             raise ValueError(f"job {number} has no review")
-        if job.repository not in self._settings.publish:
+        if not self._repositories.publishes(job.repository):
             raise ValueError(f"{job.repository} is not in the setting publish")
         if self._store.has_newer_post(job):
             raise ValueError(f"a newer review of {job.repository}#{job.number} stands there already")
@@ -942,7 +1042,7 @@ class Service:
         assert job is not None
         job = replace(job, comment=post["comment"])  # a command to write again is not the one that asked for the review
         name = f"{job.repository}#{job.number}"
-        if job.repository not in self._settings.publish:
+        if not self._repositories.publishes(job.repository):
             self._store.finish_post(job.id, "off", "the repository is not in the setting publish")
         elif self._store.has_newer_post(job):
             self._store.finish_post(job.id, "superseded", "a newer review replaced it")
@@ -1214,7 +1314,7 @@ class Service:
                         job.marker, earlier, look_again, self._texts(settings.language, job),
                         lambda progress: self._store.keep_progress(job, progress))
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, output.data(result),
-                                output.markdown(result), self._clock(), job.repository in self._settings.publish)
+                                output.markdown(result), self._clock(), self._repositories.publishes(job.repository))
         log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)
 
     def _earlier(self, job: Job, folder: Path) -> tuple[str, list[Finding], bool]:
@@ -1291,8 +1391,10 @@ def serve(settings: Settings, platform: Platform, provider: NewProvider, stop: t
     store = Store(path)
     threading.Thread(target=work, name="work", daemon=True).start()
     service = Service(settings, platform, store, provider)
-    log.info("started with %d repositories, writes comments in: %s", len(settings.repositories),
-             ", ".join(settings.publish) or "none")
+    repositories = Repositories(settings, Control(settings.control))
+    active = repositories.active()
+    log.info("started with %d repositories, writes comments in: %s", len(active),
+             ", ".join(filter(repositories.publishes, active)) or "none")
     while not stop.is_set():
         try:
             service.poll()
@@ -1300,6 +1402,10 @@ def serve(settings: Settings, platform: Platform, provider: NewProvider, stop: t
             log.exception("polling failed")
         until = time.monotonic() + settings.poll_seconds
         while not stop.wait(min(ORDER_POLL, max(0.0, until - time.monotonic()))) and time.monotonic() < until:
+            try:
+                service.find()
+            except Exception:
+                log.exception("the list of repositories is not up to date")
             try:
                 service.orders()
             except Exception:

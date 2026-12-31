@@ -17,7 +17,7 @@ import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from clawdigger.settings import Settings, SettingsError
+from clawdigger.settings import REPOSITORY, Settings, SettingsError
 from clawdigger.wake import Wake
 
 log = logging.getLogger("clawdigger")
@@ -104,8 +104,10 @@ def server(settings: Settings, secret: str, address: tuple[str, int]) -> Threadi
                 log.warning("webhook refused: %s signature", "wrong" if signature else "no")
                 return self._send(HTTPStatus.UNAUTHORIZED)
             event = self.headers.get("X-GitHub-Event", "")
-            name = names.get(repository_of(event, body).lower())
-            if name is None:
+            named = repository_of(event, body)
+            # Others may be active because of the web page. Only the service knows that, and drops what does not matter.
+            name = names.get(named.lower(), named)
+            if not REPOSITORY.fullmatch(name):
                 return self._send(HTTPStatus.OK, "nothing to do")
             try:
                 wake.name(name)

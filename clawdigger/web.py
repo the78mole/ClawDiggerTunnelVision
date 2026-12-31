@@ -2,11 +2,11 @@
 
 It runs in a process of its own that has no keys and no write access to the
 database, only the secret with which people sign in through GitHub. It can only
-pause a repository, order a review of all of it and start a waiting review, which
-the service then carries out. Titles and findings contain text of strangers, so
+activate or pause a repository, order a review of all of it and start a waiting review,
+which the service then carries out. Titles and findings contain text of strangers, so
 everything goes through ``_e`` and the page allows no scripts.
 
-@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-079, REV-080, REV-081, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
@@ -25,12 +25,12 @@ from importlib.resources import files
 from typing import Any
 from urllib.parse import parse_qs, parse_qsl, quote, urlsplit
 
-from clawdigger import limits, project, signin
-from clawdigger.control import Control
+from clawdigger import limits, project, signin, starter
+from clawdigger.control import PUBLISH, QUIET, Control, Repositories
 from clawdigger.github import Send, send
 from clawdigger.provider import BATCH_SHARE
 from clawdigger.publish import confidential
-from clawdigger.settings import Settings
+from clawdigger.settings import REPO_FILE, Settings
 from clawdigger.signin import SignIn, SignInError
 from clawdigger.store import WEB_PAGE, Job, Store, StoreError, can_start_now, plain
 
@@ -93,6 +93,30 @@ _GERMAN = {
         "Endet die Pause, starten die ausgelassenen Reviews offener Pull Requests von selbst.",
     "Pausing is not possible, because the web page cannot write to the volume control. See the installation guide.":
         "Pausieren ist nicht möglich, weil die Webseite nicht in das Volume control schreiben kann. Siehe Installationsanleitung.",
+    "not activated": "nicht aktiviert", "Activate": "Aktivieren", "Activate, but write nothing on GitHub":
+        "Aktivieren, aber nichts auf GitHub schreiben", "Deactivate": "Deaktivieren",
+    "Update the list": "Liste aktualisieren", "The service asks GitHub for the list.": "Der Dienst holt die Liste von GitHub.",
+    "Last update of the list: {}.": "Liste zuletzt aktualisiert: {}.",
+    "The list could not be updated: {}": "Die Liste ließ sich nicht aktualisieren: {}",
+    "The GitHub App is not installed here.": "Die GitHub App ist hier nicht installiert.",
+    "Repositories in which you install the GitHub App appear here by themselves. They cost nothing and get no comments "
+    "until you activate them. Then new pull requests are reviewed there.":
+        "Repositories, in denen du die GitHub App installierst, erscheinen hier von selbst. Sie kosten nichts und bekommen "
+        "keine Kommentare, bis du sie aktivierst. Ab dann werden dort neue Pull Requests geprüft.",
+    "The service does nothing here. Once you activate the repository, it reviews new pull requests within your limits, "
+    "obeys commands and writes both into the pull requests. If {} is missing, it opens a pull request for it. "
+    "Pull requests that are open already are only reviewed after a command.":
+        "Der Dienst tut hier nichts. Sobald du das Repository aktivierst, prüft er neue Pull Requests im Rahmen deiner "
+        "Limits, befolgt Befehle und schreibt beides in die Pull Requests. Fehlt die Datei {}, öffnet er dafür einen Pull "
+        "Request. Schon offene Pull Requests prüft er nur auf Befehl.",
+    "Results only stand on this page, nothing is written on GitHub.":
+        "Ergebnisse stehen nur auf dieser Seite, auf GitHub wird nichts geschrieben.",
+    "Settings of the repository": "Einstellungen des Repositorys", "{} exists.": "{} ist vorhanden.",
+    "There is no {}, so the defaults hold.": "Es gibt keine {}, darum gelten die Vorgaben.",
+    "The service has opened a pull request that adds {}:": "Der Dienst hat einen Pull Request geöffnet, der {} anlegt:",
+    "Create the file on GitHub": "Datei auf GitHub anlegen", "Content to copy": "Inhalt zum Kopieren",
+    "The service could not open a pull request for it: {}": "Der Dienst konnte keinen Pull Request dafür öffnen: {}",
+    "The service looks for {} in a moment.": "Der Dienst sucht gleich nach {}.",
     "Commands": "Befehle", "Command": "Befehl", "Started by": "Ausgelöst von", "Times": "Anzahl", "Models": "Modelle",
     "automatic review": "automatisches Review", "ClawDigger": "ClawDigger", "not recorded": "nicht festgehalten",
     "Nothing has run yet.": "Noch ist nichts gelaufen.", "none": "keins",
@@ -105,8 +129,8 @@ _GERMAN = {
     "that.":
         "Prüft alle Dateien so, wie sie jetzt sind. Zuerst siehst du, was es voraussichtlich kostet, und es startet erst, "
         "wenn du das bestätigst.",
-    "The result only stands here, because the repository is not in the setting publish.":
-        "Das Ergebnis steht nur hier, weil das Repository nicht in der Einstellung publish steht.",
+    "The result only stands here, because the service writes nothing on GitHub for this repository.":
+        "Das Ergebnis steht nur hier, weil der Dienst für dieses Repository nichts auf GitHub schreibt.",
     "The result also becomes an issue on GitHub. What could be a security hole is not in it, but in a private draft of a "
     "security advisory, or only here if GitHub does not allow one.":
         "Das Ergebnis kommt auch als Issue auf GitHub. Was eine Sicherheitslücke sein könnte, steht nicht darin, sondern "
@@ -233,6 +257,7 @@ class Page(Frame):
         super().__init__(language, person, stars)
         self._settings, self._store, self._now = settings, store, now
         self._control = Control(settings.control)
+        self._repositories = Repositories(settings, self._control)
 
     def _dollars(self, value: float) -> str:
         return f"{self._number(value, 2)} $"
@@ -267,7 +292,7 @@ class Page(Frame):
         return f'<p class="quiet">{self._t("The service was last active at {}.", self._time(last))}</p>'
 
     def _paused(self) -> str:
-        names = [name for name in self._settings.repositories if self._control.paused_since(name) is not None]
+        names = [name for name in self._repositories.active() if self._control.paused_since(name) is not None]
         links = ", ".join(f'<a href="{_address(name)}">{_e(name)}</a>' for name in names)
         return f"<p>⏸ {self._t('Paused:')} {links}</p>" if names else ""
 
@@ -299,7 +324,7 @@ class Page(Frame):
 
         @relation(REV-072, scope=function)
         """
-        if (not can_start_now(vars(job), self._now) or job.repository not in self._settings.repositories
+        if (not can_start_now(vars(job), self._now) or job.repository not in self._repositories.active()
                 or not self._control.possible or self._control.paused_since(job.repository) is not None):
             return ""
         if job.id in self._control.starts():
@@ -351,20 +376,48 @@ class Page(Frame):
         return (today - timedelta(days=DAYS - 1)).timestamp()
 
     def _state(self, repository: str) -> str:
+        if repository not in self._repositories.active():
+            return f'<span class="quiet line">○ {self._t("not activated")}</span>'
+        found = self._control.found()
+        if found.branches is not None and not found.has(repository):
+            return f'<span class="bad">⚠ {self._t("The GitHub App is not installed here.")}</span>'
         since = self._control.paused_since(repository)
         if since is None:
             return f'<span class="good">✓ {self._t("active")}</span>'
         return f'<span class="line">⏸ {self._t("paused since {}", self._time(since))}</span>'
 
     def repositories(self) -> str:
-        """@relation(REV-048, scope=function)"""
+        """@relation(REV-048, REV-079, scope=function)"""
         totals = self._store.totals(self._first_day())
         rows = [[(f'{_e(name)}<br><a href="{_address(name)}" aria-label="{self._t("Details")}: {_e(name)}">'
-                 f'{self._t("Details")}</a>'), self._state(name), *(value for _, value in self._figures(totals.get(name)))]
-                for name in self._settings.repositories]
+                 f'{self._t("Details")}</a>'), self._state(name) + self._activate(name), *(value for _, value in self._figures(totals.get(name)))]
+                for name in (*self._repositories.active(), *self._repositories.inactive())]
         title = self._t("Repositories")
         heads = ("Repository", "State", *(head for head, _ in self._figures(None)))
-        return self.html(title, f"<h1>{title}</h1>" + self._table(heads, rows, right=(2, 3, 4, 5)))
+        return self.html(title, f"<h1>{title}</h1>{self._search()}" + self._table(heads, rows, right=(2, 3, 4, 5)),
+                         refresh=5 if self._control.is_searching else 0)
+
+    def _search(self) -> str:
+        """How old the list is, and the button for a new one. @relation(REV-079, scope=function)"""
+        if not self._control.possible:
+            return ""
+        found = self._control.found()
+        parts = [f"""<p class="quiet">{self._t("Repositories in which you install the GitHub App appear here by themselves. "
+                                               "They cost nothing and get no comments until you activate them. Then "
+                                               "new pull requests are reviewed there.")}</p>"""]
+        if found.error:
+            parts.append(f'<p class="bad">⚠ {self._t("The list could not be updated: {}", found.error)}</p>')
+        age = self._t("Last update of the list: {}.", self._time(found.at)) if found.at else ""
+        button = (f'<span>{self._t("The service asks GitHub for the list.")}</span>' if self._control.is_searching
+                  else self._button("search", "Update the list"))
+        parts.append(f'<form class="switch" method="post" action="/repositories">{button}<span class="quiet">{age}</span></form>')
+        return "".join(parts)
+
+    def _activate(self, name: str) -> str:
+        """The button for one that is not active. @relation(REV-080, scope=function)"""
+        if name in self._repositories.active() or not self._control.possible:
+            return ""
+        return f'<form class="switch" method="post" action="{_address(name)}">{self._button("activate", "Activate")}</form>'
 
     def _figures(self, row: Mapping[str, Any] | None) -> list[tuple[str, str]]:
         """Name and value of what ``Store.totals`` knows about a repository."""
@@ -373,19 +426,55 @@ class Page(Frame):
                 (self._t("Cost, last {} days", DAYS), self._dollars(recent)), ("Cost in total", self._dollars(dollars))]
 
     def repository(self, name: str, before: int | None) -> str:
-        """@relation(REV-048, REV-049, scope=function)"""
+        """@relation(REV-048, REV-049, REV-080, scope=function)"""
+        active = name in self._repositories.active()
         parts = [f'<h1>{_e(name)}</h1><p><a href="{_e(self._settings.url)}/{quote(name)}">GitHub</a></p>']
         if before is None:
             figures = self._figures(self._store.totals(self._first_day()).get(name))
-            parts += [self._switch(name), self._facts(figures),
-                f"<h2>{self._t('Whole repository')}</h2>", self._whole(name),
-                f"<h2>{self._t('Commands')}</h2>", self._commands(name)]
+            parts += [self._switch(name) if active else self._inactive(name), self._facts(figures)]
+            if active:
+                parts += [f"<h2>{self._t('Settings of the repository')}</h2>", self._setup(name),
+                          f"<h2>{self._t('Whole repository')}</h2>", self._whole(name)]
+            parts += [f"<h2>{self._t('Commands')}</h2>", self._commands(name)]
         parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before, _address(name), name)]
         # Without scripts, only loading it again can show what the service has done.
         # An offer changes nothing by itself, and loading it again would undo what somebody is just choosing.
         job = self._store.open_whole(name)
         busy = before is None and (job and job.state != "offered" or self._control.order(name))
-        return self.html(_e(name), "".join(parts), refresh=5 if self._control.order(name) else 60 if busy else 0)
+        soon = before is None and active and self._control.possible and (
+            self._control.order(name) or self._control.setup(name) is None and job is None)
+        return self.html(_e(name), "".join(parts), refresh=5 if soon else 60 if busy else 0)
+
+    def _inactive(self, name: str) -> str:
+        """@relation(REV-080, scope=function)"""
+        text = self._t("The service does nothing here. Once you activate the repository, it reviews new pull requests within "
+                       "your limits, obeys commands and writes both into the pull requests. If {} is missing, it opens a "
+                       "pull request for it. Pull requests that are open already are only reviewed after a command.",
+                       REPO_FILE)
+        if not self._control.possible:
+            return f"<p>{self._state(name)}</p>"
+        return (f'<p>{self._state(name)}</p><p class="quiet">{text}</p><form class="switch" method="post" '
+                f'action="{_address(name)}">{self._button("activate", "Activate")}'
+                f'{self._button("quiet", "Activate, but write nothing on GitHub")}</form>')
+
+    def _setup(self, name: str) -> str:
+        """@relation(REV-081, scope=function)"""
+        setup = self._control.setup(name)
+        if setup is None:
+            return f'<p class="quiet">{self._t("The service looks for {} in a moment.", REPO_FILE)}</p>'
+        if setup.exists:
+            address = _e(f"{self._settings.url}/{quote(name)}/blob/HEAD/{REPO_FILE}")
+            return f'<p><a href="{address}">{self._t("{} exists.", REPO_FILE)}</a></p>'
+        if setup.pull.startswith("https://"):
+            return (f'<p>{self._t("The service has opened a pull request that adds {}:", REPO_FILE)} '
+                    f'<a href="{_e(setup.pull)}">{_e(setup.pull)}</a></p>')
+        refused = (f'<p class="quiet">{self._t("The service could not open a pull request for it: {}", setup.refused)}</p>'
+                   if setup.refused else "")
+        branch = (self._control.found().branches or {}).get(name, "HEAD")
+        return (f'<p>{self._t("There is no {}, so the defaults hold.", REPO_FILE)}</p>{refused}'
+                f'<p><a class="button" href="{_e(starter.link(self._settings.url, name, branch))}">'
+                f'{self._t("Create the file on GitHub")}</a></p><details><summary>{self._t("Content to copy")}</summary>'
+                f'<div class="wide"><pre>{_e(starter.TEXT)}</pre></div></details>')
 
     def _button(self, value: str, text: str) -> str:
         return f'<button name="action" value="{value}">{self._t(text)}</button>'
@@ -404,8 +493,8 @@ class Page(Frame):
                            "starts when you confirm that.") + " " + self._t(
                 "The result also becomes an issue on GitHub. What could be a security hole is not in it, but in a private "
                 "draft of a security advisory, or only here if GitHub does not allow one."
-                if name in self._settings.publish else
-                "The result only stands here, because the repository is not in the setting publish.")
+                if self._repositories.publishes(name) else
+                "The result only stands here, because the service writes nothing on GitHub for this repository.")
             return (f'<p class="quiet">{text}</p>'
                     + form.format(self._button("standard", "Standard") + self._button("deep", "Deep")) + self._last(name))
         count = self._store.parts(job)
@@ -485,7 +574,10 @@ class Page(Frame):
         text = self._t("Nothing new is reviewed here. New pull requests and commands get a comment that says so. When "
                        "the pause ends, the reviews that were left out in open pull requests start by themselves.")
         return (f'<form class="switch" method="post" action="{_address(name)}"><span>{self._state(name)}</span>'
-                f'{self._button("end", "End the pause") if paused else self._button("pause", "Pause")}</form>'
+                f'{self._button("end", "End the pause") if paused else self._button("pause", "Pause")}'
+                + ("" if self._repositories.is_fixed(name) else self._button("deactivate", "Deactivate")) + "</form>"
+                + ("" if self._repositories.publishes(name) else
+                   f'<p class="quiet">{self._t("Results only stand on this page, nothing is written on GitHub.")}</p>')
                 + (f'<p class="quiet">{text}</p>' if paused else ""))
 
     def _commands(self, name: str) -> str:
@@ -702,7 +794,7 @@ def _order(body: bytes, now: float) -> str:
     pairs = parse_qsl(body.decode("ascii", "replace"), keep_blank_values=True)
     fields = dict(pairs)
     action = fields.pop("action", "")
-    if action in ("pause", "end", "standard", "deep") and len(pairs) == 1:
+    if action in ("pause", "end", "standard", "deep", "activate", "quiet", "deactivate") and len(pairs) == 1:
         return action
     match = re.fullmatch(r"(start|later|stop|abort)-([0-9]{1,15})", action)
     if match is None or len(fields) + 1 != len(pairs) or not fields.keys() <= {"batch", "at", "by"}:
@@ -777,7 +869,11 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
     style, logo = (files("clawdigger").joinpath(name).read_bytes() for name in ("web.css", "logo.png"))
     path = settings.data / "clawdigger.sqlite3"
     control = Control(settings.control)
-    pages = {_address(name): name for name in settings.repositories}
+    repositories = Repositories(settings, control)
+
+    def pages(only_active: bool = False) -> dict[str, str]:
+        """The repositories by their address. Which there are can change at any time."""
+        return {_address(name): name for name in (*repositories.active(), *(() if only_active else repositories.inactive()))}
 
     class Handler(BaseHTTPRequestHandler):
         timeout = 20
@@ -794,10 +890,10 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             return known
 
         def do_POST(self) -> None:
-            """Signs in or out, pauses a repository, ends the pause, orders something for the review of all of it, or
-            starts a review that waits.
+            """Signs in or out, activates or pauses a repository or ends that, orders something for the review of all of
+            it, starts a review that waits, or asks for a new list of repositories.
 
-            @relation(REV-049, REV-050, REV-052, REV-072, scope=function)
+            @relation(REV-049, REV-050, REV-052, REV-072, REV-079, REV-080, scope=function)
             """
             if not self._is_known():
                 return None
@@ -812,22 +908,29 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             if self.path == "/sign-out":
                 ways.end(self._cookie(signin.SESSION))
                 return self._go("/")
-            name = pages.get(self.path)
+            name = pages().get(self.path)
             job = re.fullmatch(r"/jobs/([0-9]{1,15})", self.path)
-            if name is None and job is None:
+            if name is None and job is None and self.path != "/repositories":
                 return self._send(HTTPStatus.NOT_FOUND, "This page does not exist.", "text/plain")
             length = self.headers.get("Content-Length", "")
             body = self.rfile.read(int(length)) if re.fullmatch(r"[0-9]{1,3}", length) else b""
             if job:
                 return self._start(int(job[1]), body, person)
+            if name is None:
+                return self._search(body, person)
             order = _order(body, clock())
-            if not order:
+            fits = (order in ("activate", "quiet")) != (name in pages(only_active=True).values())
+            if not order or not fits or (order == "deactivate" and repositories.is_fixed(name)):
                 return self._send(HTTPStatus.BAD_REQUEST, "Unknown action.", "text/plain")
             try:
                 if order == "pause":
                     control.pause(name)
                 elif order == "end":
                     control.end_pause(name)
+                elif order == "deactivate":
+                    control.deactivate(name)
+                elif order in ("activate", "quiet"):
+                    control.activate(name, PUBLISH if order == "activate" else QUIET)
                 else:
                     control.give_order(name, order)
             except OSError as error:
@@ -836,6 +939,17 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                                   "text/plain")
             log.info("%s: %s%s", name, signin.in_one_line(order), f" by {person}" if person else "")
             return self._go(self.path)
+
+        def _search(self, body: bytes, person: str) -> None:
+            if body != b"action=search":
+                return self._send(HTTPStatus.BAD_REQUEST, "Unknown action.", "text/plain")
+            try:
+                control.search()
+            except OSError as error:
+                log.error("the list of repositories: %s", error)
+                return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "This could not be saved. See the log.", "text/plain")
+            log.info("a new list of repositories is asked for%s", f" by {person}" if person else "")
+            return self._go("/repositories")
 
         def _start(self, job: int, body: bytes, person: str) -> None:
             if body != b"action=start":
@@ -926,8 +1040,8 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                     found = page.overview(before)
                 elif where.path == "/repositories":
                     found = page.repositories()
-                elif where.path in pages:
-                    found = page.repository(pages[where.path], before)
+                elif name := pages().get(where.path):
+                    found = page.repository(name, before)
                 elif where.path == "/consumption":
                     found = page.consumption()
                 elif match := re.fullmatch(r"/jobs/([0-9]{1,15})", where.path):
