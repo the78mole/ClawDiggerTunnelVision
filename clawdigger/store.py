@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import secrets
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -215,6 +215,22 @@ class Run:
     number: int  # of the comment, or of the job if there is none
     model: str | None
     dollars: float
+
+
+def can_start_now(job: Mapping[str, Any], now: float) -> bool:
+    """Whether the review of a pull request waits so that a person can start it at once: for further pushes, for the next
+    attempt or for the Batch API.
+
+    One that a person asked for already comes as soon as it can, and only ``force`` helps against a limit.
+    ``job`` has the fields of ``Job``.
+
+    @relation(REV-072, scope=function)
+    """
+    if job["requested"] or not job["number"]:
+        return False
+    if job["batch_since"] is not None:
+        return job["state"] in ("batch", "running")
+    return job["state"] == "waiting" and job["ready_at"] > now and (job["attempts"] > 0 or not job["reason"])
 
 
 class StoreError(Exception):
@@ -442,10 +458,13 @@ class Store:
         return [_job(row) for row in rows]
 
     def hurry(self, job: Job, now: float, comment: int | None = None) -> bool:
-        """A person asks for a review that waits for the Batch API. ``False`` if it is no longer under way."""
+        """A person asks for a review that has begun and waits for the Batch API or the next attempt. So the answers of
+        the model that are paid already are kept. ``False`` if there is nothing to go on with.
+        """
         return self._db.execute(
             "UPDATE jobs SET requested = 1, ready_at = ?, comment = ? "
-            "WHERE id = ? AND batch_since IS NOT NULL AND state IN ('batch', 'running')", (now, comment, job.id)).rowcount > 0
+            "WHERE id = ? AND (batch_since IS NOT NULL AND state IN ('batch', 'running') "
+            "OR state = 'waiting' AND EXISTS (SELECT 1 FROM answers WHERE job = jobs.id))", (now, comment, job.id)).rowcount > 0
 
     def shorten(self, repository: str, number: int, ready_at: float, answered: bool) -> bool:
         """Lets the automatic review of a pull request that only waits for further pushes start at ``ready_at``.
@@ -746,7 +765,7 @@ class Store:
         Those that ended without one stay without it, or an update of the service would add many old ones.
         """
         return self._db.execute(
-            "SELECT jobs.id, number, head, deep, jobs.state, jobs.reason, jobs.attempts, jobs.ready_at, "
+            "SELECT jobs.id, number, head, deep, requested, batch_since, jobs.state, jobs.reason, jobs.attempts, jobs.ready_at, "
             "posts.state AS post, verdict, pending, run, shown, progress.data AS progress FROM jobs LEFT JOIN progress ON progress.job = jobs.id LEFT JOIN posts ON posts.job = jobs.id LEFT JOIN checks ON checks.job = jobs.id "
             "WHERE repository = ? AND number > 0 AND (run > 0 OR run IS NULL AND (jobs.state IN ('waiting', 'running', 'batch') "
             "OR jobs.state = 'done' AND posts.state = 'waiting' AND verdict = '')) ORDER BY jobs.id",

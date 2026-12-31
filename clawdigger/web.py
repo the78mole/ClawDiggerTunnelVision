@@ -31,7 +31,7 @@ from clawdigger.github import Send, send
 from clawdigger.publish import confidential
 from clawdigger.settings import Settings
 from clawdigger.signin import SignIn, SignInError
-from clawdigger.store import WEB_PAGE, Job, Store, StoreError
+from clawdigger.store import WEB_PAGE, Job, Store, StoreError, can_start_now
 
 log = logging.getLogger("clawdigger")
 
@@ -273,12 +273,11 @@ class Page(Frame):
         return self._table(("Pull request", "State", "Next step"), rows)
 
     def _start(self, job: Job) -> str:
-        """The button for a review that began to wait by itself. For one that a person asked for, it would change nothing.
+        """The button, if it can start the review.
 
         @relation(REV-072, scope=function)
         """
-        waits = job.state == "batch" or (job.state == "waiting" and job.ready_at > self._now)
-        if (not waits or job.requested or not job.number or job.repository not in self._settings.repositories
+        if (not can_start_now(vars(job), self._now) or job.repository not in self._settings.repositories
                 or not self._control.possible or self._control.paused_since(job.repository) is not None):
             return ""
         if job.id in self._control.starts():

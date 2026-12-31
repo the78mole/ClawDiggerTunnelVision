@@ -387,23 +387,22 @@ def check(row: Mapping[str, Any], t: Texts, now: float, command: str) -> Check |
     """What a row of ``Store.checks`` looks like among the checks of the commit. ``None``: it has no place there.
 
     It never blocks a merge, and errors are not named, because their texts are meant for the log.
-    ``command`` starts the review at once.
+    ``command`` starts the review at once, and is empty if nothing does.
 
     @relation(REV-044, REV-072, scope=function)
     """
     newer = Check("completed", "skipped", t("Replaced by a newer review"), t("Replaced by a newer review"))
     log = t("The log of the service has the reason.")
     state, post = row["state"], row["post"]
+    start = f" {t('`{}` starts it at once.', command)}" if command else ""
     if state == "waiting":
         text = t("An attempt failed. The next one starts by itself.") if row["attempts"] else (
             safe(row["reason"]) or t("It starts by itself."))
-        if not (row["attempts"] or row["reason"]) and row["ready_at"] > now:  # it only waits for further pushes
-            text += " " + t("`{}` starts it at once.", command)
-        return Check("queued", "", _waits(row, t, now), text)
+        return Check("queued", "", _waits(row, t, now), text + start)
     if state in ("running", "batch"):
         title, steps = _progress(row, t)
         return Check("in_progress", "", title or t("The review is running"),
-                     steps + t("The result comes into the pull request."))
+                     steps + t("The result comes into the pull request.") + start)
     if state in ("skipped", "refused"):
         return Check("completed", "skipped" if state == "skipped" else "neutral", t("No review"), safe(row["reason"]))
     if state == "superseded":

@@ -335,7 +335,8 @@ Befehle wie oft liefen, wer sie ausgelöst hat, mit welchen Modellen und zu welc
 Reviews, die angefordert wurden, bevor das festgehalten wurde, stehen dort als *nicht
 festgehalten*.
 
-*Jetzt starten* in der Warteschlange startet ein wartendes Review sofort. Es macht dasselbe wie
+*Jetzt starten* in der Warteschlange startet ein Review sofort, das auf weitere Pushes, auf seinen
+nächsten Versuch oder auf die Batch API wartet. Es macht dasselbe wie
 `@clawdigger review`: Die Limits gelten weiter, und ein Review in der Batch API läuft ohne sie
 weiter, zum vollen Preis.
 

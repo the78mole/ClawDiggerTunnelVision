@@ -15,10 +15,12 @@ from test_review import decision, finding
 from test_service import NONE, World
 
 from clawdigger import publish
+from clawdigger.control import Control
 from clawdigger.github import GitHub
 from clawdigger.platform import Check, PlatformError
-from clawdigger.control import Control
+from clawdigger.provider import ProviderError, Usage
 from clawdigger.review import Progress
+from clawdigger.store import can_start_now
 from clawdigger.texts import Texts
 
 
@@ -137,10 +139,10 @@ def test_refused_commit_and_failure_of_the_platform(world: World, checks: Checks
 def test_states(row: dict[str, Any], expected: tuple[str, str, str]) -> None:
     empty = {"state": "done", "reason": "", "attempts": 0, "progress": None, "ready_at": 0, "post": None, "verdict": "",
              "pending": 0}
-    check = publish.check(empty | row, Texts("English"), 60, "@x review")
+    check = publish.check(empty | row, Texts("English"), 60, "")
     assert check is not None
     assert (check.status, check.conclusion, check.summary) == expected
-    assert publish.check(empty, Texts("English"), 60, "@x review") is None
+    assert publish.check(empty, Texts("English"), 60, "") is None
 
 
 @pytest.mark.parametrize(("row", "title"), [
@@ -154,7 +156,7 @@ def test_states(row: dict[str, Any], expected: tuple[str, str, str]) -> None:
 ])
 def test_time_of_waiting(row: dict[str, Any], title: str) -> None:
     waiting = {"state": "waiting", "reason": "", "attempts": 0, "progress": None, "post": None, "verdict": "", "pending": 0}
-    check = publish.check(waiting | row, Texts("English"), 1000, "@x review")
+    check = publish.check(waiting | row, Texts("English"), 1000, "")
     assert check is not None
     assert check.title == title
 
@@ -205,6 +207,45 @@ def test_start_from_the_web_page(world: World, checks: Checks) -> None:
     control.start(2, "mole")  # from a page that is out of date
     world.service.starts()
     assert len(world.states()) == 2
+
+
+def test_start_keeps_what_was_paid(world: World, checks: Checks) -> None:
+    """@relation(REV-072, scope=function)"""
+    control = Control(world.settings.control)
+    world.settings.control.mkdir()
+    world.push(1, {"b.py": "a = 1\n"})
+    world.answers = [NONE, ProviderError("down", Usage())]
+    world.round()
+    world.service.poll()
+    assert checks.runs[0][2].summary.endswith("The next one starts by itself. `@digger review` starts it at once.")
+    control.start(1, "mole")
+    world.service.starts()
+    world.answers = [NONE, NONE, GUIDE]  # the first step is not asked again
+    while world.service.work():
+        pass
+    assert (world.states(), world.answers) == ([(1, "done")], [])
+
+
+@pytest.mark.parametrize(("change", "expected"), [
+    ({}, True), ({"requested": 1}, False), ({"number": 0}, False), ({"ready_at": 5}, False),
+    ({"reason": "a limit"}, False), ({"reason": "down", "attempts": 1}, True), ({"state": "running"}, False),
+    ({"state": "batch", "batch_since": 1.0, "ready_at": 5}, True), ({"state": "running", "batch_since": 1.0}, True),
+    ({"state": "done", "batch_since": 1.0}, False)])
+def test_what_can_be_started(change: dict[str, Any], expected: bool) -> None:
+    """@relation(REV-072, scope=function)"""
+    job = {"number": 1, "requested": 0, "state": "waiting", "reason": "", "attempts": 0, "ready_at": 20, "batch_since": None}
+    assert can_start_now(job | change, 10) is expected
+
+
+def test_requested_review_has_no_link_to_a_button(tmp_path: Path) -> None:
+    """@relation(REV-072, scope=function)"""
+    world = World(tmp_path, "publish: [a/b]\nweb: {address: 'https://digger.lan'}\n")
+    checks = Checks(world)
+    world.push(1, {"b.py": "a = 1\n"})
+    world.service.request("a/b", 1, force=False)
+    world.service.poll()
+    assert checks.address == "https://github.com/a/b/pull/1"
+    assert "at once" not in checks.runs[0][2].summary
 
 
 def test_start_from_the_web_page_that_fails(world: World, checks: Checks) -> None:
@@ -282,7 +323,7 @@ def test_progress_while_the_result_is_written() -> None:
     """@relation(REV-056, scope=function)"""
     row = {"state": "done", "reason": "", "attempts": 0, "ready_at": 0, "post": "waiting", "verdict": "", "pending": 0,
            "progress": '{"steps": ["Counter-check", "Write the guide and the result"], "done": 1, "found": [], "dropped": ["A"], "decided": true}'}
-    check = publish.check(row, Texts("German"), 60, "@x review")
+    check = publish.check(row, Texts("German"), 60, "")
     assert check is not None
     assert check.title == "Schritt 2 von 2: Guide und Ergebnis schreiben"
     assert "**Kandidaten: 1, verworfen: 1**\n\n- ~~A~~ · verworfen" in check.summary

@@ -324,7 +324,8 @@ the container asks GitHub at most every six hours; without access to the interne
 how often, who started them, with which models and at what cost. Reviews that were
 ordered before this was recorded stand there as *not recorded*.
 
-*Start now* in the queue starts a waiting review at once. It does the same as `@clawdigger review`:
+*Start now* in the queue starts a review at once that waits for further pushes, for its next attempt or
+for the Batch API. It does the same as `@clawdigger review`:
 the limits still hold, and a review in the Batch API goes on without it, at the full price.
 
 Under *Details* you can also **pause** a repository:

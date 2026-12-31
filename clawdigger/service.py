@@ -59,7 +59,7 @@ from clawdigger.settings import (
     for_repository,
 )
 from clawdigger.snapshot import Snapshot, SnapshotError
-from clawdigger.store import NOTE_MARK, WEB_PAGE, Job, Store
+from clawdigger.store import NOTE_MARK, WEB_PAGE, Job, Store, can_start_now
 from clawdigger.texts import Texts, translate
 from clawdigger.wake import Wake
 
@@ -495,7 +495,7 @@ class Service:
         for number, person in sorted(self._control.starts().items()):
             self._control.finish_start(number)  # first, or an error would repeat it every few seconds
             job = self._store.job(number)
-            if (job is None or not job.number or job.state not in ("waiting", "batch")
+            if (job is None or not can_start_now(vars(job), self._clock())
                     or job.repository not in self._settings.repositories
                     or self._control.paused_since(job.repository) is not None):
                 log.info("job %d is not started from the web page, because it does not wait any more or is paused", number)
@@ -658,14 +658,16 @@ class Service:
             language = before.get("language", "English") if before.get("status") == "completed" else (
                 self._language(repository))
             slug = self._platform.own_name().removesuffix("[bot]")
-            command = str(commands.Command("review", bool(row["deep"])))
-            wanted = publish.check(dict(row), self._texts(language), self._clock(), f"@{slug} {command}")
+            # Both the command and the button only where they start the review.
+            may = can_start_now(dict(row), self._clock()) and self._control.paused_since(repository) is None
+            command = f"@{slug} {commands.Command('review', bool(row['deep']))}" if may else ""
+            wanted = publish.check(dict(row), self._texts(language), self._clock(), command)
             shown = json.dumps(vars(wanted) | {"language": language}) if wanted else ""
             if wanted is None or json.loads(shown) == {"language": language} | before:
                 continue
             address = f"{self._settings.url}/{repository}/pull/{row['number']}"
-            if self._settings.web_address and row["state"] in ("waiting", "batch"):
-                address = f"{self._settings.web_address}/jobs/{row['id']}"  # there it can be started at once
+            if self._settings.web_address and may:
+                address = f"{self._settings.web_address}/jobs/{row['id']}"
             try:
                 run = self._platform.show_check(repository, row["head"], row["id"], row["run"], address, wanted)
             except PlatformError as error:
@@ -717,7 +719,7 @@ class Service:
         latest = self._store.latest_job(repository, number)
         if latest and latest.head == pull.head and latest.deep == deep:
             if self._store.hurry(latest, self._clock(), comment):
-                return latest.id  # goes on at once with what the batches have found
+                return latest.id  # goes on at once with what it has found so far
             if latest.state == "running" or (latest.state == "waiting" and latest.requested and latest.force >= force):
                 return latest.id
         job = self._add(repository, pull, ready_at=self._clock(), requested=True, force=force, deep=deep,
