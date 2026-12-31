@@ -210,7 +210,7 @@ approve:                    # in der .clawdigger.yml des Repositorys
   enabled: true
 ```
 
-Es zählt die Datei im Standard-Branch, auch für Pull Requests in andere Branches. Eine Änderung
+Für `approve` zählt die Datei im Standard-Branch, auch für Pull Requests in andere Branches. Eine Änderung
 wirkt innerhalb von zehn Minuten. Der Dienst muss in dem Repository außerdem Kommentare schreiben
 dürfen. Dort gibt die App einen Pull Request frei, und GitHub zeigt neben ihrem Namen einen grünen
 Haken. Darüber entscheiden feste Regeln, nie das Modell. Alle müssen erfüllt sein:
@@ -224,7 +224,8 @@ Haken. Darüber entscheiden feste Regeln, nie das Modell. Alle müssen erfüllt 
 - Der Pull Request ist kein Entwurf, kommt nicht aus einem Fork und wurde nicht von der App selbst
   geöffnet.
 - Er ändert keine Dateien, die das Review nicht liest: Lock-Dateien, andere erzeugte Dateien und die
-  unter `ignore`.
+  unter `ignore`. Hier zählen wie beim Review selbst die Einstellungen im Ziel-Branch. Eine
+  ausgelassene Datei gilt als ungelesen, bis der Befehl `review` die ganze Änderung neu lesen lässt.
 - Er ändert keine Dateien, die nur ein Mensch freigeben darf. Als Vorgabe sind das die Workflows und
   Einstellungen von GitHub, die Einstellungen von ClawDigger und Änderungen an Datenbanken und
   Infrastruktur. `not_files` ersetzt diese Liste:
@@ -234,6 +235,9 @@ approve:
   enabled: true
   not_files: [.github/**, .clawdigger.yml, "**/migrations/**", "**/*.sql", "**/*.tf"]
 ```
+
+Die Muster schreibst du wie bei `ignore`, sie sind aber strenger: Groß- und Kleinschreibung spielt
+keine Rolle, und ein Muster, das einen Ordner nennt, erfasst immer alles darin.
 
 Ein neuer Push hebt die Freigabe innerhalb einer Minute auf, ebenso alles andere, was eine Regel
 verletzt, etwa eine wieder geöffnete Unterhaltung. Mit Webhooks bemerkt der Dienst einen Check, der

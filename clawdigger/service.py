@@ -1400,10 +1400,11 @@ class Service:
         base = mirror.merge_base(folder, job.target, job.head)
         since, earlier, look_again = self._earlier(job, folder, base)
         snapshot = Snapshot.open(folder, base, job.head, settings.ignore, since)
-        self._store.keep_unread(job, next(iter(snapshot.ignored_files), ""))
+        last = self._store.earlier_review(job)
+        self._store.keep_unread(job, snapshot.unread_files(json.loads(last["unread"] or "[]") if last else []))
         if since and not snapshot.touched_files:  # for example only the target branch was merged
             self._store.keep_base(job, base)
-        if not (settings.after_push or job.requested) and self._store.earlier_review(job):
+        if not (settings.after_push or job.requested) and last:
             raise NotReviewed("skipped", "reviews after a push are switched off")
         # What counts for the model. Packages are compared without it.
         counting = replace(snapshot, ignore=(*settings.ignore, *DATA))

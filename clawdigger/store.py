@@ -241,7 +241,7 @@ class Job:
     deep: bool  # with the better model, and the whole change again
     comment: int | None  # comment with the command that asked for it, the cost counts for that command
     base: str  # merge base, only if not a single file was new since the last review
-    unread: str | None  # one of the changed files that the review leaves out, empty if there is none
+    unread: str | None  # JSON, the changed files that the review leaves out
 
 
 @dataclass(frozen=True)
@@ -806,7 +806,7 @@ class Store:
     def earlier_review(self, job: Job) -> sqlite3.Row | None:
         """The last review of the same pull request before this job."""
         return self._db.execute(
-            "SELECT reviews.* FROM reviews JOIN jobs ON jobs.id = job WHERE repository = ? AND number = ? "
+            "SELECT reviews.*, unread FROM reviews JOIN jobs ON jobs.id = job WHERE repository = ? AND number = ? "
             "AND jobs.id < ? ORDER BY jobs.id DESC LIMIT 1", (job.repository, job.number, job.id)).fetchone()
 
     def earlier_fixed(self, job: Job) -> list[tuple[str, dict[str, Any]]]:
@@ -886,14 +886,14 @@ class Store:
         """Not a single file of the change is new since the last review, so that one also holds for this commit."""
         self._db.execute("UPDATE jobs SET base = ? WHERE id = ?", (base, job.id))
 
-    def keep_unread(self, job: Job, path: str) -> None:
-        self._db.execute("UPDATE jobs SET unread = ? WHERE id = ?", (path, job.id))
+    def keep_unread(self, job: Job, paths: list[str]) -> None:
+        self._db.execute("UPDATE jobs SET unread = ? WHERE id = ?", (json.dumps(paths), job.id))
 
     def written_review(self, repository: str, number: int, head: str) -> dict[str, Any] | None:
         """What an approval of the commit ``head`` has to know of the newest review of the pull request.
 
         ``base`` is empty if the review does not hold for this commit, or if it is not known whether it has left out files.
-        ``unread``: one of these files. ``busy``: another review is to come.
+        ``unread``: these files. ``busy``: another review is to come.
         """
         row = self._db.execute(
             "SELECT jobs.id, head, posts.state, verdict, pending, unread, json_extract(reviews.data, '$.base') AS base "
@@ -908,7 +908,7 @@ class Store:
             base, unread = same["base"], same["unread"]
         busy = self._db.execute("SELECT 1 FROM jobs WHERE repository = ? AND number = ? AND state IN "
                                 "('waiting', 'running', 'batch')", (repository, number)).fetchone()
-        return dict(row) | {"base": base, "unread": unread, "busy": busy is not None}
+        return dict(row) | {"base": base, "unread": json.loads(unread or "[]"), "busy": busy is not None}
 
     def is_list_waiting(self, repository: str, number: int) -> bool:
         """Whether the newest list of findings of a pull request is still to be written."""

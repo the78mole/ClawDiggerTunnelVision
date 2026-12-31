@@ -604,7 +604,7 @@ STATUS: Proposed
 STAGE: Base
 TITLE: Details of the approval
 STATEMENT: >>>
-Only the settings file on the default branch, or the default of the installation, should count for the approval. What counts as irreversible should be a list of file patterns there. A change to files that the review does not read, such as lock files, should not be approved. Without any passed check there should be no approval. A check that runs again should not take an approval back. If a person dismisses the approval, it should not come back for the same commit.
+Only the settings file on the default branch, or the default of the installation, should count for the approval. What counts as irreversible should be a list of file patterns there. A change to files that the review does not read, such as lock files, should not be approved. For this, the settings of the review count, which come from the target branch. Without any passed check there should be no approval. A check that runs again should not take an approval back. If a person dismisses the approval, it should not come back for the same commit.
 <<<
 COMMENT: >>>
 [Claude] Proposal by Claude, not confirmed yet.
@@ -612,7 +612,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Einzelheiten der Freigabe
 
-Aussage: Für die Freigabe soll nur die Einstellungsdatei im Standard-Branch zählen, oder die Vorgabe der Installation. Was als unumkehrbar gilt, soll dort eine Liste von Dateimustern sein. Eine Änderung an Dateien, die das Review nicht liest, etwa Lock-Dateien, soll nicht freigegeben werden. Ohne einen bestandenen Check soll es keine Freigabe geben. Ein Check, der erneut läuft, soll eine Freigabe nicht aufheben. Verwirft ein Mensch die Freigabe, soll sie für denselben Commit nicht wiederkommen.
+Aussage: Für die Freigabe soll nur die Einstellungsdatei im Standard-Branch zählen, oder die Vorgabe der Installation. Was als unumkehrbar gilt, soll dort eine Liste von Dateimustern sein. Eine Änderung an Dateien, die das Review nicht liest, etwa Lock-Dateien, soll nicht freigegeben werden. Dafür zählen die Einstellungen des Reviews, die aus dem Ziel-Branch kommen. Ohne einen bestandenen Check soll es keine Freigabe geben. Ein Check, der erneut läuft, soll eine Freigabe nicht aufheben. Verwirft ein Mensch die Freigabe, soll sie für denselben Commit nicht wiederkommen.
 
 Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
 <<<

@@ -237,6 +237,17 @@ def test_push_of_unread_files_gets_no_approval(desk: Desk) -> None:
     assert desk.look() == []
     (_, said), = desk.world.service._decided.items()
     assert said.endswith("The change contains files that the review does not read. gen/a.py")
+    # Also if they do not leave it out any more, because the next review only reads what is new.
+    commit(desk.world.origin, {REPO_FILE: "approve: {enabled: true}\n"})
+    desk.world.push(1, {"e.py": "e = 1\n"}, fork=False)
+    desk.world.answers = [NONE, NONE, NONE, GUIDE]
+    desk.world.round()
+    assert desk.world.states()[-1] == (1, "done")
+    assert desk.look() == []
+    desk.world.answers = [NONE, NONE, NONE, GUIDE]
+    desk.world.service.request("a/b", 1, force=False)
+    head = desk.world.github.pulls[0].head
+    assert desk.look() == [head]
 
 
 def test_waiting_review_does_not_protect_an_approval(desk: Desk) -> None:

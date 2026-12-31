@@ -59,7 +59,7 @@ def _of_reviewed(platform: Platform, repository: str, pull: Pull, review: Mappin
     if platform.merge_base(repository, pull.base_branch, pull.head) != review["base"]:
         return Decision("no", "The target branch is not the one of the review.")
     if review["unread"]:
-        return Decision("no", "The change contains files that the review does not read.", review["unread"])
+        return Decision("no", "The change contains files that the review does not read.", review["unread"][0])
     files = platform.changed_files(repository, pull.number)
     if path := next((path for path in files if matches(path, settings.not_approved)), ""):
         return Decision("no", "The change contains files that only a person may approve.", path)
@@ -80,7 +80,7 @@ def _checks(found: Mapping[str, str]) -> Decision:
 def matches(path: str, patterns: Iterable[str]) -> bool:
     """Whether one of the patterns covers a file, here without git, because there may be no copy of the repository.
 
-    Covers at least what git covers with the same pattern in ``ignore``. In addition, a pattern always covers everything
+    Covers at least what git covers with the same pattern in ``ignore``, a test compares both. In addition, a pattern always covers everything
     below a folder, and upper and lower case count as the same. So in doubt a person decides.
     """
     return any(_covers(pattern, path) for pattern in patterns)

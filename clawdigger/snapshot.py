@@ -166,10 +166,12 @@ class Snapshot:
         """Changed files, also deleted ones."""
         return self._names(*self._range)
 
-    @cached_property
-    def ignored_files(self) -> list[str]:
-        """Files of the whole change that ``ignore`` leaves out, also from before ``since``."""
-        read = set(replace(self, since="").touched_files)
+    def unread_files(self, before: list[str]) -> list[str]:
+        """Files of the whole change that ``ignore`` leaves out. ``before``: those that the review of ``since`` left out.
+
+        They still count, also if ``ignore`` does not name them any more, because only what is new since then is read.
+        """
+        read = set(replace(self, since="").touched_files) - (set(before) if self.since else set())
         return [path for path in self._names(self.base, self.head) if path not in read]
 
     @cached_property

@@ -204,7 +204,7 @@ approve:                    # in .clawdigger.yml of the repository
   enabled: true
 ```
 
-The file on the default branch decides, also for pull requests into other branches. A change takes
+For `approve`, the file on the default branch decides, also for pull requests into other branches. A change takes
 effect within ten minutes. The repository also has to be one in which the service writes comments.
 There, the app approves a pull request, and GitHub shows a green tick next to its name. Fixed rules
 decide about it, never the model. All of them must be met:
@@ -217,7 +217,8 @@ decide about it, never the model. All of them must be met:
   ones do not matter, cancelled ones count as failed.
 - The pull request is no draft, does not come from a fork and was not opened by the app itself.
 - It changes no files that the review does not read: lock files, other generated files and those under
-  `ignore`.
+  `ignore`. Here the settings of the target branch count, as for the review itself. A file that was
+  left out counts as unread until the command `review` has the whole change read again.
 - It changes no files that only a person may approve. These are by default the workflows and settings
   of GitHub, the settings of ClawDigger, and changes to databases and infrastructure. `not_files`
   replaces this list:
@@ -227,6 +228,9 @@ approve:
   enabled: true
   not_files: [.github/**, .clawdigger.yml, "**/migrations/**", "**/*.sql", "**/*.tf"]
 ```
+
+The patterns are written as in `ignore`, but are stricter: upper and lower case count as the same, and
+a pattern that names a folder always covers everything in it.
 
 A new push takes the approval back within a minute, and so does everything else that breaks a rule,
 such as a conversation that somebody opens again. If you use webhooks, the service can notice a

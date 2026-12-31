@@ -117,7 +117,7 @@ erDiagram
   - `number` ist der Pull Request, 0 ein Review des ganzen Repositorys. `head` ist der geprüfte
     Commit, `target` der damals neueste Commit des Ziel-Branches. `base` sagt, wo die Änderung beginnt,
     aber nur, wenn seit dem letzten Review keine einzige Datei neu war. Dann gilt es auch für `head`.
-    `unread` ist eine geänderte Datei, die das Review wegen `ignore` ausgelassen hat, leer ohne solche Datei.
+    `unread` ist eine JSON-Liste der geänderten Dateien, die das Review wegen `ignore` ausgelassen hat.
   - `requested` ist 1, wenn ein Mensch das Review verlangt hat, `force`, wenn es über die Limits
     hinausgeht, `deep`, wenn es das bessere Modell nutzt. `comment` ist der Kommentar mit dem Befehl, falls
     es einen gab.
