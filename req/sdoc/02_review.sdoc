@@ -1614,3 +1614,26 @@ RELATIONS:
   VALUE: REV-052
 - TYPE: Parent
   VALUE: REV-030
+
+[REQUIREMENT]
+MID: 338585586955419883e94ee366802981
+UID: REV-075
+STATUS: Verified
+STAGE: Base
+TITLE: Time by which a whole repository should be finished
+STATEMENT: >>>
+For a review of a whole repository with the Batch API, a person must be able to choose by which time it should be finished. If the rest would probably not be ready in time otherwise, the service must go on without batches early enough. The web page must say that this costs more.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026. That the rest goes on at the full price is an addition by Claude.
+<<<
+COMMENT: >>>
+[DE] Uhrzeit, bis zu der ein ganzes Repository fertig sein soll
+
+Aussage: Für ein Review eines ganzen Repositorys über die Batch API muss eine Person wählen können, bis wann es fertig sein soll. Würde der Rest sonst voraussichtlich nicht rechtzeitig fertig, muss der Dienst früh genug ohne Batches weitermachen. Die Webseite muss sagen, dass das mehr kostet.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Dass der Rest zum vollen Preis weiterläuft, ist eine Ergänzung von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-073

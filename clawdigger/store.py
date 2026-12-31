@@ -196,6 +196,8 @@ INSERT INTO conversations (job, data) SELECT job, data FROM old_conversations;
 DROP TABLE old_conversations;
 -- Whether the review uses the Batch API. Only then its parts have a time and a number of attempts of their own.
 ALTER TABLE whole_reviews ADD COLUMN batch INTEGER NOT NULL DEFAULT 0;
+-- When it should be finished, NULL: whenever the batches are.
+ALTER TABLE whole_reviews ADD COLUMN finish_by REAL;
 ALTER TABLE parts ADD COLUMN begun INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE parts ADD COLUMN ready_at REAL NOT NULL DEFAULT 0;
 ALTER TABLE parts ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0;
@@ -549,12 +551,12 @@ class Store:
         return self._job("WHERE repository = ? AND number = 0 AND state IN ('offered', 'waiting', 'running', 'batch') "
                          "ORDER BY id DESC LIMIT 1", repository)
 
-    def start_whole(self, job: Job, ready_at: float, batch: bool) -> None:
+    def start_whole(self, job: Job, ready_at: float, batch: bool, finish_by: float | None = None) -> None:
         """Somebody has confirmed the offer. The estimate then is the one for the chosen price."""
         with self._transaction():
             self._db.execute("UPDATE jobs SET state = 'waiting', ready_at = ?, estimate = estimate / ? WHERE id = ?",
                              (ready_at, 2 if batch else 1, job.id))
-            self._db.execute("UPDATE whole_reviews SET batch = ? WHERE job = ?", (batch, job.id))
+            self._db.execute("UPDATE whole_reviews SET batch = ?, finish_by = ? WHERE job = ?", (batch, finish_by, job.id))
 
     def next_part(self, job: Job) -> sqlite3.Row | None:
         return self._db.execute("SELECT number, lines, files FROM parts WHERE job = ? AND data IS NULL AND NOT skipped "
@@ -571,8 +573,9 @@ class Store:
         return json.loads(row["left_out"]) if row else []
 
     def whole_result(self, job: Job) -> sqlite3.Row:
-        """Where the findings stand: ``issue``, ``advisory`` and ``refused``. Also ``mark``, ``ended`` and ``batch``."""
-        return self._db.execute("SELECT issue, advisory, refused, mark, ended, batch FROM whole_reviews WHERE job = ?", (job.id,)).fetchone()
+        """Where the findings stand: ``issue``, ``advisory`` and ``refused``. Also ``mark``, ``ended``, ``batch`` and
+        ``finish_by``."""
+        return self._db.execute("SELECT issue, advisory, refused, mark, ended, batch, finish_by FROM whole_reviews WHERE job = ?", (job.id,)).fetchone()
 
     def keep_issue(self, job: Job, issue: int) -> None:
         self._db.execute("UPDATE whole_reviews SET issue = ? WHERE job = ?", (issue, job.id))

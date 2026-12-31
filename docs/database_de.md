@@ -272,6 +272,7 @@ erDiagram
         TEXT mark
         TEXT ended
         INTEGER batch
+        REAL finish_by "or NULL"
     }
     parts {
         INTEGER job PK,FK
@@ -294,7 +295,7 @@ erDiagram
   groß sind. `issue` ist das Issue mit den Befunden, `advisory` die Adresse des Entwurfs mit den
   vertraulichen, und `refused` sagt, warum es keinen gibt. Über `mark` findet der Dienst beide auf GitHub
   wieder. `ended` ist der Grund, falls das Review vorzeitig aufhörte. `batch` ist 1, wenn es die
-  Batch API nutzt.
+  Batch API nutzt, `finish_by` der Zeitpunkt, bis zu dem es fertig sein soll, oder NULL.
 - **`parts`**: die Teile, in denen das Repository geprüft wird. `data` ist das fertige Review eines Teils und
   bis dahin NULL. Mit der Batch API werden mehrere Teile gleichzeitig geprüft: `begun` markiert sie,
   `ready_at` und `attempts` gehören zum nächsten Versuch nach einem Fehler.

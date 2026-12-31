@@ -351,6 +351,14 @@ def test_whole_repository_in_batches_and_at_a_time(site: Site) -> None:
     assert page.index(f'value="later-{number}"') < page.index(f'value="start-{number}"')  # for the Enter key
     assert site.send(f"batch=on&at=04%3A00&action=start-{number}") == 303
     assert order.read_text() == f"start {number} batch"
+    assert site.send(f"batch=on&by=&at=04%3A00&action=start-{number}") == 303
+    assert order.read_text() == f"start {number} batch"
+    assert site.send(f"by=06%3A00&at=04%3A00&action=start-{number}") == 303
+    assert order.read_text() == f"start {number}"  # the page hides this time without the check mark
+    assert site.send(f"batch=on&by=03%3A00&at=04%3A00&action=later-{number}") == 303
+    start, by = order.read_text().removeprefix(f"start {number} ").split(" batch by=")
+    assert int(by) - int(start) == 23 * 3600  # counted from the start
+    assert site.send(f"batch=on&by=3&action=start-{number}") == 400
     assert site.send(f"at=04%3A00&action=later-{number}") == 303
     at = int(order.read_text().removeprefix(f"start {number} "))
     assert 0 < at - NOW <= 25 * 3600
@@ -360,10 +368,10 @@ def test_whole_repository_in_batches_and_at_a_time(site: Site) -> None:
     order.unlink()
     job = site.store.job(number)
     assert job
-    site.store.start_whole(job, at, True)
+    site.store.start_whole(job, at, True, at + 3600)
     _, page = site.get("/repositories/a/b")
     assert "<p>Starts at " in page
-    assert ", with the Batch API</p>" in page
+    assert ", with the Batch API, finished by about " in page
     assert "of about 6.25 $" in page
     assert f'value="stop-{number}">Stop<' in page
     site.store.stop_parts(job, NOW, "stopped")

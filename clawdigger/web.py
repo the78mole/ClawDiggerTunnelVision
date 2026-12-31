@@ -113,6 +113,12 @@ _GERMAN = {
     "or {} with the Batch API": "oder {} über die Batch API",
     "Use the Batch API: half the price, but it takes many hours":
         "Batch API nutzen: halber Preis, dauert aber viele Stunden",
+    "Finished by about (optional)": "Fertig bis etwa (freiwillig)",
+    "If batches would take too long for this time, the rest goes on without them. That costs more, at most about as "
+    "much as without the Batch API. The limits still hold.":
+        "Dauern Batches für diese Uhrzeit zu lange, läuft der Rest rechtzeitig ohne sie weiter. Das kostet mehr, höchstens "
+        "etwa so viel wie ohne Batch API. Die Limits gelten weiter.",
+    "finished by about {}": "fertig bis etwa {}",
     "Start scheduled": "Geplant starten", "Start at this time": "Zu dieser Zeit starten",
     "The review starts when this time comes next, and reviews the commit named above.":
         "Das Review startet, wenn es das nächste Mal so spät ist, und prüft den oben genannten Commit.",
@@ -411,6 +417,8 @@ class Page(Frame):
             state = self._t("Starts at {}", self._time(job.ready_at))
         if result["batch"] and job.state != "batch":
             state += f", {self._t('with the Batch API')}"
+        if result["finish_by"]:
+            state += f", {self._t('finished by about {}', self._time(result['finish_by']))}"
         reason = f": {_e(plain(job.reason))}" if job.reason else ""
         so_far = self._t("{} of {} parts are finished, {} of about {}.", count["done"], count["total"],
                          self._dollars(self._store.cost(job)), self._dollars(job.estimate))
@@ -421,11 +429,15 @@ class Page(Frame):
     def _start_whole(self, job: Job) -> str:
         """The first button is the one that the Enter key presses. In the field for the time, it must not start at once.
 
-        @relation(REV-073, REV-074, scope=function)
+        @relation(REV-073, REV-074, REV-075, scope=function)
         """
         later = f'name="action" value="later-{job.id}"'
         return (f'<button {later} hidden></button><label class="choice"><input type="checkbox" name="batch" value="on">'
                 f'{self._t("Use the Batch API: half the price, but it takes many hours")}</label>'
+                f'<div class="only-batch"><label class="choice">{self._t("Finished by about (optional)")}'
+                '<input type="time" name="by"></label><p class="quiet">'
+                + self._t("If batches would take too long for this time, the rest goes on without them. That costs more, at "
+                          "most about as much as without the Batch API. The limits still hold.") + '</p></div>'
                 f'<div class="switch">{self._button(f"start-{job.id}", "Start")}'
                 f'{self._button(f"stop-{job.id}", "Do not start")}</div>'
                 f'<details><summary class="button">{self._t("Start scheduled")}</summary><div class="switch">'
@@ -663,7 +675,7 @@ def _next(clock_time: str, now: float) -> float:
 def _order(body: bytes, now: float) -> str:
     """What a form of a repository asks for, as the service reads it, or nothing if it is not one of these forms.
 
-    @relation(REV-052, REV-073, REV-074, scope=function)
+    @relation(REV-052, REV-073, REV-074, REV-075, scope=function)
     """
     pairs = parse_qsl(body.decode("ascii", "replace"), keep_blank_values=True)
     fields = dict(pairs)
@@ -671,17 +683,21 @@ def _order(body: bytes, now: float) -> str:
     if action in ("pause", "end", "standard", "deep") and len(pairs) == 1:
         return action
     match = re.fullmatch(r"(start|later|stop)-([0-9]{1,15})", action)
-    if match is None or len(fields) + 1 != len(pairs) or not fields.keys() <= {"batch", "at"}:
+    if match is None or len(fields) + 1 != len(pairs) or not fields.keys() <= {"batch", "at", "by"}:
         return ""
     if match[1] == "stop":
         return f"stop {match[2]}"
-    order = f"start {match[2]}" + (" batch" if fields.get("batch") == "on" else "")
-    if match[1] == "start":
-        return order
-    at = fields.get("at", "")
-    if not re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", at):
+    order, start = f"start {match[2]}", now
+    batch, by = fields.get("batch") == "on", fields.get("by", "")
+    if any(value and not re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", value) for value in (fields.get("at"), by)):
         return ""
-    return f"{order} {_next(at, now):.0f}"
+    if match[1] == "later":
+        if not fields.get("at"):
+            return ""
+        start = _next(fields["at"], now)
+        order += f" {start:.0f}"
+    # Without the check mark, the page does not show the second time.
+    return order + (" batch" if batch else "") + (f" by={_next(by, start):.0f}" if batch and by else "")
 
 
 def _step(high: float) -> float:

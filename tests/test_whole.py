@@ -578,3 +578,35 @@ def test_stop_before_the_time_costs_nothing(world: Whole) -> None:
     world.work()
     assert (world.job().state, world.job().reason) == ("skipped", "stopped on the web page")
     assert world.batches.sent == []
+
+
+def test_rest_goes_on_without_batches_to_be_finished_in_time(world: Whole) -> None:
+    """@relation(REV-075, scope=function)"""
+    start_in_batches(world, f" by={world.now + 7200:.0f}")
+    world.now += 5900  # two parts of 10 minutes still fit
+    world.work()
+    assert (world.batches.direct, world.job().state) == ([], "batch")
+    world.now += 750  # also the last one alone fits only just
+    world.batches.answers = [answer(NONE)] * 6
+    world.work()
+    assert (world.job().state, world.data()["parts"]) == ("done", {"done": 2, "total": 2})
+    assert (len(world.batches.sent), len(world.batches.direct)) == (2, 6)
+    world.now += 31
+    world.work()  # what was taken back is cancelled, and its cost will count
+    assert world.batches.states == ["canceling", "canceling"]
+
+
+def test_other_parts_stay_in_batches_if_one_was_enough(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-075, scope=function)"""
+    start_in_batches(world, f" by={world.now + 7200:.0f}")
+    world.now += 6100
+    world.batches.answers = [answer(NONE)] * 3
+    world.work()  # one part is left, and 1100 seconds are more than it needs
+    assert (world.job().state, world.store.parts(world.job())["done"], len(world.batches.direct)) == ("batch", 1, 3)
+
+
+def test_time_that_is_too_short_for_batches(world: Whole) -> None:
+    """@relation(REV-075, scope=function)"""
+    world.batches.answers = [answer(NONE)] * 6
+    start_in_batches(world, f" by={world.now + 60:.0f}")
+    assert (world.job().state, world.batches.sent, len(world.batches.direct)) == ("done", [], 6)

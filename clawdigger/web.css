@@ -35,7 +35,9 @@ button, .button { min-height: 2.75rem; padding: .25rem 1rem; border: 1px solid v
 button:hover, .button:hover { border-color: var(--link); color: var(--link); }
 .button { display: inline-flex; align-items: center; text-decoration: none; }
 .choice { display: flex; gap: .5rem; align-items: center; min-height: 2.75rem; }
-.choice input { min-height: 0; width: 1.25rem; height: 1.25rem; margin: 0; flex: none; }
+.choice input[type="checkbox"] { min-height: 0; width: 1.25rem; height: 1.25rem; margin: 0; flex: none; }
+.only-batch { padding-left: 1.75rem; }
+form:not(:has([name="batch"]:checked)) > .only-batch { display: none; }
 summary.button { width: fit-content; }
 summary.button::before { content: "▸"; margin-right: .5rem; }
 details[open] > summary.button::before { content: "▾"; }

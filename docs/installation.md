@@ -433,6 +433,11 @@ There you also choose how it runs:
   less than an hour and at most 24. Up to 8 parts wait side by side, and still a review takes many
   hours. If Anthropic does not get to a request within 24 hours, this one step goes out at the full
   price.
+- **Finished by about:** an optional time for the Batch API, at most a day after the start. The
+  service expects 10 minutes for every part without batches. As soon as the rest only just fits
+  before that time, it goes on without batches, one part after the other. This costs more, at most
+  about as much as without the Batch API. It is no guarantee: the limits still hold, and reviews of
+  pull requests still come first.
 - **Start scheduled:** opens a field for the time. The review starts when it is this time next, in
   the time zone of the container (`TZ` in `.env`), and reviews the commit of the estimate. Until
   then, *Stop* takes it back at no cost. The time that the field suggests is a setting in

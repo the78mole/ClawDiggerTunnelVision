@@ -74,6 +74,9 @@ BATCH_POLL = 30
 #: Parts of a whole repository that wait for their batches side by side.
 BATCH_PARTS = 8
 
+#: Seconds that a part probably needs without batches. The first reviews of up to 3100 lines took 4 to 8 minutes.
+PART_SECONDS = 600
+
 #: Seconds between two looks for orders from the web page and for webhooks.
 ORDER_POLL = 5
 
@@ -538,7 +541,8 @@ class Service:
             return  # the page was older than the state
         if name == "start" and job.state == "offered":
             at = max((float(word) for word in more if word.isdecimal()), default=now)
-            self._store.start_whole(job, max(now, at), "batch" in more)
+            by = next((float(word[3:]) for word in more if word.startswith("by=")), None)
+            self._store.start_whole(job, max(now, at), "batch" in more, by)
         elif name == "stop" and job.state == "offered":
             self._store.finish(job, "skipped", "not started")
         elif name == "stop" and self._store.whole_result(job)["batch"]:
@@ -614,7 +618,7 @@ class Service:
 
         A step can take an hour in a batch, and a part has many. So several parts wait for theirs side by side.
 
-        @relation(REV-073, PROP-044, scope=function)
+        @relation(REV-073, REV-075, PROP-044, scope=function)
         """
         folder = self._fetch(job)
         settings = self._settings_of(folder, job.head)
@@ -624,19 +628,23 @@ class Service:
         now = self._clock()
         parts = self._store.open_parts(job)
         begun = [part for part in parts if part["begun"]]
+        # Asked again for every part. If one was faster than expected, the others can stay in their batches for longer.
+        finish_by = self._store.whole_result(job)["finish_by"]
+        hurry = finish_by is not None and now + len(parts) * PART_SECONDS >= finish_by
         for part in begun:
-            if part["ready_at"] <= now and self._has_next_step(job, name, part, settings):
-                self._step_in_batches(job, name, part, settings, folder)
+            if part["ready_at"] <= now and self._has_next_step(job, name, part, settings, hurry):
+                self._step_in_batches(job, name, part, settings, folder, hurry)
                 return
         waiting = [part for part in parts if not part["begun"]]
         if waiting and len(begun) < BATCH_PARTS:
             part = waiting[0]
-            decision = self._may_begin(job, self._estimate(model, part["lines"]) / 2)
+            decision = self._may_begin(job, self._estimate(model, part["lines"]) / (1 if hurry else 2))
             if decision.start:
                 job = self._store.begin(job, model, job.estimate, now)
                 if self._store.begin_part(job, part["number"]):
-                    log.info("%s: part %d with %s starts in batches, %d lines", name, part["number"], model, part["lines"])
-                    self._step_in_batches(job, name, part, settings, folder)
+                    log.info("%s: part %d with %s starts %s, %d lines", name, part["number"], model,
+                             "without batches, to be finished in time" if hurry else "in batches", part["lines"])
+                    self._step_in_batches(job, name, part, settings, folder, hurry)
                 else:  # stopped just now
                     self._store.postpone(job, now, "")
                 return
@@ -655,9 +663,10 @@ class Service:
         spent = [*self._store.spent(), (now, self._store.reserved())]
         return limits.decide(limits.windows(self._settings.limits, spent, now), dollars)
 
-    def _has_next_step(self, job: Job, name: str, part: Mapping[str, Any], settings: ReviewSettings) -> bool:
-        """Whether the batch of a part is finished, or it has none and is to be tried again."""
-        inner = self._new_inner(job, settings.model, settings.effort, False, part["number"])
+    def _has_next_step(self, job: Job, name: str, part: Mapping[str, Any], settings: ReviewSettings,
+                       hurry: bool) -> bool:
+        """Whether the batch of a part is finished, or it has none and is to be tried again. ``hurry`` takes it back."""
+        inner = self._new_inner(job, settings.model, settings.effort, hurry, part["number"])
         try:
             if isinstance(inner, BatchProvider):
                 inner.check()
@@ -668,7 +677,9 @@ class Service:
             return False
         return True
 
-    def _step_in_batches(self, job: Job, name: str, part: Mapping[str, Any], settings: ReviewSettings, folder: Path) -> None:
+    def _step_in_batches(self, job: Job, name: str, part: Mapping[str, Any], settings: ReviewSettings, folder: Path,
+                         hurry: bool) -> None:
+        """With ``hurry``, this is all that the part still needs."""
         number = part["number"]
 
         def analyse(chosen: Snapshot) -> list[analysers.Report]:
@@ -679,7 +690,7 @@ class Service:
 
         try:
             shown = whole.snapshot(folder, job.head, settings, json.loads(part["files"]))
-            inner = self._new_inner(job, settings.model, settings.effort, False, number)
+            inner = self._new_inner(job, settings.model, settings.effort, hurry, number)
             result = review(shown, KeepingProvider(inner, self._store, job, number), "", settings, analyse, job.marker,
                             texts=self._texts(settings.language, job))
         except BatchWaiting:

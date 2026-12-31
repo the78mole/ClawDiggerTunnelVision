@@ -270,6 +270,7 @@ erDiagram
         TEXT mark
         TEXT ended
         INTEGER batch
+        REAL finish_by "or NULL"
     }
     parts {
         INTEGER job PK,FK
@@ -291,7 +292,8 @@ erDiagram
   `number = 0` has none if its order failed before that. `left_out` lists the files that are too
   large. `issue` is the issue with the findings, `advisory` the address of the draft with the
   confidential ones, and `refused` says why there is none. `mark` finds both again on GitHub. `ended` is why
-  the review stopped early. `batch` is 1 if it uses the Batch API.
+  the review stopped early. `batch` is 1 if it uses the Batch API,
+  `finish_by` is when it should be finished, or NULL.
 - **`parts`**: the parts in which the repository is reviewed. `data` is the finished review of a part and
   NULL until then. With the Batch API, several parts are reviewed at the same time: `begun` marks
   them, `ready_at` and `attempts` belong to the next attempt after a failure.

@@ -447,6 +447,11 @@ Dort wählst du auch, wie es läuft:
   einer Stunde, höchstens 24. Bis zu 8 Teile warten gleichzeitig, trotzdem dauert ein Review viele
   Stunden. Kommt Anthropic innerhalb von 24 Stunden nicht zu einer Anfrage, läuft dieser eine
   Schritt zum vollen Preis.
+- **Fertig bis etwa:** eine freiwillige Uhrzeit für die Batch API, höchstens einen Tag nach dem
+  Start. Der Dienst rechnet ohne Batches mit 10 Minuten je Teil. Sobald der Rest nur noch knapp bis
+  zu dieser Zeit passt, läuft er ohne Batches weiter, ein Teil nach dem anderen. Das kostet mehr,
+  höchstens etwa so viel wie ohne Batch API. Eine Garantie ist es nicht: Die Limits gelten weiter,
+  und Reviews von Pull Requests kommen weiterhin zuerst dran.
 - **Geplant starten:** öffnet ein Feld für die Uhrzeit. Das Review startet, wenn es das nächste Mal
   so spät ist, in der Zeitzone des Containers (`TZ` in `.env`), und prüft den Commit der Schätzung.
   Bis dahin nimmst du es mit *Beenden* kostenlos zurück. Die vorgeschlagene Uhrzeit ist eine
