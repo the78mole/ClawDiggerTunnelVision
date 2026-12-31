@@ -304,9 +304,10 @@ def test_start_from_the_web_page_is_shown_at_once(
     world.service.poll()
     checks.refuse = [PlatformError("down", 502)]
     control.start(3, "mole")
+    assert not world.store.is_done(-3)
     world.service.starts()
     assert "not shown among the checks yet" in caplog.text
-    assert ("review", "mole") in {(run.command, run.author) for run in world.store.runs("a/b")}
+    assert world.store.is_done(-3)
 
 
 def test_github(key: str) -> None:  # noqa: F811
