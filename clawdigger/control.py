@@ -85,7 +85,7 @@ class Control:
         return known == number
 
     def is_blocked(self, listed: Collection[int | str], number: int, login: str) -> bool:
-        """Whether the list contains this account, or its name, or a name under which it was once seen here.
+        """Whether the list contains this account, or its name, or a name it had here when that was listed.
 
         So a block also holds for an earlier owner of the name. The number in the list blocks only one account.
         """
