@@ -95,7 +95,9 @@ class Control:
             except (OSError, ValueError) as error:
                 log.warning("%s would not stay blocked under a new name: %s", name, error)
             return True
-        return any(_number_in(self._blocked(other)) == number for other in listed if isinstance(other, str))
+        # As long as nobody was blocked under a name, it means the account that was let in under it.
+        return any((_number_in(self._blocked(other)) or _number_in(self._account(other))) == number
+                   for other in listed if isinstance(other, str))
 
     def _first_account(self, path: Path, number: int) -> int:
         """Keeps the number if there is none yet. The web page and the service may do that at the same time."""
