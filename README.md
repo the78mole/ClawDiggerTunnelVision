@@ -153,7 +153,7 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
 | --- | --- |
 | [`clawdigger`](clawdigger) | The service in Python. It writes only into the repositories that you name |
 | [`deploy`](deploy) | Docker Compose file, example of the settings, list of the analysers in the image |
-| [`docs`](docs) | [Installation guide](docs/installation.md) and logo |
+| [`docs`](docs) | [Installation guide](docs/installation.md), [database](docs/database.md) and logo |
 | [`clawdigger/rules`](clawdigger/rules) | The review rules with their sources |
 | [`tools/build_site.py`](tools/build_site.py) | Builds the overview page for GitHub Pages |
 | [`tools/check_licenses.py`](tools/check_licenses.py) | Checks the licenses of all dependencies |
