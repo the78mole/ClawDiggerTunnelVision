@@ -86,12 +86,17 @@ def send(method: str, address: str, headers: dict[str, str], body: bytes | None)
         raise PlatformError(f"{method} {urlsplit(address).path}: {error}") from error
 
 
+def api_of(url: str) -> str:
+    """The address of the API that belongs to the web page ``url``."""
+    return "https://api.github.com" if url == GITHUB else f"{url}/api/v3"
+
+
 class GitHub:
     """``url`` is the address of the web page, of github.com or of an own GitHub Enterprise Server."""
 
     def __init__(self, url: str, app_id: int, private_key: str, send: Send = send) -> None:
         self._url = url
-        self._api = "https://api.github.com" if url == GITHUB else f"{url}/api/v3"
+        self._api = api_of(url)
         self._graphql = "https://api.github.com/graphql" if url == GITHUB else f"{url}/api/graphql"
         self._app_id = app_id
         self._key = private_key

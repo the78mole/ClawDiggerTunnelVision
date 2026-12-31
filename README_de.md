@@ -66,7 +66,8 @@ beschreibt die [Installationsanleitung](docs/installation_de.md). Für eine einz
   Sicherheitslücken nur in einen privaten Entwurf.
 - **Webseite für dein Netz:** Reviews, Warteschlange, Limits und Verbrauch, auch die Kosten
   je Repository. Dort kannst du ein Repository pausieren. Die Seite ist
-  [als Vorgabe aus](docs/installation_de.md#webseite), weil sie keine Anmeldung hat.
+  [als Vorgabe aus](docs/installation_de.md#webseite), auf Wunsch
+  mit Anmeldung über GitHub oder mit Passwort.
 - **Sicher bei fremdem Code:** Code aus Pull Requests wird nie ausgeführt, und
   das Modell bekommt keine Schlüssel. Die Prüfer laufen in einem Container ohne
   Netzwerk und Schlüssel.

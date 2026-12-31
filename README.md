@@ -63,7 +63,8 @@ your own computer there is the [dry run](#dry-run). Some parts are [still to com
   issue. In a public repository, possible security holes only go into a private draft.
 - **Web page for your network:** reviews, queue, limits and consumption, also the cost of
   every repository. There you can pause a repository. The page is
-  [off by default](docs/installation.md#web-page), because it has no sign-in.
+  [off by default](docs/installation.md#web-page), with an
+  optional sign-in through GitHub or with a password.
 - **Safe with code from strangers:** code from pull requests is never
   executed, and the model gets no keys. The analysers run in a container without
   network and keys.

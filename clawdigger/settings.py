@@ -18,6 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -94,6 +95,23 @@ class Limits:
 
 
 @dataclass(frozen=True)
+class GitHubSignIn:
+    """Who may sign in to the web page with GitHub. ``client_id`` belongs to the GitHub App."""
+
+    client_id: str
+    client_secret_file: Path
+    accounts: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class PasswordSignIn:
+    """A name with a password for the web page, for when GitHub is not available."""
+
+    hash: str = field(repr=False)
+    name: str = "admin"
+
+
+@dataclass(frozen=True)
 class Settings:
     """What only the installation decides."""
 
@@ -117,6 +135,9 @@ class Settings:
     deep: tuple[str, ...] = ("maintainers",)  # groups that may also start a deep review
     models: tuple[str, ...] = ("claude-sonnet-5-6",)
     web_names: tuple[str, ...] = ()  # names besides the IP address under which the web page answers
+    web_address: str = ""  # address in the browser, GitHub sends people back to it
+    github_sign_in: GitHubSignIn | None = None
+    password: PasswordSignIn | None = None
     limits: Limits = field(default_factory=Limits)
     review: ReviewSettings = field(default_factory=ReviewSettings)
 
@@ -246,7 +267,22 @@ _INSTALLATION = _mapping({
     "limits": _mapping({"five_hours": _dollars, "week": _dollars, "month": _dollars,
                         "month_starts_on": _integer(1, 28)}),
     "review": _mapping({**_REVIEW, "model": _choice(*PRICES)}),
-    "web": _mapping({"names": _list(_pattern(re.compile(r"[a-z0-9.-]+"), "a name such as clawdigger.lan"))}),
+    "web": _mapping({
+        "names": _list(_pattern(re.compile(r"[a-z0-9.-]+"), "a name such as clawdigger.lan")),
+        "address": _pattern(re.compile(r"https?://[a-z0-9.-]+(:\d+)?"),
+                            "an address such as https://clawdigger.example.com, without a path"),
+        "sign_in": _mapping({
+            "github": _mapping({
+                "client_id": _pattern(re.compile(r"[A-Za-z0-9._-]+"), "the client ID of the GitHub App"),
+                "client_secret_file": _text, "accounts": _list(_ACCOUNT, minimum=1),
+            }, required=("client_id", "client_secret_file", "accounts")),
+            "password": _mapping({
+                "name": _pattern(re.compile(r"\S{1,50}"), "a name without spaces"),
+                "hash": _pattern(re.compile(r"v1:[A-Za-z0-9_-]{22}==:[A-Za-z0-9_-]{43}="),
+                                 "the output of: clawdigger password"),
+            }, required=("hash",)),
+        }),
+    }),
 }, required=("github", "repositories"))
 
 
@@ -282,6 +318,26 @@ def _review(base: ReviewSettings, found: dict[str, Any]) -> ReviewSettings:
     return replace(base, **values)
 
 
+def _web(found: dict[str, Any]) -> dict[str, Any]:
+    address = found.get("address", "")
+    names = found.get("names", ())
+    if address:
+        names = (*names, urlsplit(address).hostname)
+    values: dict[str, Any] = {"web_names": names, "web_address": address}
+    if "sign_in" not in found:
+        return values
+    github, password = (found["sign_in"].get(key) for key in ("github", "password"))
+    if not github and not password:  # An empty block must not leave the page open.
+        raise SettingsError("web.sign_in needs github, password or both")
+    if github:
+        if not address:
+            raise SettingsError("web.sign_in.github needs web.address, because GitHub sends people back to it")
+        values["github_sign_in"] = GitHubSignIn(**github | {"client_secret_file": Path(github["client_secret_file"])})
+    if password:
+        values["password"] = PasswordSignIn(**password)
+    return values
+
+
 def installation(text: str) -> Settings:
     """Reads the file of the installation."""
     found = _read(text, _INSTALLATION)
@@ -309,8 +365,7 @@ def installation(text: str) -> Settings:
         values["guide_model"] = found["guide"]["model"]
     if "model" in found.get("deep", {}):
         values["deep_model"] = found["deep"]["model"]
-    if "names" in found.get("web", {}):
-        values["web_names"] = found["web"]["names"]
+    values |= _web(found.get("web", {}))
     if "url" in github:
         values["url"] = github["url"]
     values |= {key: Path(found[key]) for key in ("data", "control", "checkers") if key in found}

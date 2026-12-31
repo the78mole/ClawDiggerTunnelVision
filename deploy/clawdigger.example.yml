@@ -33,6 +33,17 @@ repositories:
 # docs/installation.md. It refuses all other names, so that no foreign web page can read it.
 # web:
 #   names: []
+#   # Without sign_in, everybody who reaches the page can use it. GitHub, a password or both,
+#   # see docs/installation.md:
+#   # address: https://clawdigger.example.com   # as in the browser, needed for GitHub
+#   # sign_in:
+#   #   github:
+#   #     client_id: Iv23...                    # of your GitHub App
+#   #     client_secret_file: /run/web-secrets/github-client-secret
+#   #     accounts: [1234567]                   # only these: gh api users/NAME --jq .id
+#   #   password:
+#   #     name: admin
+#   #     hash: v1:...                          # docker compose run --rm --no-deps web password
 
 # Whose pull requests are reviewed: maintainers, collaborators, outside.
 # Single accounts by number: gh api users/NAME --jq .id

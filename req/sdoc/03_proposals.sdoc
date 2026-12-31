@@ -458,3 +458,26 @@ Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt. GitHub bietet s
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-053
+
+[REQUIREMENT]
+MID: c803ce69f0af48e4bbcdd68db6bc4011
+UID: PROP-041
+STATUS: Proposed
+STAGE: Base
+TITLE: Accounts by number, and optional
+STATEMENT: >>>
+The sign-in should be off until the installation sets it up, so that an update locks nobody out. Only GitHub accounts whose numbers stand in the settings should be able to sign in, regardless of their rights in the repositories. The settings should only contain a hash of the password. After five wrong passwords in a row, only one attempt every 30 seconds should be checked. A sign-in should last for 24 hours at most.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Konten nach Nummer, und freiwillig
+
+Aussage: Die Anmeldung soll aus sein, bis die Installation sie einrichtet, damit ein Update niemanden aussperrt. Nur GitHub-Konten, deren Nummern in den Einstellungen stehen, sollen sich anmelden können, unabhängig von ihren Rechten in den Repositories. In den Einstellungen soll nur ein Hash des Passworts stehen. Nach fünf falschen Passwörtern hintereinander soll nur noch ein Versuch alle 30 Sekunden geprüft werden. Eine Anmeldung soll höchstens 24 Stunden gelten.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-057
