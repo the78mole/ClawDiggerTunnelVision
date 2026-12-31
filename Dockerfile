@@ -24,8 +24,9 @@ RUN --mount=from=uv,source=/uv,target=/bin/uv \
     --build-constraints requirements-dev.txt --require-hashes
 
 FROM base
+# Node.js 26 needs libatomic1 on amd64, and the slim image of Python does not have it.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ghdl git tzdata zsh \
+    && apt-get install -y --no-install-recommends ghdl git libatomic1 tzdata zsh \
     && rm -rf /var/lib/apt/lists/*
 # The analysers have their own environment, so that they do not mix with the service.
 COPY deploy/analysers/requirements.txt /opt/analysers/
