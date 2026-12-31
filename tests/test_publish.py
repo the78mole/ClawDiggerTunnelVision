@@ -364,6 +364,36 @@ def test_answers_are_looked_for_every_minute_despite_webhooks(world: World, boar
     assert job is not None and job.ready_at == world.now + 60
 
 
+def test_deleted_comments_do_not_hold_up_the_shorter_wait(world: World, board: Board) -> None:
+    """@relation(REV-071, scope=function)"""
+    found(world, finding(), finding(title="Second"))
+    world.push(1, {"c.py": "c = 1\n"})
+    talks = board.conversations("a/b", 1)
+    github: Any = world.github
+    for left, wait in (({}, 300), (dict([*talks.items()][:1]), 300)):
+        github.conversations = lambda *_given, left=left: left
+        world.service.poll()
+        job = world.store.latest_job("a/b", 1)
+        assert job is not None and job.ready_at == world.now + wait
+    board.answered.add(board.placed[0].id)
+    github.conversations = lambda *given: dict([*board.conversations(*given).items()][:1])
+    world.service.poll()
+    job = world.store.latest_job("a/b", 1)
+    assert job is not None and job.ready_at == world.now + 60
+
+
+def test_answers_are_looked_for_again_after_the_list_was_written(world: World, board: Board) -> None:
+    """@relation(REV-071, scope=function)"""
+    found(world, finding())
+    world.push(1, {"c.py": "c = 1\n"})
+    review = world.store.last_review("a/b", 1)
+    assert review is not None
+    world.store.renew_post(review, world.now + 30)
+    world.service._woken_at["a/b"] = world.now
+    world.service.poll()
+    assert "a/b" not in world.service._look_at  # otherwise the next look comes after ten minutes
+
+
 def test_change_of_a_conversation_during_the_next_review(world: World, board: Board) -> None:
     """The first review still counts as written when the second one replaces it.
 

@@ -731,6 +731,12 @@ class Store:
             "WHERE repository = ? AND number = ? ORDER BY posts.job DESC LIMIT 1", (repository, number)).fetchone()
         return row if row and row["state"] == "done" and row["findings"] else None
 
+    def is_list_waiting(self, repository: str, number: int) -> bool:
+        """Whether the newest list of findings of a pull request is still to be written."""
+        row = self._db.execute("SELECT posts.state FROM posts JOIN jobs ON jobs.id = job "
+                               "WHERE repository = ? AND number = ? ORDER BY job DESC LIMIT 1", (repository, number)).fetchone()
+        return row is not None and row["state"] == "waiting"
+
     def checks(self, repository: str) -> list[sqlite3.Row]:
         """Jobs that have an entry among the checks or should get one, the oldest first.
 

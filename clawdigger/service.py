@@ -294,6 +294,9 @@ class Service:
         for pull in pulls:
             shown = self._store.last_list(repository, pull.number)
             if shown is None or shown["conversations"] == "{}":
+                if (self._store.is_list_waiting(repository, pull.number)
+                        and self._store.shorten(repository, pull.number, soon, answered=False)):
+                    settled = False  # the answers can only be looked at once the list is written
                 continue
             before = json.loads(shown["conversations"] or "null")
             talks = self._platform.conversations(repository, pull.number) if before else {}
@@ -1058,9 +1061,12 @@ def _closed(comments: Iterable[str], conversations: dict[int, Conversation]) -> 
 
 
 def _answered(comments: Iterable[str], conversations: dict[int, Conversation]) -> bool:
-    """Whether somebody has replied in each of these conversations or closed it. This service never replies there."""
-    talks = [conversations.get(int(comment)) for comment in comments]
-    return all(talk is not None and (talk.closed or talk.answered) for talk in talks)
+    """Whether somebody has replied in each of these conversations or closed it. This service never replies there.
+
+    A comment that was deleted has no conversation any more and does not count. If none is left, nothing was answered.
+    """
+    talks = [conversations[int(comment)] for comment in comments if int(comment) in conversations]
+    return bool(talks) and all(talk.closed or talk.answered for talk in talks)
 
 
 def _help(t: publish.Texts, slug: str) -> str:
