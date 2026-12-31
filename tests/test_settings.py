@@ -15,6 +15,7 @@ from clawdigger.review import clean_code_rules, review
 from clawdigger.settings import (
     GENERATED,
     GROUPS,
+    NOT_APPROVED,
     PACKS,
     PRINCIPLES,
     ReviewSettings,
@@ -73,6 +74,7 @@ def test_own_file_of_this_repository() -> None:
     text = (Path(__file__).parents[1] / ".clawdigger.yml").read_text(encoding="utf-8")
     own = for_repository(installation(SMALL), text)
     assert (own.enabled, own.language, own.need_parent) == (True, "English", ("REV-*", "PROP-*", "DEL-*"))
+    assert (own.approve, own.not_approved) == (True, NOT_APPROVED)
 
 
 def _possible(setting: str = "") -> set[str]:
