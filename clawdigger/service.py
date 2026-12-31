@@ -1331,7 +1331,7 @@ class Service:
             raise NotReviewed("skipped", MOVED)
         if pull and pull.draft:
             raise NotReviewed("skipped", DRAFT)
-        if pull and (job.reason == CONFLICT or job.attempts):  # the target branch has gone on, or is another one now
+        if pull:  # the target branch can have gone on, or be another one now
             job = self._store.renew(job, self._platform.newest_commit(job.repository, pull.base_branch), pull.title, pull.body)
         folder = self._fetch(job)
         settings = self._settings_of(folder, job.target)

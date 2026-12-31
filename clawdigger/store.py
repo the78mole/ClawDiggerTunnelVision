@@ -548,7 +548,7 @@ class Store:
             (ready_at, reason, job.attempts if attempts is None else attempts, job.id))
 
     def renew(self, job: Job, target: str, title: str, description: str) -> Job:
-        """Brings a job up to date that has waited for long."""
+        """Brings a job up to date that has waited."""
         self._db.execute("UPDATE jobs SET target = ?, title = ?, description = ? WHERE id = ?",
                          (target, title, description, job.id))
         return replace(job, target=target, title=title, description=description)

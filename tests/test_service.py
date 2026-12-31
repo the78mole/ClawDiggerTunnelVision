@@ -458,10 +458,11 @@ def test_draft_while_the_conflict_is_solved(world: World) -> None:
     world.round()
     world.round()
     assert [(job.state, job.reason) for job in world.store.jobs()] == [("skipped", service_module.DRAFT)]
-    world.github.pulls = [ready]
+    target = commit(world.origin, {"main.py": "m = 1\n"})
+    world.github.pulls = [replace(ready, title="New title")]
     world.answers = [NONE] * 3
     world.round()
-    assert world.states() == [(1, "done")]
+    assert [(job.state, job.target, job.title) for job in world.store.jobs()] == [("done", target, "New title")]
 
 
 def test_errors_during_a_long_conflict(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
