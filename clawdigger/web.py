@@ -55,9 +55,9 @@ _GERMAN = {
     "5 hours": "5 Stunden", "week": "Woche", "month": "Monat", "{} of {}": "{} von {}", "resets {}": "neu ab {}",
     "not begun": "noch nicht begonnen", "Pull request": "Pull Request", "State": "Zustand", "Result": "Ergebnis",
     "Lines": "Zeilen", "Cost": "Kosten", "Date": "Datum", "Next step": "Nächster Schritt", "from {}": "ab {}",
-    "Older": "Ältere", "The service last asked GitHub at {}.": "Der Dienst hat GitHub zuletzt um {} gefragt.",
-    "The service does not answer. It last asked GitHub at {}.":
-        "Der Dienst meldet sich nicht. Er hat GitHub zuletzt um {} gefragt.",
+    "Older": "Ältere", "The service was last active at {}.": "Der Dienst war zuletzt um {} aktiv.",
+    "The service does not answer. It was last active at {}.":
+        "Der Dienst meldet sich nicht. Er war zuletzt um {} aktiv.",
     "The service has not asked GitHub yet.": "Der Dienst hat GitHub noch nicht gefragt.",
     "waiting": "wartet", "running": "läuft", "batch": "in der Batch API", "done": "fertig", "skipped": "übersprungen",
     "refused": "abgelehnt", "superseded": "ersetzt", "failed": "fehlgeschlagen", "before": "vor dem Start offen",
@@ -213,9 +213,9 @@ class Page(Frame):
         if last is None:
             return f'<p class="quiet">{self._t("The service has not asked GitHub yet.")}</p>'
         if self._now - last > SILENCE + self._settings.poll_seconds:
-            text = self._t("The service does not answer. It last asked GitHub at {}.", self._time(last))
+            text = self._t("The service does not answer. It was last active at {}.", self._time(last))
             return f'<p class="bad">⚠ {text}</p>'
-        return f'<p class="quiet">{self._t("The service last asked GitHub at {}.", self._time(last))}</p>'
+        return f'<p class="quiet">{self._t("The service was last active at {}.", self._time(last))}</p>'
 
     def _paused(self) -> str:
         names = [name for name in self._settings.repositories if self._control.paused_since(name) is not None]

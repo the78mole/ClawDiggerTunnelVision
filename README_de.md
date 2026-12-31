@@ -73,6 +73,7 @@ beschreibt die [Installationsanleitung](docs/installation_de.md). Für eine einz
   Netzwerk und Schlüssel.
 - **Selbst gehostet:** Docker Compose auf arm64 und amd64, eine SQLite-Datei.
   Ein offener Port zum Internet ist nicht nötig.
+  [Webhooks](docs/installation_de.md#webhooks) sind freiwillig und machen Befehle schneller.
 
 ### Befehle
 
@@ -96,7 +97,6 @@ Einzelheiten stehen in der [Installationsanleitung](docs/installation_de.md#befe
 - Eine Vorprüfung fremder Pull Requests mit einem günstigen Modell.
 - Begründet abgelehnte Befunde merken.
 - Ein Urteil, das auch die CI berücksichtigt.
-- Webhooks. Bis dahin fragt der Dienst GitHub einmal pro Minute.
 - Die Prüfer opengrep und gitleaks.
 - GitLab, sobald sich der Dienst auf GitHub bewährt hat.
 

@@ -481,3 +481,26 @@ Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt. GitHub bietet s
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-053
+
+[REQUIREMENT]
+MID: 0a70e042e45b46efbe86e5fb5fbec2bf
+UID: PROP-040
+STATUS: Proposed
+STAGE: Base
+TITLE: A receiver of its own for webhooks
+STATEMENT: >>>
+Webhooks should arrive in a container of its own without database, API key and key of the GitHub App. After checking the signature, it should only tell the service which repository to look at. As long as webhooks arrive for a repository, the service should look there by itself every ten minutes instead of every minute.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet. GitHub does not repeat a lost webhook.
+<<<
+COMMENT: >>>
+[DE] Ein eigener Empfänger für Webhooks
+
+Aussage: Webhooks sollen in einem eigenen Container ohne Datenbank, API-Schlüssel und Schlüssel der GitHub App ankommen. Nach der Prüfung der Signatur soll er dem Dienst nur sagen, in welchem Repository er nachsehen soll. Solange für ein Repository Webhooks ankommen, soll der Dienst dort alle zehn Minuten statt jede Minute selbst nachsehen.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt. GitHub wiederholt einen verlorenen Webhook nicht.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-002

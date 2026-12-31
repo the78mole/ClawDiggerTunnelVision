@@ -61,6 +61,7 @@ from clawdigger.settings import (
 from clawdigger.snapshot import Snapshot, SnapshotError
 from clawdigger.store import NOTE_MARK, Job, Store
 from clawdigger.texts import Texts, translate
+from clawdigger.wake import Wake
 
 log = logging.getLogger("clawdigger")
 
@@ -70,8 +71,14 @@ RETRIES = (300, 1800, 7200, 21600)
 #: Seconds between two questions whether a batch is finished.
 BATCH_POLL = 30
 
-#: Seconds between two looks for orders from the web page.
+#: Seconds between two looks for orders from the web page and for webhooks.
 ORDER_POLL = 5
+
+#: Seconds between two regular looks at a repository as long as webhooks arrive. GitHub does not repeat a lost one.
+FALLBACK_POLL = 600
+
+#: Seconds after the last webhook from which the service relies on its own looks again.
+WEBHOOKS_TRUSTED = 24 * 3600.0
 
 #: Seconds until a review looks again whether the batches have left enough of a limit.
 RESERVED_POLL = 600
@@ -177,6 +184,10 @@ class Service:
         self._provider = provider
         self._clock = clock
         self._control = Control(settings.control)
+        self._wake = Wake(settings.wake)
+        self._woken_at: dict[str, float] = {}
+        self._look_at: dict[str, float] = {}
+        self._told_wake = False
         self._settle_at = 0.0
         self._told_volume = False
         self._checks_at: dict[str, float] = {}
@@ -186,20 +197,53 @@ class Service:
     # Asking GitHub -------------------------------------------------------
 
     def poll(self) -> None:
-        """Looks once for new pull requests and commits in every repository."""
+        """The regular look at every repository. If webhooks arrive for one, GitHub is asked less often.
+
+        @relation(REV-002, PROP-040, scope=function)
+        """
         for repository in self._settings.repositories:
-            try:
-                pulls = self._poll(repository)
-                if repository in self._settings.publish:
-                    self._listen(repository)
-                    self._show_checks(repository)
-                    self._follow(repository, pulls)
-            except (PlatformError, KeyError, TypeError) as error:
-                log.error("%s: %s", repository, error if isinstance(error, PlatformError) else repr(error))
+            paused = self._control.paused_since(repository) is not None  # no webhook tells the end of a pause
+            self._look(repository, paused or self._clock() >= self._look_at.get(repository, 0))
         self._store.sign_of_life("poll", self._clock())
 
-    def _poll(self, repository: str) -> list[Pull]:
-        """Gives the open pull requests."""
+    def wake(self) -> None:
+        """Looks at once at the repositories that a webhook has named.
+
+        @relation(REV-002, REV-022, PROP-040, scope=function)
+        """
+        for repository in self._settings.repositories:
+            try:
+                named = self._wake.take(repository)
+            except OSError as error:  # the note would stay there and start a look again and again
+                if not self._told_wake:
+                    log.error("webhooks have no effect, see the volume wake in compose.yml: %s", error)
+                self._told_wake = True
+                continue
+            if named:
+                self._woken_at[repository] = self._clock()
+                # The regular look comes once more soon, in case the lists of GitHub were older than the webhook.
+                self._look(repository, again=True)
+
+    def _look(self, repository: str, ask: bool = True, again: bool = False) -> None:
+        """Without ``ask``, only the checks follow the queue. With ``again``, the next look comes at the usual pace."""
+        wait_until = self._look_at.pop(repository, None)  # after any failure, the next round asks again
+        try:
+            pulls, settled = self._poll(repository) if ask else ([], False)
+            if repository in self._settings.publish:
+                if ask:
+                    self._listen(repository)
+                self._show_checks(repository)
+                self._follow(repository, pulls)
+        except (PlatformError, KeyError, TypeError) as error:
+            log.error("%s: %s", repository, error if isinstance(error, PlatformError) else repr(error))
+            return
+        if not ask and wait_until is not None:
+            self._look_at[repository] = wait_until
+        elif settled and not again and self._clock() - self._woken_at.get(repository, -math.inf) < WEBHOOKS_TRUSTED:
+            self._look_at[repository] = self._clock() + FALLBACK_POLL
+
+    def _poll(self, repository: str) -> tuple[list[Pull], bool]:
+        """Gives the open pull requests, and whether nothing is left that only another look finds."""
         pulls = self._platform.open_pulls(repository)
         now = self._clock()
         if not self._store.is_known(repository):
@@ -209,12 +253,15 @@ class Service:
                                     ready_at=now, state="before", reason="was open before the service started")
             self._store.add_repository(repository, now)
             log.info("%s: %d open pull requests are left out", repository, len(pulls))
-            return pulls
+            return pulls, True
         for job in self._store.drop_waiting(repository, [pull.number for pull in pulls], CLOSED):
             log.info("%s#%d: job %d skipped, %s", repository, job.number, job.id, CLOSED)
         paused = self._control.paused_since(repository) is not None
+        settled = not paused
         for pull in pulls:
             latest = self._store.latest_job(repository, pull.number)
+            if latest and latest.head != pull.head and latest.state in ("running", "batch"):
+                settled = False
             # A review that runs is finished first. The next look then finds the push.
             again = [CLOSED] if paused or pull.draft or (latest and latest.requested) else [CLOSED, PAUSED]
             if latest and latest.head == pull.head and latest.state == "skipped" and latest.reason in again:
@@ -230,7 +277,7 @@ class Service:
             # Once per pull request, and not again for every push.
             if reason == PAUSED and added and not (latest and latest.reason == PAUSED):
                 self._tell_pause(added)
-        return pulls
+        return pulls, settled
 
     def _follow(self, repository: str, pulls: list[Pull]) -> None:
         """Writes the list of findings again after somebody has closed or opened a conversation.
@@ -1040,3 +1087,7 @@ def serve(settings: Settings, platform: Platform, provider: NewProvider, stop: t
                 service.orders()
             except Exception:
                 log.exception("the orders from the web page are not readable")
+            try:
+                service.wake()
+            except Exception:
+                log.exception("the look after a webhook failed")

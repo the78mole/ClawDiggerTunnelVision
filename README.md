@@ -69,7 +69,8 @@ your own computer there is the [dry run](#dry-run). Some parts are [still to com
   executed, and the model gets no keys. The analysers run in a container without
   network and keys.
 - **Self-hosted:** Docker Compose on arm64 and amd64, one SQLite file. No port has
-  to be open to the internet.
+  to be open to the internet. [Webhooks](docs/installation.md#webhooks) are optional and make
+  commands faster.
 
 ### Commands
 
@@ -93,7 +94,6 @@ The [installation guide](docs/installation.md#commands-in-a-pull-request) has th
 - A preliminary check of pull requests from strangers with a cheap model.
 - Remembering findings that were rejected with a reason.
 - A verdict that also takes the CI into account.
-- Webhooks. Until then the service asks GitHub once a minute.
 - The analysers opengrep and gitleaks.
 - GitLab, once the service has proved itself on GitHub.
 

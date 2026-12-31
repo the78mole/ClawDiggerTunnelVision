@@ -4,7 +4,7 @@ Deutsche Fassung: [installation_de.md](installation_de.md)
 
 ClawDigger runs with Docker Compose on arm64 and amd64. You need a computer that is
 always on, your own GitHub App and an API key of Anthropic. No port has to be open:
-the service asks GitHub once a minute.
+the service asks GitHub once a minute. [Webhooks](#webhooks) make it faster, if you want.
 
 > At first, the service only keeps its results in its own database. It writes into pull
 > requests as soon as you name the repositories, see [Write into pull requests](#write-into-pull-requests).
@@ -18,7 +18,7 @@ web address.
    *Settings*, *Developer settings*, *GitHub Apps*, *New GitHub App*.
 2. Name: any name that is still free, for example `clawdigger-yourname`. Homepage URL:
    any address, for example that of your repository.
-3. Webhook: remove the tick at *Active*.
+3. Webhook: remove the tick at *Active*. You can switch [webhooks](#webhooks) on later.
 4. *Repository permissions*, nothing else:
 
    | Permission | Access |
@@ -218,6 +218,75 @@ beginning of a line in the conversation of the pull request:
 
 If a review does not fit into the limits or has to wait for them, the service says so in the pull
 request, with the command that starts it all the same.
+
+### Webhooks
+
+Without webhooks, the service asks GitHub once a minute. With them, GitHub reports news itself:
+a command such as `@clawdigger review` then works within seconds. Automatic reviews still wait
+`quiet_minutes` after the last push.
+
+You need a name on the internet and a reverse proxy with HTTPS. A container of its own receives
+the webhooks. It checks the signature of GitHub and only tells the service which repository to
+look at. It has no database, no API key and no key of the app.
+
+**1. Receiver.** Create a secret, and enter the address in your network in the file `.env`. If
+the web page is on, `COMPOSE_PROFILES` contains both names:
+
+```sh
+openssl rand -hex 32 | sudo tee secrets/webhook-secret > /dev/null
+sudo chown 10001 secrets/webhook-secret && sudo chmod 400 secrets/webhook-secret
+```
+
+```sh
+COMPOSE_PROFILES=web,webhook
+CLAWDIGGER_WEBHOOK_ADDRESS=192.168.1.20    # without this line only on the computer itself
+CLAWDIGGER_WEBHOOK_PORT=8081
+```
+
+If you installed ClawDigger before it had webhooks, take over `compose.yml` once more: the
+receiver and the service both write to the volume `wake`.
+Then `docker compose pull && docker compose up -d`.
+
+**2. Reverse proxy.** It should only let `POST /webhook` through to this port. **Never publish
+the port of the web page**, it has no sign-in. For Nginx Proxy Manager:
+
+- *Details*: your name, scheme `http`, address of the computer, port `8081`. *Cache Assets* and
+  *Websockets Support* stay off: with *Cache Assets*, paths such as `/web.css` pass the filter.
+- *SSL*: a certificate, *Force SSL*.
+- *Custom locations*: empty.
+- *Advanced*: the content of
+  [deploy/nginx-proxy-manager.conf](../deploy/nginx-proxy-manager.conf). It refuses all other
+  paths and methods, all senders except GitHub and everything above 5 MB. Bring the addresses in
+  it up to date first, the command stands in the file.
+
+If the log of the proxy host shows a private address as *Client* for deliveries of GitHub, the
+proxy does not see the real sender, for example because of the NAT of Docker or of the router.
+Repair that, or remove the lines `allow` and `deny all;`. The same goes for Cloudflare in front of
+it: switch its proxy off for this name (*DNS only*). The signature protects in any case.
+
+Limiting the number of requests is optional. The zone does not fit into *Advanced*, it needs
+the file `/data/nginx/custom/http_top.conf` of Nginx Proxy Manager:
+
+```nginx
+limit_req_zone $binary_remote_addr zone=clawdigger:1m rate=5r/s;
+```
+
+Then add to `location = /webhook`: `limit_req zone=clawdigger burst=20 nodelay;` and
+`limit_req_status 429;`.
+
+**3. GitHub App.** In the settings of the app:
+
+- *General*, *Webhook*: *Active*, URL `https://webhook.example.com/webhook`, the secret from the
+  file, *SSL verification* on.
+- *Permissions & events*, *Subscribe to events*: *Pull request*, *Issue comment* (needs the
+  permission *Issues*) and *Pull request review thread*.
+
+Under *Advanced*, *Recent Deliveries*, GitHub shows every delivery and the answer. 202 means that
+the service looks at the repository, 200 that there was nothing to do, 401 that the secret is
+wrong, 403 that the proxy has refused the sender.
+
+GitHub does not repeat a lost webhook. Therefore the service still looks by itself, every ten
+minutes. If no webhook arrives for a day, it looks once a minute again.
 
 ### Web page
 
