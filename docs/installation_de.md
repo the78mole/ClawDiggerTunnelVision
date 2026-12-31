@@ -256,7 +256,7 @@ Empfänger und Dienst schreiben beide in das Volume `wake`. Danach
 `docker compose pull && docker compose up -d`.
 
 **2. Reverse Proxy.** Er soll nur `POST /webhook` an diesen Port durchlassen. **Gib nie den Port
-der Webseite nach außen frei**, sie hat keine Anmeldung. Für Nginx Proxy Manager:
+der Webseite nach außen frei.** Für Nginx Proxy Manager:
 
 - *Details*: dein Name, Schema `http`, Adresse des Rechners, Port `8081`. *Cache Assets* und
   *Websockets Support* bleiben aus: Mit *Cache Assets* kommen Pfade wie `/web.css` am Filter
@@ -390,7 +390,9 @@ installiert, übernimm `compose.yml` noch einmal. Danach
   zeigt die Seite die Nummer seines Kontos.
 - **HTTPS:** Ohne kann jeder, der in deinem Netz mithört, das Passwort lesen und eine Anmeldung
   übernehmen. Stelle einen Reverse Proxy mit Zertifikat vor die Seite, aber lass sie in deinem
-  Netz. Der Proxy muss den Header `Host` weitergeben, der Nginx Proxy Manager macht das von
+  Netz: Ist derselbe Proxy aus dem Internet erreichbar, schützt ein Name, den es nur in deinem Netz
+  gibt, nicht. Der Proxy braucht dann auch eine Liste der Adressen, die hinein dürfen (*Access
+  Lists* im Nginx Proxy Manager). Der Proxy muss den Header `Host` weitergeben, der Nginx Proxy Manager macht das von
   selbst. Über `CLAWDIGGER_WEB_ADDRESS` bleibt der Port der Seite unverschlüsselt erreichbar.
   Sperre ihn mit einer Firewall für alle außer dem Proxy.
 - **Falsche Passwörter:** Nach fünf hintereinander wird nur noch ein Versuch alle 30 Sekunden

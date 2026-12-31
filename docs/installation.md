@@ -248,7 +248,7 @@ receiver and the service both write to the volume `wake`.
 Then `docker compose pull && docker compose up -d`.
 
 **2. Reverse proxy.** It should only let `POST /webhook` through to this port. **Never publish
-the port of the web page**, it has no sign-in. For Nginx Proxy Manager:
+the port of the web page.** For Nginx Proxy Manager:
 
 - *Details*: your name, scheme `http`, address of the computer, port `8081`. *Cache Assets* and
   *Websockets Support* stay off: with *Cache Assets*, paths such as `/web.css` pass the filter.
@@ -378,7 +378,9 @@ had the sign-in, take over `compose.yml` once more. Then
   the number of their account.
 - **HTTPS:** without it, everybody who can listen in your network can read the password and take
   over a session. Put a reverse proxy with a certificate in front of the page, but keep it in
-  your network. The proxy has to pass on the header `Host`, as Nginx Proxy Manager does by
+  your network: if the internet reaches the same proxy, a name that only exists in your network is
+  no protection, so the proxy also needs a list of the addresses that may use it (*Access Lists*
+  in Nginx Proxy Manager). The proxy has to pass on the header `Host`, as Nginx Proxy Manager does by
   itself. With `CLAWDIGGER_WEB_ADDRESS`, the port of the page stays reachable without
   encryption. Close it with a firewall for all but the proxy.
 - **Wrong passwords:** after five in a row, only one attempt every 30 seconds is checked, for
