@@ -16,6 +16,8 @@ from clawdigger.settings import Limits
 FIVE_HOURS = 5 * 3600.0
 WEEK = 7 * 24 * 3600.0
 _REFERENCE = "claude-sonnet-5-6"
+#: Cost of a part of a whole repository, compared to ``_formula``. Measured with 7 parts of two repositories, in batches.
+_WHOLE = 0.75
 
 
 @dataclass(frozen=True)
@@ -108,3 +110,17 @@ def estimate(model: str, lines: int, earlier: Sequence[tuple[int, float]]) -> fl
     """
     ratios = [cost / _formula(model, count) for count, cost in earlier if cost]  # without the model, a review costs nothing
     return _formula(model, lines) * (median(ratios) if len(ratios) >= 3 else 1.0)
+
+
+def estimate_part(model: str, lines: int, earlier: Sequence[tuple[int, float]]) -> float:
+    """Dollars for a part of a whole repository, without batches. ``earlier`` holds lines and cost of finished parts.
+
+    Reviews of pull requests are no guide here: many of them only look at a small push, with fewer passes.
+    The parts of a repository are added up, so that the total has to fit and not the usual part.
+
+    @relation(REV-026, REV-052, scope=function)
+    """
+    share = _WHOLE
+    if len(earlier) >= 3:
+        share = sum(cost for _, cost in earlier) / sum(_formula(model, count) for count, _ in earlier)
+    return _formula(model, lines) * share

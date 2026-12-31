@@ -131,7 +131,7 @@ def test_parts_use_the_additional_rules(tmp_path: Path) -> None:
 def test_nothing_starts_before_the_estimate_is_confirmed(world: Whole) -> None:
     world.order("standard")
     job = world.job()
-    assert (job.state, job.head, job.estimate > 1.4) == ("offered", git(world.origin, "rev-parse", "main"), True)
+    assert (job.state, job.head, job.estimate > 1.0) == ("offered", git(world.origin, "rev-parse", "main"), True)
     world.round()
     assert world.models == []
     world.order("deep")  # another estimate replaces the first one
@@ -180,6 +180,29 @@ def review_all(world: Whole, *findings: dict[str, Any]) -> None:
     keep = {"decisions": [decision(number, "keep") for number in range(1, len(findings) + 1)]}
     world.answers = [{"findings": list(findings)}, NONE, NONE, *([keep] if findings else []), NONE, NONE, NONE]
     world.work()
+
+
+def test_estimate_learns_from_whole_repositories(world: Whole) -> None:
+    """Also from batches, at the full price. Pull requests do not matter.
+
+    @relation(REV-026, REV-052, scope=function)
+    """
+    review_all(world)
+    model = world.job().model
+    parts = world.store.earlier_parts(model)
+    assert [lines for lines, _ in parts] == [2, 1]
+    assert sum(dollars for _, dollars in parts) == pytest.approx(world.store.cost(world.job()))
+    assert (world.store.earlier_reviews(model), world.store.earlier_parts("claude-opus-5-6")) == ([], [])
+    saved = {"model": model, "cost": 1.0, "usage": {"saved": 1.0}}
+    world.order("standard")
+    job = world.job()
+    before = job.estimate
+    for number in (1, 2):
+        world.store.keep_part(job, number, saved, world.now)
+    assert world.store.earlier_parts(model)[:2] == [(2, 2.0), (1, 2.0)]
+    world.store.finish(job, "done", "")
+    world.order("standard")
+    assert world.job().estimate > before
 
 
 def test_security_holes_are_confidential(world: Whole) -> None:
@@ -506,7 +529,7 @@ def test_only_some_parts_wait_at_the_same_time(world: Whole, monkeypatch: pytest
 def test_limits_hold_before_every_part_in_batches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """@relation(REV-073, PROP-044, scope=function)"""
     monkeypatch.setattr(whole, "PART_LINES", 2)
-    world = Whole(tmp_path, "limits: {five_hours: 0.5}\n")
+    world = Whole(tmp_path, "limits: {five_hours: 0.4}\n")
     commit(world.origin, {"b.py": "b = 1\nbb = 2\n"})
     start_in_batches(world)  # a part costs about 0.35 $, so the second one does not fit
     assert (world.job().state, len(world.batches.sent)) == ("batch", 1)
@@ -688,7 +711,7 @@ def test_stop_at_once_while_the_tools_run(world: Whole, monkeypatch: pytest.Monk
 
 def test_parts_stay_in_batches_if_the_full_price_does_not_fit(tmp_path: Path) -> None:
     """@relation(REV-075, scope=function)"""
-    world = Whole(tmp_path, "limits: {five_hours: 0.6}\n")  # a part costs about 0.35 $ in batches, or 0.70 $
+    world = Whole(tmp_path, "limits: {five_hours: 0.45}\n")  # a part costs about 0.26 $ in batches, or 0.53 $
     start_in_batches(world, f" by={world.now + 7200:.0f}")
     world.now += 7000
     world.work()

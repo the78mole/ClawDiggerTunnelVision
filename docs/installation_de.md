@@ -551,6 +551,10 @@ Auf der Seite eines Repositorys bereiten *Standard* und *Deep* ein Review aller 
 jetzigen Stand vor. *Deep* nutzt das Modell aus `deep.model`. Zuerst siehst du die
 voraussichtlichen Kosten, und nichts startet, bevor du sie bestätigst.
 
+Die voraussichtlichen Kosten sind geschätzt. Mit jedem fertigen Teil eines ganzen Repositorys wird
+die Schätzung besser, weil der Dienst dann seine eigenen Zahlen für das Modell nimmt. Es kann
+trotzdem mehr kosten.
+
 Dort wählst du auch, wie es läuft:
 
 - **Batch API:** halber Preis, aber jeder Schritt des Modells wartet auf einen Batch, meist unter

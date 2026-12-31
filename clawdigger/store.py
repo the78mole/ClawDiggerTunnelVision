@@ -977,6 +977,14 @@ class Store:
             "WHERE reviews.model = ? AND batch_since IS NULL AND number > 0 ORDER BY at DESC LIMIT 20", (model,))
         return [(row["lines"], row["dollars"]) for row in rows]
 
+    def earlier_parts(self, model: str) -> list[tuple[int, float]]:
+        """Lines of the last finished parts of whole repositories with this model, and what they cost without batches."""
+        rows = self._db.execute(
+            "SELECT lines, json_extract(data, '$.cost') + COALESCE(json_extract(data, '$.usage.saved'), 0) AS dollars "
+            "FROM parts JOIN jobs ON jobs.id = job WHERE json_extract(data, '$.model') = ? "
+            "AND json_extract(data, '$.cost') > 0 ORDER BY job DESC, parts.number DESC LIMIT 40", (model,))
+        return [(row["lines"], row["dollars"]) for row in rows]
+
 
 def _job(row: sqlite3.Row | dict[str, Any]) -> Job:
     return Job(**{**dict(row), "requested": bool(row["requested"]), "force": bool(row["force"]), "deep": bool(row["deep"])})

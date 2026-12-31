@@ -808,12 +808,13 @@ class Service:
         if not parts:
             raise NotReviewed("failed", "there are only generated or ignored files and data")
         model = self._settings.deep_model if deep else settings.model
-        dollars = sum(self._estimate(model, part.lines) for part in parts)
+        dollars = sum(self._estimate_part(model, part.lines) for part in parts)
         self._store.offer(repository, head, whole.TITLE, deep, [(part.lines, part.files) for part in parts], left_out,
                           dollars, self._clock())
 
-    def _estimate(self, model: str, lines: int) -> float:
-        return limits.estimate(model, lines, self._store.earlier_reviews(model))
+    def _estimate_part(self, model: str, lines: int) -> float:
+        """Of a part of a whole repository."""
+        return limits.estimate_part(model, lines, self._store.earlier_parts(model))
 
     def _review_part(self, job: Job, name: str) -> None:
         """The next part of a whole repository, or the result if there is none left.
@@ -844,7 +845,7 @@ class Service:
         if part is None:
             self._finish_whole(job, name, whole.snapshot(folder, job.head, settings), settings, texts)
             return
-        dollars = self._estimate(settings.model, part["lines"])
+        dollars = self._estimate_part(settings.model, part["lines"])
         spent = [*self._store.spent(), (now, self._store.reserved())]
         decision = limits.decide(limits.windows(self._settings.limits, spent, now), dollars, begun)
         if not decision.start:
@@ -888,14 +889,14 @@ class Service:
         for part in begun:
             # The limits have only been checked for the price of batches. If the rest does not fit, it stays there.
             # A pause does not matter here, because what has begun is finished.
-            direct = hurry and self._within_limits(self._estimate(model, part["lines"]) * (1 - BATCH_SHARE)).start
+            direct = hurry and self._within_limits(self._estimate_part(model, part["lines"]) * (1 - BATCH_SHARE)).start
             if part["ready_at"] <= now and self._has_next_step(job, name, part, settings, direct):
                 self._step_in_batches(job, name, part, settings, folder, direct)
                 return
         waiting = [part for part in parts if not part["begun"]]
         if waiting and len(begun) < BATCH_PARTS:
             part = waiting[0]
-            decision = self._may_begin(job, self._estimate(model, part["lines"]) * (1 if hurry else BATCH_SHARE))
+            decision = self._may_begin(job, self._estimate_part(model, part["lines"]) * (1 if hurry else BATCH_SHARE))
             if decision.start:
                 job = self._store.begin(job, model, job.estimate, now)
                 if self._store.begin_part(job, part["number"]):

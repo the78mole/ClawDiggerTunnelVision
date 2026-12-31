@@ -621,6 +621,20 @@ def test_estimate_learns_from_finished_reviews() -> None:
     assert limits.estimate("claude-sonnet-5-6", 500, [(500, 2 * first)] * 3) == pytest.approx(2 * first)
 
 
+def test_estimate_of_whole_repositories() -> None:
+    """The first real one: 8,647 lines in five parts cost 2.60 $ in batches, 1.55 $ had been expected.
+
+    @relation(REV-026, REV-052, scope=function)
+    """
+    lines = [1671, 1876, 1793, 1920, 1387]
+    model = "claude-sonnet-5-6"
+    assert sum(limits.estimate_part(model, count, []) for count in lines) / 2 == pytest.approx(2.60, rel=0.05)
+    part = limits.estimate_part(model, 500, [])
+    # The mean and not the median, because the parts are added up.
+    assert limits.estimate_part(model, 500, [(500, part), (500, part), (500, 4 * part)]) == pytest.approx(2 * part)
+    assert limits.estimate_part(model, 500, [(500, 4 * part)] * 2) == pytest.approx(part)
+
+
 # Batch API ---------------------------------------------------------------------
 
 OUTSIDE = "people: {authors: [maintainers, outside]}\n"

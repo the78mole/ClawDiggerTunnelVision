@@ -527,6 +527,9 @@ On the page of a repository, *Standard* and *Deep* prepare a review of all files
 now. *Deep* uses the model of `deep.model`. First you see the expected cost, and nothing starts
 before you confirm it.
 
+The expected cost is a guess. It becomes better with every finished part of a whole repository,
+because the service then uses its own numbers for the model. The real cost can still be higher.
+
 There you also choose how it runs:
 
 - **Batch API:** half the price, but every step of the model waits for a batch, which mostly takes
