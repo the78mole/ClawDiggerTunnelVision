@@ -396,7 +396,10 @@ installiert, übernimm `compose.yml` noch einmal. Danach
   lösche die gemerkte Nummer: `docker compose exec service rm /control/account-NAME`, mit dem
   Namen in Kleinbuchstaben. Eine Nummer in der Liste statt eines Namens ist von Anfang an sicher:
   `gh api users/NAME --jq .id`. Dasselbe gilt für `people.allow` und `people.block` in
-  `clawdigger.yml`.
+  `clawdigger.yml`, dort heißt die Datei eines gesperrten Namens `/control/blocked-NAME`.
+- **Namen in Anführungszeichen:** Ein Name nur aus Ziffern braucht Anführungszeichen, etwa `"12345"`.
+  Ohne sie ist er die Nummer eines anderen Kontos. Auch Namen wie `"on"` oder `"renovate[bot]"`
+  brauchen sie.
 - **HTTPS:** Ohne kann jeder, der in deinem Netz mithört, das Passwort lesen und eine Anmeldung
   übernehmen. Stelle einen Reverse Proxy mit Zertifikat vor die Seite, aber lass sie in deinem
   Netz: Ist derselbe Proxy aus dem Internet erreichbar, schützt ein Name, den es nur in deinem Netz

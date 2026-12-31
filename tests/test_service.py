@@ -9,6 +9,7 @@ import subprocess
 import threading
 import time
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -27,6 +28,7 @@ from clawdigger import analysers, checkers, cli, limits, mirror
 from clawdigger import service as service_module
 from clawdigger import store as store_module
 from clawdigger.analysers import NotInstalledError, OutputError
+from clawdigger.control import Control
 from clawdigger.github import GitHub
 from clawdigger.platform import Access, PlatformError, Pull, Spoken
 from clawdigger.provider import Answer, BatchProvider, ProviderError, Usage
@@ -855,3 +857,16 @@ def test_people_by_name(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> Non
     assert control.is_blocked(("user1",), 1, "new-name")
     assert control.is_blocked(("user1",), 5, "User1")
     assert not control.is_blocked(("user1",), 5, "user5")
+    assert control.is_blocked(("user8",), 9, "user8")  # the name has let in account 8 before
+    assert control.is_blocked(("user8",), 9, "new-name")
+    assert not control.is_blocked(("user8",), 8, "old-owner")
+
+
+def test_accounts_kept_at_the_same_time(tmp_path: Path) -> None:
+    """@relation(PROP-042, scope=function)"""
+    control = Control(tmp_path)
+    for number in range(20):
+        with ThreadPoolExecutor(8) as pool:
+            assert all(pool.map(lambda _, n=number: control.is_listed(("mole",), 7, "mole") and control.is_listed(
+                (f"m{n}",), 7, f"m{n}"), range(8)))
+    assert len(list(tmp_path.iterdir())) == 21

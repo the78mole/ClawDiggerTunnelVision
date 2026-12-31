@@ -7,8 +7,10 @@ A folder of its own with small files, so the web page needs no write access to t
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
+import tempfile
 from collections.abc import Collection
 from pathlib import Path
 from urllib.parse import quote
@@ -72,7 +74,7 @@ class Control:
         if not number or name not in listed:
             return False
         try:
-            known = self._first_account(name, number)
+            known = self._first_account(self._account(name), number)
         except (OSError, ValueError) as error:
             log.error("%s is not let in: the number of this account cannot be kept in the volume control (%s). Take over "
                       "compose.yml once more, or write the number %d into the settings", name, error, number)
@@ -89,37 +91,41 @@ class Control:
         name = login.lower()
         if name in listed:
             try:
-                self._first_account(name, number)
+                self._first_account(self._blocked(name), number)
             except (OSError, ValueError) as error:
                 log.warning("%s would not stay blocked under a new name: %s", name, error)
             return True
-        return any(self._known_account(other) == number for other in listed if isinstance(other, str))
+        return any(_number_in(self._blocked(other)) == number for other in listed if isinstance(other, str))
 
-    def _known_account(self, name: str) -> int | None:
-        try:
-            return int(self._account(name).read_text(encoding="ascii"))
-        except (OSError, ValueError):
-            return None
-
-    def _first_account(self, name: str, number: int) -> int:
+    def _first_account(self, path: Path, number: int) -> int:
         """Keeps the number if there is none yet. The web page and the service may do that at the same time."""
-        path = self._account(name)
         if not path.exists():
-            new = self._folder / f"new-{path.name}-{os.getpid()}-{number}"
-            new.write_text(str(number), encoding="ascii")
+            handle, new = tempfile.mkstemp(prefix="new-account-", dir=self._folder)
             try:
-                os.link(new, path)
-            except FileExistsError:
-                pass
+                with open(handle, "w", encoding="ascii") as file:
+                    file.write(str(number))
+                with contextlib.suppress(FileExistsError):
+                    os.link(new, path)
             finally:
-                new.unlink(missing_ok=True)
+                os.unlink(new)
         return int(path.read_text(encoding="ascii"))
 
     def _account(self, name: str) -> Path:
         return self._folder / f"account-{quote(name, safe='')}"
+
+    def _blocked(self, name: str) -> Path:
+        """Kept apart, because the name may have let in its earlier owner before."""
+        return self._folder / f"blocked-{quote(name, safe='')}"
 
     def _order(self, repository: str) -> Path:
         return self._folder / f"order-{quote(repository, safe='')}"
 
     def _pause(self, repository: str) -> Path:
         return self._folder / f"pause-{quote(repository, safe='')}"
+
+
+def _number_in(path: Path) -> int | None:
+    try:
+        return int(path.read_text(encoding="ascii"))
+    except (OSError, ValueError):
+        return None

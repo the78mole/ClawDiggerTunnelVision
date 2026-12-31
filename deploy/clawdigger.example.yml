@@ -47,7 +47,7 @@ repositories:
 
 # Whose pull requests are reviewed: maintainers, collaborators, outside.
 # Single accounts by their name on GitHub or by their number, which never changes:
-# gh api users/NAME --jq .id
+# gh api users/NAME --jq .id   A name that only consists of digits needs quotes.
 # people:
 #   authors: [maintainers]
 #   allow: []
