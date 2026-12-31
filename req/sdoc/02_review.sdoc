@@ -278,7 +278,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: f3c03ec81de94e69b5885fcb6e5d3ca0
 UID: REV-011
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: Approval by fixed code
 STATEMENT: >>>
@@ -301,7 +301,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 3289483f3b59446c8c24ceeeeed07a69
 UID: REV-012
-STATUS: Agreed
+STATUS: Verified
 STAGE: Later
 TITLE: Real approval per repository
 STATEMENT: >>>
@@ -1803,6 +1803,29 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Da
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-086
+
+[REQUIREMENT]
+MID: 5b0e7c1d94a64f3e8d2a6c7f1b93e048
+UID: REV-088
+STATUS: Verified
+STAGE: Base
+TITLE: Approval once all findings are done
+STATEMENT: >>>
+If the settings file of a repository enables the approval, the service must approve a pull request once the newest commit is reviewed, all findings of its reviews are done, also the new ones, and all conversations are closed.
+<<<
+COMMENT: >>>
+[Claude] Derived from requests by the78mole on 31.12.2026, also that the repository and not the server enables it. The conditions of REV-011 hold as well.
+<<<
+COMMENT: >>>
+[DE] Freigabe, sobald alle Befunde erledigt sind
+
+Aussage: Schaltet die Einstellungsdatei eines Repositorys die Freigabe ein, muss der Dienst einen Pull Request freigeben, sobald der neueste Commit geprüft ist, alle Befunde aus den Reviews erledigt sind, auch die neuen, und alle Unterhaltungen geschlossen sind.
+
+Kommentar: [Claude] Aus Wünschen von the78mole vom 31.12.2026 abgeleitet, auch dass das Repository und nicht der Server sie einschaltet. Die Bedingungen von REV-011 gelten zusätzlich.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
 
 [REQUIREMENT]
 MID: c42ffa544c574e7bb700341c7b785ca1

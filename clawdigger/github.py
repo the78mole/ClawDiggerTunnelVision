@@ -1,4 +1,4 @@
-"""Talks to GitHub as a GitHub App. It writes comments and reviews, closes conversations and
+"""Talks to GitHub as a GitHub App. It writes comments and reviews, closes conversations, approves and
 proposes the settings file of a repository, nothing else.
 
 @relation(REV-019, scope=file)
@@ -21,6 +21,7 @@ import jwt
 
 from clawdigger.platform import (
     Access,
+    Approval,
     Check,
     Conversation,
     Placed,
@@ -46,6 +47,11 @@ REACTING = {"issues": "write", "metadata": "read"}
 SEEING = REACTING | {"pull_requests": "write"}
 #: Only for the entry among the checks of a commit.
 CHECKING = {"checks": "write", "metadata": "read"}
+#: For the results of others, before an approval.
+READING_CHECKS = {"checks": "read", "metadata": "read"}
+READING_STATUSES = {"metadata": "read", "statuses": "read"}
+#: What the end of a check or of a workflow means. Everything else has failed, was cancelled or needs a person.
+_ENDS = {"success": "passed", "neutral": "skipped", "skipped": "skipped"}
 _HUNK = re.compile(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 #: Also known to older versions of GitHub Enterprise Server.
 API_VERSION = "2022-11-28"
@@ -144,15 +150,17 @@ class GitHub:
                     found[item["full_name"]] = item["default_branch"]
         return found
 
-    def _all(self, path: str, token: str, key: str = "") -> list[dict[str, Any]]:
-        """All pages of a list. With ``key``, it is inside of an object."""
+    def _all(self, path: str, token: str, key: str = "", complete: bool = False) -> list[dict[str, Any]]:
+        """All pages of a list. With ``key``, it is inside of an object. ``complete``: too many pages are an error."""
         found: list[dict[str, Any]] = []
         for page in range(1, _MAX_PAGES + 1):
             answer = self._call("GET", f"{path}per_page=100&page={page}", token)
             items = answer[key] if key else answer
             found += items
             if len(items) < 100:
-                break
+                return found
+        if complete:
+            raise PlatformError(f"{path.rstrip('?')} has too many entries", 422)
         return found
 
     def open_pulls(self, repository: str) -> list[Pull]:
@@ -281,7 +289,7 @@ class GitHub:
                     {"body": remark.text, "path": remark.path, "commit_id": commit, "subject_type": "file"})
 
     def write_review(self, repository: str, number: int, commit: str | None, text: str, remarks: list[Remark]) -> None:
-        """The event is always ``COMMENT``: this service gives no approval.
+        """The event is always ``COMMENT``. Only ``approve`` gives an approval.
 
         @relation(REV-012, scope=function)
         """
@@ -289,6 +297,60 @@ class GitHub:
                     for remark in remarks]
         self._write(repository, "POST", f"/pulls/{number}/reviews",
                     {"event": "COMMENT", "body": text, "comments": comments} | ({"commit_id": commit} if commit else {}))
+
+    # Approvals -----------------------------------------------------------
+
+    def approvals(self, repository: str, number: int) -> list[Approval]:
+        # GitHub does not tell what a dismissed review was before.
+        return [Approval(**vars(_post(item)), commit=item.get("commit_id") or "", stands=item["state"] == "APPROVED")
+                for item in self._every(repository, f"/pulls/{number}/reviews?") if item["state"] in ("APPROVED", "DISMISSED")]
+
+    def approve(self, repository: str, number: int, commit: str, text: str) -> None:
+        """@relation(REV-012, scope=function)"""
+        self._write(repository, "POST", f"/pulls/{number}/reviews", {"event": "APPROVE", "body": text, "commit_id": commit})
+
+    def dismiss(self, repository: str, number: int, review: int, reason: str) -> None:
+        self._write(repository, "PUT", f"/pulls/{number}/reviews/{review}/dismissals", {"message": reason})
+
+    def merge_base(self, repository: str, branch: str, head: str) -> str:
+        return str(self._get(repository, f"/compare/{quote(branch)}...{head}?per_page=1")["merge_base_commit"]["sha"])
+
+    def changed_files(self, repository: str, number: int) -> list[str]:
+        return [name for item in self._every(repository, f"/pulls/{number}/files?")
+                for name in (item["filename"], item.get("previous_filename")) if name]
+
+    def ci(self, repository: str, commit: str) -> dict[str, str]:
+        """@relation(REV-011, scope=function)"""
+        checks = self._token_for(repository, READING_CHECKS, "Checks", 403)
+        path = f"/commits/{commit}"
+        found = {}
+        for suite in self._every(repository, f"{path}/check-suites?", checks, "check_suites"):
+            app = suite.get("app") or {}
+            # GitHub adds an empty one for every app that may write checks. It waits for ever.
+            if app.get("id") == self._app_id or (not suite["latest_check_runs_count"] and app.get("slug") != "github-actions"):
+                continue
+            # Jobs that need others only appear once those are finished. The suite knows of them.
+            if suite["status"] != "completed" or not suite["latest_check_runs_count"]:
+                found[f"suite {suite['id']} of {app.get('slug')}"] = _state(suite)
+        for run in self._every(repository, f"{path}/check-runs?", checks, "check_runs"):
+            if (run.get("app") or {}).get("id") != self._app_id:
+                found[f"{run['name']} ({run['id']})"] = _state(run)
+        for status in self._every(repository, f"{path}/status?", self._statuses_token(repository), "statuses"):
+            found[f"status {status['context']}"] = {"success": "passed", "pending": "running"}.get(status["state"], "failed")
+        return found
+
+    def _statuses_token(self, repository: str) -> str:
+        """Without the right, the usual token has to do. If it does not, the error of GitHub tells so."""
+        try:
+            return self.token(repository, READING_STATUSES)
+        except PlatformError as error:
+            if error.status != 422:
+                raise
+            return self.token(repository)
+
+    def _every(self, repository: str, path: str, token: str = "", key: str = "") -> list[dict[str, Any]]:
+        """An approval must not overlook an entry."""
+        return self._all(f"/repos/{repository}{path}", token or self.token(repository), key, complete=True)
 
     def mark_seen(self, repository: str, comment: int) -> None:
         """A second time changes nothing.
@@ -402,6 +464,11 @@ def _post(item: dict[str, Any]) -> Post:
     return Post(item["id"], (item.get("user") or {}).get("login", ""), item.get("body") or "")
 
 
+def _state(item: dict[str, Any]) -> str:
+    """Of a check or of a workflow."""
+    return _ENDS.get(item["conclusion"] or "", "failed") if item["status"] == "completed" else "running"
+
+
 def _visible(patch: str) -> set[int]:
     lines, number = set(), 0
     for line in patch.split("\n"):
@@ -415,9 +482,11 @@ def _visible(patch: str) -> set[int]:
 
 def _pull(item: dict[str, Any]) -> Pull:
     author = item.get("user") or {}
+    source, target = ((item[side].get("repo") or {}).get("id") for side in ("head", "base"))
     return Pull(
         number=item["number"], head=item["head"]["sha"], base=item["base"]["sha"],
         base_branch=item["base"]["ref"], title=item["title"], body=item.get("body") or "",
         draft=bool(item.get("draft")), open=item["state"] == "open",
         author=author.get("login", ""), author_id=author.get("id", 0),
+        fork=source is None or source != target,  # there is no source if the fork was deleted
     )

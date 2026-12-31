@@ -3,7 +3,7 @@
 English version: [database.md](database.md)
 
 Der Dienst merkt sich alles in einer SQLite-Datei, `clawdigger.sqlite3` im Volume `data`.
-Diese Seite zeigt ihre 17 Tabellen in Schema-Version 12 und wie sie zusammenhängen. Definiert
+Diese Seite zeigt ihre 17 Tabellen in Schema-Version 13 und wie sie zusammenhängen. Definiert
 sind sie in [`clawdigger/store.py`](../clawdigger/store.py).
 
 ## Überblick
@@ -86,6 +86,8 @@ erDiagram
         REAL batch_since "or NULL"
         INTEGER deep
         INTEGER comment "or NULL"
+        TEXT base
+        TEXT unread "or NULL"
     }
     commands {
         INTEGER comment PK
@@ -113,7 +115,9 @@ erDiagram
   ihre Kommentare gelesen.
 - **`jobs`**: die Warteschlange und was aus jedem Auftrag wurde.
   - `number` ist der Pull Request, 0 ein Review des ganzen Repositorys. `head` ist der geprüfte
-    Commit, `target` der damals neueste Commit des Ziel-Branches.
+    Commit, `target` der damals neueste Commit des Ziel-Branches. `base` sagt, wo die Änderung beginnt,
+    aber nur, wenn seit dem letzten Review keine einzige Datei neu war. Dann gilt es auch für `head`.
+    `unread` ist eine JSON-Liste der geänderten Dateien, die das Review wegen `ignore` ausgelassen hat.
   - `requested` ist 1, wenn ein Mensch das Review verlangt hat, `force`, wenn es über die Limits
     hinausgeht, `deep`, wenn es das bessere Modell nutzt. `comment` ist der Kommentar mit dem Befehl, falls
     es einen gab.

@@ -29,6 +29,7 @@ class Pull:
     open: bool
     author: str
     author_id: int
+    fork: bool = True  # whether the change comes from another repository, also if that is not known
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,14 @@ class Placed(Post):
 
     path: str
     line: int
+
+
+@dataclass(frozen=True)
+class Approval(Post):
+    """An approval of a pull request, also one that does not count any more."""
+
+    commit: str
+    stands: bool
 
 
 @dataclass(frozen=True)
@@ -178,3 +187,22 @@ class Platform(Protocol):
 
     def write_review(self, repository: str, number: int, commit: str | None, text: str, remarks: list[Remark]) -> None:
         """A review that neither approves nor blocks. ``commit`` is ``None`` if it is no longer in the pull request."""
+
+    # Only for repositories in ``approve``.
+
+    def approvals(self, repository: str, number: int) -> list[Approval]:
+        """Those that stand and all reviews that were dismissed, of everybody."""
+
+    def approve(self, repository: str, number: int, commit: str, text: str) -> None:
+        """Approves this commit, and not what was pushed after it."""
+
+    def dismiss(self, repository: str, number: int, review: int, reason: str) -> None: ...
+
+    def merge_base(self, repository: str, branch: str, head: str) -> str:
+        """The commit from which on the change of a pull request into ``branch`` counts."""
+
+    def changed_files(self, repository: str, number: int) -> list[str]:
+        """Also the earlier names of moved files. An error if there are too many to see all."""
+
+    def ci(self, repository: str, commit: str) -> dict[str, str]:
+        """The checks of a commit without those of this service: "passed", "running", "failed" or "skipped"."""

@@ -45,6 +45,17 @@ batch: [outside]
 # Review the new part after every push.
 after_push: true
 
+# true: approve pull requests by fixed rules. Read "Approve pull requests" in the guide first.
+# Only a person approves changes to not_files. Your list replaces this one, so keep what should stay.
+approve:
+  enabled: false
+  not_files:
+    - ".github/**"
+    - ".clawdigger.yml"
+    - "**/migrations/**"
+    - "**/*.sql"
+    - "**/*.tf"
+
 # StrictDoc: patterns of the UIDs that need a parent. Without this line, the other
 # requirements of the same document decide. An empty list means that none needs one.
 #requirements: {need_parent: [SYS-*]}

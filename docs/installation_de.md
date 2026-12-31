@@ -28,7 +28,8 @@ Web-Adresse.
    | Contents | Read-only (Read and write nur, um [Unterhaltungen zu schließen](#nach-einem-push) und eine [Einstellungsdatei vorzuschlagen](#repositories-aktivieren)) |
    | Pull requests | Read and write (Read-only reicht, solange nichts gepostet wird) |
    | Issues | Read and write (freiwillig, für das Ergebnis eines [ganzen Repositorys](#review-eines-ganzen-repositorys) und für das 👀 an [Befehlen](#befehle-im-pull-request), falls GitHub es sonst ablehnt) |
-   | Checks | Read and write (freiwillig, zeigt den [Zustand eines Reviews](#zustand-bei-den-checks)) |
+   | Checks | Read and write (freiwillig, zeigt den [Zustand eines Reviews](#zustand-bei-den-checks), auch nötig für die [Freigabe](#pull-requests-freigeben)) |
+   | Commit statuses | Read-only (freiwillig, nur für die [Freigabe](#pull-requests-freigeben) in privaten Repositorys) |
    | Repository security advisories | Read and write (freiwillig, für mögliche Sicherheitslücken in einem [ganzen Repository](#review-eines-ganzen-repositorys)) |
    | Metadata | Read-only (setzt GitHub selbst) |
 
@@ -97,7 +98,8 @@ sie nur aus dem Ziel-Branch, nie aus dem Pull Request.
 [`clawdigger_default.yml`](../clawdigger/clawdigger_default.yml) enthält alle Einstellungen mit ihren
 Vorgaben. Kopiere sie als `.clawdigger.yml` in dein Repository und ändere oder erweitere, was du
 brauchst. Was in der Datei steht, hat Vorrang vor `review` in `clawdigger.yml`. Lösche also Zeilen, über
-die die Installation entscheiden soll. Ein Beispiel mit anderen Werten:
+die die Installation entscheiden soll. Eine ältere Version des Dienstes lehnt Einstellungen ab, die sie
+nicht kennt. Nimm die Datei also aus dem Release, das bei dir läuft. Ein Beispiel mit anderen Werten:
 
 ```yaml
 language: German            # Vorgabe: English, jede Sprache mit ihrem englischen Namen
@@ -110,6 +112,8 @@ requirements:
 batch: [outside]            # wessen automatische Reviews über die Batch API laufen
 rules: []                   # zusätzliche Regeln: kicad, vhdl, embedded, freertos, arduino, automotive
 after_push: true            # nach jedem Push den neuen Teil prüfen
+approve:
+  enabled: true             # Vorgabe: false, siehe „Pull Requests freigeben“
 # model: ...                # nur Modelle, die die Installation erlaubt
 # enabled: false            # keine Reviews in diesem Repository
 ```
@@ -133,7 +137,8 @@ Repositories erscheint jedes fertige Review im Pull Request:
   Prüfern, Kosten und Tokens. Das nächste Review des Pull Requests ersetzt ihn.
 - **Review:** das Ergebnis und eine Liste aller Befunde mit Schweregrad und Link zum
   Kommentar an der Zeile. Befunde sind aufgeklappt, solange sie offen sind, und zugeklappt,
-  wenn sie erledigt sind. Ohne Befunde gibt es kein Review. Es gibt nie frei und blockiert nie.
+  wenn sie erledigt sind. Ohne Befunde gibt es kein Review. Es blockiert nie und gibt nur frei,
+  wenn du das [einschaltest](#pull-requests-freigeben).
 
 Die App braucht *Pull requests: Read and write*. Änderst du das Recht später, musst du es
 auf GitHub für die Installation bestätigen. Der Dienst nutzt das Schreibrecht nur für diese
@@ -164,7 +169,7 @@ welchem es ist. Dazu kommen die Titel der bisher gefundenen Kandidaten. Die Gege
 verwirft einige davon. Danach und auch am Ende zeigt der Eintrag, welche.
 
 Der Eintrag ist grün, wenn kein blockierender Befund offen ist, sonst neutral. Beides hält keinen
-Merge auf, und Grün ist keine Freigabe. Scheitert ein Review oder wird es abgelehnt, ist der
+Merge auf, und Grün allein ist keine Freigabe. Scheitert ein Review oder wird es abgelehnt, ist der
 Eintrag ebenfalls neutral.
 
 Ergänzt du das Recht später, bestätige es für die Installation. Der Dienst bemerkt es innerhalb
@@ -203,6 +208,62 @@ dafür und um eine [Einstellungsdatei vorzuschlagen](#repositories-aktivieren): 
 Anfragen behalten ihre kleineren Tokens. Wer an den privaten
 Schlüssel der App kommt, könnte dann aber Code hochladen. Schütze deinen Hauptbranch mit einer
 Regel, die auch für Apps gilt. Ohne das Recht bleiben die Unterhaltungen offen.
+
+### Pull Requests freigeben
+
+```yaml
+approve:                    # in der .clawdigger.yml des Repositorys
+  enabled: true
+```
+
+Für `approve` zählt die Datei im Standard-Branch, auch für Pull Requests in andere Branches. Eine Änderung
+wirkt innerhalb von zehn Minuten. Der Dienst muss in dem Repository außerdem Kommentare schreiben
+dürfen. Dort gibt die App einen Pull Request frei, und GitHub zeigt neben ihrem Namen einen grünen
+Haken. Darüber entscheiden feste Regeln, nie das Modell. Alle müssen erfüllt sein:
+
+- Der neueste Commit hat ein fertiges Review, gegen denselben Ziel-Branch. Wurde nur der Ziel-Branch
+  hineingemergt, reicht das Review davor.
+- Jeder Befund ist behoben oder seine Unterhaltung geschlossen, auch die kleinen. Alle anderen
+  Unterhaltungen im Pull Request sind ebenfalls geschlossen.
+- Die Checks des Commits sind grün: Keiner ist gescheitert oder läuft noch, und mindestens einer
+  hat bestanden. Übersprungene spielen keine Rolle, abgebrochene zählen als gescheitert.
+- Der Pull Request ist kein Entwurf, kommt nicht aus einem Fork und wurde nicht von der App selbst
+  geöffnet.
+- Er ändert keine Dateien, die das Review nicht liest: Lock-Dateien, andere erzeugte Dateien und die
+  unter `ignore`. Hier zählen wie beim Review selbst die Einstellungen im Ziel-Branch. Eine
+  ausgelassene Datei gilt als ungelesen, bis der Befehl `review deep` die ganze Änderung liest.
+- Er ändert keine Dateien, die nur ein Mensch freigeben darf. Als Vorgabe sind das die Workflows und
+  Einstellungen von GitHub, die Einstellungen von ClawDigger und Änderungen an Datenbanken und
+  Infrastruktur. `not_files` ersetzt diese Liste:
+
+```yaml
+approve:
+  enabled: true
+  not_files: [.github/**, .clawdigger.yml, "**/migrations/**", "**/*.sql", "**/*.tf"]
+```
+
+Die Muster schreibst du wie bei `ignore`, sie sind aber strenger: Groß- und Kleinschreibung spielt
+keine Rolle, und ein Muster, das einen Ordner nennt, erfasst immer alles darin.
+
+Ein neuer Push hebt die Freigabe innerhalb einer Minute auf, ebenso alles andere, was eine Regel
+verletzt, etwa eine wieder geöffnete Unterhaltung. Mit Webhooks bemerkt der Dienst einen Check, der
+später scheitert oder im zweiten Anlauf besteht, unter Umständen erst nach zehn Minuten. Verwirfst
+du die Freigabe selbst, kommt sie für diesen Commit nicht wieder. Schaltest du die Einstellung aus,
+bleiben bestehende Freigaben stehen. Unter `review` in der `clawdigger.yml` ist dieselbe Einstellung
+die Vorgabe für alle Repositories. Das Log des Dienstes nennt zu jedem Commit, warum er keine
+Freigabe hat.
+
+**Vor dem Einschalten:** Einschalten kann es jeder, der die `.clawdigger.yml` im Standard-Branch
+ändern darf. Schütze diesen Branch deshalb. Verlangt ein Branch eine Freigabe vor dem Merge, kann
+die der App mitzählen und den Blick eines Menschen ersetzen. Wer einen Pull Request geöffnet hat,
+kann die Befunde selbst schließen, wenn GitHub ihn Unterhaltungen schließen lässt, und bekommt dann
+die Freigabe ohne eine Korrektur. Die Regeln stützen sich auf das Review eines Sprachmodells, das
+manches übersieht. Es liest auch den Text des Pull Requests, der versuchen könnte, es zu
+beeinflussen.
+
+Die App braucht *Checks: Read and write*, in einem privaten Repository auch *Commit statuses:
+Read-only*. Ist der Branch geschützt und dürfen nur bestimmte Personen Reviews verwerfen, nimm die
+App dort auf.
 
 ### Befehle im Pull Request
 
