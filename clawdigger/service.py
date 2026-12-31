@@ -122,6 +122,10 @@ NOT_CARRIED_OUT = ("ClawDigger is paused for this repository and has not carried
                    "Write it again when the pause ends.")
 
 
+class ComparisonError(Exception):
+    """Nobody knows whether there is something to report. A later attempt can work."""
+
+
 class NotReviewed(Exception):  # no error, but the reason why there is no review
     """The pull request gets no review. ``state`` is the state of the job."""
 
@@ -917,7 +921,7 @@ class Service:
         except BatchWaiting:
             self._store.postpone(job, self._clock() + BATCH_POLL, "waits for the Batch API")
         except Exception as error:  # the queue must go on, whatever one job does
-            known = isinstance(error, (PlatformError, mirror.MirrorError, ProviderError, SnapshotError))
+            known = isinstance(error, (ComparisonError, PlatformError, mirror.MirrorError, ProviderError, SnapshotError))
             log.error("%s: %s", name, error if known else repr(error), exc_info=not known)
             self._later(job, f"{type(error).__name__}: {error}")
         return True
@@ -974,7 +978,7 @@ class Service:
         folder = self._fetch(job)
         settings = self._settings_of(folder, job.target)
         t = self._texts(settings.language, job)
-        described = self._guide(job, name, folder, data["base"], settings)
+        described = self._guide(job, name, folder, data, settings)
         own = self._platform.own_name()
         written = self._store.last_written(job)
         fixed = self._store.earlier_fixed(job)
@@ -1096,20 +1100,25 @@ class Service:
                     raise
                 log.warning("%s: the list of findings is not up to date: %s", name, error)
 
-    def _guide(self, job: Job, name: str, folder: Path, base: str, settings: ReviewSettings) -> dict[str, Any] | None:
+    def _guide(self, job: Job, name: str, folder: Path, data: Mapping[str, Any], settings: ReviewSettings) -> dict[str, Any] | None:
         post = self._store.post(job.id)
         if post and post["guide"]:
             return json.loads(post["guide"])
-        snapshot = Snapshot.open(folder, base, job.head, settings.ignore)
-        if not replace(snapshot, ignore=(*settings.ignore, *DATA)).touched_files:
-            text = self._texts(settings.language, job)(
-                "This change only touches generated files or data. So only the packages were compared, without the model.")
-            return {"summary": text, "parts": [], "cut": False, "model": job.model or settings.model, "dollars": 0.0, "usage": {}}
+        if not data["usage"]["calls"]:  # The review did not ask the model either. The last description still fits the code.
+            before = self._store.earlier_review(job)
+            last = self._store.post(before["job"]) if before else None
+            found = (json.loads(last["guide"]) if last and last["guide"] else None) or {
+                "summary": self._texts(settings.language, job)(
+                    "Only generated files or data are new. So only the packages were compared, without the model."),
+                "parts": [], "cut": False}
+            found |= {"model": data["model"], "dollars": 0.0, "usage": {}}
+            self._store.keep_guide(job, found)
+            return found
         model = self._settings.guide_model
         provider = self._provider(model, "medium",
                                   lambda usage: self._store.spend(job, model, usage, self._clock()))
         try:
-            change = readable(snapshot, settings)
+            change = readable(Snapshot.open(folder, data["base"], job.head, settings.ignore), settings)
             found = guide.ask(provider, change, f"{job.title}\n\n{job.description}", settings.language, secrets.token_hex(8))
         except ProviderError as error:
             log.warning("%s: no description of the change: %s", name, error)
@@ -1189,8 +1198,8 @@ class Service:
         # What counts for the model. Packages are compared without it.
         counting = replace(snapshot, ignore=(*settings.ignore, *DATA))
         moved = [finding for finding in earlier if finding.path in snapshot.moved_files] if since else []
-        packages = [finding for finding in moved if finding.search == 0 and finding.analyser in analysers.WITH_LIST]
-        free = not counting.touched_files and packages == moved and bool(moved or vulnerabilities.concerns(snapshot))
+        from_lists = [finding for finding in moved if finding.search == 0 and finding.analyser in analysers.WITH_LIST]
+        free = not counting.touched_files and from_lists == moved and bool(moved or vulnerabilities.concerns(snapshot))
         if free:
             snapshot, look_again = counting, False  # the other findings stay as they are
         elif not counting.touched_files and not moved:
@@ -1232,7 +1241,10 @@ class Service:
                         job.marker, earlier, look_again, self._texts(settings.language, job),
                         lambda progress: self._store.keep_progress(job, progress), self._vulnerabilities)
         if free and not result.fixed and all(finding.origin for finding in result.findings):  # there is nothing new to say
-            states = "".join(f", {report.tool}: {report.state}" for report in result.reports if report.tool in analysers.WITH_LIST)
+            compared = [report for report in result.reports if report.tool in analysers.WITH_LIST]
+            states = "".join(f", {report.tool}: {report.state}" for report in compared)
+            if any(report.failed for report in compared):
+                raise ComparisonError(f"the packages were not compared{states}")
             raise NotReviewed("skipped", "only generated or ignored files and data" + states)
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, output.data(result),
                                 output.markdown(result), self._clock(), job.repository in self._settings.publish)

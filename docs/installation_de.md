@@ -187,7 +187,8 @@ mit bis zu 400 neuen Zeilen bekommt darum eine Suche und eine Gegenprüfung, sta
 ersten Review. Rechne dafür mit rund einem halben Dollar mit `claude-sonnet-5-6`, bei großen Projekten
 auch mehr.
 
-Pushes nur mit erzeugten Dateien oder Daten starten kein Review. `after_push: false`
+Pushes nur mit erzeugten Dateien oder Daten starten kein Review, außer eine `Cargo.lock` bringt etwas
+Neues zu melden, siehe unten bei der Liste bekannter Lücken. `after_push: false`
 schaltet diese Reviews aus. Ein einzelnes geht dann mit `@clawdigger review` im Pull Request.
 
 **Unterhaltungen schließen (freiwillig):** GitHub lässt eine App eine Unterhaltung nur dann

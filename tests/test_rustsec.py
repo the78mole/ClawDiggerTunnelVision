@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from test_publish import GUIDE, Board
 from test_review import change, repo  # noqa: F401
 from test_service import World, commit, decision, finding, review_of
 from test_whole import NONE, Whole
@@ -216,7 +217,8 @@ def test_too_many_are_counted(repo: Path, tmp_path: Path) -> None:  # noqa: F811
 
 def test_review_of_a_pull_request(tmp_path: Path) -> None:
     """From the service on, also if only the packages change, which costs nothing."""
-    world = World(tmp_path)
+    world = World(tmp_path, "publish: [a/b]\n")
+    board = Board(world)
     server, folder = Server(archive(entry())), tmp_path / "lists"
     world.service._vulnerabilities = Vulnerabilities(  # type: ignore[attr-defined]
         lists.Lists(folder, server), partial(analysers.check_here, lists=folder))
@@ -224,8 +226,9 @@ def test_review_of_a_pull_request(tmp_path: Path) -> None:
     world.round()
     data = review_of(world, 1)
     assert ([found["rule"] for found in data["findings"]], data["cost"], world.store.spent()) == (["RUSTSEC-2020-0001"], 0, [])
+    assert "Only generated files or data are new." in board.guides[0].text
     world.push(1, {"b.py": "a = 1\n"})
-    world.answers = [{"findings": [finding()]}, {"decisions": [decision(1, "keep")]}]
+    world.answers = [{"findings": [finding()]}, {"decisions": [decision(1, "keep")]}, GUIDE]
     world.round()
     data = review_of(world, 2)
     assert (sorted(found["analyser"] for found in data["findings"]), data["fixed"]) == (["", "RustSec"], [])
@@ -234,6 +237,7 @@ def test_review_of_a_pull_request(tmp_path: Path) -> None:
     data = review_of(world, 3)
     assert [item["finding"]["analyser"] for item in data["fixed"]] == ["RustSec"]
     assert ([found["analyser"] for found in data["findings"]], data["cost"]) == ([""], 0)
+    assert GUIDE["summary"] in board.guides[0].text  # the last one, which costs nothing
     world.push(1, {"Cargo.lock": lock(("time", "0.3.1"))})
     world.round()
     assert world.states()[-1] == (1, "skipped")
@@ -243,6 +247,20 @@ def test_review_of_a_pull_request(tmp_path: Path) -> None:
         world.round()
         job = world.store.jobs()[0]
         assert (job.state, job.reason) == ("skipped", "only generated or ignored files and data" + reason)
+
+
+def test_failed_comparison_is_tried_again(tmp_path: Path) -> None:
+    world, server = World(tmp_path), Server(archive(entry()))
+    server.down = True
+    world.service._vulnerabilities = Vulnerabilities(  # type: ignore[attr-defined]
+        lists.Lists(tmp_path / "lists", server), partial(analysers.check_here, lists=tmp_path / "lists"))
+    world.push(1, {"Cargo.lock": lock(("time", "0.1.43"))})
+    world.round()
+    job = world.store.jobs()[0]
+    assert (job.state, job.reason) == ("waiting", "ComparisonError: the packages were not compared, RustSec: failed: no answer")
+    server.down = False
+    world.round()
+    assert [found["rule"] for found in review_of(world, 1)["findings"]] == ["RUSTSEC-2020-0001"]
 
 
 def test_whole_repository_is_compared_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -49,6 +49,10 @@ class Report:
     state: str = "ran"
     messages: list[Message] = field(default_factory=list)
 
+    @property
+    def failed(self) -> bool:
+        return self.state.startswith(("failed", "not installed"))
+
 
 class OutputError(Exception):
     """The analyser did not deliver a readable result."""

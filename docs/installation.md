@@ -182,7 +182,8 @@ finding that still stands:
 new lines therefore gets one search and one counter-check, instead of three searches as in the first
 review. Expect about half a dollar for it with `claude-sonnet-5-6`, or more in a large project.
 
-Pushes with only generated files or data start no review. `after_push: false` switches these
+Pushes with only generated files or data start no review, except for a `Cargo.lock` with something
+new to report, see the list of known vulnerabilities below. `after_push: false` switches these
 reviews off. A single one is then possible with `@clawdigger review` in the pull request.
 
 **Close conversations (optional):** GitHub only lets an app resolve a conversation if it may
