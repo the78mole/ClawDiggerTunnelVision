@@ -856,11 +856,12 @@ def test_people_by_name(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> Non
     assert "belonged to account 8 and now belongs to account 9" in caplog.text
     assert control.is_blocked(("user1",), 1, "new-name")
     assert control.is_blocked(("user1",), 5, "User1")
-    assert not control.is_blocked(("user1",), 5, "user5")
+    assert control.is_blocked(("user1",), 5, "user5")
+    assert not control.is_blocked(("user1",), 6, "user6")
     assert control.is_blocked(("user8",), 8, "old-owner")  # let in as user8, renamed, and only then blocked
     assert control.is_blocked(("user8",), 9, "user8")  # the name has let in account 8 before
     assert control.is_blocked(("user8",), 9, "new-name")
-    assert not control.is_blocked(("user8",), 8, "old-owner")
+    assert control.is_blocked(("user8",), 8, "old-owner")  # and a second account does not lift that
 
 
 def test_accounts_kept_at_the_same_time(tmp_path: Path) -> None:

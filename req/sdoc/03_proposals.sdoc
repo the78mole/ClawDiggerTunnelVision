@@ -512,7 +512,7 @@ STATUS: Proposed
 STAGE: Base
 TITLE: A name belongs to its first account
 STATEMENT: >>>
-Names and numbers of accounts should be possible in the same list. For every name, ClawDigger should keep the number of the account that first used it, and not let in another account that has taken over the name. A blocked account should stay blocked under a new name.
+Names and numbers of accounts should be possible in the same list. For every name, ClawDigger should keep the number of the account that first used it, and not let in another account that has taken over the name. A blocked name should block every account that was seen under it, also under a new name.
 <<<
 COMMENT: >>>
 [Claude] Proposal by Claude, not confirmed yet. On GitHub, anybody can take a name that its owner has given up.
@@ -520,7 +520,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Ein Name gehört seinem ersten Konto
 
-Aussage: Namen und Nummern von Konten sollen in derselben Liste möglich sein. ClawDigger soll sich zu jedem Namen die Nummer des Kontos merken, das ihn zuerst benutzt hat, und kein anderes Konto hineinlassen, das den Namen übernommen hat. Ein gesperrtes Konto soll auch unter einem neuen Namen gesperrt bleiben.
+Aussage: Namen und Nummern von Konten sollen in derselben Liste möglich sein. ClawDigger soll sich zu jedem Namen die Nummer des Kontos merken, das ihn zuerst benutzt hat, und kein anderes Konto hineinlassen, das den Namen übernommen hat. Ein gesperrter Name soll jedes Konto sperren, das unter ihm aufgetaucht ist, auch unter einem neuen Namen.
 
 Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt. Auf GitHub kann jeder einen Namen nehmen, den sein Besitzer aufgegeben hat.
 <<<

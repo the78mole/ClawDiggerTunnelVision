@@ -398,8 +398,9 @@ installiert, übernimm `compose.yml` noch einmal. Danach
   anmeldet, und lehnt später jedes andere ab. Soll der Name jetzt einer anderen Person gehören,
   lösche die gemerkte Nummer: `docker compose exec service rm /control/account-NAME`, mit dem
   Namen in Kleinbuchstaben. Eine Nummer in der Liste statt eines Namens ist von Anfang an sicher:
-  `gh api users/NAME --jq .id`. Dasselbe gilt für `people.allow` und `people.block` in
-  `clawdigger.yml`, dort heißt die Datei eines gesperrten Namens `/control/blocked-NAME`.
+  `gh api users/NAME --jq .id`. Dasselbe gilt für `people.allow` in `clawdigger.yml`.
+- **Gesperrte Namen:** Ein Name in `people.block` sperrt jedes Konto, das hier unter ihm aufgetaucht
+  ist, auch nach einer Umbenennung. Um nur ein Konto zu sperren, trage seine Nummer ein.
 - **Namen in Anführungszeichen:** Ein Name nur aus Ziffern braucht Anführungszeichen, etwa `"12345"`.
   Ohne sie ist er die Nummer eines anderen Kontos. Auch Namen wie `"on"` oder `"renovate[bot]"`
   brauchen sie.

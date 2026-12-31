@@ -386,8 +386,9 @@ had the sign-in, take over `compose.yml` once more. Then
   other one later. If a different person is meant to have the name, delete the kept number:
   `docker compose exec service rm /control/account-NAME`, with the name in lower case. A number
   in the list instead of a name is safe from the start: `gh api users/NAME --jq .id`. The same
-  holds for `people.allow` and `people.block` in `clawdigger.yml`, there the file of a blocked name
-  is `/control/blocked-NAME`.
+  holds for `people.allow` in `clawdigger.yml`.
+- **Blocked names:** a name in `people.block` blocks every account that was seen here under it, also
+  after it is renamed. To block only one account, write its number.
 - **Names in quotes:** a name that only consists of digits needs quotes, such as `"12345"`. Without
   them, it is the number of another account. Names such as `"on"` or `"renovate[bot]"` need them, too.
 - **HTTPS:** without it, everybody who can listen in your network can read the password and take

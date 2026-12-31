@@ -85,19 +85,22 @@ class Control:
         return known == number
 
     def is_blocked(self, listed: Collection[int | str], number: int, login: str) -> bool:
-        """Whether the list contains this account, or the name under which it was once seen, or its present name."""
+        """Whether the list contains this account, or its name, or a name under which it was once seen here.
+
+        So a block also holds for an earlier owner of the name. The number in the list blocks only one account.
+        """
         if number in listed:
             return True
         name = login.lower()
         if name in listed:
             try:
-                self._first_account(self._blocked(name), number)
-            except (OSError, ValueError) as error:
+                self._blocked(name, number).touch()
+            except OSError as error:
                 log.warning("%s would not stay blocked under a new name: %s", name, error)
             return True
-        # As long as nobody was blocked under a name, it means the account that was let in under it.
-        return any((_number_in(self._blocked(other)) or _number_in(self._account(other))) == number
-                   for other in listed if isinstance(other, str))
+        return bool(number) and any(
+            self._blocked(other, number).exists() or _number_in(self._account(other)) == number
+            for other in listed if isinstance(other, str))
 
     def _first_account(self, path: Path, number: int) -> int:
         """Keeps the number if there is none yet. The web page and the service may do that at the same time."""
@@ -115,9 +118,9 @@ class Control:
     def _account(self, name: str) -> Path:
         return self._folder / f"account-{quote(name, safe='')}"
 
-    def _blocked(self, name: str) -> Path:
-        """Kept apart, because the name may have let in its earlier owner before."""
-        return self._folder / f"blocked-{quote(name, safe='')}"
+    def _blocked(self, name: str, number: int) -> Path:
+        """One file for each account, because several can use a blocked name one after the other."""
+        return self._folder / f"blocked-{quote(name, safe='')}-{number}"
 
     def _order(self, repository: str) -> Path:
         return self._folder / f"order-{quote(repository, safe='')}"
