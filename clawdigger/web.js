@@ -67,12 +67,12 @@ async function refresh() {
       location.reload();
       return;
     }
-    const failed = answer.status >= 500; // a page that does not exist is an answer, too
-    warn(failed);
-    if (failed) return;
     const page = new DOMParser().parseFromString(await answer.text(), "text/html");
     const fresh = PARTS.map((part) => page.querySelector(part));
-    if (fresh.includes(null)) return;
+    // Errors of the server or of a proxy are no page of ClawDigger. The one for a wrong address is.
+    const failed = fresh.includes(null);
+    warn(failed);
+    if (failed) return;
     PARTS.forEach((part, at) => update(document.querySelector(part), sent[at], fresh[at]));
     sent = fresh;
   } catch {
