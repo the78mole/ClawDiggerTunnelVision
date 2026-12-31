@@ -300,6 +300,18 @@ def test_unreadable_settings(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> Non
     assert desk.look() == [head]
 
 
+def test_unreadable_settings_after_a_restart(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The approval of this commit stays, the one of an earlier commit goes."""
+    head = reviewed(desk)
+    assert desk.look() == [head]
+    monkeypatch.setattr(desk.world.github, "file", lambda *_given: "approve: yes please\n")
+    desk.world.service._read.clear()
+    assert desk.look() == [head]
+    desk.world.push(1, {"c.py": "c = 1\n"}, fork=False)
+    assert desk.look() == []
+    assert desk.reasons == [f"The approval was taken back. {approval.NEW_PUSH}"]
+
+
 def test_paused_repository(desk: Desk) -> None:
     reviewed(desk)
     desk.world.service._control.paused_since = lambda _repository: 1.0  # type: ignore[method-assign]

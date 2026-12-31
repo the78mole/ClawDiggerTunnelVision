@@ -231,7 +231,7 @@ class Service:
         self._told_volume = False
         self._decided: dict[tuple[str, int], str] = {}  # what the log has said about approvals
         self._checks_at: dict[str, float] = {}
-        self._read: dict[str, tuple[ReviewSettings, float]] = {}
+        self._read: dict[str, tuple[ReviewSettings | None, float]] = {}
         self._reports: dict[tuple[int, int], list[analysers.Report]] = {}
         self._check = checkers.remote(settings.checkers) if settings.checkers else partial(analysers.check_here, lists=settings.lists)
         self._vulnerabilities = Vulnerabilities(Lists(settings.lists), self._check)
@@ -463,8 +463,8 @@ class Service:
         """
         if not pulls:
             return True
-        settings = self._current(repository)
-        if not (settings.enabled and settings.approve):
+        settings = self._last_read(repository)
+        if settings and not (settings.enabled and settings.approve):
             return True
         settled = True
         for pull in pulls:
@@ -480,7 +480,8 @@ class Service:
             settled = settled and decision.state != "wait"
         return settled
 
-    def _approve_one(self, repository: str, pull: Pull, settings: ReviewSettings) -> approval.Decision:
+    def _approve_one(self, repository: str, pull: Pull, settings: ReviewSettings | None) -> approval.Decision:
+        """Without settings, only approvals of earlier commits go."""
         own = self._platform.own_name()
         mine = [item for item in self._platform.approvals(repository, pull.number) if item.author == own]
         here = [item for item in mine if item.commit == pull.head]
@@ -489,6 +490,8 @@ class Service:
         for item in mine:
             if item.stands and item not in standing:
                 self._withdraw(repository, pull.number, item.id, approval.NEW_PUSH if item not in here else "")
+        if settings is None:
+            return approval.Decision("no", detail="The settings of the repository cannot be read.")
         if not standing and self._control.paused_since(repository) is not None:
             return approval.Decision("no", PAUSED)
         decision = approval.decide(self._platform, repository, pull, self._store.written_review(repository, pull.number, pull.head),
@@ -538,11 +541,12 @@ class Service:
         return self._current(repository).language
 
     def _current(self, repository: str) -> ReviewSettings:
-        """The settings outside of a review. The file of the default branch decides, as no job may have run yet.
+        """The settings outside of a review. Until the file was readable once, these are English and no approvals."""
+        return self._last_read(repository) or ReviewSettings()
 
-        Without a readable file, the last one counts, and before that English and no approvals.
-        """
-        settings, until = self._read.get(repository, (ReviewSettings(), 0.0))
+    def _last_read(self, repository: str) -> ReviewSettings | None:
+        """The file of the default branch decides, as no job may have run yet. If it is not readable, the last one counts."""
+        settings, until = self._read.get(repository, (None, 0.0))
         if self._clock() >= until:
             try:
                 settings = for_repository(self._settings, self._platform.file(repository, REPO_FILE))
