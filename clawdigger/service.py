@@ -648,7 +648,8 @@ class Service:
         hurry = finish_by is not None and now + len(parts) * PART_SECONDS >= finish_by
         for part in begun:
             # The limits have only been checked for the price of batches. If the rest does not fit, it stays there.
-            direct = hurry and self._may_begin(job, self._estimate(model, part["lines"]) * (1 - BATCH_SHARE)).start
+            # A pause does not matter here, because what has begun is finished.
+            direct = hurry and self._within_limits(self._estimate(model, part["lines"]) * (1 - BATCH_SHARE)).start
             if part["ready_at"] <= now and self._has_next_step(job, name, part, settings, direct):
                 self._step_in_batches(job, name, part, settings, folder, direct)
                 return
@@ -674,9 +675,12 @@ class Service:
         self._store.postpone(job, now + BATCH_POLL, "")
 
     def _may_begin(self, job: Job, dollars: float) -> limits.Decision:
-        now = self._clock()
         if self._control.paused_since(job.repository) is not None:
-            return limits.Decision(False, now + RESERVED_POLL, PAUSED)
+            return limits.Decision(False, self._clock() + RESERVED_POLL, PAUSED)
+        return self._within_limits(dollars)
+
+    def _within_limits(self, dollars: float) -> limits.Decision:
+        now = self._clock()
         spent = [*self._store.spent(), (now, self._store.reserved())]
         return limits.decide(limits.windows(self._settings.limits, spent, now), dollars)
 

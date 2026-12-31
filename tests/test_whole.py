@@ -693,3 +693,16 @@ def test_parts_stay_in_batches_if_the_full_price_does_not_fit(tmp_path: Path) ->
     world.now += 7000
     world.work()
     assert (world.job().state, world.batches.states, world.batches.direct) == ("batch", ["in_progress"], [])
+
+
+def test_a_pause_does_not_keep_begun_parts_in_batches(world: Whole) -> None:
+    """@relation(REV-075, scope=function)"""
+    start_in_batches(world, f" by={world.now + 7200:.0f}")
+    for _ in range(2):  # both parts begin
+        world.work()
+    assert len(world.batches.sent) == 2
+    world.control.pause("a/b")
+    world.now += 7000
+    world.batches.answers = [answer(NONE)] * 6
+    world.work()
+    assert (world.job().state, len(world.batches.direct)) == ("done", 6)
