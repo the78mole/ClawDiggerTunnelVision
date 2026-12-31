@@ -101,8 +101,8 @@ WEBHOOKS_TRUSTED = 24 * 3600.0
 #: Seconds until a review looks again whether the batches have left enough of a limit.
 RESERVED_POLL = 600
 
-#: Seconds until the language of a repository is read again for checks and answers.
-LANGUAGE_AGE = 600
+#: Seconds until the settings of a repository are read again for approvals, and for the language of checks and answers.
+SETTINGS_AGE = 600
 
 #: Seconds until the next attempt to show checks after GitHub refused them, usually for a missing permission.
 CHECKS_PAUSE = 3600
@@ -231,7 +231,7 @@ class Service:
         self._told_volume = False
         self._decided: dict[tuple[str, int], str] = {}  # what the log has said about approvals
         self._checks_at: dict[str, float] = {}
-        self._languages: dict[str, tuple[str, float]] = {}
+        self._read: dict[str, tuple[ReviewSettings, float]] = {}
         self._reports: dict[tuple[int, int], list[analysers.Report]] = {}
         self._check = checkers.remote(settings.checkers) if settings.checkers else partial(analysers.check_here, lists=settings.lists)
         self._vulnerabilities = Vulnerabilities(Lists(settings.lists), self._check)
@@ -461,12 +461,15 @@ class Service:
 
         @relation(REV-011, REV-012, REV-088, scope=function)
         """
-        if repository not in self._settings.approve:
+        if not pulls:
+            return True
+        settings = self._current(repository)
+        if not (settings.enabled and settings.approve):
             return True
         settled = True
         for pull in pulls:
             try:
-                decision = self._approve_one(repository, pull)
+                decision = self._approve_one(repository, pull, settings.not_approved)
             except PlatformError as error:  # the others must not wait, one of them can have an old approval
                 decision = approval.Decision("wait" if error.status not in (403, 404, 422) else "no", str(error))
             said = " ".join(filter(None, (pull.head[:12], decision.state, decision.reason, decision.detail)))
@@ -476,7 +479,7 @@ class Service:
             settled = settled and decision.state != "wait"
         return settled
 
-    def _approve_one(self, repository: str, pull: Pull) -> approval.Decision:
+    def _approve_one(self, repository: str, pull: Pull, not_files: tuple[str, ...]) -> approval.Decision:
         own = self._platform.own_name()
         mine = [item for item in self._platform.approvals(repository, pull.number) if item.author == own]
         for item in mine:
@@ -487,7 +490,7 @@ class Service:
         if not standing and self._control.paused_since(repository) is not None:
             return approval.Decision("no", PAUSED)
         decision = approval.decide(self._platform, repository, pull, self._store.written_review(repository, pull.number),
-                                   self._settings.not_approved)
+                                   not_files)
         if decision.state == "no":
             for item in standing:
                 self._withdraw(repository, pull.number, item.id, decision.reason)
@@ -524,15 +527,22 @@ class Service:
     # Languages --------------------------------------------------------------
 
     def _language(self, repository: str) -> str:
-        """The language of checks and answers. The file of the default branch decides, as no job may have run yet."""
-        language, until = self._languages.get(repository, ("English", 0.0))
+        """The language of checks and answers."""
+        return self._current(repository).language
+
+    def _current(self, repository: str) -> ReviewSettings:
+        """The settings outside of a review. The file of the default branch decides, as no job may have run yet.
+
+        Without a readable file, the last one counts, and before that English and no approvals.
+        """
+        settings, until = self._read.get(repository, (ReviewSettings(), 0.0))
         if self._clock() >= until:
             try:
-                language = for_repository(self._settings, self._platform.file(repository, REPO_FILE)).language
+                settings = for_repository(self._settings, self._platform.file(repository, REPO_FILE))
             except (PlatformError, SettingsError) as error:
-                log.warning("%s: the language stays %s: %s", repository, language, error)
-            self._languages[repository] = language, self._clock() + LANGUAGE_AGE
-        return language
+                log.warning("%s: language and approvals stay as they are: %s", repository, error)
+            self._read[repository] = settings, self._clock() + SETTINGS_AGE
+        return settings
 
     def _texts(self, language: str, job: Job | None = None) -> Texts:
         """With a job, missing texts are translated, which counts for this job."""
@@ -1503,8 +1513,6 @@ def serve(settings: Settings, platform: Platform, provider: NewProvider, stop: t
     active = repositories.active()
     log.info("started with %d repositories, writes comments in: %s", len(active),
              ", ".join(filter(repositories.publishes, active)) or "none")
-    if settings.approve:
-        log.info("approves pull requests in: %s", ", ".join(settings.approve))
     while not stop.is_set():
         try:
             service.poll()

@@ -14,15 +14,16 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from test_publish import BOT, Board, found, later
-from test_review import finding, git
+from test_review import commit, finding, git
 from test_service import World
 
 from clawdigger import approval, texts
 from clawdigger.github import GitHub
 from clawdigger.platform import Approval, PlatformError
+from clawdigger.service import SETTINGS_AGE
 from clawdigger.settings import (
     NOT_APPROVED,
-    SettingsError,
+    REPO_FILE,
     for_repository,
     installation,
 )
@@ -77,12 +78,11 @@ class Desk:
         self.world.github.pulls = [replace(self.world.github.pulls[0], **values)]
 
 
-CONFIG = "publish: [a/b]\napprove: {repositories: [a/b]}\n"
-
-
 @pytest.fixture
 def world(tmp_path: Path) -> World:
-    return World(tmp_path, CONFIG)
+    made = World(tmp_path, "publish: [a/b]\n")
+    commit(made.origin, {REPO_FILE: "approve: {enabled: true}\n"})
+    return made
 
 
 @pytest.fixture
@@ -198,10 +198,31 @@ def test_review_under_way_neither_gives_nor_takes(desk: Desk) -> None:
     assert [item.stands for item in desk.given] == [True]
 
 
-def test_only_where_it_is_switched_on(tmp_path: Path) -> None:
+@pytest.mark.parametrize("text", [
+    "language: English\n", "approve: {enabled: false}\n", "approve: {not_files: []}\n", "approve: {enabled: true}\nenabled: false\n"])
+def test_only_where_it_is_switched_on(desk: Desk, text: str) -> None:
+    reviewed(desk)
+    commit(desk.world.origin, {REPO_FILE: text})
+    desk.world.now += SETTINGS_AGE
+    assert desk.look() == []
+
+
+def test_pull_request_cannot_switch_it_on(tmp_path: Path) -> None:
     desk = Desk(world := World(tmp_path, "publish: [a/b]\n"), Board(world))
+    world.push(1, {REPO_FILE: "approve: {enabled: true, not_files: []}\n"})
     reviewed(desk)
     assert desk.look() == []
+
+
+def test_unreadable_settings(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The last ones count, and before that there are no approvals."""
+    head = reviewed(desk)
+    monkeypatch.setattr(desk.world.github, "file", lambda *_given: "approve: yes please\n")
+    desk.world.service._read.clear()
+    assert desk.look() == []
+    monkeypatch.undo()
+    desk.world.now += SETTINGS_AGE
+    assert desk.look() == [head]
 
 
 def test_paused_repository(desk: Desk) -> None:
@@ -240,13 +261,15 @@ def test_patterns(path: str, expected: bool) -> None:
     assert approval.matches(path, NOT_APPROVED) is expected
 
 
-def test_only_the_installation_can_switch_it_on() -> None:
+def test_settings() -> None:
     small = "github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\n"
-    assert installation(small).approve == ()
-    own = installation(f"{small}approve: {{repositories: [a/b], not_files: [docs/**]}}\n")
-    assert (own.approve, own.not_approved) == (("a/b",), ("docs/**",))
-    with pytest.raises(SettingsError, match="unknown setting 'approve'"):
-        for_repository(own, "approve: {repositories: [a/b]}\n")
+    server = installation(small)
+    assert (server.review.approve, server.review.not_approved) == (False, NOT_APPROVED)
+    own = for_repository(server, "approve: {enabled: true, not_files: [docs/**]}\n")
+    assert (own.approve, own.not_approved) == (True, ("docs/**",))
+    everywhere = installation(f"{small}review: {{approve: {{enabled: true}}}}\n")
+    assert for_repository(everywhere, "language: German\n").approve
+    assert not for_repository(everywhere, "approve: {enabled: false}\n").approve
 
 
 def test_reasons_have_a_translation() -> None:

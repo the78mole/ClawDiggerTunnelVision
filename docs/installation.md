@@ -103,6 +103,8 @@ requirements:
 batch: [outside]            # whose automatic reviews use the Batch API
 rules: []                   # additional rules: kicad, vhdl, embedded, freertos, arduino, automotive
 after_push: true            # review the new part after every push
+approve:
+  enabled: true             # default: false, see "Approve pull requests"
 # model: ...                # only those that the installation allows
 # enabled: false            # no reviews in this repository
 ```
@@ -198,12 +200,14 @@ conversations stay open.
 ### Approve pull requests
 
 ```yaml
-approve:                      # in clawdigger.yml, not possible in .clawdigger.yml
-  repositories: [owner/name]  # also in publish, or activated on the web page with writing to GitHub
+approve:                    # in .clawdigger.yml of the repository
+  enabled: true
 ```
 
-In these repositories, the app approves a pull request, and GitHub shows a green tick next to its
-name. Fixed rules decide about it, never the model. All of them must be met:
+The file on the default branch decides, also for pull requests into other branches. A change takes
+effect within ten minutes. The repository also has to be one in which the service writes comments.
+There, the app approves a pull request, and GitHub shows a green tick next to its name. Fixed rules
+decide about it, never the model. All of them must be met:
 
 - The newest commit has a finished review, against the same target branch.
 - Every finding is fixed or its conversation is closed, also the small ones. All other conversations
@@ -217,18 +221,20 @@ name. Fixed rules decide about it, never the model. All of them must be met:
 
 ```yaml
 approve:
-  repositories: [owner/name]
+  enabled: true
   not_files: [.github/**, .clawdigger.yml, "**/migrations/**", "**/*.sql", "**/*.tf"]
 ```
 
 A new push takes the approval back within a minute, and so does everything else that breaks a rule,
 such as a conversation that somebody opens again. If you dismiss the approval yourself, it does not
-come back for this commit. If you switch the setting off, approvals that stand already stay. The log
-of the service says for every commit why it has no approval.
+come back for this commit. If you switch the setting off, approvals that stand already stay. Under
+`review` in `clawdigger.yml`, the same setting is the default for all repositories. The log of the
+service says for every commit why it has no approval.
 
-**Before you switch it on:** if a branch needs an approval before a merge, that of the app can count
-and replace the look of a person. The rules rely on a review by a language model, which overlooks
-things. It also reads the text of the pull request, which could try to influence it.
+**Before you switch it on:** everybody who may change `.clawdigger.yml` on the default branch can do
+so, therefore protect this branch. If a branch needs an approval before a merge, that of the app can
+count and replace the look of a person. The rules rely on a review by a language model, which
+overlooks things. It also reads the text of the pull request, which could try to influence it.
 
 The app needs *Checks: Read and write*, and in a private repository also *Commit statuses: Read-only*.
 If the branch is protected and only some people may dismiss reviews, add the app to them.

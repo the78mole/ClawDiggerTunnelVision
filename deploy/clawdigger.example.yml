@@ -22,13 +22,6 @@ repositories:
 # issue there, see the installation guide.
 # publish: []
 
-# In these repositories the app also approves pull requests, once every finding is done and the checks
-# are green. An approval can count for the rules of a branch. Read docs/installation.md first.
-# Changes to files in "not_files" are left to a person.
-# approve:
-#   repositories: []
-#   not_files: [.github/**, .clawdigger.yml, "**/migrations/**", "**/*.sql", "**/*.tf"]
-
 # Model that describes the change in the guide. It costs about a cent.
 # guide:
 #   model: claude-haiku-5-5
@@ -98,6 +91,12 @@ repositories:
 #   # After a review, every further push starts a review of the new part. It costs less
 #   # than the first one, but still about half a dollar.
 #   after_push: true
+#   # Approve pull requests once every finding is done and the checks are green. An approval can
+#   # count for the rules of a branch. Read docs/installation.md first. Better switch it on in the
+#   # .clawdigger.yml of single repositories. Changes to "not_files" are left to a person.
+#   approve:
+#     enabled: false
+#     not_files: [.github/**, .clawdigger.yml, "**/migrations/**", "**/*.sql", "**/*.tf"]
 
 # Seconds between two questions to GitHub, and minutes without a push before a review.
 # poll_seconds: 60

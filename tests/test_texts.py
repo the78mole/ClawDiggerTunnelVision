@@ -121,7 +121,7 @@ def test_answers_and_checks_in_the_language_of_the_repository(world: World) -> N
     """The setting of the installation does not count."""
     talk = Talk(world)
     commit(world.origin, {".clawdigger.yml": "language: German\n"})
-    world.now += service.LANGUAGE_AGE
+    world.now += service.SETTINGS_AGE
     world.push(1, {"b.py": "a = 1\n"})
     talk.say(COMMENT)
     world.service.poll()
@@ -137,7 +137,7 @@ def test_a_new_language_leaves_finished_checks_alone(world: World) -> None:
     world.service.poll()
     calls = checks.calls
     commit(world.origin, {".clawdigger.yml": "language: German\n"})
-    world.now += service.LANGUAGE_AGE
+    world.now += service.SETTINGS_AGE
     world.service.poll()
     assert (checks.calls, checks.states()[0][3]) == (calls, "No open findings")
 
@@ -150,7 +150,7 @@ def test_unreadable_file_keeps_the_language(world: World, monkeypatch: pytest.Mo
         raise PlatformError("down", 500)
 
     monkeypatch.setattr(world.github, "file", fail)
-    world.now += service.LANGUAGE_AGE
+    world.now += service.SETTINGS_AGE
     assert world.service._language("a/b") == "German"
 
 

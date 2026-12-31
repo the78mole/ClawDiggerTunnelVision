@@ -106,6 +106,8 @@ requirements:
 batch: [outside]            # wessen automatische Reviews über die Batch API laufen
 rules: []                   # zusätzliche Regeln: kicad, vhdl, embedded, freertos, arduino, automotive
 after_push: true            # nach jedem Push den neuen Teil prüfen
+approve:
+  enabled: true             # Vorgabe: false, siehe „Pull Requests freigeben“
 # model: ...                # nur Modelle, die die Installation erlaubt
 # enabled: false            # keine Reviews in diesem Repository
 ```
@@ -204,12 +206,14 @@ Regel, die auch für Apps gilt. Ohne das Recht bleiben die Unterhaltungen offen.
 ### Pull Requests freigeben
 
 ```yaml
-approve:                         # in clawdigger.yml, nicht möglich in .clawdigger.yml
-  repositories: [besitzer/name]  # auch unter publish, oder auf der Webseite mit Schreiben auf GitHub aktiviert
+approve:                    # in der .clawdigger.yml des Repositorys
+  enabled: true
 ```
 
-In diesen Repositories gibt die App einen Pull Request frei, und GitHub zeigt neben ihrem Namen
-einen grünen Haken. Darüber entscheiden feste Regeln, nie das Modell. Alle müssen erfüllt sein:
+Es zählt die Datei im Standard-Branch, auch für Pull Requests in andere Branches. Eine Änderung
+wirkt innerhalb von zehn Minuten. Der Dienst muss in dem Repository außerdem Kommentare schreiben
+dürfen. Dort gibt die App einen Pull Request frei, und GitHub zeigt neben ihrem Namen einen grünen
+Haken. Darüber entscheiden feste Regeln, nie das Modell. Alle müssen erfüllt sein:
 
 - Der neueste Commit hat ein fertiges Review, gegen denselben Ziel-Branch.
 - Jeder Befund ist behoben oder seine Unterhaltung geschlossen, auch die kleinen. Alle anderen
@@ -224,19 +228,21 @@ einen grünen Haken. Darüber entscheiden feste Regeln, nie das Modell. Alle mü
 
 ```yaml
 approve:
-  repositories: [besitzer/name]
+  enabled: true
   not_files: [.github/**, .clawdigger.yml, "**/migrations/**", "**/*.sql", "**/*.tf"]
 ```
 
 Ein neuer Push hebt die Freigabe innerhalb einer Minute auf, ebenso alles andere, was eine Regel
 verletzt, etwa eine wieder geöffnete Unterhaltung. Verwirfst du die Freigabe selbst, kommt sie für
-diesen Commit nicht wieder. Schaltest du die Einstellung aus, bleiben bestehende Freigaben stehen. Das
-Log des Dienstes nennt zu jedem Commit, warum er keine Freigabe hat.
+diesen Commit nicht wieder. Schaltest du die Einstellung aus, bleiben bestehende Freigaben stehen.
+Unter `review` in der `clawdigger.yml` ist dieselbe Einstellung die Vorgabe für alle Repositories.
+Das Log des Dienstes nennt zu jedem Commit, warum er keine Freigabe hat.
 
-**Vor dem Einschalten:** Verlangt ein Branch eine Freigabe vor dem Merge, kann die der App mitzählen
-und den Blick eines Menschen ersetzen. Die Regeln stützen sich auf das Review eines Sprachmodells,
-das manches übersieht. Es liest auch den Text des Pull Requests, der versuchen könnte, es zu
-beeinflussen.
+**Vor dem Einschalten:** Einschalten kann es jeder, der die `.clawdigger.yml` im Standard-Branch
+ändern darf. Schütze diesen Branch deshalb. Verlangt ein Branch eine Freigabe vor dem Merge, kann
+die der App mitzählen und den Blick eines Menschen ersetzen. Die Regeln stützen sich auf das Review
+eines Sprachmodells, das manches übersieht. Es liest auch den Text des Pull Requests, der versuchen
+könnte, es zu beeinflussen.
 
 Die App braucht *Checks: Read and write*, in einem privaten Repository auch *Commit statuses:
 Read-only*. Ist der Branch geschützt und dürfen nur bestimmte Personen Reviews verwerfen, nimm die

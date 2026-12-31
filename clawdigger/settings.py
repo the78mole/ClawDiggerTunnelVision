@@ -90,6 +90,8 @@ class ReviewSettings:
     batch: tuple[str, ...] = ("outside",)  # whose automatic reviews use the Batch API
     after_push: bool = True  # whether a push after a review starts another one
     rules: tuple[str, ...] = ()  # names of PACKS
+    approve: bool = False  # whether the service approves pull requests, only where it writes comments
+    not_approved: tuple[str, ...] = NOT_APPROVED
 
 
 @dataclass(frozen=True)
@@ -127,8 +129,6 @@ class Settings:
     private_key_file: Path
     repositories: tuple[str, ...]
     publish: tuple[str, ...] = ()  # repositories in which the service writes comments
-    approve: tuple[str, ...] = ()  # repositories in which it approves pull requests, if they are in ``publish``, too
-    not_approved: tuple[str, ...] = NOT_APPROVED
     guide_model: str = "claude-haiku-5-5"
     deep_model: str = "claude-opus-5-6"
     url: str = GITHUB
@@ -276,6 +276,7 @@ _REVIEW: dict[str, Check] = {
     "batch": _list(_choice(*GROUPS)),
     "after_push": _bool,
     "rules": _list(_choice(*PACKS)),
+    "approve": _mapping({"enabled": _bool, "not_files": _list(_GLOB)}),
 }
 _INSTALLATION = _mapping({
     "github": _mapping({
@@ -299,8 +300,6 @@ _INSTALLATION = _mapping({
     "whole_repository": _mapping({"start_at": _clock_time}),
     "people": _mapping({"authors": _list(_choice(*GROUPS)), "allow": _list(_account), "block": _list(_account),
                         "commands": _list(_choice(*GROUPS)), "deep": _list(_choice(*GROUPS))}),
-    "approve": _mapping({"repositories": _list(_pattern(REPOSITORY, "a repository as owner/name")),
-                         "not_files": _list(_GLOB)}),
     "models": _list(_choice(*PRICES), minimum=1),
     "limits": _mapping({"five_hours": _dollars, "week": _dollars, "month": _dollars,
                         "month_starts_on": _integer(1, 28)}),
@@ -351,6 +350,8 @@ def _review(base: ReviewSettings, found: dict[str, Any]) -> ReviewSettings:
         values["principles"] = clean["principles"]
     if "need_parent" in found.get("requirements", {}):
         values["need_parent"] = found["requirements"]["need_parent"]
+    approve = values.pop("approve", {})
+    values |= {name: approve[key] for name, key in (("approve", "enabled"), ("not_approved", "not_files")) if key in approve}
     if "ignore" in found:  # Adds to the list, so that generated files stay excluded.
         values["ignore"] = tuple(dict.fromkeys((*base.ignore, *found["ignore"])))
     return replace(base, **values)
@@ -403,8 +404,6 @@ def installation(text: str) -> Settings:
         values["guide_model"] = found["guide"]["model"]
     if "model" in found.get("deep", {}):
         values["deep_model"] = found["deep"]["model"]
-    approve = found.get("approve", {})
-    values |= {name: approve[key] for name, key in (("approve", "repositories"), ("not_approved", "not_files")) if key in approve}
     values |= _web(found.get("web", {}))
     if "url" in github:
         values["url"] = github["url"]

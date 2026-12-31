@@ -1811,17 +1811,17 @@ STATUS: Verified
 STAGE: Base
 TITLE: Approval once all findings are done
 STATEMENT: >>>
-Where the approval is enabled, the service must approve a pull request once all findings are done, all conversations are closed and the review of the newest commit has brought no new finding.
+If the settings file of a repository enables the approval, the service must approve a pull request once all findings are done, all conversations are closed and the review of the newest commit has brought no new finding.
 <<<
 COMMENT: >>>
-[Claude] Derived from a request by the78mole on 31.12.2026. The conditions of REV-011 hold as well.
+[Claude] Derived from requests by the78mole on 31.12.2026, also that the repository and not the server enables it. The conditions of REV-011 hold as well.
 <<<
 COMMENT: >>>
 [DE] Freigabe, sobald alle Befunde erledigt sind
 
-Aussage: Wo die Freigabe eingeschaltet ist, muss der Dienst einen Pull Request freigeben, sobald alle Befunde erledigt und alle Unterhaltungen geschlossen sind und das Review des neuesten Commits keinen neuen Befund gebracht hat.
+Aussage: Schaltet die Einstellungsdatei eines Repositorys die Freigabe ein, muss der Dienst einen Pull Request freigeben, sobald alle Befunde erledigt und alle Unterhaltungen geschlossen sind und das Review des neuesten Commits keinen neuen Befund gebracht hat.
 
-Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Die Bedingungen von REV-011 gelten zusätzlich.
+Kommentar: [Claude] Aus Wünschen von the78mole vom 31.12.2026 abgeleitet, auch dass das Repository und nicht der Server sie einschaltet. Die Bedingungen von REV-011 gelten zusätzlich.
 <<<
 RELATIONS:
 - TYPE: Parent
