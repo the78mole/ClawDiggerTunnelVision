@@ -6,7 +6,7 @@ activate or pause a repository, order a review of all of it and start a waiting 
 which the service then carries out. Titles and findings contain text of strangers, so
 everything goes through ``_e`` and the page allows no scripts but the file web.js.
 
-@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, REV-091, REV-092, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, REV-091, REV-092, REV-093, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import contextlib
 import ipaddress
 import json
 import logging
+import math
 import re
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -70,10 +71,12 @@ _GITHUB_LOGO = (
     "966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.65"
     "1.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"
     '"/></svg>')
+_TABS = {"/": "Overview", "/repositories": "Repositories", "/consumption": "Consumption"}
 _GERMAN = {
     "Overview": "Übersicht", "Consumption": "Verbrauch", "Limits": "Limits", "Queue": "Warteschlange",
     "Reviews": "Reviews", "Nothing is waiting.": "Nichts wartet.", "No reviews yet.": "Noch keine Reviews.",
     "5 hours": "5 Stunden", "week": "Woche", "month": "Monat", "{} of {}": "{} von {}", "resets {}": "neu ab {}",
+    "(in {})": "(in {})", "{} day": "{} Tag", "{} days": "{} Tagen",
     "not begun": "noch nicht begonnen", "Pull request": "Pull Request", "State": "Zustand", "Result": "Ergebnis",
     "Lines": "Zeilen", "Cost": "Kosten", "Date": "Datum", "Next step": "Nächster Schritt", "from {}": "ab {}",
     "Older": "Ältere", "The service was last active at {}.": "Der Dienst war zuletzt um {} aktiv.",
@@ -207,22 +210,25 @@ class Frame:
         shown = _GERMAN.get(text, text) if self.language == "de" else text
         return _e(shown).format(*(_e(str(value)) for value in values))
 
-    def html(self, title: str, body: str, refresh: int = 0, menu: bool = True) -> str:
+    def html(self, title: str, body: str, refresh: int = 0, menu: bool = True, tab: str = "") -> str:
         """``refresh``: seconds until a browser without scripts loads the page again, 0: never.
 
         ``menu``: whether it is a page for people who may see everything. Only they get news.
+        ``tab``: address of the tab to which the page belongs.
         """
         again = f'<noscript><meta http-equiv="refresh" content="{refresh}"></noscript>' if refresh else ""
         if menu:
             again += '<script src="/web.js" defer></script>'
-        links = (f'<nav><a href="/">{self._t("Overview")}</a> · '
-                 f'<a href="/repositories">{self._t("Repositories")}</a> · '
-                 f'<a href="/consumption">{self._t("Consumption")}</a></nav>') if menu else ""
+        current = ' aria-current="true"'
+        tabs = "".join(
+            f'<a href="{address}"{current if address == tab else ""}>{self._t(name)}</a>'
+            for address, name in _TABS.items())
+        links = f"<nav>{tabs}</nav>" if menu else ""
         person = (f'<form class="person" method="post" action="/sign-out"><span class="quiet">{_e(self._person)}</span>'
                   f'<button>{self._t("Sign out")}</button></form>') if self._person else ""
         brand = ('<div class="brand"><img src="/logo.png" alt="" width="40" height="40"><div><strong>ClawDigger</strong>'
                  f'{self._version()}</div></div>') if menu else ""
-        header = f'<header>{brand}{links}<div class="corner">{self._project()}{person}</div></header>'
+        header = f'<header>{brand}<div class="corner">{self._project()}{person}</div>{links}</header>'
         return (
             f'<!DOCTYPE html><html lang="{self.language}"><head><meta charset="utf-8">{again}'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -310,7 +316,8 @@ class Page(Frame):
             parts += [self._life(), self._paused(), f"<h2>{self._t('Limits')}</h2>", self._limits(),
                       f"<h2>{self._t('Queue')}</h2>", self._queue()]
         parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before, "/")]
-        return self.html(self._t("Overview"), "".join(parts), refresh=0 if before is not None else 5 if self._control.starts() else 60)
+        return self.html(self._t("Overview"), "".join(parts), refresh=0 if before is not None else 5 if self._control.starts() else 60,
+                         tab="/")
 
     def _life(self) -> str:
         last = self._store.last_sign_of_life("poll")
@@ -329,7 +336,9 @@ class Page(Frame):
     def _limits(self) -> str:
         cards = []
         for window in limits.windows(self._settings.limits, self._store.spent(), self._now):
-            until = self._t("resets {}", self._time(window.resets_at)) if window.resets_at else self._t("not begun")
+            until = self._t("not begun")
+            if window.resets_at:
+                until = f'{self._t("resets {}", self._time(window.resets_at))} {self._left(window)}'
             share = 100 * min(1.0, window.used / window.limit)
             of = self._t("{} of {}", self._dollars(window.used), self._dollars(window.limit))
             cards.append(
@@ -338,6 +347,22 @@ class Page(Frame):
                 f'<rect class="track" width="100" height="8"/><rect class="used" width="{share:.1f}" height="8"/></svg>'
                 f'<div class="quiet">{until}</div></div>')
         return f'<div class="cards">{"".join(cards)}</div>'
+
+    def _left(self, window: limits.Window) -> str:
+        """How long the window still lasts: for the month only the days of the calendar, until its last hours.
+
+        @relation(REV-093, scope=function)
+        """
+        assert window.resets_at
+        days = (datetime.fromtimestamp(window.resets_at).date() - datetime.fromtimestamp(self._now).date()).days
+        if window.name == "month" and days:
+            return self._t("(in {})", self._t("{} day" if days == 1 else "{} days", days))
+        hours, minutes = divmod(max(1, math.ceil((window.resets_at - self._now) / 60)), 60)
+        days, hours = divmod(hours, 24)
+        parts = [(days, "d"), (hours, "h"), (minutes, "m")]
+        while len(parts) > 1 and not parts[0][0]:
+            del parts[0]
+        return self._t("(in {})", " ".join(f"{value}{unit}" for value, unit in parts))
 
     def _queue(self) -> str:
         rows = []
@@ -425,7 +450,7 @@ class Page(Frame):
         title = self._t("Repositories")
         heads = ("Repository", "State", *(head for head, _ in self._figures(None)))
         return self.html(title, f"<h1>{title}</h1>{self._search()}" + self._table(heads, rows, right=(2, 3, 4, 5)),
-                         refresh=5 if self._control.is_searching else 0)
+                         refresh=5 if self._control.is_searching else 0, tab="/repositories")
 
     def _search(self) -> str:
         """How old the list is, and the button for a new one. @relation(REV-085, scope=function)"""
@@ -473,7 +498,7 @@ class Page(Frame):
         busy = before is None and (job and job.state != "offered" or self._control.order(name))
         soon = before is None and active and self._control.possible and (
             self._control.order(name) or self._control.setup(name) is None and job is None)
-        return self.html(_e(name), "".join(parts), refresh=5 if soon else 60 if busy else 0)
+        return self.html(_e(name), "".join(parts), refresh=5 if soon else 60 if busy else 0, tab="/repositories")
 
     def _inactive(self, name: str) -> str:
         """@relation(REV-086, scope=function)"""
@@ -651,7 +676,8 @@ class Page(Frame):
             reason = f": {_e(plain(job.reason))}" if job.reason else ""
             when = f" {self._t('from {}', self._time(job.ready_at))}" if job.state == "waiting" else ""
             parts.append(f"<p>{self._t(job.state)}{when}{reason}</p>{self._start(job)}")
-            return self.html(name, "".join(parts), refresh=60 if job.state in ("waiting", "running", "batch") else 0)
+            return self.html(name, "".join(parts), refresh=60 if job.state in ("waiting", "running", "batch") else 0,
+                             tab="/")
         data = json.loads(review["data"])
         usage = data["usage"]
         parts += [
@@ -687,7 +713,7 @@ class Page(Frame):
             paths = _e("\n".join(data["left_out"]))
             parts.append(f'<h2>{self._t("Not reviewed, too large")}</h2><div class="wide"><pre>{paths}</pre></div>')
         parts.append(f"<h2>{self._t('Static analysers')}</h2>" + self._analysers(data["reports"], blob))
-        return self.html(name, "".join(parts))
+        return self.html(name, "".join(parts), tab="/")
 
     def _on_github(self, job: Job, where: str) -> str:
         """Where the findings of a whole repository stand. @relation(REV-053, scope=function)"""
@@ -768,7 +794,7 @@ class Page(Frame):
             f'<div class="wide">{self._chart(per_day)}</div>',
             f"<h2>{self._t('Repository')}</h2>",
             self._table(("Repository", "Model", "Input tokens", "Output tokens", "Cost"), rows, right=(2, 3, 4)),
-            f"<h2>{self._t('Day')}</h2>" + self._table(("Day", "Cost"), used, right=(1,)) if used else ""]))
+            f"<h2>{self._t('Day')}</h2>" + self._table(("Day", "Cost"), used, right=(1,)) if used else ""]), tab="/consumption")
 
     def _day(self, day: date) -> str:
         return f"{day:%d.%m.}" if self.language == "de" else f"{day:%b} {day.day}"

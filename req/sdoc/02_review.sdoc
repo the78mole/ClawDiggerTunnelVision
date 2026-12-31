@@ -1587,6 +1587,29 @@ RELATIONS:
   VALUE: REV-040
 
 [REQUIREMENT]
+MID: 889eb943b0364a198feaa22eec3fe016
+UID: REV-093
+STATUS: Verified
+STAGE: Base
+TITLE: Time left until a limit starts anew
+STATEMENT: >>>
+Next to the time at which a limit starts anew, the web page must show how long that still takes: in days, hours and minutes for the limits of five hours and of the week, and only in days for the month.
+<<<
+COMMENT: >>>
+[Claude] Derived from requests by the78mole on 31.12.2026.
+<<<
+COMMENT: >>>
+[DE] Verbleibende Zeit, bis ein Limit neu beginnt
+
+Aussage: Neben dem Zeitpunkt, ab dem ein Limit neu beginnt, muss die Webseite zeigen, wie lange das noch dauert: beim Limit für fünf Stunden und für die Woche in Tagen, Stunden und Minuten, beim Monat nur in Tagen.
+
+Kommentar: [Claude] Aus Wünschen von the78mole vom 31.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040
+
+[REQUIREMENT]
 MID: 0644398cdf7440a1ad71c34dae9ab2c4
 UID: REV-072
 STATUS: Verified

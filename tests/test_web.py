@@ -1,6 +1,6 @@
 """The web page: what it shows, and that it changes nothing but pauses and orders.
 
-@relation(REV-040, REV-048, REV-049, REV-052, REV-072, REV-091, REV-092, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-052, REV-072, REV-091, REV-092, REV-093, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from test_review import finding
 
 from clawdigger import project, web
 from clawdigger import store as store_module
+from clawdigger.limits import Window
 from clawdigger.platform import PlatformError
 from clawdigger.provider import Usage
 from clawdigger.settings import installation
@@ -625,3 +626,30 @@ def test_only_the_own_script_may_run(site: Site) -> None:
     assert "connect-src 'self'" in policy
     assert '<noscript><meta http-equiv="refresh" content="60"></noscript>' in page
     assert "<script" not in web.Frame("en").html("x", "", menu=False)
+
+
+def test_tab_of_the_page_is_marked(site: Site) -> None:
+    """@relation(REV-040, scope=function)"""
+    job = site.review(1, finding())
+    for path, tab in (("/", "/"), (f"/jobs/{job.id}", "/"), (f"/jobs/{site.job(2).id}", "/"), ("/repositories", "/repositories"),
+                      ("/repositories/a/b", "/repositories"), ("/consumption", "/consumption")):
+        _, page = site.get(path)
+        assert page.count("aria-current") == page.count(f'<a href="{tab}" aria-current="true">') == 1
+    assert "aria-current" not in site.get("/x")[1]
+
+
+@pytest.mark.parametrize(("name", "seconds", "shown", "german"), [
+    ("5 hours", 85 * 60, "(in 1h 25m)", "(in 1h 25m)"),
+    ("5 hours", 5, "(in 1m)", "(in 1m)"),
+    ("5 hours", 3600, "(in 1h 0m)", "(in 1h 0m)"),
+    ("week", 6 * DAY + 3 * 3600 - 30, "(in 6d 3h 0m)", "(in 6d 3h 0m)"),
+    ("month", 12 * DAY, "(in 12 days)", "(in 12 Tagen)"),
+    ("month", DAY, "(in 1 day)", "(in 1 Tag)"),
+    ("month", 20 * 60, "(in 20m)", "(in 20m)"),
+])
+def test_time_until_a_limit_starts_anew(site: Site, monkeypatch: pytest.MonkeyPatch, name: str, seconds: int, shown: str,
+                                        german: str) -> None:
+    """@relation(REV-093, scope=function)"""
+    monkeypatch.setattr(web.limits, "windows", lambda *_: [Window(name, 6.0, 1.0, NOW + seconds)])
+    assert shown in site.get()[1]
+    assert german in site.get(language="de")[1]
