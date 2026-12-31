@@ -10,6 +10,7 @@ from test_review import FakeProvider, change, finding, repo  # noqa: F401
 
 from clawdigger.review import clean_code_rules, review
 from clawdigger.settings import (
+    NOT_APPROVED,
     PRINCIPLES,
     ReviewSettings,
     SettingsError,
@@ -67,6 +68,7 @@ def test_own_file_of_this_repository() -> None:
     text = (Path(__file__).parents[1] / ".clawdigger.yml").read_text(encoding="utf-8")
     own = for_repository(installation(SMALL), text)
     assert (own.enabled, own.language, own.need_parent) == (True, "English", ("REV-*", "PROP-*", "DEL-*"))
+    assert (own.approve, own.not_approved) == (True, NOT_APPROVED)
 
 
 @pytest.mark.parametrize(("text", "message"), [

@@ -8,3 +8,6 @@ requirements:
 
 batch: [outside]    # reviews for people from outside may take longer at half the price
 after_push: true
+
+approve:            # the green tick once everything is done, only the file on main decides about it
+  enabled: true
