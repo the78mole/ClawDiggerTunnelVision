@@ -89,7 +89,9 @@ def test_default_file_has_every_setting_with_its_default() -> None:
     active = yaml.safe_load(starter.TEXT)
     assert active["ignore"] == list(GENERATED)  # the service adds them anyway, so the line above cannot show it
     # Examples start with "#" without a space. They have no default that always works.
-    complete = yaml.safe_load(re.sub(r"^#(?! )", "", starter.TEXT, flags=re.MULTILINE))
+    text = re.sub(r"^#(?! )", "", starter.TEXT, flags=re.MULTILINE)
+    assert for_repository(installation(SMALL), text).need_parent == ("SYS-*",)
+    complete = yaml.safe_load(text)
     assert complete.keys() - active.keys() == {"model", "requirements"}
     assert complete["model"] == ReviewSettings().model
     assert complete.keys() == _possible()

@@ -1,6 +1,7 @@
 # Settings of ClawDigger for this repository, all with their defaults.
 # Save the file as .clawdigger.yml in your repository, and change or extend what you need.
-# It is only read from the target branch. A line that you delete goes back to the default.
+# It is only read from the target branch. Its values win over those of the installation.
+# Delete a line to use the value of the installation again.
 # Guide: https://github.com/the78mole/ClawDiggerTunnelVision/blob/main/docs/installation.md#settings-in-a-repository
 
 # false: no reviews in this repository.
