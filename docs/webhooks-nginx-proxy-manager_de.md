@@ -41,7 +41,7 @@ beim Start schon gibt.
 **Prüfen**, auf dem Rechner des Proxys:
 
 ```sh
-curl -s -o /dev/null -w '%{http_code}\n' -X POST http://192.168.1.20:8081/webhook    # 401
+curl -s -o /dev/null -w '%{http_code}\n' -d '' http://192.168.1.20:8081/webhook    # 401
 ```
 
 401 ist richtig: Der Empfänger antwortet und lehnt eine Anfrage ohne Signatur ab.
@@ -73,7 +73,7 @@ Im Nginx Proxy Manager unter *Hosts*, *Proxy Hosts*, *Add Proxy Host*:
 ```sh
 url=webhook.example.com
 curl -s -o /dev/null -w '%{http_code}\n' "http://$url/webhook"             # 301, Force SSL wirkt
-curl -s -o /dev/null -w '%{http_code}\n' -X POST "https://$url/webhook"    # 403, du bist nicht GitHub
+curl -s -o /dev/null -w '%{http_code}\n' -d '' "https://$url/webhook"      # 403, du bist nicht GitHub
 curl -s -o /dev/null -w '%{http_code}\n' "https://$url/"                   # 404, sonst ist nichts offen
 ```
 
@@ -98,14 +98,20 @@ und die ersten Scanner kommen nach Sekunden. Sie bekommen 404.
 
 3. *SSL verification* bleibt an. *Save changes*. GitHub schickt sofort eine erste Zustellung.
 4. *Permissions & events*, *Subscribe to events*: *Pull request*, *Issue comment* und *Pull request
-   review thread*. *Save changes*. Die Rechte ändern sich nicht.
+   review thread*. *Save changes*. *Issue comment* bietet GitHub nur an, wenn die App das Recht
+   *Issues* mit *Read-only* oder *Read and write* hat. Fehlt es, setze es vorher auf derselben
+   Seite, speichere und nimm das neue Recht in der Installation der App an. Ohne dieses Ereignis
+   gehen Befehle auch, aber erst, wenn der Dienst selbst nachsieht.
 
 **Prüfen:** Unter *Advanced*, *Recent Deliveries* steht `ping` mit der Antwort 200. Damit stimmen
 Name, Zertifikat, Filter und Geheimnis. Der Empfänger schreibt dafür nichts in sein Log.
 
 ## 5. Ausprobieren
 
-Schreibe `@clawdigger help` in einen Pull Request. Das startet kein Review und kostet nichts.
+Schreibe `@clawdigger help` in einen Pull Request. Heißt deine App anders, nimm den Namen aus ihrer
+Adresse `github.com/apps/NAME`: Der Dienst reagiert nur auf diesen. Das Repository muss in
+`repositories` und in `publish` stehen, und du brauchst das Recht für
+[Befehle](installation_de.md#befehle-im-pull-request). Das startet kein Review und kostet nichts.
 *Recent Deliveries* zeigt dann `issue_comment.created` mit der Antwort 202, und das Log nennt das
 Repository:
 
@@ -121,11 +127,12 @@ Starte zum Schluss den Rechner mit ClawDigger einmal neu und prüfe, ob
 | Was du siehst | Grund |
 | --- | --- |
 | *Recent Deliveries* zeigt keine Antwort | Name, Ports 80 und 443 oder das Zertifikat |
+| 200 `nothing to do` bei einem Befehl | Das Repository steht nicht unter `repositories` in `clawdigger.yml`, oder der Kommentar ist nicht in einem Pull Request |
 | 401 | Das Geheimnis in der App ist nicht das aus der Datei |
 | 403 | Der Proxy hält den Absender nicht für GitHub: Die Adressen von GitHub haben sich geändert, oder der Proxy sieht eine private Adresse |
 | 404 | Die URL in der App endet nicht mit `/webhook` |
 | 502 oder 504 | Der Proxy erreicht den Empfänger nicht, wiederhole die Prüfung aus Schritt 2 |
-| 202, aber keine Reaktion | `docker compose logs service`. Beschwert er sich über das Volume `wake`, übernimm `compose.yml` noch einmal |
+| 202, aber keine Reaktion | Das Repository steht nicht unter `publish`, der Befehl nennt eine andere App, oder sein Autor darf keine Befehle geben. Sonst `docker compose logs service`: Beschwert er sich über das Volume `wake`, übernimm `compose.yml` noch einmal |
 
 Bis es repariert ist, sieht ClawDigger weiterhin selbst nach, siehe
 [Installation, Webhooks](installation_de.md#webhooks).

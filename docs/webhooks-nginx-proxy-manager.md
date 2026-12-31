@@ -41,7 +41,7 @@ fixed address: Docker can only open the port if the address exists when it start
 **Check**, on the computer of the proxy:
 
 ```sh
-curl -s -o /dev/null -w '%{http_code}\n' -X POST http://192.168.1.20:8081/webhook    # 401
+curl -s -o /dev/null -w '%{http_code}\n' -d '' http://192.168.1.20:8081/webhook    # 401
 ```
 
 401 is right: the receiver answers and refuses a request without a signature.
@@ -72,7 +72,7 @@ In Nginx Proxy Manager, *Hosts*, *Proxy Hosts*, *Add Proxy Host*:
 ```sh
 url=webhook.example.com
 curl -s -o /dev/null -w '%{http_code}\n' "http://$url/webhook"             # 301, Force SSL works
-curl -s -o /dev/null -w '%{http_code}\n' -X POST "https://$url/webhook"    # 403, you are not GitHub
+curl -s -o /dev/null -w '%{http_code}\n' -d '' "https://$url/webhook"      # 403, you are not GitHub
 curl -s -o /dev/null -w '%{http_code}\n' "https://$url/"                   # 404, nothing else is open
 ```
 
@@ -98,15 +98,21 @@ Open your app under [GitHub Apps](https://github.com/settings/apps), *Edit*.
 
 3. *SSL verification* stays on. *Save changes*. GitHub sends a first delivery at once.
 4. *Permissions & events*, *Subscribe to events*: *Pull request*, *Issue comment* and *Pull request
-   review thread*. *Save changes*. The permissions do not change.
+   review thread*. *Save changes*. GitHub only offers *Issue comment* if the app has the permission
+   *Issues* with *Read-only* or *Read and write*. If it is missing, set it first on the same page,
+   save, and accept the new permission in the installation of the app. Without this event, commands
+   work, but only when the service looks by itself.
 
 **Check:** *Advanced*, *Recent Deliveries* shows `ping` with the answer 200. So the name, the
 certificate, the filter and the secret are right. The receiver writes nothing into its log for it.
 
 ## 5. Try it
 
-Write `@clawdigger help` into a pull request. This starts no review and costs nothing. *Recent
-Deliveries* then shows `issue_comment.created` with the answer 202, and the log names the
+Write `@clawdigger help` into a pull request. If your app has another name, take the one from its
+address `github.com/apps/NAME`: the service only reacts to that. The repository has to be in
+`repositories` and in `publish`, and you need the right to give
+[commands](installation.md#commands-in-a-pull-request). This starts no review and costs nothing.
+*Recent Deliveries* then shows `issue_comment.created` with the answer 202, and the log names the
 repository:
 
 ```sh
@@ -121,11 +127,12 @@ Finally, restart the computer with ClawDigger once and check that
 | What you see | Reason |
 | --- | --- |
 | *Recent Deliveries* shows no answer | Name, ports 80 and 443, or the certificate |
+| 200 `nothing to do` for a command | The repository is not in `repositories` in `clawdigger.yml`, or the comment is not in a pull request |
 | 401 | The secret in the app is not the one in the file |
 | 403 | The proxy does not take the sender for GitHub: addresses of GitHub have changed, or the proxy sees a private address |
 | 404 | The URL in the app does not end with `/webhook` |
 | 502 or 504 | The proxy does not reach the receiver, repeat the check of step 2 |
-| 202, but no reaction | `docker compose logs service`. If it complains about the volume `wake`, take over `compose.yml` once more |
+| 202, but no reaction | The repository is not in `publish`, the command names another app, or its author may not give commands. Otherwise `docker compose logs service`: if it complains about the volume `wake`, take over `compose.yml` once more |
 
 Until it is repaired, ClawDigger still looks by itself, see
 [Installation, Webhooks](installation.md#webhooks).
