@@ -5,6 +5,8 @@
 # afterwards with "pip install --no-build-isolation --no-deps -e .".
 pytest==9.2.0
 coverage==7.18.0
+# Linter, the same version as in deploy/analysers. The rules are in pyproject.toml.
+ruff==0.17.8
 # Reads the JUnit files for the overview page (tools/build_site.py).
 defusedxml==0.7.1
 # Build the package, see pyproject.toml. editables is for "-e".

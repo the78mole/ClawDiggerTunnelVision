@@ -39,6 +39,9 @@ willkommen.
   `feat: list the available models` oder
   `fix(review): skip deleted files`. `feat:` erhöht die
   mittlere Stelle, `!:` die erste, alles andere die letzte.
+- Der Abschnitt "Zusammenfassung" der Beschreibung wird Teil der Release Notes. Schreib ihn für
+  Nutzer: Was ändert sich für sie, und was müssen sie bei einem Update tun? Behebt der Pull
+  Request eine veröffentlichte Sicherheitslücke, nenne dort ihre CVE- oder GHSA-Nummer.
 - Jeder Merge auf `main` geht ohne weiteren Schritt in ein Release. Folgen mehrere Merges dicht
   aufeinander, können sie in einem gemeinsamen Release landen. `main` muss
   deshalb immer benutzbar sein.
@@ -52,6 +55,7 @@ Du brauchst Python 3.12 oder neuer.
 ```sh
 pip install --require-hashes -r requirements-dev.txt
 pip install --no-build-isolation --no-deps -e .
+ruff check .
 pytest
 ```
 
@@ -158,7 +162,7 @@ Browser.
 Das sind die Befehle, die auch der Workflow ausführt. Laufen sie lokal durch,
 sollte der Workflow grün sein:
 
-- `pytest` läuft durch
+- `ruff check .` und `pytest` laufen durch
 - bei Änderungen an den Anforderungen oder an `@relation`-Markern:
   `strictdoc export . --output-dir output`
 

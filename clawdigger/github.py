@@ -67,7 +67,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def send(method: str, address: str, headers: dict[str, str], body: bytes | None) -> Any:
-    request = urllib.request.Request(address, data=body, headers=headers, method=method)
+    request = urllib.request.Request(address, data=body, headers=headers, method=method)  # noqa: S310 (settings: https)
     try:
         with urllib.request.build_opener(_NoRedirect).open(request, timeout=30) as answer:
             return json.loads(answer.read())

@@ -32,7 +32,7 @@ import re
 import shutil
 import sys
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from defusedxml import ElementTree
@@ -86,11 +86,11 @@ def read_requirements(sdoc_dir: Path) -> list[Requirement]:
     """
     result = []
     for path in sorted(sdoc_dir.glob("*.sdoc")):
-        blocks = re.split(r"^\[REQUIREMENT\]$", path.read_text(encoding="utf-8"), flags=re.M)
+        blocks = re.split(r"^\[REQUIREMENT\]$", path.read_text(encoding="utf-8"), flags=re.MULTILINE)
         for block in blocks[1:]:
             fields = {}
             for name in ("UID", "STATUS", "STAGE"):
-                match = re.search(rf"^{name}: (.+)$", block, flags=re.M)
+                match = re.search(rf"^{name}: (.+)$", block, flags=re.MULTILINE)
                 fields[name] = match.group(1).strip() if match else ""
             if fields["UID"]:
                 result.append(Requirement(fields["UID"], fields["STATUS"], fields["STAGE"]))
@@ -539,9 +539,9 @@ def tests_page(suites: list[TestSuite], metrics: dict, has: dict) -> str:
     )
     parts = [
         '<header><h1>Test report</h1><p><a href="../">Back to the overview</a></p></header>',
-        '<table><thead><tr><th>Test run</th><th class="num">Tests</th><th class="num">passed</th>'
+        ('<table><thead><tr><th>Test run</th><th class="num">Tests</th><th class="num">passed</th>'
         '<th class="num">failed</th><th class="num">skipped</th><th class="num">Duration</th>'
-        f"</tr></thead><tbody>{rows}</tbody></table>",
+        f"</tr></thead><tbody>{rows}</tbody></table>"),
     ]
     order = {"failed": 0, "skipped": 1, "passed": 2}
     for index, suite in enumerate(suites):
@@ -617,7 +617,7 @@ def build(args: argparse.Namespace) -> dict:
     metrics = {
         "version": args.version,
         "commit": args.commit,
-        "built": args.date or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "built": args.date or datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
         "requirements": requirement_metrics(
             read_requirements(args.root / "req" / "sdoc"), read_linked_uids(args.root)
         ),

@@ -128,8 +128,8 @@ def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, t: Tex
     levels = Counter(found["severity"] for found in findings if found["kind"] == "defect")
     counts = ", ".join(f"{levels[level]} {t(level)}" for level in ("critical", "high", "medium", "low") if levels[level])
     remarks = sum(found["kind"] == "clean_code" for found in findings)
-    lines += [f"**{verdict}.** {t('Findings')}: {counts or t('none')}. {t('Clean code remarks')}: {remarks}. "
-              f"{t('This is only a hint, not an approval.')}"]
+    lines += [(f"**{verdict}.** {t('Findings')}: {counts or t('none')}. {t('Clean code remarks')}: {remarks}. "
+              f"{t('This is only a hint, not an approval.')}")]
     if review.get("since"):
         lines += ["", t("Only the part since commit {} was reviewed.", review["since"][:12])]
     blocks = []

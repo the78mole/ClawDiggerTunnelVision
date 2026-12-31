@@ -184,6 +184,52 @@ RELATIONS:
   VALUE: UR-004
 
 [REQUIREMENT]
+MID: 37b86e32a0e5fee6fc8a188b276957d8
+UID: DEL-008
+STATUS: Implemented
+STAGE: Base
+TITLE: Release notes
+STATEMENT: >>>
+Every release must contain a readable summary of its changes, so that users can decide whether they update and see what they have to do for it.
+<<<
+COMMENT: >>>
+[Claude] Follows from the criteria of the OpenSSF Best Practices Badge, which the78mole requested on 31.12.2026.
+<<<
+COMMENT: >>>
+[DE] Release Notes
+
+Aussage: Jedes Release muss eine lesbare Zusammenfassung seiner Änderungen enthalten, damit Nutzer entscheiden können, ob sie aktualisieren, und sehen, was sie dafür tun müssen.
+
+Kommentar: [Claude] Folgt aus den Kriterien des OpenSSF Best Practices Badge, das the78mole am 31.12.2026 beauftragt hat.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: 35adabc67c5bc3089d4b16f87ecd0288
+UID: DEL-009
+STATUS: Implemented
+STAGE: Base
+TITLE: Linter
+STATEMENT: >>>
+The build must fail if a linter reports a common mistake in the Python code of the project.
+<<<
+COMMENT: >>>
+[Claude] Follows from the criteria of the OpenSSF Best Practices Badge, which the78mole requested on 31.12.2026.
+<<<
+COMMENT: >>>
+[DE] Linter
+
+Aussage: Der Build muss fehlschlagen, wenn ein Linter im Python-Code des Projekts einen häufigen Fehler meldet.
+
+Kommentar: [Claude] Folgt aus den Kriterien des OpenSSF Best Practices Badge, das the78mole am 31.12.2026 beauftragt hat.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
 MID: ef1b36d6bed94381a9adc25670bca0f3
 UID: DEL-010
 STATUS: Verified

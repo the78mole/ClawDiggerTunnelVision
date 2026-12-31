@@ -761,6 +761,7 @@ def test_checkers_behind_a_socket(tmp_path: Path) -> None:
         time.sleep(0.02)
     time.sleep(0.05)
     syntax = next(analyser for analyser in analysers.ANALYSERS if analyser.name == "syntax")
+    assert path.stat().st_mode & 0o777 == 0o660  # the service is another user in the same group
     check = checkers.remote(path)
     assert check(syntax, {"ü\udcff.json": b"{\n", "b.json": b"{}"}) == analysers.check_here(syntax, {"ü\udcff.json": b"{\n"})
     with pytest.raises(OutputError, match="unsafe path"):

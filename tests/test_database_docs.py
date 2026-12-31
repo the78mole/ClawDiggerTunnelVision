@@ -41,11 +41,11 @@ def _schema(database: sqlite3.Connection) -> tuple[dict[str, list[str]], set[str
 @pytest.mark.parametrize("name", ["database.md", "database_de.md"])
 def test_diagrams_match_the_database(name: str, database: sqlite3.Connection) -> None:
     text = (DOCS / name).read_text(encoding="utf-8")
-    overview, *details = re.findall(r"^```mermaid\n(.*?)^```$", text, flags=re.M | re.S)
+    overview, *details = re.findall(r"^```mermaid\n(.*?)^```$", text, flags=re.MULTILINE | re.DOTALL)
     tables, foreign = _schema(database)
 
     shown: dict[str, list[str]] = {}
-    for table, body in re.findall(r"^    (\w+) \{\n(.*?)^    \}$", "".join(details), flags=re.M | re.S):
+    for table, body in re.findall(r"^    (\w+) \{\n(.*?)^    \}$", "".join(details), flags=re.MULTILINE | re.DOTALL):
         columns = [line.strip() for line in body.splitlines()]
         if columns not in EXCERPTS:
             assert table not in shown
@@ -57,7 +57,7 @@ def test_diagrams_match_the_database(name: str, database: sqlite3.Connection) ->
 
     assert {line for line in lines(overview) if "--" in line} == foreign
     assert lines("".join(details)) == lines(overview)
-    assert set(re.findall(r"\b(?:%s)\b" % "|".join(tables), overview)) == set(tables)
+    assert set(re.findall(r"\b(?:{})\b".format("|".join(tables)), overview)) == set(tables)
     for line in lines(overview) - foreign:  # links by value
         left, right, column = re.fullmatch(r'(\w+) \|o\.\.o\{ (\w+) : "(\w+)"', line).groups()
         assert any(entry.split()[1] == column for entry in tables[right])
@@ -76,6 +76,6 @@ def test_text_knows_version_tables_and_states(name: str, counts: str, database: 
 
 
 def test_both_languages_show_the_same_diagrams() -> None:
-    english, german = (re.findall(r"```mermaid.*?```", (DOCS / name).read_text(encoding="utf-8"), flags=re.S)
+    english, german = (re.findall(r"```mermaid.*?```", (DOCS / name).read_text(encoding="utf-8"), flags=re.DOTALL)
                        for name in ("database.md", "database_de.md"))
     assert english == german

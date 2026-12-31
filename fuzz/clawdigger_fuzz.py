@@ -20,7 +20,16 @@ from types import SimpleNamespace
 import atheris
 
 with atheris.instrument_imports(include=["clawdigger"]):
-    from clawdigger import commands, emulation, kicad, publish, requirements, settings, syntax, usages
+    from clawdigger import (
+        commands,
+        emulation,
+        kicad,
+        publish,
+        requirements,
+        settings,
+        syntax,
+        usages,
+    )
     from clawdigger.snapshot import split_lines
 
 SETTINGS = settings.Settings(app_id=1, private_key_file=Path("key.pem"), repositories=("owner/name",))

@@ -9,6 +9,7 @@
 [![GitHub Pages](https://img.shields.io/github/deployments/the78mole/ClawDiggerTunnelVision/github-pages?label=pages)](https://the78mole.github.io/ClawDiggerTunnelVision/)
 [![CodeQL](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/the78mole/ClawDiggerTunnelVision/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/the78mole/ClawDiggerTunnelVision/badge)](https://scorecard.dev/viewer/?uri=github.com/the78mole/ClawDiggerTunnelVision)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19100/badge)](https://www.bestpractices.dev/projects/19100)
 [![License: MIT](https://img.shields.io/github/license/the78mole/ClawDiggerTunnelVision)](LICENSE)
 [![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen.svg)](https://renovatebot.com)
 
@@ -194,6 +195,7 @@ GitHub Pages:
 
 - **Release:** the Python package `clawdigger-<version>-py3-none-any.whl` and
   `ClawDiggerTunnelVision-Requirements-v<version>.html` (requirements in one file).
+  The notes consist of the section "Summary" of every pull request in it.
 - **Signature:** `ClawDiggerTunnelVision-v<version>.intoto.jsonl` proves which commit and
   which workflow the files come from. The image has such a proof, too.
 - **Container image:** `ghcr.io/the78mole/clawdiggertunnelvision` for amd64 and

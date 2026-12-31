@@ -11,6 +11,7 @@ It only reads the files and needs no KiCad. It does not replace the checks of Ki
 
 from __future__ import annotations
 
+import itertools
 import math
 import re
 from collections import Counter, defaultdict
@@ -338,7 +339,7 @@ def _wires(root: Node, groups: _Groups) -> list[tuple[_Point, _Point]]:
     wires = []
     for wire in root.all("wire"):
         points = [_point(*item) for item in _points(wire)]
-        for start, end in zip(points, points[1:], strict=False):
+        for start, end in itertools.pairwise(points):
             wires.append((start, end))
             groups.join(start, end)
     return wires
@@ -446,7 +447,7 @@ def _compare_schematics(before: Sheet, after: Sheet) -> list[str]:
 def _compare_others(old: Counter, new: Counter) -> list[str]:
     lines = []
     for sign, found in (("+", new - old), ("-", old - new)):
-        for (kind, frozen), _count in found.items():
+        for kind, frozen in found:
             lines.append(f"{sign} {kind}: {_short(_words(frozen))}")
     return _limit(lines, "elements")
 

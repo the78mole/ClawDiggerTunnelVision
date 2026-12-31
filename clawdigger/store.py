@@ -487,19 +487,19 @@ class Store:
         condition = ("repository = ? AND number = ? AND state = 'waiting' AND reason = '' AND NOT requested "
                      "AND ready_at > ?")
         if answered:
-            self._db.execute(f"UPDATE jobs SET ready_at = ? WHERE {condition}", (ready_at, repository, number, ready_at))
+            self._db.execute(f"UPDATE jobs SET ready_at = ? WHERE {condition}", (ready_at, repository, number, ready_at))  # noqa: S608 (fixed texts only)
             return False
-        return self._db.execute(f"SELECT 1 FROM jobs WHERE {condition}",
+        return self._db.execute(f"SELECT 1 FROM jobs WHERE {condition}",  # noqa: S608 (fixed texts only)
                                 (repository, number, ready_at)).fetchone() is not None
 
     def postpone(self, job: Job, ready_at: float, reason: str, attempts: int | None = None) -> None:
         self._db.execute(
-            f"UPDATE jobs SET state = {_WAITING}, ready_at = ?, reason = ?, attempts = ? WHERE id = ?",
+            f"UPDATE jobs SET state = {_WAITING}, ready_at = ?, reason = ?, attempts = ? WHERE id = ?",  # noqa: S608 (fixed texts only)
             (ready_at, reason, job.attempts if attempts is None else attempts, job.id))
 
     def continue_interrupted(self) -> int:
         """Jobs that ran when the service stopped start again, with the answers they already have."""
-        return self._db.execute(f"UPDATE jobs SET state = {_WAITING} WHERE state = 'running'").rowcount
+        return self._db.execute(f"UPDATE jobs SET state = {_WAITING} WHERE state = 'running'").rowcount  # noqa: S608 (fixed texts only)
 
     # Whole repositories ----------------------------------------------------
 
@@ -569,7 +569,7 @@ class Store:
                 self._db.execute("UPDATE jobs SET ready_at = ? WHERE id = ? AND state = 'waiting'", (now, job.id))
 
     def _job(self, condition: str, *values: object) -> Job | None:
-        row = self._db.execute(f"SELECT * FROM jobs {condition}", values).fetchone()  # fixed texts only
+        row = self._db.execute(f"SELECT * FROM jobs {condition}", values).fetchone()  # noqa: S608 (fixed texts only)
         return _job(row) if row else None
 
     # Answers, cost and results -------------------------------------------

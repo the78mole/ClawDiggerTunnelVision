@@ -14,8 +14,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
-import check_licenses  # noqa: E402
-from check_licenses import Component, fits, python_license  # noqa: E402
+import check_licenses
+from check_licenses import Component, fits, python_license
 
 
 @pytest.mark.parametrize(
@@ -90,7 +90,7 @@ def test_dependencies_of_the_service(monkeypatch):
 
     monkeypatch.setattr(check_licenses.metadata, "requires", requires)
     assert check_licenses.part_of_the_service() == {"clawdigger", "a", "b", "windows-only"}
-    monkeypatch.setattr(check_licenses.metadata, "distributions", lambda: [])
+    monkeypatch.setattr(check_licenses.metadata, "distributions", list)
     missing = {component.name: component.allowed for component in check_licenses.python()}
     assert missing == {"a": False, "b": False, "windows-only": False}
 

@@ -72,6 +72,9 @@ jobs:
         run: |
           pip install --require-hashes -r requirements-dev.txt
           pip install --no-build-isolation --no-deps -e .
+      - name: Lint
+        # The rules are in pyproject.toml.
+        run: ruff check --output-format=github .
       - name: Install the analysers of the image
         # The same versions as in the Dockerfile. Node.js is part of the runner.
         run: |
@@ -253,12 +256,16 @@ jobs:
       contents: write
       id-token: write      # certificate of Sigstore for the signature
       attestations: write  # store the signature in the repository
+      pull-requests: read  # descriptions for the release notes
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TAG: ${{ needs.version.outputs.tag }}
       VERSION: ${{ needs.version.outputs.version }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: package
@@ -278,6 +285,11 @@ jobs:
           subject-path: |
             dist/*.whl
             ClawDiggerTunnelVision-Requirements-*.html
+      - name: Write the release notes
+        # Without an earlier release, the first argument is empty.
+        run: |
+          previous="$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[].tagName')"
+          python3 tools/release_notes.py "${previous}" "${GITHUB_SHA}" | tee notes.md
       - name: Create release
         # gh creates the release as a draft, uploads the files and only then
         # publishes it. If the upload fails, a draft without a tag remains.
@@ -295,6 +307,7 @@ jobs:
           gh release create "${TAG}" \
             --target "${GITHUB_SHA}" \
             --title "ClawDiggerTunnelVision ${VERSION}" \
+            --notes-file notes.md \
             --generate-notes \
             dist/*.whl \
             "ClawDiggerTunnelVision-Requirements-${TAG}.html" \

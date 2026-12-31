@@ -3,6 +3,7 @@
 ## Summary
 
 <!--
+This section becomes part of the release notes.
 Which problem does this pull request solve for the user? One result that can
 be checked in one piece. "Part of #N" for a partial step, "Closes #N" only if
 the issue is completely done with it.
@@ -34,6 +35,7 @@ missing). New requirements start as Proposed.
 
 <!-- Commands and results. Name what you could not check. -->
 
+- [ ] `ruff check .`
 - [ ] `pytest`
 - [ ] `strictdoc export . --output-dir output` (for changes to the requirements or to `@relation` markers)
 - [ ] Checked with a real pull request (link and cost of the review):

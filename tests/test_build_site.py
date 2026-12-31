@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
-import build_site  # noqa: E402
+import build_site
 
 # Assembled so that StrictDoc does not take this file for a reference.
 MARKER = "@" + "relation"

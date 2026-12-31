@@ -28,3 +28,16 @@ packages = ["clawdigger"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+# The default rules and also common errors (B), security (S) and "except Exception" (BLE).
+extend-select = ["B", "S", "BLE"]
+ignore = [
+    "S101",  # "assert" stands for what the code before it guarantees
+    "S105",  # "token" is a word of a parser here, not a password
+    "S603",  # flags every call of a program, even with a fixed list of arguments
+    "S607",  # git and the analysers come from the PATH of the image
+]

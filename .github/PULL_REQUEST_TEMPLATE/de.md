@@ -3,6 +3,7 @@
 ## Zusammenfassung
 
 <!--
+Dieser Abschnitt wird Teil der Release Notes.
 Welches Problem löst dieser Pull Request für den Nutzer? Ein Ergebnis, das
 sich in einem Stück prüfen lässt. "Teil von #N" für einen Teilschritt,
 "Closes #N" nur, wenn das Issue damit ganz erledigt ist.
@@ -34,6 +35,7 @@ was fehlt). Neue Anforderungen beginnen mit Proposed.
 
 <!-- Befehle und Ergebnisse. Nenne, womit du nicht prüfen konntest. -->
 
+- [ ] `ruff check .`
 - [ ] `pytest`
 - [ ] `strictdoc export . --output-dir output` (bei Änderungen an den Anforderungen oder an `@relation`-Markern)
 - [ ] Mit einem echten Pull Request geprüft (Link und Kosten des Reviews):

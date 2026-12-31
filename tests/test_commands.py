@@ -399,8 +399,8 @@ def test_paused_repository(world: World, talk: Talk, control: Control) -> None:
     world.push(1, {"b.py": "a = 2\n"})
     world.round()
     assert world.states() == [(1, "skipped"), (2, "skipped"), (1, "skipped")]
-    assert talk.answers == ["ClawDigger is paused for this repository. When the pause ends, it looks at "
-                            "this pull request by itself."]
+    assert talk.answers == [("ClawDigger is paused for this repository. When the pause ends, it looks at "
+                            "this pull request by itself.")]
     talk.say(COMMENT)
     talk.say(COMMENT, author=9)
     world.round()

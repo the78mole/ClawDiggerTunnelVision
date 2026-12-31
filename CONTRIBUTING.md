@@ -38,6 +38,9 @@ are welcome.
   `feat: list the available models` or
   `fix(review): skip deleted files`. `feat:` bumps the middle
   number, `!:` the first, everything else the last.
+- The section "Summary" of the description becomes part of the release notes. Write it
+  for users: what changes for them, and what they have to do for an update. If the pull
+  request fixes a published vulnerability, name its CVE or GHSA number there.
 - Every merge to `main` goes into a release without any further step. Merges in
   quick succession may end up in one release. `main` must therefore always be
   usable.
@@ -50,6 +53,7 @@ You need Python 3.12 or later.
 ```sh
 pip install --require-hashes -r requirements-dev.txt
 pip install --no-build-isolation --no-deps -e .
+ruff check .
 pytest
 ```
 
@@ -151,7 +155,7 @@ the browser.
 These are the commands the workflow runs as well. If they pass locally, the
 workflow should be green:
 
-- `pytest` passes
+- `ruff check .` and `pytest` pass
 - for changes to the requirements or to `@relation` markers:
   `strictdoc export . --output-dir output`
 

@@ -17,10 +17,10 @@ def markdown(review: Review) -> str:
     lines = [
         "# Review", "",
         f"**{_VERDICT[review.verdict]}**", "",
-        f"Commit `{review.head[:12]}`, {review.reviewed_lines} reviewed lines, model `{review.model}`, "
+        (f"Commit `{review.head[:12]}`, {review.reviewed_lines} reviewed lines, model `{review.model}`, "
         f"{f'only the part since `{review.since[:12]}`, ' if review.since else ''}"
         f"{review.cost:.2f} $, {usage.input + usage.cache_write + usage.cache_read} input tokens "
-        f"({usage.cache_read} of them from the cache), {usage.output} output tokens, {usage.calls} calls",
+        f"({usage.cache_read} of them from the cache), {usage.output} output tokens, {usage.calls} calls"),
         "", "## Static analysers", "",
         "| Analyser | Files | State | Messages |", "| --- | --- | --- | --- |",
         *(f"| {r.tool} | {r.files} | {r.state} | {len(r.messages)} |" for r in review.reports),

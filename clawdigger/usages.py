@@ -21,10 +21,13 @@ _DEFINITION = re.compile(
     r"namespace|module|macro_rules!|#\s*define|(?i:CREATE\s+(?:OR\s+REPLACE\s+)?(?:TABLE|VIEW|FUNCTION)))\s+"
     r"(?:mut\s+|\([^)]*\)\s*|(?i:IF\s+NOT\s+EXISTS)\s+)?(?P<name>[A-Za-z_]\w{3,})"
 )
+# Type parameters such as "<K, List<V>>". The limited nesting leaves only one way to read a text. With "<.*>"
+# there would be so many for a crafted line that the search never ends.
+_PARAMETERS = r"<(?:[^()<>]|<(?:[^()<>]|<[^()<>]*>)*>)*>"
 # A function in C style, or a constant in capitals, both only at the left margin.
 _MARGIN = re.compile(
     r"(?!(?:return|else|if|for|while|switch|case|throw|new|delete|using|import|from|print)\b)"
-    r"(?:(?:[\w:]+(?:<[^()]*>)?[\s*&]+)+(?:\w+::)*(?P<function>[A-Za-z_]\w{3,})\s*\([^;=]*$"
+    rf"(?:(?:[\w:]+(?:{_PARAMETERS})?[\s*&]+)+(?:\w+::)*(?P<function>[A-Za-z_]\w{{3,}})\s*\([^;=]*$"
     r"|(?P<constant>[A-Z][A-Z0-9_]{3,})\s*(?::[^=]+)?=(?!=))"
 )
 _EVERYWHERE = {"main", "__init__"}

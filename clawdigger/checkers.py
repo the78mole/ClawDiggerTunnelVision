@@ -65,8 +65,13 @@ class _Server(socketserver.ThreadingUnixStreamServer):
 def serve(path: Path) -> None:
     """Answers requests until the process ends."""
     path.unlink(missing_ok=True)
-    with _Server(str(path), _Handler) as server:
-        os.chmod(path, 0o660)
+    # The service is another user in the same group. The mask counts from the first moment, unlike a later "chmod".
+    before = os.umask(0o117)
+    try:
+        server = _Server(str(path), _Handler)
+    finally:
+        os.umask(before)  # the analysers need folders of their own
+    with server:
         server.serve_forever()
 
 

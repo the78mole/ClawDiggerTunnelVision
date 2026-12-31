@@ -337,8 +337,8 @@ class Page(Frame):
     def repositories(self) -> str:
         """@relation(REV-048, scope=function)"""
         totals = self._store.totals(self._first_day())
-        rows = [[f'{_e(name)}<br><a href="{_address(name)}" aria-label="{self._t("Details")}: {_e(name)}">'
-                 f'{self._t("Details")}</a>', self._state(name), *(value for _, value in self._figures(totals.get(name)))]
+        rows = [[(f'{_e(name)}<br><a href="{_address(name)}" aria-label="{self._t("Details")}: {_e(name)}">'
+                 f'{self._t("Details")}</a>'), self._state(name), *(value for _, value in self._figures(totals.get(name)))]
                 for name in self._settings.repositories]
         title = self._t("Repositories")
         heads = ("Repository", "State", *(head for head, _ in self._figures(None)))
@@ -808,7 +808,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             except StoreError as error:
                 self._send(HTTPStatus.SERVICE_UNAVAILABLE, f"{error}", "text/plain")
             except Exception:
-                log.exception("the page %r failed", self.path)
+                log.exception("the page %r failed", self.path.replace("\n", " "))
                 self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "This page failed. See the log.", "text/plain")
 
         def _page(self) -> tuple[HTTPStatus, str]:

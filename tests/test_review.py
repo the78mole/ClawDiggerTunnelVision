@@ -10,6 +10,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Self
 
 import anthropic
 import pytest
@@ -104,8 +105,8 @@ IGNORED = {
     "hadolint": ("Dockerfile", "# hadolint ignore=DL3006\nFROM debian\n"),
     "oxlint": ("a.js", "/* oxlint-disable */\n// eslint-disable-next-line\ndebugger;\n"),
     "ruff": ("b.py", "eval(input())  # noqa\n"),
-    "zizmor": (".github/workflows/a.yml", "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n"
-               "      - uses: foo/bar@v1 # zizmor: ignore[unpinned-uses]\n"),
+    "zizmor": (".github/workflows/a.yml", ("on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n"
+               "      - uses: foo/bar@v1 # zizmor: ignore[unpinned-uses]\n")),
 }
 
 
@@ -406,6 +407,15 @@ def test_names_in_several_languages(line: str, name: str) -> None:
     assert usages._defined(line) == name
 
 
+def test_crafted_line_does_not_stop_the_search():
+    """Line and time grow together. An ambiguous pattern would need years here.
+
+    @relation(REV-003, scope=function)
+    """
+    assert usages._defined("0<" + ">\t0<" * 70) == ""
+    assert usages._defined("Map<K, List<Set<V>>>& Type::find(int a) {") == "find"
+
+
 def test_clean_code_never_blocks_and_is_limited(repo: Path) -> None:
     """@relation(REV-029, scope=function)"""
     snapshot = change(repo, {"b.py": "a = 1\n"})
@@ -454,7 +464,7 @@ class FakeClient:
         self.requests.append(json.loads(json.dumps(request, default=vars)))
         return self
 
-    def __enter__(self) -> FakeClient:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_: object) -> None:
