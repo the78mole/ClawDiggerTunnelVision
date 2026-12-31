@@ -1105,7 +1105,9 @@ class Service:
         if post and post["guide"]:
             return json.loads(post["guide"])
         ordered = post is not None and post["guide"] == ""  # by a command, see forget_guide
-        if not data["usage"]["calls"] and not ordered:  # The last description still fits the code.
+        snapshot = Snapshot.open(folder, data["base"], job.head, settings.ignore)
+        # Without the model, the last description still fits the code. An order needs something to describe.
+        if not data["usage"]["calls"] and not (ordered and snapshot.touched_files):
             before = self._store.earlier_review(job)
             last = self._store.post(before["job"]) if before else None
             found = (json.loads(last["guide"]) if last and last["guide"] else None) or {
@@ -1119,7 +1121,7 @@ class Service:
         provider = self._provider(model, "medium",
                                   lambda usage: self._store.spend(job, model, usage, self._clock()))
         try:
-            change = readable(Snapshot.open(folder, data["base"], job.head, settings.ignore), settings)
+            change = readable(snapshot, settings)
             found = guide.ask(provider, change, f"{job.title}\n\n{job.description}", settings.language, secrets.token_hex(8))
         except ProviderError as error:
             log.warning("%s: no description of the change: %s", name, error)

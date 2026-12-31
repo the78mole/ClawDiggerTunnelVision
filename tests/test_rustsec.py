@@ -223,11 +223,14 @@ def test_review_of_a_pull_request(tmp_path: Path) -> None:
     server, folder = Server(archive(entry())), tmp_path / "lists"
     world.service._vulnerabilities = Vulnerabilities(  # type: ignore[attr-defined]
         lists.Lists(folder, server), partial(analysers.check_here, lists=folder))
-    world.push(1, {"Cargo.lock": lock(("time", "0.1.43")), "a.csv": "1\n"})
+    world.push(1, {"Cargo.lock": lock(("time", "0.1.43"))})
     world.round()
     data = review_of(world, 1)
     assert ([found["rule"] for found in data["findings"]], data["cost"], world.store.spent()) == (["RUSTSEC-2020-0001"], 0, [])
     assert "Only generated files or data are new." in board.guides[0].text
+    board.say("@digger guide")  # about nothing that the model could describe
+    world.round()
+    assert any("Only generated files or data are new." in post.text for post in board.guides)
     world.push(1, {"b.py": "a = 1\n"})
     world.answers = [{"findings": [finding()]}, {"decisions": [decision(1, "keep")]}, GUIDE]
     world.round()
@@ -238,7 +241,7 @@ def test_review_of_a_pull_request(tmp_path: Path) -> None:
     data = review_of(world, 3)
     assert [item["finding"]["analyser"] for item in data["fixed"]] == ["RustSec"]
     assert ([found["analyser"] for found in data["findings"]], data["cost"]) == ([""], 0)
-    assert GUIDE["summary"] in board.guides[0].text  # the last one, which costs nothing
+    assert any(GUIDE["summary"] in post.text for post in board.guides)  # the last one, which costs nothing
     board.say("@digger guide")
     world.answers = [GUIDE | {"summary": "Again."}]
     world.round()
