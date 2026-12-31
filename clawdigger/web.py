@@ -6,7 +6,7 @@ activate or pause a repository, order a review of all of it and start a waiting 
 which the service then carries out. Titles and findings contain text of strangers, so
 everything goes through ``_e`` and the page allows no scripts.
 
-@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-079, REV-080, REV-081, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
@@ -387,7 +387,7 @@ class Page(Frame):
         return f'<span class="line">⏸ {self._t("paused since {}", self._time(since))}</span>'
 
     def repositories(self) -> str:
-        """@relation(REV-048, REV-079, scope=function)"""
+        """@relation(REV-048, REV-085, scope=function)"""
         totals = self._store.totals(self._first_day())
         rows = [[(f'{_e(name)}<br><a href="{_address(name)}" aria-label="{self._t("Details")}: {_e(name)}">'
                  f'{self._t("Details")}</a>'), self._state(name) + self._activate(name), *(value for _, value in self._figures(totals.get(name)))]
@@ -398,7 +398,7 @@ class Page(Frame):
                          refresh=5 if self._control.is_searching else 0)
 
     def _search(self) -> str:
-        """How old the list is, and the button for a new one. @relation(REV-079, scope=function)"""
+        """How old the list is, and the button for a new one. @relation(REV-085, scope=function)"""
         if not self._control.possible:
             return ""
         found = self._control.found()
@@ -414,7 +414,7 @@ class Page(Frame):
         return "".join(parts)
 
     def _activate(self, name: str) -> str:
-        """The button for one that is not active. @relation(REV-080, scope=function)"""
+        """The button for one that is not active. @relation(REV-086, scope=function)"""
         if name in self._repositories.active() or not self._control.possible:
             return ""
         return f'<form class="switch" method="post" action="{_address(name)}">{self._button("activate", "Activate")}</form>'
@@ -426,7 +426,7 @@ class Page(Frame):
                 (self._t("Cost, last {} days", DAYS), self._dollars(recent)), ("Cost in total", self._dollars(dollars))]
 
     def repository(self, name: str, before: int | None) -> str:
-        """@relation(REV-048, REV-049, REV-080, scope=function)"""
+        """@relation(REV-048, REV-049, REV-086, scope=function)"""
         active = name in self._repositories.active()
         parts = [f'<h1>{_e(name)}</h1><p><a href="{_e(self._settings.url)}/{quote(name)}">GitHub</a></p>']
         if before is None:
@@ -446,7 +446,7 @@ class Page(Frame):
         return self.html(_e(name), "".join(parts), refresh=5 if soon else 60 if busy else 0)
 
     def _inactive(self, name: str) -> str:
-        """@relation(REV-080, scope=function)"""
+        """@relation(REV-086, scope=function)"""
         text = self._t("The service does nothing here. Once you activate the repository, it reviews new pull requests within "
                        "your limits, obeys commands and writes both into the pull requests. If {} is missing, it opens a "
                        "pull request for it. Pull requests that are open already are only reviewed after a command.",
@@ -458,7 +458,7 @@ class Page(Frame):
                 f'{self._button("quiet", "Activate, but write nothing on GitHub")}</form>')
 
     def _setup(self, name: str) -> str:
-        """@relation(REV-081, scope=function)"""
+        """@relation(REV-087, scope=function)"""
         setup = self._control.setup(name)
         if setup is None:
             return f'<p class="quiet">{self._t("The service looks for {} in a moment.", REPO_FILE)}</p>'
@@ -893,7 +893,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             """Signs in or out, activates or pauses a repository or ends that, orders something for the review of all of
             it, starts a review that waits, or asks for a new list of repositories.
 
-            @relation(REV-049, REV-050, REV-052, REV-072, REV-079, REV-080, scope=function)
+            @relation(REV-049, REV-050, REV-052, REV-072, REV-085, REV-086, scope=function)
             """
             if not self._is_known():
                 return None

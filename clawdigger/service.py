@@ -231,7 +231,7 @@ class Service:
 
         New ones are only shown. The service does nothing there until a person activates them.
 
-        @relation(REV-079, REV-080, REV-081, PROP-045, scope=function)
+        @relation(REV-085, REV-086, REV-087, PROP-045, scope=function)
         """
         if not self._control.possible:
             return

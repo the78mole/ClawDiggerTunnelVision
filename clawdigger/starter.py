@@ -1,6 +1,6 @@
 """The first settings file of a repository: its text, the pull request that adds it, and the link to create it by hand.
 
-@relation(REV-081, scope=file)
+@relation(REV-087, scope=file)
 """
 
 from __future__ import annotations

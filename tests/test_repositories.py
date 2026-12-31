@@ -1,6 +1,6 @@
 """Repositories of the GitHub App: finding them, activating them on the web page, and their first settings file.
 
-@relation(REV-079, REV-080, REV-081, PROP-045, scope=file)
+@relation(REV-085, REV-086, REV-087, PROP-045, scope=file)
 """
 
 from __future__ import annotations

@@ -115,7 +115,7 @@ def test_only_what_matters_starts_a_look(receiver: Receiver, name: str, data: An
 
 
 def test_other_repositories_are_left_to_the_service(receiver: Receiver) -> None:
-    """They may be active because of the web page, which the receiver cannot know. @relation(REV-080, scope=function)"""
+    """They may be active because of the web page, which the receiver cannot know. @relation(REV-086, scope=function)"""
     assert receiver.send(event(name="other/repo")) == 202
     assert Wake(receiver.folder).take("other/repo")
 

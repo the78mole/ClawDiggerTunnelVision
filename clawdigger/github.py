@@ -132,7 +132,7 @@ class GitHub:
             raise PlatformError(f"the private key of the GitHub App is not usable: {error}") from error
 
     def installed(self) -> dict[str, str]:
-        """@relation(REV-079, scope=function)"""
+        """@relation(REV-085, scope=function)"""
         found = {}
         for installation in self._all("/app/installations?", self._proof()):
             if installation.get("suspended_at"):
@@ -350,7 +350,7 @@ class GitHub:
                                                 "vulnerabilities": [{"package": name}]})["html_url"]
 
     def propose_file(self, repository: str, path: str, text: str, branch: str, title: str, body: str) -> str:
-        """Goes on where an interrupted attempt has stopped. @relation(REV-081, scope=function)"""
+        """Goes on where an interrupted attempt has stopped. @relation(REV-087, scope=function)"""
         token = self._token_for(repository, CLOSING, "Contents\" and \"Pull requests", 403)
         where = f"/repos/{repository}"
         owner = quote(repository.split("/")[0])

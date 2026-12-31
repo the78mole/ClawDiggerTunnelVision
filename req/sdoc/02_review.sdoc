@@ -972,7 +972,7 @@ STATUS: Verified
 STAGE: Base
 TITLE: Close conversations of fixed findings
 STATEMENT: >>>
-If the GitHub App may write code, the service must close the conversation of a fixed finding. It must use this right only to close conversations and to propose a settings file (REV-081).
+If the GitHub App may write code, the service must close the conversation of a fixed finding. It must use this right only to close conversations and to propose a settings file (REV-087).
 <<<
 COMMENT: >>>
 [Claude] Derived from a request by the78mole of 30.12.2026. The settings file was added with the request of 31.12.2026.
@@ -980,7 +980,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Unterhaltungen behobener Befunde schließen
 
-Aussage: Darf die GitHub App Code schreiben, muss der Dienst die Unterhaltung eines behobenen Befunds schließen. Er darf dieses Recht nur nutzen, um Unterhaltungen zu schließen und eine Einstellungsdatei vorzuschlagen (REV-081).
+Aussage: Darf die GitHub App Code schreiben, muss der Dienst die Unterhaltung eines behobenen Befunds schließen. Er darf dieses Recht nur nutzen, um Unterhaltungen zu schließen und eine Einstellungsdatei vorzuschlagen (REV-087).
 
 Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet. Die Einstellungsdatei kam mit dem Wunsch vom 31.12.2026 dazu.
 <<<
@@ -1691,7 +1691,7 @@ RELATIONS:
 
 [REQUIREMENT]
 MID: e966bea2a7f84843940b1690ae491536
-UID: REV-079
+UID: REV-085
 STATUS: Verified
 STAGE: Base
 TITLE: Find the repositories of the GitHub App
@@ -1714,7 +1714,7 @@ RELATIONS:
 
 [REQUIREMENT]
 MID: 325dd774a4764856a5a39629aeafc0cb
-UID: REV-080
+UID: REV-086
 STATUS: Verified
 STAGE: Base
 TITLE: Activate a repository on the web page
@@ -1733,11 +1733,11 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Da
 <<<
 RELATIONS:
 - TYPE: Parent
-  VALUE: REV-079
+  VALUE: REV-085
 
 [REQUIREMENT]
 MID: 5be4a1970bc24513b717add33c47fd7d
-UID: REV-081
+UID: REV-087
 STATUS: Verified
 STAGE: Base
 TITLE: Propose a settings file
@@ -1756,4 +1756,4 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Da
 <<<
 RELATIONS:
 - TYPE: Parent
-  VALUE: REV-080
+  VALUE: REV-086
