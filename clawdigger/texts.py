@@ -35,6 +35,8 @@ _GERMAN = {
     "The target branch is not the one of the review.": "Der Ziel-Branch ist nicht der des Reviews.",
     "The change contains files that only a person may approve.":
         "Die Änderung enthält Dateien, die nur ein Mensch freigeben darf.",
+    "The change contains files that the review does not read.":
+        "Die Änderung enthält Dateien, die das Review nicht liest.",
     "The checks are not green.": "Die Checks sind nicht grün.", "There are no checks.": "Es gibt keine Checks.",
     "In this order": "In dieser Reihenfolge", "Static analysers": "Statische Prüfer", "Requirements": "Anforderungen",
     "Analyser": "Prüfer", "Files": "Dateien", "State": "Zustand", "Messages": "Meldungen", "Confirmed": "Bestätigt",

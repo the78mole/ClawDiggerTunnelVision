@@ -50,7 +50,7 @@ CHECKING = {"checks": "write", "metadata": "read"}
 #: For the results of others, before an approval.
 READING_CHECKS = {"checks": "read", "metadata": "read"}
 READING_STATUSES = {"metadata": "read", "statuses": "read"}
-#: What the end of a check or of a workflow means. Everything else has failed or needs a person.
+#: What the end of a check or of a workflow means. Everything else has failed, was cancelled or needs a person.
 _ENDS = {"success": "passed", "neutral": "skipped", "skipped": "skipped"}
 _HUNK = re.compile(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 #: Also known to older versions of GitHub Enterprise Server.
@@ -150,15 +150,17 @@ class GitHub:
                     found[item["full_name"]] = item["default_branch"]
         return found
 
-    def _all(self, path: str, token: str, key: str = "") -> list[dict[str, Any]]:
-        """All pages of a list. With ``key``, it is inside of an object."""
+    def _all(self, path: str, token: str, key: str = "", complete: bool = False) -> list[dict[str, Any]]:
+        """All pages of a list. With ``key``, it is inside of an object. ``complete``: too many pages are an error."""
         found: list[dict[str, Any]] = []
         for page in range(1, _MAX_PAGES + 1):
             answer = self._call("GET", f"{path}per_page=100&page={page}", token)
             items = answer[key] if key else answer
             found += items
             if len(items) < 100:
-                break
+                return found
+        if complete:
+            raise PlatformError(f"{path.rstrip('?')} has too many entries", 422)
         return found
 
     def open_pulls(self, repository: str) -> list[Pull]:
@@ -330,14 +332,8 @@ class GitHub:
             # Jobs that need others only appear once those are finished. The suite knows of them.
             if suite["status"] != "completed" or not suite["latest_check_runs_count"]:
                 found[f"suite {suite['id']} of {app.get('slug')}"] = _state(suite)
-        runs = [run for run in self._every(repository, f"{path}/check-runs?", checks, "check_runs")
-                if (run.get("app") or {}).get("id") != self._app_id]
-        for run in runs:
-            # A newer push or event cancels a workflow and starts it again, both for the same commit.
-            again = run["conclusion"] == "cancelled" and any(
-                other["id"] > run["id"] and other["name"] == run["name"] and other.get("app") == run.get("app")
-                for other in runs)
-            if not again:
+        for run in self._every(repository, f"{path}/check-runs?", checks, "check_runs"):
+            if (run.get("app") or {}).get("id") != self._app_id:
                 found[f"{run['name']} ({run['id']})"] = _state(run)
         for status in self._every(repository, f"{path}/status?", self._statuses_token(repository), "statuses"):
             found[f"status {status['context']}"] = {"success": "passed", "pending": "running"}.get(status["state"], "failed")
@@ -353,11 +349,8 @@ class GitHub:
             return self.token(repository)
 
     def _every(self, repository: str, path: str, token: str = "", key: str = "") -> list[dict[str, Any]]:
-        """All entries, or an error if there are too many. An approval must not overlook one."""
-        found = self._all(f"/repos/{repository}{path}", token or self.token(repository), key)
-        if len(found) >= 100 * _MAX_PAGES:
-            raise PlatformError(f"{path.rstrip('?')} in {repository} has too many entries for an approval", 422)
-        return found
+        """An approval must not overlook an entry."""
+        return self._all(f"/repos/{repository}{path}", token or self.token(repository), key, complete=True)
 
     def mark_seen(self, repository: str, comment: int) -> None:
         """A second time changes nothing.

@@ -469,9 +469,10 @@ class Service:
         settled = True
         for pull in pulls:
             try:
-                decision = self._approve_one(repository, pull, settings.not_approved)
+                decision = self._approve_one(repository, pull, settings)
             except PlatformError as error:  # the others must not wait, one of them can have an old approval
-                decision = approval.Decision("wait" if error.status not in (403, 404, 422) else "no", str(error))
+                decision = approval.Decision("wait" if error.status not in (403, 404, 422) else "no",
+                                             "GitHub gave no usable answer.", str(error))
             said = " ".join(filter(None, (pull.head[:12], decision.state, decision.reason, decision.detail)))
             if self._decided.get((repository, pull.number)) != said:
                 self._decided[repository, pull.number] = said
@@ -479,24 +480,25 @@ class Service:
             settled = settled and decision.state != "wait"
         return settled
 
-    def _approve_one(self, repository: str, pull: Pull, not_files: tuple[str, ...]) -> approval.Decision:
+    def _approve_one(self, repository: str, pull: Pull, settings: ReviewSettings) -> approval.Decision:
         own = self._platform.own_name()
         mine = [item for item in self._platform.approvals(repository, pull.number) if item.author == own]
-        for item in mine:
-            if item.stands and item.commit != pull.head:
-                self._withdraw(repository, pull.number, item.id, approval.NEW_PUSH)
         here = [item for item in mine if item.commit == pull.head]
-        standing = [item for item in here if item.stands]
+        # With the other mark, an earlier look was interrupted before it could dismiss it.
+        standing = [item for item in here if item.stands and not item.text.startswith(approval.WITHDRAWN_MARK)]
+        for item in mine:
+            if item.stands and item not in standing:
+                self._withdraw(repository, pull.number, item.id, approval.NEW_PUSH if item not in here else "")
         if not standing and self._control.paused_since(repository) is not None:
             return approval.Decision("no", PAUSED)
-        decision = approval.decide(self._platform, repository, pull, self._store.written_review(repository, pull.number),
-                                   not_files)
+        decision = approval.decide(self._platform, repository, pull, self._store.written_review(repository, pull.number, pull.head),
+                                   settings)
         if decision.state == "no":
             for item in standing:
                 self._withdraw(repository, pull.number, item.id, decision.reason)
         elif decision.state == "yes" and not standing:
             if any(item.text.startswith(approval.MARK) for item in here):
-                return approval.Decision("no", "a person has dismissed the approval of this commit")
+                return approval.Decision("no", "A person has dismissed the approval of this commit.")
             text = self._texts(self._language(repository))(
                 "No finding is open, all conversations are closed, and the checks are green. Fixed rules decide about this "
                 "approval, but they rely on a review by a language model, which can be wrong.")
@@ -504,11 +506,16 @@ class Service:
         return decision
 
     def _withdraw(self, repository: str, number: int, review: int, reason: str) -> None:
+        """The text comes first. Otherwise, after an interruption, it would look as if a person had dismissed the approval,
+        and the commit would never get another one.
+        """
         t = self._texts(self._language(repository))
-        self._platform.dismiss(repository, number, review, t(reason))
-        # Without this second step, it looks as if a person had dismissed it. Then the commit gets no approval any more.
-        self._platform.rewrite_review(repository, number, review,
-                                      f"{approval.WITHDRAWN_MARK}\n{t('The approval was taken back.')} {t(reason)}")
+        text = " ".join(t(part) for part in ("The approval was taken back.", reason) if part)
+        try:
+            self._platform.rewrite_review(repository, number, review, f"{approval.WITHDRAWN_MARK}\n{text}")
+        except PlatformError as error:  # taking it back matters more
+            log.warning("%s#%d: the approval keeps its text: %s", repository, number, error)
+        self._platform.dismiss(repository, number, review, text)
 
     def _may_be_reviewed(self, repository: str, pull: Pull) -> tuple[bool, str]:
         """Also gives the group of the author, which decides about batches.
@@ -1376,7 +1383,7 @@ class Service:
         if job.batch_since is not None:  # its batch belongs to the model it began with
             settings = replace(settings, model=job.model)
         base = mirror.merge_base(folder, job.target, job.head)
-        since, earlier, look_again = self._earlier(job, folder)
+        since, earlier, look_again = self._earlier(job, folder, base)
         if not (settings.after_push or job.requested) and self._store.earlier_review(job):
             raise NotReviewed("skipped", "reviews after a push are switched off")
         snapshot = Snapshot.open(folder, base, job.head, settings.ignore, since)
@@ -1388,6 +1395,8 @@ class Service:
         if free:
             snapshot, look_again = counting, False  # the other findings stay as they are
         elif not counting.touched_files and not moved:
+            if since and not snapshot.touched_files:  # for example only the target branch was merged
+                self._store.keep_base(job, base)
             raise NotReviewed("skipped", "only generated or ignored files and data" if not since else
                               "nothing new since the last review, except generated or ignored files and data")
         lines = readable(snapshot, settings).size
@@ -1435,7 +1444,7 @@ class Service:
                                 output.markdown(result), self._clock(), self._repositories.publishes(job.repository))
         log.info("%s: %d findings, %.2f $, see job %d", name, len(result.findings), result.cost, job.id)
 
-    def _earlier(self, job: Job, folder: Path) -> tuple[str, list[Finding], bool]:
+    def _earlier(self, job: Job, folder: Path, base: str) -> tuple[str, list[Finding], bool]:
         """Commit and open findings of the last review of the pull request, and whether they can be fixed by now.
 
         @relation(REV-005, scope=function)
@@ -1450,8 +1459,11 @@ class Service:
             for number, finding in enumerate(found)]
         new = data["head"] != job.head
         # The whole change is read again if a person asks for the same commit or a deep review, or if the old
-        # commit is lost, for example with a new folder for the data.
-        return data["head"] if new and not job.deep and mirror.has(folder, data["head"]) else "", found, new
+        # commit is lost, for example with a new folder for the data. Also if the change now begins earlier, because the
+        # pull request got another target branch: then it has commits that no review has read.
+        known = new and not job.deep and mirror.has(folder, data["head"]) and (
+            data["base"] == base or mirror.merge_base(folder, data["base"], base) == data["base"])
+        return data["head"] if known else "", found, new
 
     def _settings_of(self, folder: Path, commit: str) -> ReviewSettings:
         """@relation(REV-018, PROP-006, scope=function)"""

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from clawdigger.platform import Platform, Pull
+from clawdigger.settings import ReviewSettings
 
 #: First line of an approval. A person who dismisses it leaves this line as it is.
 MARK = "<!-- clawdigger:approval -->"
@@ -30,7 +31,7 @@ class Decision:
 
 
 def decide(platform: Platform, repository: str, pull: Pull, review: Mapping[str, Any] | None,
-           not_files: Iterable[str]) -> Decision:
+           settings: ReviewSettings) -> Decision:
     """``review`` is from ``Store.written_review``. What costs no request comes first."""
     if pull.fork:
         return Decision("no", "The pull request comes from a fork.")
@@ -38,20 +39,32 @@ def decide(platform: Platform, repository: str, pull: Pull, review: Mapping[str,
         return Decision("no", "The pull request is a draft.")
     if pull.author == platform.own_name():
         return Decision("no", "Nobody can approve a pull request of their own.")
-    if review and (review["busy"] or review["state"] == "waiting"):
-        return Decision("wait", "The review is not finished.")
-    if not review or review["head"] != pull.head or review["state"] != "done" or not review["verdict"]:
+    wait = Decision("wait", "The review is not finished.") if review and (
+        review["busy"] or review["state"] == "waiting") else None
+    if not review or not review["base"]:
+        return wait or Decision("no", "There is no finished review of this commit.")
+    # While another review waits, perhaps for days, an approval that stands still has to go if something else is wrong.
+    return _of_reviewed(platform, repository, pull, review, settings, wait)
+
+
+def _of_reviewed(platform: Platform, repository: str, pull: Pull, review: Mapping[str, Any], settings: ReviewSettings,
+                 wait: Decision | None) -> Decision:
+    if not wait and (review["state"] != "done" or not review["verdict"]):
         return Decision("no", "There is no finished review of this commit.")
-    if review["pending"]:
+    if review["state"] == "done" and review["pending"]:
         return Decision("no", "There are open findings.")
     if not all(talk.closed for talk in platform.conversations(repository, pull.number).values()):
         return Decision("no", "There are open conversations.")
     # With another target branch, the same commit can bring more changes than the review has seen.
     if platform.merge_base(repository, pull.base_branch, pull.head) != review["base"]:
         return Decision("no", "The target branch is not the one of the review.")
-    if path := next((path for path in platform.changed_files(repository, pull.number) if matches(path, not_files)), ""):
-        return Decision("no", "The change contains files that only a person may approve.", path)
-    return _checks(platform.ci(repository, pull.head))
+    files = platform.changed_files(repository, pull.number)
+    for patterns, reason in ((settings.not_approved, "The change contains files that only a person may approve."),
+                             (settings.ignore, "The change contains files that the review does not read.")):
+        if path := next((path for path in files if matches(path, patterns)), ""):
+            return Decision("no", reason, path)
+    checks = _checks(platform.ci(repository, pull.head))
+    return wait if wait and checks.state == "yes" else checks
 
 
 def _checks(found: Mapping[str, str]) -> Decision:
@@ -65,10 +78,32 @@ def _checks(found: Mapping[str, str]) -> Decision:
 
 
 def matches(path: str, patterns: Iterable[str]) -> bool:
-    """Patterns as in ``ignore``. Upper and lower case count as the same, so that no other spelling helps."""
-    return any(re.fullmatch(_expression(pattern), path, re.IGNORECASE | re.DOTALL) for pattern in patterns)
+    """Whether one of the patterns covers a file, here without git, because there may be no copy of the repository.
+
+    Covers at least what git covers with the same pattern in ``ignore``. In addition, a pattern always covers everything
+    below a folder, and upper and lower case count as the same. So in doubt a person decides.
+    """
+    return any(_covers(pattern, path) for pattern in patterns)
+
+
+def _covers(pattern: str, path: str) -> bool:
+    try:
+        return bool(re.fullmatch(f"{_expression(pattern.rstrip('/'))}(?:/.*)?", path, re.IGNORECASE | re.DOTALL))
+    except re.error:  # such as [z-a]
+        return True
+
+
+_SIGNS = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
 
 
 def _expression(pattern: str) -> str:
-    signs = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
-    return "".join(signs.get(part, re.escape(part)) for part in re.split(r"(\*\*/|\*\*|\*|\?)", pattern))
+    return "".join(_part(part) for part in re.split(r"(\*\*/|\*\*|\*|\?|\\.|\[[!^]?\]?[^\]]*\])", pattern))
+
+
+def _part(part: str) -> str:
+    if part in _SIGNS:
+        return _SIGNS[part]
+    if match := re.fullmatch(r"\[([!^]?)(.+)\]", part, re.DOTALL):  # one of these characters
+        inner = re.sub(r"([\\\[\]&~|^])", r"\\\1", match[2])
+        return f"[{'^' if match[1] else ''}{inner}]"
+    return re.escape(part[1:] if len(part) == 2 and part.startswith("\\") else part)

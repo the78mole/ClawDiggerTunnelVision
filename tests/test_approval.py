@@ -13,9 +13,9 @@ from typing import Any
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from test_publish import BOT, Board, found, later
-from test_review import commit, finding, git
-from test_service import World
+from test_publish import BOT, GUIDE, Board, found, later
+from test_review import commit, finding, git, repo  # noqa: F401
+from test_service import NONE, World
 
 from clawdigger import approval, texts
 from clawdigger.github import GitHub
@@ -116,7 +116,7 @@ def test_every_finding_and_conversation_counts(desk: Desk) -> None:
     assert desk.look() == [head]
     del desk.board.closed[77]
     assert desk.look() == []
-    assert desk.reasons == ["There are open conversations."]
+    assert desk.reasons == ["The approval was taken back. There are open conversations."]
     desk.board.closed[77] = "someone"
     assert desk.look() == [head]  # this service took it back itself, so it may give it again
 
@@ -126,7 +126,7 @@ def test_push_takes_the_approval_back_at_once(desk: Desk) -> None:
     desk.look()
     head = desk.world.push(1, {"c.py": "c = 1\n"}, fork=False)
     assert desk.look() == []
-    assert desk.reasons == [approval.NEW_PUSH]
+    assert desk.reasons == [f"The approval was taken back. {approval.NEW_PUSH}"]
     later(desk.world, 1)  # another push with its review
     desk.change(fork=False)
     (approved,) = desk.look()
@@ -181,6 +181,81 @@ def test_another_target_branch_needs_another_review(desk: Desk) -> None:
     desk.world.github.merge_base = lambda _repository, branch, _head: empty if branch == "old" else "?"  # type: ignore[attr-defined]
     desk.change(base_branch="old")
     assert desk.look() == []
+
+
+def test_another_target_branch_is_read_as_a_whole(desk: Desk) -> None:
+    """Also what a review for the first target branch did not have to read."""
+    world = desk.world
+    git(world.origin, "checkout", "-q", "-b", "feature", "main")
+    commit(world.origin, {"hidden.py": "h = 1\n"})
+    git(world.origin, "checkout", "-q", "-b", "pr1")
+    git(world.origin, "checkout", "-q", "main")
+    world.push(1, {"b.py": "b = 1\n"}, fork=False, base_branch="feature")
+    world.answers = [NONE, NONE, NONE, GUIDE]
+    world.round()
+    world.push(1, {"c.py": "c = 1\n"}, fork=False)
+    world.answers = [NONE, NONE, NONE, GUIDE]
+    world.round()
+    assert world.answers == []
+    review = world.store.review(2)
+    assert review is not None
+    data = json.loads(review["data"])
+    assert (data["since"], data["reviewed_lines"]) == ("", 3)
+
+
+def test_merge_of_the_target_branch_keeps_the_review(desk: Desk) -> None:
+    head = reviewed(desk)
+    assert desk.look() == [head]
+    origin = desk.world.origin
+    commit(origin, {"other.py": "o = 1\n"})
+    git(origin, "checkout", "-q", "pr1")
+    git(origin, "merge", "-q", "--no-edit", "main")
+    merged = git(origin, "rev-parse", "HEAD")
+    git(origin, "checkout", "-q", "main")
+    desk.change(head=merged)
+    assert desk.look() == []
+    desk.world.round()
+    assert desk.world.states()[-1] == (1, "skipped")
+    assert desk.look() == [merged]
+
+
+def test_push_of_unread_files_gets_no_approval(desk: Desk) -> None:
+    reviewed(desk)
+    desk.world.push(1, {"data.csv": "1\n"}, fork=False)
+    desk.world.round()
+    assert desk.look() == []
+    desk.files = ["b.py", "web/yarn.lock"]
+    later(desk.world, 1)
+    desk.change(fork=False)
+    assert desk.look() == []
+
+
+def test_waiting_review_does_not_protect_an_approval(desk: Desk) -> None:
+    head = reviewed(desk, finding())
+    desk.board.closed[desk.board.placed[0].id] = "someone"
+    assert desk.look() == [head]
+    service = desk.world.service
+    service.request("a/b", 1, force=False)
+    desk.checks = {"Tests": "failed"}
+    service.poll()
+    assert [item.stands for item in desk.given] == [False]
+
+
+@pytest.mark.parametrize("broken", ["rewrite_review", "dismiss"])
+def test_interrupted_withdrawal(desk: Desk, monkeypatch: pytest.MonkeyPatch, broken: str) -> None:
+    def fail(*_given: Any) -> None:
+        raise PlatformError("down", 502)
+
+    head = reviewed(desk)
+    desk.look()
+    green, desk.checks = desk.checks, {"Tests": "failed"}
+    monkeypatch.setattr(desk.world.github, broken, fail)
+    desk.world.service.poll()
+    assert desk.given[0].stands is (broken == "dismiss")
+    monkeypatch.undo()
+    desk.checks = green
+    # Without the text it cannot be told from one that a person has dismissed.
+    assert desk.look() == ([head] if broken == "dismiss" else [])
 
 
 def test_review_under_way_neither_gives_nor_takes(desk: Desk) -> None:
@@ -261,6 +336,19 @@ def test_patterns(path: str, expected: bool) -> None:
     assert approval.matches(path, NOT_APPROVED) is expected
 
 
+@pytest.mark.parametrize("pattern", [
+    "docs", "docs/*", "docs/**", "**/x.md", "**/docs/*.md", "*.md", "docs/[a-x]*", "docs/[!a]*", "docs/\\*", "?ocs/x.md", "**"])
+def test_patterns_cover_what_git_ignores(repo: Path, pattern: str) -> None:  # noqa: F811
+    commit(repo, dict.fromkeys(["docs/x.md", "docs/a/b.md", "x.md", "a/docs/y.md", "docs/*", "docs/a.md"], "x\n"))
+    listed = git(repo, "-c", "core.quotepath=off", "ls-files", "--", f":(glob){pattern}").splitlines()
+    assert listed
+    assert all(approval.matches(path, [pattern]) for path in listed)
+
+
+def test_unusable_pattern_leaves_it_to_a_person() -> None:
+    assert approval.matches("x", ["[z-a]"])
+
+
 def test_settings() -> None:
     small = "github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\n"
     server = installation(small)
@@ -276,7 +364,7 @@ def test_reasons_have_a_translation() -> None:
     """Those that people read. Nothing is taken back for "wait"."""
     source = Path(approval.__file__).read_text(encoding="utf-8")
     known = [text for text in texts._GERMAN if f'"{text}"' in source]
-    assert len(known) == source.count('Decision("no", "') + 1  # and NEW_PUSH
+    assert len(known) == source.count('Decision("no", "') + 3 - 1  # NEW_PUSH and both kinds of files, one reason stands twice
 
 
 class Server:
@@ -331,8 +419,7 @@ def run(number: int, name: str, conclusion: str | None, app: dict[str, Any] = AC
     ([suite(ACTIONS, 1, "in_progress", None)], [run(1, "Tests", "success")], [], ["passed", "running"]),
     ([suite(ACTIONS, 0, conclusion="action_required")], [], [], ["failed"]),
     ([], [run(1, "Tests", "timed_out"), run(2, "Tests", "success")], [], ["failed", "passed"]),
-    ([], [run(1, "Tests", "cancelled"), run(2, "Tests", "success")], [], ["passed"]),
-    ([], [run(1, "Tests", "success"), run(2, "Tests", "cancelled")], [], ["failed", "passed"]),
+    ([], [run(1, "Tests", "cancelled"), run(2, "Tests", "success")], [], ["failed", "passed"]),  # perhaps of another workflow
     ([], [], [{"context": "a", "state": "success"}, {"context": "b", "state": "error"},
               {"context": "c", "state": "pending"}], ["failed", "passed", "running"]),
 ])

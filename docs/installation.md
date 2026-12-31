@@ -209,12 +209,15 @@ effect within ten minutes. The repository also has to be one in which the servic
 There, the app approves a pull request, and GitHub shows a green tick next to its name. Fixed rules
 decide about it, never the model. All of them must be met:
 
-- The newest commit has a finished review, against the same target branch.
+- The newest commit has a finished review, against the same target branch. If only the target branch was
+  merged into it, the review before that is enough.
 - Every finding is fixed or its conversation is closed, also the small ones. All other conversations
   in the pull request are closed, too.
 - The checks of the commit are green: none failed or still running, and at least one passed. Skipped
-  ones do not matter.
+  ones do not matter, cancelled ones count as failed.
 - The pull request is no draft, does not come from a fork and was not opened by the app itself.
+- It changes no files that the review does not read: lock files, other generated files and those under
+  `ignore`.
 - It changes no files that only a person may approve. These are by default the workflows and settings
   of GitHub, the settings of ClawDigger, and changes to databases and infrastructure. `not_files`
   replaces this list:
@@ -226,15 +229,18 @@ approve:
 ```
 
 A new push takes the approval back within a minute, and so does everything else that breaks a rule,
-such as a conversation that somebody opens again. If you dismiss the approval yourself, it does not
-come back for this commit. If you switch the setting off, approvals that stand already stay. Under
-`review` in `clawdigger.yml`, the same setting is the default for all repositories. The log of the
-service says for every commit why it has no approval.
+such as a conversation that somebody opens again. If you use webhooks, the service can notice a
+check that fails later, or passes when it runs again, only after ten minutes. If you dismiss the
+approval yourself, it does not come back for this commit. If you switch the setting off, approvals
+that stand already stay. Under `review` in `clawdigger.yml`, the same setting is the default for all
+repositories. The log of the service says for every commit why it has no approval.
 
 **Before you switch it on:** everybody who may change `.clawdigger.yml` on the default branch can do
 so, therefore protect this branch. If a branch needs an approval before a merge, that of the app can
-count and replace the look of a person. The rules rely on a review by a language model, which
-overlooks things. It also reads the text of the pull request, which could try to influence it.
+count and replace the look of a person. The author of a pull request can close the findings
+themselves, if GitHub allows them to close conversations, and then gets the approval without a fix.
+The rules rely on a review by a language model, which overlooks things. It also reads the text of
+the pull request, which could try to influence it.
 
 The app needs *Checks: Read and write*, and in a private repository also *Commit statuses: Read-only*.
 If the branch is protected and only some people may dismiss reviews, add the app to them.

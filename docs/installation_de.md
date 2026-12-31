@@ -215,13 +215,16 @@ wirkt innerhalb von zehn Minuten. Der Dienst muss in dem Repository außerdem Ko
 dürfen. Dort gibt die App einen Pull Request frei, und GitHub zeigt neben ihrem Namen einen grünen
 Haken. Darüber entscheiden feste Regeln, nie das Modell. Alle müssen erfüllt sein:
 
-- Der neueste Commit hat ein fertiges Review, gegen denselben Ziel-Branch.
+- Der neueste Commit hat ein fertiges Review, gegen denselben Ziel-Branch. Wurde nur der Ziel-Branch
+  hineingemergt, reicht das Review davor.
 - Jeder Befund ist behoben oder seine Unterhaltung geschlossen, auch die kleinen. Alle anderen
   Unterhaltungen im Pull Request sind ebenfalls geschlossen.
 - Die Checks des Commits sind grün: Keiner ist gescheitert oder läuft noch, und mindestens einer
-  hat bestanden. Übersprungene spielen keine Rolle.
+  hat bestanden. Übersprungene spielen keine Rolle, abgebrochene zählen als gescheitert.
 - Der Pull Request ist kein Entwurf, kommt nicht aus einem Fork und wurde nicht von der App selbst
   geöffnet.
+- Er ändert keine Dateien, die das Review nicht liest: Lock-Dateien, andere erzeugte Dateien und die
+  unter `ignore`.
 - Er ändert keine Dateien, die nur ein Mensch freigeben darf. Als Vorgabe sind das die Workflows und
   Einstellungen von GitHub, die Einstellungen von ClawDigger und Änderungen an Datenbanken und
   Infrastruktur. `not_files` ersetzt diese Liste:
@@ -233,16 +236,20 @@ approve:
 ```
 
 Ein neuer Push hebt die Freigabe innerhalb einer Minute auf, ebenso alles andere, was eine Regel
-verletzt, etwa eine wieder geöffnete Unterhaltung. Verwirfst du die Freigabe selbst, kommt sie für
-diesen Commit nicht wieder. Schaltest du die Einstellung aus, bleiben bestehende Freigaben stehen.
-Unter `review` in der `clawdigger.yml` ist dieselbe Einstellung die Vorgabe für alle Repositories.
-Das Log des Dienstes nennt zu jedem Commit, warum er keine Freigabe hat.
+verletzt, etwa eine wieder geöffnete Unterhaltung. Mit Webhooks bemerkt der Dienst einen Check, der
+später scheitert oder im zweiten Anlauf besteht, unter Umständen erst nach zehn Minuten. Verwirfst
+du die Freigabe selbst, kommt sie für diesen Commit nicht wieder. Schaltest du die Einstellung aus,
+bleiben bestehende Freigaben stehen. Unter `review` in der `clawdigger.yml` ist dieselbe Einstellung
+die Vorgabe für alle Repositories. Das Log des Dienstes nennt zu jedem Commit, warum er keine
+Freigabe hat.
 
 **Vor dem Einschalten:** Einschalten kann es jeder, der die `.clawdigger.yml` im Standard-Branch
 ändern darf. Schütze diesen Branch deshalb. Verlangt ein Branch eine Freigabe vor dem Merge, kann
-die der App mitzählen und den Blick eines Menschen ersetzen. Die Regeln stützen sich auf das Review
-eines Sprachmodells, das manches übersieht. Es liest auch den Text des Pull Requests, der versuchen
-könnte, es zu beeinflussen.
+die der App mitzählen und den Blick eines Menschen ersetzen. Wer einen Pull Request geöffnet hat,
+kann die Befunde selbst schließen, wenn GitHub ihn Unterhaltungen schließen lässt, und bekommt dann
+die Freigabe ohne eine Korrektur. Die Regeln stützen sich auf das Review eines Sprachmodells, das
+manches übersieht. Es liest auch den Text des Pull Requests, der versuchen könnte, es zu
+beeinflussen.
 
 Die App braucht *Checks: Read and write*, in einem privaten Repository auch *Commit statuses:
 Read-only*. Ist der Branch geschützt und dürfen nur bestimmte Personen Reviews verwerfen, nimm die
