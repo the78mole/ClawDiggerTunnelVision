@@ -284,6 +284,31 @@ def test_start_from_the_web_page_that_fails(world: World, checks: Checks) -> Non
     assert (world.states(), control.starts(), world.store.runs("a/b")) == ([(1, "waiting")], {}, [])
 
 
+def test_start_from_the_web_page_is_shown_at_once(
+    world: World, checks: Checks, caplog: pytest.LogCaptureFixture
+) -> None:
+    """@relation(REV-044, REV-072, scope=function)"""
+    control = Control(world.settings.control)
+    world.settings.control.mkdir()
+    world.push(1, {"b.py": "a = 1\n"})
+    world.service.poll()
+    control.start(1, "mole")
+    world.service.starts()
+    assert [state[0] for state in checks.states()] == [1, 2]
+    world.answers = [NONE, NONE, NONE, GUIDE]
+    while world.service.work():  # over before the next look
+        pass
+    world.service.poll()
+    assert [state[:3] for state in checks.states()] == [(1, "completed", "skipped"), (2, "completed", "success")]
+    world.push(2, {"c.py": "a = 1\n"})
+    world.service.poll()
+    checks.refuse = [PlatformError("down", 502)]
+    control.start(3, "mole")
+    world.service.starts()
+    assert "not shown among the checks yet" in caplog.text
+    assert ("review", "mole") in {(run.command, run.author) for run in world.store.runs("a/b")}
+
+
 def test_github(key: str) -> None:  # noqa: F811
     """@relation(REV-019, REV-044, scope=function)"""
     server = Server()

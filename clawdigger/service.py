@@ -509,6 +509,12 @@ class Service:
                 continue
             self._store.finish_command(by, job.repository, job.number, "", self._clock(),
                                        str(commands.Command("review", job.deep)), person or WEB_PAGE)
+            if job.repository in self._settings.publish:
+                try:  # not only at the next look, by which a short review can be over and would get no entry
+                    self._show_checks(job.repository)
+                except (PlatformError, KeyError, TypeError) as error:
+                    log.warning("%s#%d: not shown among the checks yet: %s", job.repository, job.number,
+                                error if isinstance(error, PlatformError) else repr(error))
 
     def _carry_out(self, repository: str, order: str) -> None:
         now = self._clock()
