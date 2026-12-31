@@ -4,4 +4,4 @@
 # that every run uses the same version.
 # pip can only check a hash for a file, so it is the archive of the commit and not
 # the git repository.
-strictdoc @ https://github.com/the78mole/strictdoc/archive/c060fa2d9c3f98c5c5c42048a02279fb13db2d48.tar.gz
+strictdoc @ https://github.com/the78mole/strictdoc/archive/8f6d24d0ff9222d61990146447864b4d5f09da42.tar.gz
