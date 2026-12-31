@@ -43,7 +43,7 @@ Open your app under [GitHub Apps](https://github.com/settings/apps), *Edit*.
 ## 3. Secret and password
 
 If you installed ClawDigger before it had the sign-in, take over `compose.yml` first and run
-`docker compose pull`. Then, in the folder with `compose.yml`:
+`docker compose pull && docker compose up -d`. Then, in the folder with `compose.yml`:
 
 ```sh
 sudo install -d -m 500 -o 10001 web-secrets

@@ -44,7 +44,7 @@ auch, aber nur für Namen mit genau einem Teil davor.
 ## 3. Geheimnis und Passwort
 
 Hast du ClawDigger vor der Anmeldung installiert, übernimm zuerst `compose.yml` und starte
-`docker compose pull`. Danach im Ordner mit `compose.yml`:
+`docker compose pull && docker compose up -d`. Danach im Ordner mit `compose.yml`:
 
 ```sh
 sudo install -d -m 500 -o 10001 web-secrets
