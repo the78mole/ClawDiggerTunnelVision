@@ -1,6 +1,7 @@
 # Static analysers in the image. shellcheck-py and actionlint-py fetch the
 # program for the platform while they are installed and check its checksum.
 actionlint-py==1.7.12.25
+ast-grep-cli==0.51.4
 cppcheck==1.5.3
 hadolint-bin==2.17.0
 ruff==0.17.8

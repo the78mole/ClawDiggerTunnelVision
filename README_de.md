@@ -115,7 +115,8 @@ opengrep und gitleaks sind geplant, die übrigen angebunden.
 | TypeScript, JavaScript, Skripte in Vue, Svelte und Astro | oxlint, opengrep |
 | HTML samt Skripten und Styles, CSS | biome |
 | JSON, YAML, XML | nur Syntax, mit den Parsern von Python |
-| Rust, Go | opengrep |
+| Rust | ast-grep mit [eigenen Regeln](clawdigger/rust.yml), opengrep |
+| Go | opengrep |
 | C, C++ | cppcheck, opengrep |
 | VHDL | nur Syntax, mit GHDL, wenn die Regeln `vhdl` eingeschaltet sind |
 | Shell | shellcheck |
@@ -146,7 +147,7 @@ clawdigger dry-run --language German --repo ../projekt --base "$(git -C ../proje
   letzte Aufruf kann das Limit etwas überschreiten.
 - **Dein Code geht an Anthropic:** Das Modell bekommt den Diff und jede Datei, die es liest.
 - **Prüfer:** Der Trockenlauf nutzt ruff, shellcheck, zizmor, actionlint,
-  hadolint, oxlint, cppcheck, biome, zsh und GHDL, wenn sie installiert sind. Das
+  hadolint, oxlint, cppcheck, ast-grep, biome, zsh und GHDL, wenn sie installiert sind. Das
   Ergebnis nennt die, die nicht liefen. opengrep und gitleaks sind noch nicht angebunden.
 - **Clean Code:** `--principles DRY KISS` prüft nur diese Prinzipien, `--principles`
   ohne Kürzel keine. Alle Kürzel stehen in [`settings.py`](clawdigger/settings.py).

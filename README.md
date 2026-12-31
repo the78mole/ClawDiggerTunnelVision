@@ -112,7 +112,8 @@ opengrep and gitleaks are planned, the others are connected.
 | TypeScript, JavaScript, scripts in Vue, Svelte and Astro | oxlint, opengrep |
 | HTML with its scripts and styles, CSS | biome |
 | JSON, YAML, XML | syntax only, with the parsers of Python |
-| Rust, Go | opengrep |
+| Rust | ast-grep with [rules of our own](clawdigger/rust.yml), opengrep |
+| Go | opengrep |
 | C, C++ | cppcheck, opengrep |
 | VHDL | syntax only, with GHDL, if the rules `vhdl` are switched on |
 | Shell | shellcheck |
@@ -141,7 +142,7 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
   no further call once 2 $ are spent. The last call can exceed the limit a little.
 - **Your code goes to Anthropic:** the model gets the diff and every file that it reads.
 - **Analysers:** the dry run uses ruff, shellcheck, zizmor, actionlint, hadolint,
-  oxlint, cppcheck, biome, zsh and GHDL if they are installed. The result says which
+  oxlint, cppcheck, ast-grep, biome, zsh and GHDL if they are installed. The result says which
   ones did not run. opengrep and gitleaks are not connected yet.
 - **Clean code:** `--principles DRY KISS` checks only these principles, and
   `--principles` without a code none. All codes are in

@@ -1,0 +1,167 @@
+# Rules of our own for ast-grep, which reads Rust without compiling it. Clippy knows more, but it needs all
+# dependencies, and compiling those executes their code (build.rs, procedural macros).
+#
+# A rule belongs here only if the form of the code alone makes a defect likely. The model checks every message.
+# "clippy::..." names the lint with the same purpose. The rules are written from scratch, nothing was copied.
+
+# clippy::let_underscore_lock
+id: lock-dropped-at-once
+language: rust
+severity: warning
+message: "`let _ =` drops the guard of the lock at once, so the code after it runs without the lock"
+rule:
+  kind: let_declaration
+  all:
+    - has: {field: pattern, regex: "^_$"}
+    - has:
+        field: value
+        any:
+          - pattern: $M.lock()
+          - pattern: $M.lock().unwrap()
+          - pattern: $M.lock().expect($$$)
+          - pattern: $M.lock().await
+          - pattern: $M.lock()?
+          - pattern: $M.read().unwrap()
+          - pattern: $M.read().expect($$$)
+          - pattern: $M.read().await
+          - pattern: $M.write().unwrap()
+          - pattern: $M.write().expect($$$)
+          - pattern: $M.write().await
+---
+# clippy::await_holding_lock
+id: lock-held-across-await
+language: rust
+severity: warning
+message: The guard of a lock of the standard library may be held during an `.await`, which can block the whole runtime
+rule:
+  kind: let_declaration
+  all:
+    - has: {field: pattern, pattern: $GUARD}
+    - has:
+        field: value
+        any:
+          - pattern: $M.lock().unwrap()
+          - pattern: $M.lock().expect($$$)
+          - pattern: $M.read().unwrap()
+          - pattern: $M.read().expect($$$)
+          - pattern: $M.write().unwrap()
+          - pattern: $M.write().expect($$$)
+    - precedes: {stopBy: end, any: [{kind: await_expression}, {has: {kind: await_expression, stopBy: {any: [{kind: closure_expression}, {kind: async_block}, {kind: function_item}]}}}]}
+    - not:
+        precedes: {stopBy: end, pattern: drop($GUARD);}
+constraints:
+  GUARD: {regex: "^(mut )?[a-z_][A-Za-z0-9_]*$", not: {regex: "^_$"}}
+---
+# clippy::unused_io_amount
+id: io-amount-ignored
+language: rust
+severity: warning
+message: "`read` and `write` may handle fewer bytes than given and return how many. The number is ignored here. `read_exact` and `write_all` handle all of them"
+rule:
+  any:
+    - kind: expression_statement
+      has: {any: [{pattern: $CALL?}, {pattern: $CALL.unwrap()}, {pattern: $CALL.expect($$$)}]}
+    - kind: let_declaration
+      all:
+        - has: {field: pattern, regex: "^_$"}
+        - has: {field: value, any: [{pattern: $CALL?}, {pattern: $CALL.unwrap()}, {pattern: $CALL.expect($$$)}, {pattern: $CALL}]}
+constraints:
+  CALL: {any: [{pattern: $R.read($B)}, {pattern: $R.write($B)}, {pattern: $R.read($B).await}, {pattern: $R.write($B).await}]}
+---
+# clippy::lines_filter_map_ok
+id: lines-skip-errors
+language: rust
+severity: warning
+message: If reading fails again and again, this loop over `lines()` never ends, because errors are only skipped. `map_while(Result::ok)` stops at the first one
+rule:
+  any:
+    - pattern: $R.lines().flatten()
+    - pattern: $R.lines().filter_map(Result::ok)
+    - pattern: $R.lines().filter_map(|$L| $L.ok())
+    - pattern: $R.lines().flat_map(Result::ok)
+---
+# clippy::suspicious_open_options
+id: old-content-kept
+language: rust
+severity: warning
+message: The file is opened with `create(true)`, but neither `truncate` nor `append`. If it exists and was longer, the rest of its old content stays
+rule:
+  pattern: $O.open($$$)
+  all:
+    - regex: "\\.create\\(\\s*true\\s*\\)"
+    - regex: "\\.write\\(\\s*true\\s*\\)"
+    - not: {regex: "\\.(truncate|append)\\("}
+---
+id: blocking-sleep-in-async
+language: rust
+severity: warning
+message: "`thread::sleep` blocks the thread of the async runtime, so other tasks on it stand still"
+rule:
+  any: [{pattern: "std::thread::sleep($$$)"}, {pattern: "thread::sleep($$$)"}]
+  inside:
+    any:
+      - {kind: function_item, has: {kind: function_modifiers, regex: "\\basync\\b"}}
+      - kind: async_block
+    stopBy: {any: [{kind: closure_expression}, {kind: function_item}, {kind: async_block}]}
+---
+id: certificate-not-checked
+language: rust
+severity: warning
+message: This connection accepts any certificate or host name, so somebody in between can read and change it
+rule:
+  any:
+    - pattern: $C.danger_accept_invalid_certs(true)
+    - pattern: $C.danger_accept_invalid_hostnames(true)
+    - pattern: $C.set_verify(SslVerifyMode::NONE)
+---
+id: shell-command-from-text
+language: rust
+severity: warning
+message: A shell gets a command that is put together from text. A value from outside can add commands of its own
+rule:
+  pattern: $C.arg($TEXT)
+  regex: "Command::new\\(\\s*\"(/(usr/)?bin/)?(sh|bash|zsh|dash|cmd|cmd\\.exe|powershell|pwsh)\""
+constraints:
+  TEXT: {regex: "^&?format!"}
+---
+# clippy::uninit_assumed_init
+id: uninitialised-value
+language: rust
+severity: warning
+message: Reading a value that was never initialised is undefined behaviour, also for integers
+rule:
+  any:
+    - pattern: MaybeUninit::uninit().assume_init()
+    - pattern: MaybeUninit::<$T>::uninit().assume_init()
+    - pattern: mem::MaybeUninit::uninit().assume_init()
+    - pattern: std::mem::MaybeUninit::uninit().assume_init()
+    - pattern: mem::uninitialized()
+    - pattern: std::mem::uninitialized()
+---
+id: length-minus-one-in-range
+language: rust
+severity: warning
+message: "`len() - 1` underflows if there are no elements. That panics, or without overflow checks the range is huge"
+rule:
+  kind: range_expression
+  has: {pattern: $V.len() - 1}
+---
+id: panic-in-drop
+language: rust
+severity: warning
+message: If this panics in `drop` while another panic unwinds, the whole process aborts
+rule:
+  any: [{pattern: $X.unwrap()}, {pattern: $X.expect($$$)}, {pattern: panic!($$$)}]
+  inside:
+    kind: function_item
+    stopBy: end
+    has: {field: name, regex: "^drop$"}
+    inside: {stopBy: end, kind: impl_item, has: {field: trait, regex: "^(std::ops::|core::ops::|ops::)?Drop$"}}
+---
+# clippy::todo, clippy::unimplemented, clippy::dbg_macro
+id: unfinished-code
+language: rust
+severity: warning
+message: This macro is meant for unfinished code. `todo!` and `unimplemented!` panic, `dbg!` prints to standard error
+rule:
+  any: [{pattern: todo!($$$)}, {pattern: unimplemented!($$$)}, {pattern: dbg!($$$)}]

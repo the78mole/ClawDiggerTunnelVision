@@ -1660,3 +1660,31 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet.
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-052
+
+[REQUIREMENT]
+MID: 7c1e0d5f3a9b4e62b8d4f16a2c9e5073
+UID: REV-077
+STATUS: Verified
+STAGE: Base
+TITLE: Checker for Rust
+STATEMENT: >>>
+The service must check changed Rust files with a static analyser that does not compile the code. Its rules must name only places where the form of the code alone makes a defect likely, such as a lock that is dropped at once.
+<<<
+RATIONALE: >>>
+Clippy needs all dependencies. Compiling them executes their code (build scripts, procedural macros), and the checkers have no network.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026.
+<<<
+COMMENT: >>>
+[DE] Prüfer für Rust
+
+Aussage: Der Dienst muss geänderte Rust-Dateien mit einem statischen Prüfer untersuchen, der den Code nicht übersetzt. Dessen Regeln dürfen nur Stellen nennen, an denen schon die Form des Codes einen Fehler wahrscheinlich macht, zum Beispiel eine Sperre, die sofort wieder freigegeben wird.
+
+Begründung: Clippy braucht alle Abhängigkeiten. Beim Übersetzen wird deren Code ausgeführt (Build-Skripte, prozedurale Makros), und die Prüfer haben kein Netz.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-003

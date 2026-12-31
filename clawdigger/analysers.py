@@ -23,6 +23,8 @@ from clawdigger.vhdl import __file__ as VHDL_CHECK
 
 TIMEOUT = 180
 MAX_FILE = 2_000_000
+#: Rules of our own for ast-grep.
+RUST_RULES = str(Path(__file__).with_name("rust.yml"))
 #: Rule name of an error that makes the whole file unreadable.
 SYNTAX = "syntax"
 
@@ -191,6 +193,11 @@ def _zsh_errors(_out: str, err: str):
             yield match["file"], int(match["line"]), SYNTAX, match["text"]
 
 
+def _ast_grep(out: str, _err: str):
+    for item in _json(out):
+        yield item["file"], item["range"]["start"]["line"] + 1, item["ruleId"], item["message"]
+
+
 _CPPCHECK = re.compile(r"^(?P<file>.+?)\t(?P<line>\d+)\t(?P<id>\S+)\t(?P<text>.*)$")
 
 
@@ -227,6 +234,10 @@ ANALYSERS = [
              [*_CPPCHECK_CALL, "--language=c++"], _cppcheck, (0,)),
     # The program of an Arduino sketch is C++ without the lines that the build adds.
     Analyser("cppcheck", _suffix(".ino"), [*_CPPCHECK_CALL, "--language=c++"], _cppcheck, (0,), pack="arduino"),
+    # @relation(REV-077, scope=line)
+    # Clippy would have to compile the dependencies, which executes their code.
+    Analyser("ast-grep", _suffix(".rs"), ["ast-grep", "scan", f"--rule={RUST_RULES}", "--no-ignore=hidden",
+                                          "--no-ignore=dot", "--no-ignore=vcs", "--json=compact"], _ast_grep, (0,)),
     # Also checks the scripts and styles inside HTML.
     Analyser("biome", _suffix(*_WEB),
              ["biome", "lint", "--config-path={config}", "--reporter=json", "--max-diagnostics=none"], _biome),
@@ -277,7 +288,7 @@ def run(snapshot: Snapshot, analysers: list[Analyser] | None = None, check: Chec
 
 # These analysers have no option to ignore comments that switch off rules. The
 # pull request must not decide what is reported about it.
-_DIRECTIVE = re.compile(rb"shellcheck(?=[ \t][^\n]*\bdisable=)|(?:oxlint|eslint)(?=-disable)|biome(?=-ignore)")
+_DIRECTIVE = re.compile(rb"shellcheck(?=[ \t][^\n]*\bdisable=)|(?:oxlint|eslint)(?=-disable)|(?:biome|ast-grep)(?=-ignore)")
 
 
 def _disarm(match: re.Match[bytes]) -> bytes:
