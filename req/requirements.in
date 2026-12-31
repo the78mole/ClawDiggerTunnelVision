@@ -5,3 +5,6 @@
 # pip can only check a hash for a file, so it is the archive of the commit and not
 # the git repository.
 strictdoc @ https://github.com/the78mole/strictdoc/archive/8f6d24d0ff9222d61990146447864b4d5f09da42.tar.gz
+# This is the default of uv and pip. Renovate does not know the archive above and would
+# skip the whole file; with this line it renews the packages that StrictDoc needs.
+--index-url https://pypi.org/simple

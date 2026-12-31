@@ -9,7 +9,8 @@
     "title": "📦 Dependency Dashboard"
   },
   "description": [
-    "The Python packages are pinned with hashes. Renovate generates the .txt files again from the .in files and pyproject.toml."
+    "The Python packages are pinned with hashes. Renovate generates the .txt files again from the .in files and pyproject.toml.",
+    "logLevelRemap: requires-python in pyproject.toml is no package, so Renovate never finds it in a .txt file and would warn in every run."
   ],
   "pip-compile": {
     "managerFilePatterns": ["/(^|/)requirements(-dev|-fuzz)?\\.txt$/"]
@@ -17,6 +18,12 @@
   "pip_requirements": {
     "enabled": false
   },
+  "logLevelRemap": [
+    {
+      "matchMessage": "pip-compile: dependency not found in lock file",
+      "newLogLevel": "info"
+    }
+  ],
   "packageRules": [
     {
       "description": "Atheris 3.1 has packages for Python up to 3.14 only (see requirements-fuzz.in).",
