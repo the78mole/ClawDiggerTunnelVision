@@ -603,7 +603,7 @@ def _is_german(header: str) -> bool:
     weights: dict[str, float] = {}
     for part in header.lower().split(","):
         name, _, weight = part.partition(";")
-        match = re.fullmatch(r"\s*q\s*=\s*([01](?:\.[0-9]{0,3})?)\s*", weight)
+        match = re.fullmatch(r"q=([01](?:\.[0-9]{0,3})?)", "".join(weight.split()))
         # Without a weight it is 1. The first of equal ones wins, so a later one must be larger.
         value = float(match[1]) if match else 1.0
         language = re.split(r"[-_]", name.strip())[0]
@@ -687,7 +687,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                 log.error("%s: %s", name, error)
                 return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "This could not be saved. See the log.",
                                   "text/plain")
-            log.info("%s: %s%s", name, action[1].decode(), f" by {person}" if person else "")
+            log.info("%s: %s%s", name, signin.in_one_line(action[1].decode()), f" by {person}" if person else "")
             return self._go(self.path)
 
         def _cookie(self, name: str) -> str:

@@ -153,12 +153,16 @@ def test_github(site: Site) -> None:
     assert (address, headers["Authorization"]) == ("https://api.github.com/user", "Bearer ghu_x")
 
 
-def test_only_the_accounts_in_the_settings(site: Site) -> None:
+def test_only_the_accounts_in_the_settings(site: Site, caplog: pytest.LogCaptureFixture) -> None:
     for account in ({"id": 78, "login": "<b>"}, {"id": "77", "login": "x"}, {"login": "x"}, [], PlatformError("down")):
         site.account = account
         question, cookie = site.at_github()
         status, page = site.back(question["state"], cookie)
         assert (status, site.cookie, "<b>" in page) == (403, "", False)
+    site.account = {"id": 78, "login": "x\nroot has signed in"}
+    question, cookie = site.at_github()
+    site.back(question["state"], cookie)
+    assert "GitHub account x root has signed in (78)" in caplog.text
     site.account = {"id": 78, "login": "<b>"}
     question, cookie = site.at_github()
     assert "The GitHub account &lt;b&gt; may not sign in here. Its number is 78." in site.back(question["state"], cookie)[1]

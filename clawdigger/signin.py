@@ -50,6 +50,11 @@ class SignInError(Exception):
         self.values = values
 
 
+def in_one_line(text: str) -> str:
+    """For the log, so that no text from outside can look like a line of its own."""
+    return text.replace("\r", " ").replace("\n", " ")
+
+
 # Passwords -------------------------------------------------------------------
 
 
@@ -127,7 +132,7 @@ class _GitHub:
         except PlatformError as error:
             log.error("sign-in with GitHub: %s", error)
             raise SignInError("GitHub has not confirmed the sign-in. The log of the web page says why.") from error
-        number, name = person.get("id"), str(person.get("login"))
+        number, name = person.get("id"), in_one_line(str(person.get("login")))
         if number not in self._settings.accounts:
             log.warning("sign-in refused: GitHub account %s (%s) is not in web.sign_in.github.accounts", name, number)
             raise SignInError("The GitHub account {} may not sign in here. Its number is {}.", name, number)
@@ -192,7 +197,7 @@ class SignIn:
                 self._sessions.pop(token, None)
         token = secrets.token_urlsafe(32)
         self._sessions[token] = name, now + LIFETIME
-        log.info("%s has signed in", name)
+        log.info("%s has signed in", in_one_line(name))
         return token
 
     def end(self, token: str) -> None:
