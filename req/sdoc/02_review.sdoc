@@ -278,7 +278,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: f3c03ec81de94e69b5885fcb6e5d3ca0
 UID: REV-011
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: Approval by fixed code
 STATEMENT: >>>
@@ -301,7 +301,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 3289483f3b59446c8c24ceeeeed07a69
 UID: REV-012
-STATUS: Agreed
+STATUS: Verified
 STAGE: Later
 TITLE: Real approval per repository
 STATEMENT: >>>
@@ -1541,6 +1541,52 @@ RELATIONS:
   VALUE: REV-040
 
 [REQUIREMENT]
+MID: af4f396562be439f9f6ec1f405ad4afb
+UID: REV-091
+STATUS: Verified
+STAGE: Base
+TITLE: Version and updates on the web page
+STATEMENT: >>>
+The web page must show which version is running, and whether a newer release is available and which one.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026. Asking GitHub at most once an hour, and not showing the version on the page for signing in, are proposals by Claude.
+<<<
+COMMENT: >>>
+[DE] Version und Updates auf der Webseite
+
+Aussage: Die Webseite muss zeigen, welche Version läuft, und ob es ein neueres Release gibt und welches.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Dass GitHub höchstens einmal in der Stunde gefragt wird und dass die Seite zum Anmelden die Version nicht zeigt, sind Vorschläge von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040
+
+[REQUIREMENT]
+MID: 6839d7dbe10347059f5db7f820033f4a
+UID: REV-092
+STATUS: Implemented
+STAGE: Base
+TITLE: Web page that updates itself
+STATEMENT: >>>
+While a page of the web interface is open, it must show changes within a few seconds, without being loaded again and without undoing what a person is typing or choosing. In a browser without scripts, it must stay usable.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026. Server-Sent Events instead of WebSockets are a proposal by Claude: the page only has to receive, and the web server that comes with Python is enough. The only script allowed is a file of ClawDigger. A test proves what the server sends, not what the script does in the browser.
+<<<
+COMMENT: >>>
+[DE] Webseite, die sich selbst aktualisiert
+
+Aussage: Solange eine Seite der Weboberfläche offen ist, muss sie Änderungen nach wenigen Sekunden zeigen, ohne neu geladen zu werden und ohne rückgängig zu machen, was eine Person gerade eintippt oder auswählt. In einem Browser ohne Skripte muss sie benutzbar bleiben.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Server-Sent Events statt WebSockets sind ein Vorschlag von Claude: Die Seite muss nur empfangen, und der Webserver, den Python mitbringt, reicht dafür. Erlaubt ist nur ein Skript, eine Datei von ClawDigger. Ein Test belegt, was der Server sendet, nicht, was das Skript im Browser macht.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040
+
+[REQUIREMENT]
 MID: 0644398cdf7440a1ad71c34dae9ab2c4
 UID: REV-072
 STATUS: Verified
@@ -1805,47 +1851,24 @@ RELATIONS:
   VALUE: REV-086
 
 [REQUIREMENT]
-MID: af4f396562be439f9f6ec1f405ad4afb
-UID: REV-091
+MID: 5b0e7c1d94a64f3e8d2a6c7f1b93e048
+UID: REV-088
 STATUS: Verified
 STAGE: Base
-TITLE: Version and updates on the web page
+TITLE: Approval once all findings are done
 STATEMENT: >>>
-The web page must show which version is running, and whether a newer release is available and which one.
+If the settings file of a repository enables the approval, the service must approve a pull request once the newest commit is reviewed, all findings of its reviews are done, also the new ones, and all conversations are closed.
 <<<
 COMMENT: >>>
-[Claude] Derived from a request by the78mole on 31.12.2026. Asking GitHub at most once an hour, and not showing the version on the page for signing in, are proposals by Claude.
+[Claude] Derived from requests by the78mole on 31.12.2026, also that the repository and not the server enables it. The conditions of REV-011 hold as well.
 <<<
 COMMENT: >>>
-[DE] Version und Updates auf der Webseite
+[DE] Freigabe, sobald alle Befunde erledigt sind
 
-Aussage: Die Webseite muss zeigen, welche Version läuft, und ob es ein neueres Release gibt und welches.
+Aussage: Schaltet die Einstellungsdatei eines Repositorys die Freigabe ein, muss der Dienst einen Pull Request freigeben, sobald der neueste Commit geprüft ist, alle Befunde aus den Reviews erledigt sind, auch die neuen, und alle Unterhaltungen geschlossen sind.
 
-Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Dass GitHub höchstens einmal in der Stunde gefragt wird und dass die Seite zum Anmelden die Version nicht zeigt, sind Vorschläge von Claude.
+Kommentar: [Claude] Aus Wünschen von the78mole vom 31.12.2026 abgeleitet, auch dass das Repository und nicht der Server sie einschaltet. Die Bedingungen von REV-011 gelten zusätzlich.
 <<<
 RELATIONS:
 - TYPE: Parent
-  VALUE: REV-040
-
-[REQUIREMENT]
-MID: 6839d7dbe10347059f5db7f820033f4a
-UID: REV-092
-STATUS: Implemented
-STAGE: Base
-TITLE: Web page that updates itself
-STATEMENT: >>>
-While a page of the web interface is open, it must show changes within a few seconds, without being loaded again and without undoing what a person is typing or choosing. In a browser without scripts, it must stay usable.
-<<<
-COMMENT: >>>
-[Claude] Derived from a request by the78mole on 31.12.2026. Server-Sent Events instead of WebSockets are a proposal by Claude: the page only has to receive, and the web server that comes with Python is enough. The only script allowed is a file of ClawDigger. A test proves what the server sends, not what the script does in the browser.
-<<<
-COMMENT: >>>
-[DE] Webseite, die sich selbst aktualisiert
-
-Aussage: Solange eine Seite der Weboberfläche offen ist, muss sie Änderungen nach wenigen Sekunden zeigen, ohne neu geladen zu werden und ohne rückgängig zu machen, was eine Person gerade eintippt oder auswählt. In einem Browser ohne Skripte muss sie benutzbar bleiben.
-
-Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Server-Sent Events statt WebSockets sind ein Vorschlag von Claude: Die Seite muss nur empfangen, und der Webserver, den Python mitbringt, reicht dafür. Erlaubt ist nur ein Skript, eine Datei von ClawDigger. Ein Test belegt, was der Server sendet, nicht, was das Skript im Browser macht.
-<<<
-RELATIONS:
-- TYPE: Parent
-  VALUE: REV-040
+  VALUE: UR-004

@@ -47,7 +47,9 @@ beschreibt die [Installationsanleitung](docs/installation_de.md). Für eine einz
   jede mit Quelle. Sie umfassen auch Clean Code.
 - **Reviews im Pull Request:** ein Guide, der die Änderung beschreibt, eine Liste der
   Befunde nach Schweregrad, ein Kommentar an jeder Zeile und der Zustand bei den
-  Checks. Der Dienst gibt nie frei und blockiert nie einen Merge.
+  Checks. Der Dienst blockiert nie einen Merge.
+- **[Freigabe](docs/installation_de.md#pull-requests-freigeben), wenn du sie einschaltest:** Feste
+  Regeln geben einen Pull Request frei, sobald jeder Befund erledigt ist und die Checks grün sind.
 - **Review nach einem Push:** Nur der neue Teil wird noch einmal gelesen. Behobene
   Befunde werden vermerkt und ihre Unterhaltungen geschlossen, wenn die App das darf.
 - **[Befehle](#befehle):** Ein Kommentar startet ein Review, ein tiefes Review oder

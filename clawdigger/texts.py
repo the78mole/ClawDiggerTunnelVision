@@ -20,6 +20,25 @@ _GERMAN = {
     "Blocking findings: {}": "Blockierende Befunde: {}", "Findings": "Befunde", "none": "keine",
     "Clean code remarks": "Hinweise zu Clean Code",
     "This is only a hint, not an approval.": "Das ist nur ein Hinweis, keine Freigabe.",
+    "No finding is open, all conversations are closed, and the checks are green. Fixed rules decide about this "
+    "approval, but they rely on a review by a language model, which can be wrong.":
+        "Kein Befund ist offen, alle Unterhaltungen sind geschlossen, und die Checks sind grün. Über diese Freigabe "
+        "entscheiden feste Regeln, sie stützen sich aber auf das Review eines Sprachmodells, das sich irren kann.",
+    "ClawDigger does not approve this any more.": "ClawDigger gibt das nicht mehr frei.",
+    "The approval was taken back.": "Die Freigabe wurde zurückgenommen.",
+    "There was a new push.": "Es gab einen neuen Push.",
+    "The pull request comes from a fork.": "Der Pull Request kommt aus einem Fork.",
+    "The pull request is a draft.": "Der Pull Request ist ein Entwurf.",
+    "Nobody can approve a pull request of their own.": "Niemand kann einen eigenen Pull Request freigeben.",
+    "There is no finished review of this commit.": "Zu diesem Commit gibt es kein fertiges Review.",
+    "There are open findings.": "Es gibt offene Befunde.",
+    "There are open conversations.": "Es gibt offene Unterhaltungen.",
+    "The target branch is not the one of the review.": "Der Ziel-Branch ist nicht der des Reviews.",
+    "The change contains files that only a person may approve.":
+        "Die Änderung enthält Dateien, die nur ein Mensch freigeben darf.",
+    "The change contains files that the review does not read.":
+        "Die Änderung enthält Dateien, die das Review nicht liest.",
+    "The checks are not green.": "Die Checks sind nicht grün.", "There are no checks.": "Es gibt keine Checks.",
     "In this order": "In dieser Reihenfolge", "Static analysers": "Statische Prüfer", "Requirements": "Anforderungen",
     "Analyser": "Prüfer", "Files": "Dateien", "State": "Zustand", "Messages": "Meldungen", "Confirmed": "Bestätigt",
     "ran": "gelaufen", "not installed": "nicht installiert",
