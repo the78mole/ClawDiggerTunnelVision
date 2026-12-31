@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from test_review import change, needs, repo  # noqa: F401
 
-from clawdigger import analysers, syntax
+from clawdigger import analysers, cli, syntax
 from clawdigger.settings import PACKS
 
 PAGE = """<!doctype html>
@@ -200,3 +200,8 @@ ASYNC = "async fn a(m: &Mutex<i32>) {{ let mut g = m.lock().unwrap(); {} }}"
 def test_rules_for_rust(repo: Path, code: str, rule: str | None) -> None:  # noqa: F811
     """@relation(REV-077, scope=function)"""
     assert messages(repo, "ast-grep", {"a.rs": f"// a\n{code}\n"}) == ([("a.rs", 2, rule)] if rule else [])
+
+
+def test_every_analyser_has_a_sample_for_the_check_of_the_image() -> None:
+    """@relation(DEL-004, scope=function)"""
+    assert [analyser.name for analyser in analysers.ANALYSERS if not any(map(analyser.applies, cli._SAMPLES))] == []
