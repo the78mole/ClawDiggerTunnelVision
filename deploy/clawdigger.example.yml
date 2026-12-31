@@ -40,13 +40,14 @@ repositories:
 #   #   github:
 #   #     client_id: Iv23...                    # of your GitHub App
 #   #     client_secret_file: /run/web-secrets/github-client-secret
-#   #     accounts: [1234567]                   # only these: gh api users/NAME --jq .id
+#   #     accounts: [your-name]                 # only these GitHub accounts
 #   #   password:
 #   #     name: admin
 #   #     hash: v1:...                          # docker compose run --rm --no-deps web password
 
 # Whose pull requests are reviewed: maintainers, collaborators, outside.
-# Single accounts by number: gh api users/NAME --jq .id
+# Single accounts by their name on GitHub or by their number, which never changes:
+# gh api users/NAME --jq .id
 # people:
 #   authors: [maintainers]
 #   allow: []

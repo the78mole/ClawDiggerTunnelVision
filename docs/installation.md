@@ -366,7 +366,7 @@ web:
     github:
       client_id: Iv23...
       client_secret_file: /run/web-secrets/github-client-secret
-      accounts: [1234567]                    # only these: gh api users/NAME --jq .id
+      accounts: [your-name, colleague]       # only these GitHub accounts
     password:
       name: admin
       hash: v1:...                           # the line that the command has printed
@@ -376,9 +376,14 @@ Leave out `github` or `password` if you do not want it. If you installed ClawDig
 had the sign-in, take over `compose.yml` once more. Then
 `docker compose up -d --force-recreate web`.
 
-- **Accounts:** only the numbers in the list. Rights in the repositories do not matter. The name
-  of an account can change hands, its number cannot. If somebody else tries it, the page shows
-  the number of their account.
+- **Accounts:** only those in the list, by their name on GitHub or by their number. All of them may
+  do everything on the page. Rights in the repositories do not matter.
+- **Names can change hands:** if somebody renames their account, anybody can take the old name. So
+  ClawDigger keeps the number of the account that first signs in under a name, and refuses any
+  other one later. If a different person is meant to have the name, delete the kept number:
+  `docker compose exec service rm /control/account-NAME`, with the name in lower case. A number
+  in the list instead of a name is safe from the start: `gh api users/NAME --jq .id`. The same
+  holds for `people.allow` and `people.block` in `clawdigger.yml`.
 - **HTTPS:** without it, everybody who can listen in your network can read the password and take
   over a session. Put a reverse proxy with a certificate in front of the page, but keep it in
   your network: if the internet reaches the same proxy, a name that only exists in your network is

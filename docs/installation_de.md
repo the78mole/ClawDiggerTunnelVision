@@ -378,7 +378,7 @@ web:
     github:
       client_id: Iv23...
       client_secret_file: /run/web-secrets/github-client-secret
-      accounts: [1234567]                    # nur diese: gh api users/NAME --jq .id
+      accounts: [dein-name, kollegin]        # nur diese GitHub-Konten
     password:
       name: admin
       hash: v1:...                           # die Zeile, die der Befehl ausgegeben hat
@@ -388,9 +388,15 @@ Lass `github` oder `password` weg, wenn du es nicht willst. Hast du ClawDigger v
 installiert, übernimm `compose.yml` noch einmal. Danach
 `docker compose up -d --force-recreate web`.
 
-- **Konten:** nur die Nummern in der Liste. Rechte in den Repositories spielen keine Rolle. Der
-  Name eines Kontos kann den Besitzer wechseln, seine Nummer nicht. Versucht es jemand anderes,
-  zeigt die Seite die Nummer seines Kontos.
+- **Konten:** nur die in der Liste, mit ihrem Namen auf GitHub oder ihrer Nummer. Sie alle dürfen
+  auf der Seite alles. Rechte in den Repositories spielen keine Rolle.
+- **Namen können den Besitzer wechseln:** Benennt jemand sein Konto um, kann jeder den alten Namen
+  nehmen. ClawDigger merkt sich deshalb die Nummer des Kontos, das sich zuerst unter einem Namen
+  anmeldet, und lehnt später jedes andere ab. Soll der Name jetzt einer anderen Person gehören,
+  lösche die gemerkte Nummer: `docker compose exec service rm /control/account-NAME`, mit dem
+  Namen in Kleinbuchstaben. Eine Nummer in der Liste statt eines Namens ist von Anfang an sicher:
+  `gh api users/NAME --jq .id`. Dasselbe gilt für `people.allow` und `people.block` in
+  `clawdigger.yml`.
 - **HTTPS:** Ohne kann jeder, der in deinem Netz mithört, das Passwort lesen und eine Anmeldung
   übernehmen. Stelle einen Reverse Proxy mit Zertifikat vor die Seite, aber lass sie in deinem
   Netz: Ist derselbe Proxy aus dem Internet erreichbar, schützt ein Name, den es nur in deinem Netz

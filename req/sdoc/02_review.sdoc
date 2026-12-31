@@ -1447,3 +1447,26 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet.
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-050
+
+[REQUIREMENT]
+MID: 2d214eca61fb42679856e28008772e44
+UID: REV-058
+STATUS: Verified
+STAGE: Base
+TITLE: Allowed people as a list of names
+STATEMENT: >>>
+The installation must be able to set the people who may use ClawDigger as a list of GitHub names in its configuration file.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026.
+<<<
+COMMENT: >>>
+[DE] Erlaubte Personen als Liste von Namen
+
+Aussage: Die Installation muss die Personen, die ClawDigger benutzen dürfen, als Liste von GitHub-Namen in ihrer Konfigurationsdatei festlegen können.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-057

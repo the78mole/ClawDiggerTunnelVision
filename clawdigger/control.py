@@ -1,15 +1,19 @@
-"""What a person has set on the web page. The page writes it, the service reads it.
+"""What the web page and the service have to tell each other: what a person has set there, and known accounts.
 
 A folder of its own with small files, so the web page needs no write access to the database.
 
-@relation(REV-049, REV-052, PROP-016, scope=file)
+@relation(REV-049, REV-052, REV-058, PROP-016, PROP-042, scope=file)
 """
 
 from __future__ import annotations
 
+import logging
 import os
+from collections.abc import Collection
 from pathlib import Path
 from urllib.parse import quote
+
+log = logging.getLogger("clawdigger")
 
 
 class Control:
@@ -55,6 +59,64 @@ class Control:
 
     def finish_order(self, repository: str) -> None:
         self._order(repository).unlink(missing_ok=True)
+
+    # Accounts: for each name of the settings the number of the account that first used it here ---
+    #
+    # On GitHub, somebody else can take a name after its owner has changed it. The number never changes.
+
+    def is_listed(self, listed: Collection[int | str], number: int, login: str) -> bool:
+        """Whether the list contains this account. Another account that has taken over a name does not count."""
+        if number in listed:
+            return True
+        name = login.lower()
+        if not number or name not in listed:
+            return False
+        try:
+            known = self._first_account(name, number)
+        except (OSError, ValueError) as error:
+            log.error("%s is not let in: the number of this account cannot be kept in the volume control (%s). Take over "
+                      "compose.yml once more, or write the number %d into the settings", name, error, number)
+            return False
+        if known != number:
+            log.warning("%s is not let in: this name belonged to account %d and now belongs to account %d. If that is "
+                        "right, delete %s", name, known, number, self._account(name))
+        return known == number
+
+    def is_blocked(self, listed: Collection[int | str], number: int, login: str) -> bool:
+        """Whether the list contains this account, or the name under which it was once seen, or its present name."""
+        if number in listed:
+            return True
+        name = login.lower()
+        if name in listed:
+            try:
+                self._first_account(name, number)
+            except (OSError, ValueError) as error:
+                log.warning("%s would not stay blocked under a new name: %s", name, error)
+            return True
+        return any(self._known_account(other) == number for other in listed if isinstance(other, str))
+
+    def _known_account(self, name: str) -> int | None:
+        try:
+            return int(self._account(name).read_text(encoding="ascii"))
+        except (OSError, ValueError):
+            return None
+
+    def _first_account(self, name: str, number: int) -> int:
+        """Keeps the number if there is none yet. The web page and the service may do that at the same time."""
+        path = self._account(name)
+        if not path.exists():
+            new = self._folder / f"new-{path.name}-{os.getpid()}-{number}"
+            new.write_text(str(number), encoding="ascii")
+            try:
+                os.link(new, path)
+            except FileExistsError:
+                pass
+            finally:
+                new.unlink(missing_ok=True)
+        return int(path.read_text(encoding="ascii"))
+
+    def _account(self, name: str) -> Path:
+        return self._folder / f"account-{quote(name, safe='')}"
 
     def _order(self, repository: str) -> Path:
         return self._folder / f"order-{quote(repository, safe='')}"

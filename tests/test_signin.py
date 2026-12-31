@@ -183,6 +183,27 @@ def test_answers_that_do_not_belong_to_this_browser(site: Site) -> None:
     assert len(site.asked) == 1
 
 
+def test_accounts_by_name(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-058, PROP-042, scope=function)"""
+    site = Site(tmp_path, GITHUB.replace("[77]", "[The-Mole, 5]"))
+
+    def status(number: int, login: str) -> int:
+        site.account = {"id": number, "login": login}
+        question, cookie = site.at_github()
+        return site.back(question["state"], cookie)[0]
+
+    assert status(78, "mole") == 403
+    assert (status(77, "the-mole"), status(77, "THE-MOLE"), status(5, "x")) == (303, 303, 303)
+    assert status(78, "the-mole") == 403  # somebody else has taken the name
+    assert "belonged to account 77 and now belongs to account 78" in caplog.text
+    (site.control / "account-the-mole").unlink()
+    site.control.rmdir()
+    assert status(77, "the-mole") == 403  # better nobody than anybody
+    assert "Take over compose.yml once more" in caplog.text
+    site.server.shutdown()
+    site.server.server_close()
+
+
 def test_only_password(tmp_path: Path) -> None:
     site = Site(tmp_path, BY_PASSWORD)
     assert "GitHub" not in site.ask("GET", "/sign-in")[1]

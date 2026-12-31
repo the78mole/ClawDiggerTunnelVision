@@ -30,6 +30,8 @@ log = logging.getLogger("clawdigger")
 GITHUB = "https://github.com"
 REPO_FILE = ".clawdigger.yml"
 _MAX_FILE = 100_000
+#: Also bots such as "renovate[bot]", and names that a company manages, which contain "_".
+_LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}(\[bot\])?")
 _REPOSITORY = re.compile(r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+")
 
 #: Clean code principles by their usual abbreviation, with the rule in clean-code.md.
@@ -100,7 +102,7 @@ class GitHubSignIn:
 
     client_id: str
     client_secret_file: Path
-    accounts: tuple[int, ...]
+    accounts: tuple[int | str, ...]
 
 
 @dataclass(frozen=True)
@@ -130,8 +132,8 @@ class Settings:
     poll_seconds: int = 60
     quiet_minutes: int = 5
     authors: tuple[str, ...] = ("maintainers",)
-    allow: tuple[int, ...] = ()
-    block: tuple[int, ...] = ()
+    allow: tuple[int | str, ...] = ()  # numbers of accounts, or names in lower case
+    block: tuple[int | str, ...] = ()
     commands: tuple[str, ...] = ("maintainers",)  # groups that may write commands in comments
     deep: tuple[str, ...] = ("maintainers",)  # groups that may also start a deep review
     models: tuple[str, ...] = ("claude-sonnet-5-6",)
@@ -204,6 +206,17 @@ def _pattern(expression: re.Pattern[str], text: str) -> Check:
     return check
 
 
+def _account(node: yaml.Node) -> int | str:
+    """A name in quotes stays a name, also one that only consists of digits."""
+    if isinstance(node, yaml.ScalarNode):
+        if node.tag == "tag:yaml.org,2002:int" and re.fullmatch(r"[1-9][0-9]{0,11}", node.value):
+            return int(node.value)
+        if node.tag == "tag:yaml.org,2002:str" and _LOGIN.fullmatch(node.value):
+            return node.value.lower()
+    raise _fail(node, "expected the name of a GitHub account or its number. "
+                      "Put a name in quotes if YAML reads it as something else")
+
+
 def _list(check: Check, minimum: int = 0) -> Check:
     def check_all(node: yaml.Node) -> tuple[Any, ...]:
         if not isinstance(node, yaml.SequenceNode):
@@ -245,10 +258,9 @@ _REVIEW: dict[str, Check] = {
     "after_push": _bool,
     "rules": _list(_choice(*PACKS)),
 }
-_ACCOUNT = _integer(1, 10**12)
 _INSTALLATION = _mapping({
     "github": _mapping({
-        "app_id": _ACCOUNT, "private_key_file": _text,
+        "app_id": _integer(1, 10**12), "private_key_file": _text,
         "url": _pattern(re.compile(r"https://[A-Za-z0-9.-]+(:\d+)?"),
                         "an address such as https://github.example.com, without a path"),
     }, required=("app_id", "private_key_file")),
@@ -263,7 +275,7 @@ _INSTALLATION = _mapping({
     "checkers": _text,
     "poll_seconds": _integer(20, 3600),
     "quiet_minutes": _integer(0, 1440),
-    "people": _mapping({"authors": _list(_choice(*GROUPS)), "allow": _list(_ACCOUNT), "block": _list(_ACCOUNT),
+    "people": _mapping({"authors": _list(_choice(*GROUPS)), "allow": _list(_account), "block": _list(_account),
                         "commands": _list(_choice(*GROUPS)), "deep": _list(_choice(*GROUPS))}),
     "models": _list(_choice(*PRICES), minimum=1),
     "limits": _mapping({"five_hours": _dollars, "week": _dollars, "month": _dollars,
@@ -276,7 +288,7 @@ _INSTALLATION = _mapping({
         "sign_in": _mapping({
             "github": _mapping({
                 "client_id": _pattern(re.compile(r"[A-Za-z0-9._-]+"), "the client ID of the GitHub App"),
-                "client_secret_file": _text, "accounts": _list(_ACCOUNT, minimum=1),
+                "client_secret_file": _text, "accounts": _list(_account, minimum=1),
             }, required=("client_id", "client_secret_file", "accounts")),
             "password": _mapping({
                 "name": _pattern(re.compile(r"\S{1,50}"), "a name without spaces"),

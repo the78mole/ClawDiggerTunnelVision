@@ -838,3 +838,20 @@ def test_every_analyser_has_a_sample(monkeypatch: pytest.MonkeyPatch, capsys: py
     monkeypatch.setattr(analysers, "check_here", missing)
     assert cli.main(["analysers"]) == 1
     assert "ruff (a.py): not installed" in capsys.readouterr().out
+
+
+def test_people_by_name(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-031, REV-058, PROP-042, scope=function)"""
+    world = World(tmp_path, "people: {allow: [User8], block: [user1]}\nreview: {batch: []}\n")
+    (tmp_path / "data" / "control").mkdir(parents=True, exist_ok=True)
+    world.answers = [NONE] * 3
+    world.push(1, {"1.py": "a = 1\n"}, author=1)
+    world.push(2, {"2.py": "a = 1\n"}, author=8)
+    world.round()
+    assert world.states() == [(1, "skipped"), (2, "done")]
+    control = world.service._control
+    assert not control.is_listed(("user8",), 9, "user8")  # somebody else has taken the name
+    assert "belonged to account 8 and now belongs to account 9" in caplog.text
+    assert control.is_blocked(("user1",), 1, "new-name")
+    assert control.is_blocked(("user1",), 5, "User1")
+    assert not control.is_blocked(("user1",), 5, "user5")

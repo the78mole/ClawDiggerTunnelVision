@@ -418,17 +418,17 @@ MID: c803ce69f0af48e4bbcdd68db6bc4011
 UID: PROP-041
 STATUS: Proposed
 STAGE: Base
-TITLE: Accounts by number, and optional
+TITLE: Listed accounts, and optional
 STATEMENT: >>>
-The sign-in should be off until the installation sets it up, so that an update locks nobody out. Only GitHub accounts whose numbers stand in the settings should be able to sign in, regardless of their rights in the repositories. The settings should only contain a hash of the password. After five wrong passwords in a row, only one attempt every 30 seconds should be checked. A sign-in should last for 24 hours at most.
+The sign-in should be off until the installation sets it up, so that an update locks nobody out. Only GitHub accounts that stand in the settings should be able to sign in, regardless of their rights in the repositories. The settings should only contain a hash of the password. After five wrong passwords in a row, only one attempt every 30 seconds should be checked. A sign-in should last for 24 hours at most.
 <<<
 COMMENT: >>>
 [Claude] Proposal by Claude, not confirmed yet.
 <<<
 COMMENT: >>>
-[DE] Konten nach Nummer, und freiwillig
+[DE] Eingetragene Konten, und freiwillig
 
-Aussage: Die Anmeldung soll aus sein, bis die Installation sie einrichtet, damit ein Update niemanden aussperrt. Nur GitHub-Konten, deren Nummern in den Einstellungen stehen, sollen sich anmelden können, unabhängig von ihren Rechten in den Repositories. In den Einstellungen soll nur ein Hash des Passworts stehen. Nach fünf falschen Passwörtern hintereinander soll nur noch ein Versuch alle 30 Sekunden geprüft werden. Eine Anmeldung soll höchstens 24 Stunden gelten.
+Aussage: Die Anmeldung soll aus sein, bis die Installation sie einrichtet, damit ein Update niemanden aussperrt. Nur GitHub-Konten, die in den Einstellungen stehen, sollen sich anmelden können, unabhängig von ihren Rechten in den Repositories. In den Einstellungen soll nur ein Hash des Passworts stehen. Nach fünf falschen Passwörtern hintereinander soll nur noch ein Versuch alle 30 Sekunden geprüft werden. Eine Anmeldung soll höchstens 24 Stunden gelten.
 
 Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
 <<<
@@ -504,3 +504,26 @@ Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt. GitHub wiederho
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-002
+
+[REQUIREMENT]
+MID: 5efb1d3986f64bd59e71caa24b32c660
+UID: PROP-042
+STATUS: Proposed
+STAGE: Base
+TITLE: A name belongs to its first account
+STATEMENT: >>>
+Names and numbers of accounts should be possible in the same list. For every name, ClawDigger should keep the number of the account that first used it, and not let in another account that has taken over the name. A blocked account should stay blocked under a new name.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet. On GitHub, anybody can take a name that its owner has given up.
+<<<
+COMMENT: >>>
+[DE] Ein Name gehört seinem ersten Konto
+
+Aussage: Namen und Nummern von Konten sollen in derselben Liste möglich sein. ClawDigger soll sich zu jedem Namen die Nummer des Kontos merken, das ihn zuerst benutzt hat, und kein anderes Konto hineinlassen, das den Namen übernommen hat. Ein gesperrtes Konto soll auch unter einem neuen Namen gesperrt bleiben.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt. Auf GitHub kann jeder einen Namen nehmen, den sein Besitzer aufgegeben hat.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-058
