@@ -11,7 +11,7 @@ import math
 import secrets
 import threading
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -71,6 +71,9 @@ RETRIES = (300, 1800, 7200, 21600)
 #: Seconds between two questions whether a batch is finished.
 BATCH_POLL = 30
 
+#: Parts of a whole repository that wait for their batches side by side.
+BATCH_PARTS = 8
+
 #: Seconds between two looks for orders from the web page and for webhooks.
 ORDER_POLL = 5
 
@@ -101,6 +104,9 @@ CLOSED = "the pull request is closed"
 
 #: Reason of a job that ended because its repository is paused.
 PAUSED = "the repository is paused"
+
+#: Reason of a review of a whole repository that a person has stopped.
+STOPPED = "stopped on the web page"
 NOT_CARRIED_OUT = ("ClawDigger is paused for this repository and has not carried out the command. "
                    "Write it again when the pause ends.")
 
@@ -125,16 +131,16 @@ class NewProvider(Protocol):
 
 
 class KeptConversation:
-    """The conversation of a job, which waits for the answer of a batch."""
+    """The conversation of a job or of one of its parts, which waits for the answer of a batch."""
 
-    def __init__(self, store: Store, job: Job) -> None:
-        self._store, self._job = store, job
+    def __init__(self, store: Store, job: Job, part: int = 0) -> None:
+        self._store, self._job, self._part = store, job, part
 
     def load(self) -> str | None:
-        return self._store.conversation(self._job)
+        return self._store.conversation(self._job, self._part)
 
     def save(self, text: str | None) -> None:
-        self._store.keep_conversation(self._job, text)
+        self._store.keep_conversation(self._job, text, self._part)
 
     def cancelled(self, batch: str) -> None:
         self._store.add_cancelled(self._job, batch)
@@ -146,17 +152,17 @@ class KeepingProvider:
     @relation(REV-022, REV-025, scope=class)
     """
 
-    def __init__(self, inner: Provider, store: Store, job: Job) -> None:
+    def __init__(self, inner: Provider, store: Store, job: Job, part: int = 0) -> None:
         self.model = inner.model
-        self._inner, self._store, self._job = inner, store, job
+        self._inner, self._store, self._job, self._part = inner, store, job, part
         self._step = 0
 
     def ask(self, system: str, material: str, task: str, tools: list[Tool], schema: dict[str, Any]) -> Answer:
         self._step += 1
-        if kept := self._store.answer(self._job, self._step):
+        if kept := self._store.answer(self._job, self._step, self._part):
             return kept
         answer = self._inner.ask(system, material, task, tools, schema)
-        self._store.keep_answer(self._job, self._step, answer)
+        self._store.keep_answer(self._job, self._step, answer, self._part)
         return answer
 
 
@@ -192,6 +198,7 @@ class Service:
         self._told_volume = False
         self._checks_at: dict[str, float] = {}
         self._languages: dict[str, tuple[str, float]] = {}
+        self._reports: dict[tuple[int, int], list[analysers.Report]] = {}
         self._check = checkers.remote(settings.checkers) if settings.checkers else analysers.check_here
 
     # Asking GitHub -------------------------------------------------------
@@ -526,15 +533,18 @@ class Service:
                 self._store.finish(job, "skipped", "replaced by a newer estimate")
             self._offer(repository, order == "deep")
             return
-        name, _, number = order.partition(" ")
+        name, number, *more = order.split()
         if job is None or number != str(job.id):
             return  # the page was older than the state
         if name == "start" and job.state == "offered":
-            self._store.postpone(job, now, "")
+            at = max((float(word) for word in more if word.isdecimal()), default=now)
+            self._store.start_whole(job, max(now, at), "batch" in more)
         elif name == "stop" and job.state == "offered":
             self._store.finish(job, "skipped", "not started")
+        elif name == "stop" and self._store.whole_result(job)["batch"]:
+            self._store.stop_parts(job, now, STOPPED)
         elif name == "stop":
-            self._store.skip_parts(job, now, "stopped on the web page")
+            self._store.skip_parts(job, now, STOPPED)
 
     def _offer(self, repository: str, deep: bool) -> None:
         """Counts what there is to review. It only costs money after a person has seen the estimate."""
@@ -557,6 +567,9 @@ class Service:
 
         @relation(REV-052, PROP-017, scope=function)
         """
+        if self._store.whole_result(job)["batch"] and self._store.parts(job)["open"]:
+            self._review_in_batches(job, name)
+            return
         part = self._store.next_part(job)
         now = self._clock()
         begun = self._store.answer(job, 1) is not None
@@ -565,7 +578,8 @@ class Service:
             self._store.postpone(job, now + RESERVED_POLL, PAUSED)
             return
         if part is None and not self._store.parts(job)["done"]:
-            raise NotReviewed("skipped", "stopped on the web page")
+            ended = self._store.whole_result(job)["ended"]
+            raise NotReviewed("skipped" if ended == STOPPED else "failed", ended)
         folder = self._fetch(job)
         stopped = self._store.whole_result(job)["ended"]  # only now, because the fetch takes a while
         if part and not begun and stopped:
@@ -594,6 +608,100 @@ class Service:
         result = review(shown, KeepingProvider(inner, self._store, job), "", settings,
                         lambda chosen: analysers.run(chosen, check=self._check, packs=settings.rules), job.marker, texts=texts)
         self._store.keep_part(job, part["number"], output.data(result), self._clock())
+
+    def _review_in_batches(self, job: Job, name: str) -> None:
+        """Gives one part its next step, so that pull requests come in between.
+
+        A step can take an hour in a batch, and a part has many. So several parts wait for theirs side by side.
+
+        @relation(REV-073, PROP-044, scope=function)
+        """
+        folder = self._fetch(job)
+        settings = self._settings_of(folder, job.head)
+        # The batches belong to the model they began with.
+        model = job.model if job.batch_since is not None else self._settings.deep_model if job.deep else settings.model
+        settings = replace(settings, model=model)
+        now = self._clock()
+        parts = self._store.open_parts(job)
+        begun = [part for part in parts if part["begun"]]
+        for part in begun:
+            if part["ready_at"] <= now and self._has_next_step(job, name, part, settings):
+                self._step_in_batches(job, name, part, settings, folder)
+                return
+        waiting = [part for part in parts if not part["begun"]]
+        if waiting and len(begun) < BATCH_PARTS:
+            part = waiting[0]
+            decision = self._may_begin(job, self._estimate(model, part["lines"]) / 2)
+            if decision.start:
+                job = self._store.begin(job, model, job.estimate, now)
+                if self._store.begin_part(job, part["number"]):
+                    log.info("%s: part %d with %s starts in batches, %d lines", name, part["number"], model, part["lines"])
+                    self._step_in_batches(job, name, part, settings, folder)
+                else:  # stopped just now
+                    self._store.postpone(job, now, "")
+                return
+            if not begun:
+                if decision.ready_at is None:
+                    raise NotReviewed("refused", decision.reason)
+                log.info("%s: waits, %s", name, decision.reason)
+                self._store.postpone(job, decision.ready_at, decision.reason)
+                return
+        self._store.postpone(job, now + BATCH_POLL, "")
+
+    def _may_begin(self, job: Job, dollars: float) -> limits.Decision:
+        now = self._clock()
+        if self._control.paused_since(job.repository) is not None:
+            return limits.Decision(False, now + RESERVED_POLL, PAUSED)
+        spent = [*self._store.spent(), (now, self._store.reserved())]
+        return limits.decide(limits.windows(self._settings.limits, spent, now), dollars)
+
+    def _has_next_step(self, job: Job, name: str, part: Mapping[str, Any], settings: ReviewSettings) -> bool:
+        """Whether the batch of a part is finished, or it has none and is to be tried again."""
+        inner = self._new_inner(job, settings.model, settings.effort, False, part["number"])
+        try:
+            if isinstance(inner, BatchProvider):
+                inner.check()
+        except BatchWaiting:
+            return False
+        except ProviderError as error:
+            self._later_part(job, name, part, error)
+            return False
+        return True
+
+    def _step_in_batches(self, job: Job, name: str, part: Mapping[str, Any], settings: ReviewSettings, folder: Path) -> None:
+        number = part["number"]
+
+        def analyse(chosen: Snapshot) -> list[analysers.Report]:
+            """Only once, although the review runs through here again for every step."""
+            if (job.id, number) not in self._reports:
+                self._reports[job.id, number] = analysers.run(chosen, check=self._check, packs=settings.rules)
+            return list(self._reports[job.id, number])
+
+        try:
+            shown = whole.snapshot(folder, job.head, settings, json.loads(part["files"]))
+            inner = self._new_inner(job, settings.model, settings.effort, False, number)
+            result = review(shown, KeepingProvider(inner, self._store, job, number), "", settings, analyse, job.marker,
+                            texts=self._texts(settings.language, job))
+        except BatchWaiting:
+            self._store.postpone(job, self._clock(), "", 0)
+            return
+        except Exception as error:  # noqa: BLE001 - logged there, and the other parts must go on
+            self._later_part(job, name, part, error)
+            self._store.postpone(job, self._clock(), "", 0)
+        else:
+            self._store.keep_part(job, number, output.data(result), self._clock())
+            log.info("%s: part %d is finished", name, number)
+        self._reports.pop((job.id, number), None)
+
+    def _later_part(self, job: Job, name: str, part: Mapping[str, Any], error: Exception) -> None:
+        """A part that fails for good also keeps those from beginning that have not begun yet."""
+        known = isinstance(error, (PlatformError, ProviderError, SnapshotError))
+        log.error("%s: part %d: %s", name, part["number"], error if known else repr(error), exc_info=not known)
+        now = self._clock()
+        if part["attempts"] < len(RETRIES):
+            self._store.postpone_part(job, part["number"], now + RETRIES[part["attempts"]])
+        else:
+            self._store.stop_parts(job, now, f"{type(error).__name__}: {error}", failed=part["number"])
 
     def _finish_whole(self, job: Job, name: str, shown: Snapshot, settings: ReviewSettings, texts: Texts) -> None:
         count = self._store.parts(job)
@@ -635,6 +743,7 @@ class Service:
 
     def _end_whole(self, job: Job, state: str, reason: str) -> None:
         """What is finished stays: the next look makes a review of these parts."""
+        self._store.give_up_parts(job)
         if self._store.parts(job)["done"] and self._store.next_part(job):
             self._store.skip_parts(job, self._clock(), reason, begun=True)
             self._store.postpone(job, self._clock(), reason, 0)
@@ -978,13 +1087,13 @@ class Service:
             except ProviderError as error:
                 log.warning("batch %s: %s", batch, error)
 
-    def _new_inner(self, job: Job, model: str, effort: str, hurry: bool) -> Provider:
+    def _new_inner(self, job: Job, model: str, effort: str, hurry: bool, part: int = 0) -> Provider:
         def on_usage(usage: Usage) -> None:
             self._store.spend(job, model, usage, self._clock())
 
         if job.batch_since is None:
             return self._provider(model, effort, on_usage)
-        return self._provider(model, effort, on_usage, KeptConversation(self._store, job), hurry)
+        return self._provider(model, effort, on_usage, KeptConversation(self._store, job, part), hurry)
 
     def _later(self, job: Job, reason: str) -> None:
         if job.attempts >= len(RETRIES) and not job.number:

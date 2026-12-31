@@ -132,6 +132,7 @@ class Settings:
     poll_seconds: int = 60
     quiet_minutes: int = 5
     quiet_minutes_answered: int = 1  # once every open finding has an answer
+    whole_start: str = "04:00"  # time that the web page suggests for a review of a whole repository
     authors: tuple[str, ...] = ("maintainers",)
     allow: tuple[int | str, ...] = ()  # numbers of accounts, or names in lower case
     block: tuple[int | str, ...] = ()
@@ -218,6 +219,14 @@ def _account(node: yaml.Node) -> int | str:
                       "Put a name in quotes if YAML reads it as something else")
 
 
+def _clock_time(node: yaml.Node) -> str:
+    """YAML 1.1 reads 22:30 as a number, and 04:00 as a text."""
+    match = isinstance(node, yaml.ScalarNode) and re.fullmatch(r"([01]?[0-9]|2[0-3]):([0-5][0-9])", node.value)
+    if not match:
+        raise _fail(node, "expected a time from 00:00 to 23:59, such as 04:00")
+    return f"{int(match[1]):02}:{match[2]}"
+
+
 def _list(check: Check, minimum: int = 0) -> Check:
     def check_all(node: yaml.Node) -> tuple[Any, ...]:
         if not isinstance(node, yaml.SequenceNode):
@@ -277,6 +286,7 @@ _INSTALLATION = _mapping({
     "poll_seconds": _integer(20, 3600),
     "quiet_minutes": _integer(0, 1440),
     "quiet_minutes_answered": _integer(0, 1440),
+    "whole_repository": _mapping({"start_at": _clock_time}),
     "people": _mapping({"authors": _list(_choice(*GROUPS)), "allow": _list(_account), "block": _list(_account),
                         "commands": _list(_choice(*GROUPS)), "deep": _list(_choice(*GROUPS))}),
     "models": _list(_choice(*PRICES), minimum=1),
@@ -384,6 +394,8 @@ def installation(text: str) -> Settings:
     values |= _web(found.get("web", {}))
     if "url" in github:
         values["url"] = github["url"]
+    if "start_at" in found.get("whole_repository", {}):
+        values["whole_start"] = found["whole_repository"]["start_at"]
     values |= {key: Path(found[key]) for key in ("data", "control", "wake", "checkers") if key in found}
     values |= {key: found[key] for key in ("poll_seconds", "quiet_minutes", "quiet_minutes_answered") if key in found}
     return Settings(**values)

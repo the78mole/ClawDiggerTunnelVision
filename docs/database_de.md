@@ -3,7 +3,7 @@
 English version: [database.md](database.md)
 
 Der Dienst merkt sich alles in einer SQLite-Datei, `clawdigger.sqlite3` im Volume `data`.
-Diese Seite zeigt ihre 17 Tabellen in Schema-Version 11 und wie sie zusammenhängen. Definiert
+Diese Seite zeigt ihre 17 Tabellen in Schema-Version 12 und wie sie zusammenhängen. Definiert
 sind sie in [`clawdigger/store.py`](../clawdigger/store.py).
 
 ## Überblick
@@ -22,7 +22,7 @@ erDiagram
     commands |o..o{ posts : "comment"
     commands |o..o{ spending : "comment"
     jobs ||--o{ answers : "job"
-    jobs ||--o| conversations : "job"
+    jobs ||--o{ conversations : "job"
     jobs ||--o| progress : "job"
     jobs ||--o{ cancelled_batches : "job"
     jobs ||--o{ spending : "job"
@@ -149,7 +149,7 @@ Ausgenommen sind Aufträge, die ein Mensch verlangt hat (`requested = 1`).
 erDiagram
     direction LR
     jobs ||--o{ answers : "job"
-    jobs ||--o| conversations : "job"
+    jobs ||--o{ conversations : "job"
     jobs ||--o| progress : "job"
     jobs ||--o{ cancelled_batches : "job"
     jobs ||--o| reviews : "job"
@@ -157,12 +157,14 @@ erDiagram
     commands |o..o{ spending : "comment"
     answers {
         INTEGER job PK,FK
+        INTEGER part PK
         INTEGER step PK
         TEXT data
         TEXT usage
     }
     conversations {
         INTEGER job PK,FK
+        INTEGER part PK
         TEXT data
     }
     progress {
@@ -202,8 +204,9 @@ erDiagram
 ```
 
 - **`answers`**: fertige Schritte eines laufenden Reviews. Nach einem Neustart geht es dort
-  weiter. Ist das Review fertig, werden sie gelöscht.
-- **`conversations`**: der unfertige Schritt eines Reviews, als JSON.
+  weiter. Ist das Review fertig, werden sie gelöscht. `part` ist der Teil eines ganzen Repositorys,
+  der auf die Batch API wartet, und sonst 0.
+- **`conversations`**: der unfertige Schritt eines Reviews oder eines solchen Teils, als JSON.
 - **`progress`**: die Schritte und Befunde, die der Check auf GitHub zeigt, als JSON.
 - **`cancelled_batches`**: zurückgenommene Batches. Hat das Modell schon geantwortet, kostet die Antwort
   trotzdem Geld und wird gezählt.
@@ -268,6 +271,7 @@ erDiagram
         TEXT refused
         TEXT mark
         TEXT ended
+        INTEGER batch
     }
     parts {
         INTEGER job PK,FK
@@ -276,6 +280,9 @@ erDiagram
         TEXT files
         INTEGER skipped
         TEXT data "or NULL"
+        INTEGER begun
+        REAL ready_at
+        INTEGER attempts
     }
     jobs {
         INTEGER id PK
@@ -286,9 +293,11 @@ erDiagram
   mit `number = 0` hat keine, wenn er vorher gescheitert ist. `left_out` nennt die Dateien, die zu
   groß sind. `issue` ist das Issue mit den Befunden, `advisory` die Adresse des Entwurfs mit den
   vertraulichen, und `refused` sagt, warum es keinen gibt. Über `mark` findet der Dienst beide auf GitHub
-  wieder. `ended` ist der Grund, falls das Review vorzeitig aufhörte.
+  wieder. `ended` ist der Grund, falls das Review vorzeitig aufhörte. `batch` ist 1, wenn es die
+  Batch API nutzt.
 - **`parts`**: die Teile, in denen das Repository geprüft wird. `data` ist das fertige Review eines Teils und
-  bis dahin NULL.
+  bis dahin NULL. Mit der Batch API werden mehrere Teile gleichzeitig geprüft: `begun` markiert sie,
+  `ready_at` und `attempts` gehören zum nächsten Versuch nach einem Fehler.
 
 ## Tabellen ohne Verknüpfung
 

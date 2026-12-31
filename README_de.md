@@ -63,8 +63,8 @@ beschreibt die [Installationsanleitung](docs/installation_de.md). Für eine einz
 - **Jede Sprache:** Reviews sind auf Englisch, außer die `.clawdigger.yml` des
   Repositorys nennt eine andere Sprache.
 - **[Review eines ganzen Repositorys](docs/installation_de.md#review-eines-ganzen-repositorys):**
-  Du startest es auf der Webseite, nachdem du die voraussichtlichen Kosten gesehen hast.
-  Das Ergebnis wird ein Issue. In einem öffentlichen Repository kommen mögliche
+  Du startest es auf der Webseite, nachdem du die voraussichtlichen Kosten gesehen hast,
+  auf Wunsch zu einer festen Uhrzeit und über die Batch API zum halben Preis. Das Ergebnis wird ein Issue. In einem öffentlichen Repository kommen mögliche
   Sicherheitslücken nur in einen privaten Entwurf.
 - **Webseite für dein Netz:** Reviews, Warteschlange, Limits und Verbrauch, auch die Kosten
   je Repository. Dort kannst du ein Repository pausieren. Die Seite ist

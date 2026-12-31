@@ -1564,3 +1564,53 @@ RELATIONS:
   VALUE: REV-050
 - TYPE: Parent
   VALUE: REV-044
+
+[REQUIREMENT]
+MID: f778d8fce43c4b61b3a4faff25ad3160
+UID: REV-073
+STATUS: Verified
+STAGE: Base
+TITLE: A whole repository with the Batch API
+STATEMENT: >>>
+When a person confirms a review of a whole repository, the web page must offer the Batch API for it and show the expected cost with and without it.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026.
+<<<
+COMMENT: >>>
+[DE] Ein ganzes Repository über die Batch API
+
+Aussage: Wenn eine Person ein Review eines ganzen Repositorys bestätigt, muss die Webseite dafür die Batch API anbieten und die voraussichtlichen Kosten mit und ohne sie zeigen.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-052
+- TYPE: Parent
+  VALUE: REV-037
+
+[REQUIREMENT]
+MID: b21dba249fd54a0fa397b1447345169c
+UID: REV-074
+STATUS: Verified
+STAGE: Base
+TITLE: Scheduled start for a whole repository
+STATEMENT: >>>
+When a person confirms a review of a whole repository, the web page must offer to start it at a time of the day that the person chooses. The settings of the installation must hold the time that the web page suggests.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 31.12.2026.
+<<<
+COMMENT: >>>
+[DE] Geplanter Start für ein ganzes Repository
+
+Aussage: Wenn eine Person ein Review eines ganzen Repositorys bestätigt, muss die Webseite anbieten, es zu einer Uhrzeit zu starten, die die Person wählt. Die Einstellungen der Installation müssen die Uhrzeit enthalten, die die Webseite vorschlägt.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-052
+- TYPE: Parent
+  VALUE: REV-030

@@ -31,6 +31,16 @@ def test_defaults_and_values() -> None:
     assert settings.checkers == Path("/s")
 
 
+@pytest.mark.parametrize(("text", "time"), [("04:00", "04:00"), ("22:30", "22:30"), ("'5:07'", "05:07")])
+def test_time_for_a_whole_repository(text: str, time: str) -> None:
+    """YAML reads some of these as numbers. @relation(REV-074, scope=function)"""
+    assert installation(SMALL).whole_start == "04:00"
+    assert installation(SMALL + f"whole_repository: {{start_at: {text}}}\n").whole_start == time
+    for wrong in ("24:00", "4", "[4]", "04:00:00"):
+        with pytest.raises(SettingsError, match="line 3: expected a time"):
+            installation(SMALL + f"whole_repository: {{start_at: {wrong}}}\n")
+
+
 def test_repository_changes_the_review_only() -> None:
     """@relation(REV-018, REV-030, scope=function)"""
     settings = installation(SMALL)

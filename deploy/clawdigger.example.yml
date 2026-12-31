@@ -97,6 +97,10 @@ repositories:
 # Shorter, once every open finding of the last review has a reply or is closed.
 # quiet_minutes_answered: 1
 
+# Time that the web page suggests for "Start scheduled", in the time zone of the container (TZ).
+# whole_repository:
+#   start_at: "04:00"
+
 # Fits to compose.yml.
 data: /data
 checkers: /run/clawdigger/checkers.sock

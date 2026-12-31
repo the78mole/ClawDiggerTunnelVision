@@ -427,10 +427,28 @@ On the page of a repository, *Standard* and *Deep* prepare a review of all files
 now. *Deep* uses the model of `deep.model`. First you see the expected cost, and nothing starts
 before you confirm it.
 
+There you also choose how it runs:
+
+- **Batch API:** half the price, but every step of the model waits for a batch, which mostly takes
+  less than an hour and at most 24. Up to 8 parts wait side by side, and still a review takes many
+  hours. If Anthropic does not get to a request within 24 hours, this one step goes out at the full
+  price.
+- **Start scheduled:** opens a field for the time. The review starts when it is this time next, in
+  the time zone of the container (`TZ` in `.env`), and reviews the commit of the estimate. Until
+  then, *Stop* takes it back at no cost. The time that the field suggests is a setting in
+  `clawdigger.yml`:
+
+  ```yaml
+  whole_repository:
+    start_at: "04:00"
+  ```
+
+Both can be combined. What applies to every review of a whole repository:
+
 - The review runs in parts of about 2000 lines. The limits hold before every part. If they are
   used up, it waits and goes on by itself, so a large repository can take several days.
 - Reviews of pull requests come first between two parts, but they share the same limits.
-- If you stop it, the finished parts become the result.
+- If you stop it, parts that have begun are still finished. The finished parts become the result.
 - Data, generated files, drawings and files above 400 kB are left out.
 - With the additional rules for `kicad`, schematics and boards count with the size of their
   description in words, so larger ones are reviewed, too.
@@ -511,7 +529,8 @@ it which documents belong to the project, in the state before the change.
   takes less than an hour and at most 24. Such a review therefore takes several hours.
   After a day the rest goes on without batches. `batch` takes `maintainers`,
   `collaborators` and `outside`, `batch: []` switches it off. `clawdigger review` never
-  waits for batches and also takes a review out of them. Anthropic stores requests and
+  waits for batches and also takes a review out of them. For a [whole
+  repository](#review-of-a-whole-repository), you choose it when you start. Anthropic stores requests and
   answers of batches for 29 days.
 - **Containers of their own:** the static analysers read files of strangers. They run in a
   container without network, keys and data.

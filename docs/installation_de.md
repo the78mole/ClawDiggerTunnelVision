@@ -441,12 +441,30 @@ Auf der Seite eines Repositorys bereiten *Standard* und *Deep* ein Review aller 
 jetzigen Stand vor. *Deep* nutzt das Modell aus `deep.model`. Zuerst siehst du die
 voraussichtlichen Kosten, und nichts startet, bevor du sie bestätigst.
 
+Dort wählst du auch, wie es läuft:
+
+- **Batch API:** halber Preis, aber jeder Schritt des Modells wartet auf einen Batch, meist unter
+  einer Stunde, höchstens 24. Bis zu 8 Teile warten gleichzeitig, trotzdem dauert ein Review viele
+  Stunden. Kommt Anthropic innerhalb von 24 Stunden nicht zu einer Anfrage, läuft dieser eine
+  Schritt zum vollen Preis.
+- **Geplant starten:** öffnet ein Feld für die Uhrzeit. Das Review startet, wenn es das nächste Mal
+  so spät ist, in der Zeitzone des Containers (`TZ` in `.env`), und prüft den Commit der Schätzung.
+  Bis dahin nimmst du es mit *Beenden* kostenlos zurück. Die vorgeschlagene Uhrzeit ist eine
+  Einstellung in `clawdigger.yml`:
+
+  ```yaml
+  whole_repository:
+    start_at: "04:00"
+  ```
+
+Beides lässt sich kombinieren. Für jedes Review eines ganzen Repositorys gilt:
+
 - Das Review läuft in Teilen von rund 2000 Zeilen. Die Limits gelten vor jedem Teil. Sind sie
   verbraucht, wartet es und läuft von selbst weiter. Ein großes Repository kann also mehrere
   Tage dauern.
 - Reviews von Pull Requests kommen zwischen zwei Teilen zuerst dran, teilen sich aber dieselben
   Limits.
-- Beendest du es, werden die fertigen Teile zum Ergebnis.
+- Beendest du es, laufen begonnene Teile noch fertig. Die fertigen Teile werden zum Ergebnis.
 - Daten, erzeugte Dateien, Zeichnungen und Dateien über 400 kB bleiben außen vor.
 - Mit den zusätzlichen Regeln für `kicad` zählen Schaltpläne und Platinen mit der Größe ihrer
   Beschreibung in Worten. So werden auch größere geprüft.
@@ -530,7 +548,8 @@ im Stand vor der Änderung.
   unter einer Stunde, höchstens 24. Ein Review dauert so mehrere Stunden. Nach einem
   Tag läuft der Rest ohne Batch weiter. `batch` nimmt `maintainers`, `collaborators`
   und `outside`, `batch: []` schaltet ab. `clawdigger review` wartet nie auf Batches
-  und holt auch ein laufendes Review aus ihnen heraus. Anthropic speichert Anfragen
+  und holt auch ein laufendes Review aus ihnen heraus. Beim [ganzen
+  Repository](#review-eines-ganzen-repositorys) wählst du sie beim Start. Anthropic speichert Anfragen
   und Antworten von Batches 29 Tage.
 - **Eigene Container:** Die statischen Prüfer lesen Dateien von Fremden. Sie laufen in
   einem Container ohne Netz, Schlüssel und Daten.

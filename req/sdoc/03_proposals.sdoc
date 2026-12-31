@@ -550,3 +550,26 @@ Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-059
+
+[REQUIREMENT]
+MID: 4cf94acaf3fc476bb2e2e691f3fd6132
+UID: PROP-044
+STATUS: Proposed
+STAGE: Base
+TITLE: Several parts in batches at the same time
+STATEMENT: >>>
+With the Batch API, up to 8 parts of a whole repository should be reviewed at the same time. The limits should be checked before each part, and a part that fails should not hold up the others.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet. Every step of a part waits for a batch of its own. One part after the other, a review could take several days.
+<<<
+COMMENT: >>>
+[DE] Mehrere Teile gleichzeitig in Batches
+
+Aussage: Mit der Batch API sollen bis zu 8 Teile eines ganzen Repositorys gleichzeitig geprüft werden. Die Limits sollen vor jedem Teil geprüft werden, und ein Teil, der scheitert, soll die anderen nicht aufhalten.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt. Jeder Schritt eines Teils wartet auf einen eigenen Batch. Ein Teil nach dem anderen könnte mehrere Tage dauern.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-073

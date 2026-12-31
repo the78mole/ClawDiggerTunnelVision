@@ -13,13 +13,14 @@ import pytest
 from test_commands import Talk
 from test_kicad import R1, R2, schematic
 from test_review import commit, decision, finding, git
-from test_service import NONE, World
+from test_service import NONE, World, answer
 
 from clawdigger import output, publish, whole
 from clawdigger.control import Control
 from clawdigger.platform import PlatformError
 from clawdigger.provider import Answer, ProviderError, Usage
 from clawdigger.review import Finding, Review, readable, review
+from clawdigger.service import Service
 from clawdigger.settings import ReviewSettings
 from clawdigger.snapshot import Snapshot
 from clawdigger.texts import Texts
@@ -39,6 +40,9 @@ class Whole(World):
         github: Any = self.github
         github.write_issue, github.write_advisory = self.write_issue, self.write_advisory
         self.control = Control(self.settings.control)
+
+    def new_service(self) -> Service:
+        return Service(self.settings, self.github, self.store, self.provider, lambda: self.now)  # type: ignore[arg-type]
 
     def write_issue(self, _repository: str, *issue: Any) -> int:
         if self.fail:
@@ -432,3 +436,145 @@ def test_empty_tree_is_the_one_of_git(tmp_path: Path) -> None:
     git(tmp_path, "init", "-q")
     head = commit(tmp_path, {"a": "1\n"})
     assert git(tmp_path, "mktree", "--missing") == Snapshot.whole(tmp_path, head).base
+
+
+# Batches and a later start -----------------------------------------------------
+
+
+def start_in_batches(world: Whole, more: str = "") -> None:
+    world.order("standard")
+    world.order(f"start {world.job().id} batch{more}")
+    world.work()
+
+
+def end_batches(world: Whole, *numbers: int) -> None:
+    for number in numbers:
+        world.batches.states[number] = "ended"
+    world.now += 31
+    world.work()
+
+
+def test_parts_wait_for_their_batches_side_by_side(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-073, PROP-044, scope=function)"""
+    runs: list[Any] = []
+    monkeypatch.setattr("clawdigger.analysers.run", lambda *_args, **_more: runs.append(1) or [])
+    world.order("standard")
+    full = world.job().estimate
+    start_in_batches(world)
+    assert world.job().estimate == pytest.approx(full / 2)
+    assert (world.job().state, len(world.batches.sent)) == ("batch", 2)
+    assert 0 < world.store.reserved() <= full / 2
+    world.push(1, {"d.py": "d = 1\n"})  # a pull request does not wait for them
+    world.service.poll()
+    world.now += 600
+    world.answers = [NONE, NONE, NONE, ProviderError("no guide", Usage())]
+    world.work()
+    assert (1, "done") in world.states()
+    world.batches.answers = [answer({"findings": [finding(path="b.py")]})]
+    end_batches(world, 1)  # the second part overtakes the first one
+    assert len(world.batches.sent) == 3
+    world.service = world.new_service()  # a restart loses nothing
+    world.batches.answers = [answer(), *[answer(NONE | {"decisions": [decision(1, "keep")]}) for _ in range(6)]]
+    end_batches(world, 0)
+    number = 1
+    while (number := number + 1) < len(world.batches.states):
+        end_batches(world, number)
+    assert world.batches.answers == []
+    data = world.data()
+    assert (world.job().state, data["parts"]) == ("done", {"done": 2, "total": 2})
+    assert [found["path"] for found in data["findings"]] == ["b.py"]
+    assert world.batches.direct == []
+    assert world.store.reserved() == 0
+    assert data["cost"] == pytest.approx(world.store.cost(world.job()))
+    assert data["cost"] == pytest.approx(0.1 * len(world.batches.sent))
+    assert len(runs) == 1 + 2 + 2  # the pull request, and each part once per start of the service
+
+
+def test_only_some_parts_wait_at_the_same_time(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(PROP-044, scope=function)"""
+    monkeypatch.setattr("clawdigger.service.BATCH_PARTS", 1)
+    start_in_batches(world)
+    assert len(world.batches.sent) == 1
+    world.batches.answers = [answer(NONE)] * 3
+    for number in range(3):
+        end_batches(world, number)
+    assert (world.store.parts(world.job())["done"], len(world.batches.sent)) == (1, 4)
+
+
+def test_limits_hold_before_every_part_in_batches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-073, PROP-044, scope=function)"""
+    monkeypatch.setattr(whole, "PART_LINES", 2)
+    world = Whole(tmp_path, "limits: {five_hours: 0.5}\n")
+    commit(world.origin, {"b.py": "b = 1\nbb = 2\n"})
+    start_in_batches(world)  # a part costs about 0.35 $, so the second one does not fit
+    assert (world.job().state, len(world.batches.sent)) == ("batch", 1)
+    world.batches.answers = [answer(NONE)] * 3
+    for number in range(3):
+        end_batches(world, number)
+    assert "are left (5 hours)" in world.job().reason
+    world.now += 6 * 3600
+    world.work()
+    assert len(world.batches.sent) == 4
+
+
+def test_part_that_fails_does_not_hold_up_the_others(world: Whole) -> None:
+    """@relation(REV-073, scope=function)"""
+    start_in_batches(world)
+    world.batches.answers = ["errored"] + [answer(NONE)] * 3
+    end_batches(world, 0)
+    for number in range(1, 4):
+        end_batches(world, number)
+    assert world.store.parts(world.job())["done"] == 1
+    for _ in range(4):
+        world.now += 30_000
+        world.work()
+        world.batches.answers = ["errored"]
+        end_batches(world, len(world.batches.states) - 1)
+    assert (world.job().state, world.data()["parts"]) == ("done", {"done": 1, "total": 2})
+    assert world.data()["ended"].startswith("ProviderError: the batch failed")
+
+
+def test_stop_finishes_the_parts_that_have_begun_in_batches(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-073, scope=function)"""
+    monkeypatch.setattr("clawdigger.service.BATCH_PARTS", 1)
+    start_in_batches(world)
+    world.order(f"stop {world.job().id}")
+    world.batches.answers = [answer(NONE)] * 3
+    for number in range(3):
+        end_batches(world, number)
+    assert (world.job().state, world.data()["parts"]) == ("done", {"done": 1, "total": 2})
+    assert world.data()["ended"] == "stopped on the web page"
+
+
+def test_batches_of_a_review_that_fails_are_taken_back(world: Whole) -> None:
+    """@relation(REV-073, scope=function)"""
+    start_in_batches(world)
+    world.service._end_whole(world.job(), "failed", "broken")
+    assert (world.job().state, len(world.store.cancelled())) == ("failed", 2)
+    world.now += 31
+    world.work()
+    assert world.batches.states == ["canceling", "canceling"]
+
+
+@pytest.mark.parametrize("batch", ["", " batch"])
+def test_start_at_a_time(world: Whole, batch: str) -> None:
+    """@relation(REV-074, scope=function)"""
+    world.order("standard")
+    at = world.now + 5000
+    world.order(f"start {world.job().id}{batch} {at:.0f}")
+    world.work()
+    assert (world.job().state, world.job().ready_at, world.models, world.batches.sent) == ("waiting", at, [], [])
+    world.now = at
+    world.answers = [NONE] * 6
+    world.work()
+    assert world.job().state == ("batch" if batch else "done")
+
+
+def test_stop_before_the_time_costs_nothing(world: Whole) -> None:
+    """@relation(REV-074, scope=function)"""
+    world.order("standard")
+    world.order(f"start {world.job().id} batch {world.now + 5000:.0f}")
+    world.order(f"stop {world.job().id}")
+    world.work()
+    assert (world.job().state, world.job().reason) == ("skipped", "stopped on the web page")
+    assert world.batches.sent == []

@@ -10,6 +10,7 @@ import os
 import sqlite3
 import threading
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -339,6 +340,43 @@ def test_whole_repository_is_ordered_and_confirmed(site: Site) -> None:
     assert "a/b, whole repository" in site.get("/")[1]
 
 
+def test_whole_repository_in_batches_and_at_a_time(site: Site) -> None:
+    """@relation(REV-073, REV-074, scope=function)"""
+    order = site.control / "order-a%2Fb"
+    number = site.store.offer("a/b", "c" * 40, "Whole repository", False, [(5, ("a.py",))], [], 12.5, NOW)
+    _, page = site.get("/repositories/a/b")
+    assert "or 6.25 $ with the Batch API" in page
+    assert 'type="time" name="at" value="04:00"' in page
+    assert 'http-equiv="refresh"' not in page  # it would undo what somebody is choosing
+    assert page.index(f'value="later-{number}"') < page.index(f'value="start-{number}"')  # for the Enter key
+    assert site.send(f"batch=on&at=04%3A00&action=start-{number}") == 303
+    assert order.read_text() == f"start {number} batch"
+    assert site.send(f"at=04%3A00&action=later-{number}") == 303
+    at = int(order.read_text().removeprefix(f"start {number} "))
+    assert 0 < at - NOW <= 25 * 3600
+    assert f"{datetime.fromtimestamp(at):%H:%M:%S}" == "04:00:00"
+    assert site.send(f"batch=on&at=4&action=later-{number}") == 400
+    assert site.send(f"batch=on&action=later-{number}") == 400
+    order.unlink()
+    job = site.store.job(number)
+    assert job
+    site.store.start_whole(job, at, True)
+    _, page = site.get("/repositories/a/b")
+    assert "<p>Starts at " in page
+    assert ", with the Batch API</p>" in page
+    assert "of about 6.25 $" in page
+    assert f'value="stop-{number}">Stop<' in page
+    site.store.stop_parts(job, NOW, "stopped")
+    assert f'value="stop-{number}"' not in site.get("/repositories/a/b")[1]
+
+
+@pytest.mark.parametrize(("clock_time", "hours"), [("13:00", 1), ("12:00", 24), ("11:30", 23.5)])
+def test_next_time_of_the_day(clock_time: str, hours: float) -> None:
+    """@relation(REV-074, scope=function)"""
+    noon = datetime(2026, 6, 15, 12).timestamp()
+    assert web._next(clock_time, noon) - noon == hours * 3600
+
+
 def test_result_of_a_whole_repository(site: Site) -> None:
     number = site.store.offer("a/b", "c" * 40, "Whole repository", False, [(5, ("a.py",))], [], 1, NOW)
     job = site.store.job(number)
@@ -367,7 +405,8 @@ def test_result_of_a_whole_repository(site: Site) -> None:
     assert '/advisories/GHSA-1">Draft of a security advisory</a>' in site.get(f"/jobs/{number}")[1]
 
 
-@pytest.mark.parametrize("body", ["action=start-", "action=start-x", "action=start 1", "action=pause&x=1", "action=deep\n"])
+@pytest.mark.parametrize("body", ["action=start-", "action=start-x", "action=start 1", "action=pause&x=1", "action=deep\n",
+                                  "action=pause&at=04%3A00", "action=start-1&action=stop-1", "action=later-1&at=24%3A00"])
 def test_orders_that_are_refused(site: Site, body: str) -> None:
     assert site.send(body) == 400
     assert os.listdir(site.control) == []

@@ -651,6 +651,22 @@ def test_database_of_the_first_version_is_extended(tmp_path: Path) -> None:
     assert job is not None and (job.number, job.author_group, job.batch_since) == (1, "", None)
 
 
+def test_review_in_a_batch_survives_the_new_tables(tmp_path: Path) -> None:
+    """Version 12 gives answers and conversations a part. @relation(REV-022, REV-073, scope=function)"""
+    old = sqlite3.connect(tmp_path / "old")
+    old.executescript("".join(store_module._SCHEMAS[:11]) + "PRAGMA user_version = 11;")
+    old.execute("INSERT INTO jobs (repository, number, head, target, title, description, state, created, ready_at, batch_since) "
+                "VALUES ('a/b', 1, 'h', 't', 'T', '', 'batch', 1, 1, 1)")
+    old.execute("INSERT INTO answers VALUES (1, 1, '{}', '{}')")
+    old.execute("INSERT INTO conversations VALUES (1, 'talk')")
+    old.commit()
+    old.close()
+    store = Store(tmp_path / "old")
+    job = store.next_job(2)
+    assert job is not None
+    assert (store.conversation(job), store.answer(job, 1), store.answer(job, 1, part=1)) == ("talk", Answer({}, Usage()), None)
+
+
 # GitHub App ------------------------------------------------------------------
 
 

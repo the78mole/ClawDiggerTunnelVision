@@ -172,6 +172,33 @@ CREATE TABLE told (
     kind TEXT NOT NULL,
     PRIMARY KEY (repository, number, kind)
 ) STRICT;
+""", """
+-- Several parts of a whole repository can wait for their batches side by side. "part" is 0 for everything else.
+ALTER TABLE answers RENAME TO old_answers;
+CREATE TABLE answers (
+    job INTEGER NOT NULL REFERENCES jobs (id),
+    part INTEGER NOT NULL DEFAULT 0,
+    step INTEGER NOT NULL,
+    data TEXT NOT NULL,
+    usage TEXT NOT NULL,
+    PRIMARY KEY (job, part, step)
+) STRICT;
+INSERT INTO answers (job, step, data, usage) SELECT job, step, data, usage FROM old_answers;
+DROP TABLE old_answers;
+ALTER TABLE conversations RENAME TO old_conversations;
+CREATE TABLE conversations (
+    job INTEGER NOT NULL REFERENCES jobs (id),
+    part INTEGER NOT NULL DEFAULT 0,
+    data TEXT NOT NULL,
+    PRIMARY KEY (job, part)
+) STRICT;
+INSERT INTO conversations (job, data) SELECT job, data FROM old_conversations;
+DROP TABLE old_conversations;
+-- Whether the review uses the Batch API. Only then its parts have a time and a number of attempts of their own.
+ALTER TABLE whole_reviews ADD COLUMN batch INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE parts ADD COLUMN begun INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE parts ADD COLUMN ready_at REAL NOT NULL DEFAULT 0;
+ALTER TABLE parts ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0;
 """)
 VERSION = len(_SCHEMAS)
 
@@ -519,8 +546,15 @@ class Store:
 
     def open_whole(self, repository: str) -> Job | None:
         """The review of the whole repository that is offered or not finished."""
-        return self._job("WHERE repository = ? AND number = 0 AND state IN ('offered', 'waiting', 'running') "
+        return self._job("WHERE repository = ? AND number = 0 AND state IN ('offered', 'waiting', 'running', 'batch') "
                          "ORDER BY id DESC LIMIT 1", repository)
+
+    def start_whole(self, job: Job, ready_at: float, batch: bool) -> None:
+        """Somebody has confirmed the offer. The estimate then is the one for the chosen price."""
+        with self._transaction():
+            self._db.execute("UPDATE jobs SET state = 'waiting', ready_at = ?, estimate = estimate / ? WHERE id = ?",
+                             (ready_at, 2 if batch else 1, job.id))
+            self._db.execute("UPDATE whole_reviews SET batch = ? WHERE job = ?", (batch, job.id))
 
     def next_part(self, job: Job) -> sqlite3.Row | None:
         return self._db.execute("SELECT number, lines, files FROM parts WHERE job = ? AND data IS NULL AND NOT skipped "
@@ -537,8 +571,8 @@ class Store:
         return json.loads(row["left_out"]) if row else []
 
     def whole_result(self, job: Job) -> sqlite3.Row:
-        """Where the findings stand: ``issue``, ``advisory`` and ``refused``. Also ``mark`` and ``ended``."""
-        return self._db.execute("SELECT issue, advisory, refused, mark, ended FROM whole_reviews WHERE job = ?", (job.id,)).fetchone()
+        """Where the findings stand: ``issue``, ``advisory`` and ``refused``. Also ``mark``, ``ended`` and ``batch``."""
+        return self._db.execute("SELECT issue, advisory, refused, mark, ended, batch FROM whole_reviews WHERE job = ?", (job.id,)).fetchone()
 
     def keep_issue(self, job: Job, issue: int) -> None:
         self._db.execute("UPDATE whole_reviews SET issue = ? WHERE job = ?", (issue, job.id))
@@ -554,7 +588,7 @@ class Store:
         """The job waits again, so that pull requests come in between."""
         with self._transaction():
             self._db.execute("UPDATE parts SET data = ? WHERE job = ? AND number = ?", (json.dumps(data), job.id, number))
-            self._db.execute("DELETE FROM answers WHERE job = ?", (job.id,))
+            self._db.execute("DELETE FROM answers WHERE job = ? AND part IN (0, ?)", (job.id, number))
             self.postpone(job, now, "", 0)
 
     def skip_parts(self, job: Job, now: float, reason: str, begun: bool = False) -> None:
@@ -567,6 +601,46 @@ class Store:
             self._db.execute("UPDATE whole_reviews SET ended = ? WHERE job = ?", (reason, job.id))
             if part is None:  # otherwise it keeps the time of its next attempt
                 self._db.execute("UPDATE jobs SET ready_at = ? WHERE id = ? AND state = 'waiting'", (now, job.id))
+
+    # Parts in batches: several have begun at the same time -----------------
+
+    def open_parts(self, job: Job) -> list[sqlite3.Row]:
+        """The parts without a result, first those that have begun."""
+        return self._db.execute("SELECT number, lines, files, begun, ready_at, attempts FROM parts "
+                                "WHERE job = ? AND data IS NULL AND NOT skipped ORDER BY begun DESC, number",
+                                (job.id,)).fetchall()
+
+    def begin_part(self, job: Job, number: int) -> bool:
+        """``False`` if somebody has stopped the review in the meantime."""
+        return self._db.execute("UPDATE parts SET begun = 1 WHERE job = ? AND number = ? AND NOT skipped",
+                                (job.id, number)).rowcount > 0
+
+    def postpone_part(self, job: Job, number: int, ready_at: float) -> None:
+        self._db.execute("UPDATE parts SET ready_at = ?, attempts = attempts + 1 WHERE job = ? AND number = ?",
+                         (ready_at, job.id, number))
+
+    def stop_parts(self, job: Job, now: float, reason: str, failed: int | None = None) -> None:
+        """No other part is begun. Those that have begun go on, except the ``failed`` one."""
+        with self._transaction():
+            self._db.execute("UPDATE parts SET skipped = 1 WHERE job = ? AND data IS NULL AND (NOT begun OR number IS ?)",
+                             (job.id, failed))
+            self._db.execute("UPDATE whole_reviews SET ended = ? WHERE job = ? AND ended = ''", (reason, job.id))
+            self._db.execute("UPDATE jobs SET ready_at = ? WHERE id = ? AND state IN ('waiting', 'batch')", (now, job.id))
+            if failed is not None:
+                self._drop_conversations(job, failed)
+
+    def _drop_conversations(self, job: Job, part: int | None = None) -> None:
+        """Of one part or of all. A batch that still runs is taken back, and its cost counts."""
+        chosen = "job = ? AND part = COALESCE(?, part)"
+        self._db.execute("INSERT OR IGNORE INTO cancelled_batches SELECT json_extract(data, '$.batch'), job "  # noqa: S608 (fixed texts only)
+                         f"FROM conversations WHERE {chosen} AND json_extract(data, '$.batch') != ''", (job.id, part))
+        self._db.execute(f"DELETE FROM conversations WHERE {chosen}", (job.id, part))  # noqa: S608 (fixed texts only)
+        self._db.execute(f"DELETE FROM answers WHERE {chosen}", (job.id, part))  # noqa: S608 (fixed texts only)
+
+    def give_up_parts(self, job: Job) -> None:
+        """Whatever has begun in batches gets no result any more."""
+        with self._transaction():
+            self._drop_conversations(job)
 
     def _job(self, condition: str, *values: object) -> Job | None:
         row = self._db.execute(f"SELECT * FROM jobs {condition}", values).fetchone()  # noqa: S608 (fixed texts only)
@@ -588,23 +662,31 @@ class Store:
         return begun
 
     def reserved(self) -> float:
-        """Dollars that the reviews in batches will probably still cost."""
-        return self._db.execute(
-            "SELECT TOTAL(MAX(0, estimate - (SELECT TOTAL(dollars) FROM spending WHERE job = jobs.id))) "
-            "FROM jobs WHERE state = 'batch'").fetchone()[0]
+        """Dollars that the reviews in batches will probably still cost.
 
-    def conversation(self, job: Job) -> str | None:
-        row = self._db.execute("SELECT data FROM conversations WHERE job = ?", (job.id,)).fetchone()
+        Of a whole repository, only the parts that have begun count, as the limits are checked again before the others.
+        """
+        pulls = self._db.execute(
+            "SELECT TOTAL(MAX(0, estimate - (SELECT TOTAL(dollars) FROM spending WHERE job = jobs.id))) "
+            "FROM jobs WHERE state = 'batch' AND number > 0").fetchone()[0]
+        return pulls + self._db.execute(
+            "SELECT TOTAL(estimate * lines / (SELECT SUM(lines) FROM parts WHERE job = jobs.id)) FROM parts "
+            "JOIN jobs ON jobs.id = parts.job WHERE begun AND data IS NULL AND NOT skipped "
+            "AND state IN ('batch', 'running')").fetchone()[0]
+
+    def conversation(self, job: Job, part: int = 0) -> str | None:
+        row = self._db.execute("SELECT data FROM conversations WHERE job = ? AND part = ?", (job.id, part)).fetchone()
         return row and row["data"]
 
-    def keep_conversation(self, job: Job, data: str | None) -> None:
+    def keep_conversation(self, job: Job, data: str | None, part: int = 0) -> None:
         if data is None:
-            self._db.execute("DELETE FROM conversations WHERE job = ?", (job.id,))
+            self._db.execute("DELETE FROM conversations WHERE job = ? AND part = ?", (job.id, part))
         else:
-            self._db.execute("INSERT OR REPLACE INTO conversations VALUES (?, ?)", (job.id, data))
+            self._db.execute("INSERT OR REPLACE INTO conversations VALUES (?, ?, ?)", (job.id, part, data))
 
-    def answer(self, job: Job, step: int) -> Answer | None:
-        row = self._db.execute("SELECT data, usage FROM answers WHERE job = ? AND step = ?", (job.id, step)).fetchone()
+    def answer(self, job: Job, step: int, part: int = 0) -> Answer | None:
+        row = self._db.execute("SELECT data, usage FROM answers WHERE job = ? AND part = ? AND step = ?",
+                               (job.id, part, step)).fetchone()
         return Answer(json.loads(row["data"]), Usage(**json.loads(row["usage"]))) if row else None
 
     def add_cancelled(self, job: Job, batch: str) -> None:
@@ -618,11 +700,11 @@ class Store:
     def remove_cancelled(self, batch: str) -> None:
         self._db.execute("DELETE FROM cancelled_batches WHERE id = ?", (batch,))
 
-    def keep_answer(self, job: Job, step: int, answer: Answer) -> None:
+    def keep_answer(self, job: Job, step: int, answer: Answer, part: int = 0) -> None:
         with self._transaction():
-            self._db.execute("INSERT OR REPLACE INTO answers VALUES (?, ?, ?, ?)",
-                             (job.id, step, json.dumps(answer.data), json.dumps(vars(answer.usage))))
-            self.keep_conversation(job, None)
+            self._db.execute("INSERT OR REPLACE INTO answers VALUES (?, ?, ?, ?, ?)",
+                             (job.id, part, step, json.dumps(answer.data), json.dumps(vars(answer.usage))))
+            self.keep_conversation(job, None, part)
 
     def spend(self, job: Job, model: str, usage: Usage, now: float) -> None:
         self._db.execute("INSERT INTO spending VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (
