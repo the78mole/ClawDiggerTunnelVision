@@ -202,7 +202,8 @@ class Service:
         @relation(REV-002, PROP-040, scope=function)
         """
         for repository in self._settings.repositories:
-            self._look(repository, self._clock() >= self._look_at.get(repository, 0))
+            paused = self._control.paused_since(repository) is not None  # no webhook tells the end of a pause
+            self._look(repository, paused or self._clock() >= self._look_at.get(repository, 0))
         self._store.sign_of_life("poll", self._clock())
 
     def wake(self) -> None:
@@ -219,13 +220,13 @@ class Service:
                 self._told_wake = True
                 continue
             if named:
-                self._look(repository)
                 self._woken_at[repository] = self._clock()
                 # The regular look comes once more soon, in case the lists of GitHub were older than the webhook.
-                self._look_at.pop(repository, None)
+                self._look(repository, again=True)
 
-    def _look(self, repository: str, ask: bool = True) -> None:
-        """Without ``ask``, only the checks follow the queue."""
+    def _look(self, repository: str, ask: bool = True, again: bool = False) -> None:
+        """Without ``ask``, only the checks follow the queue. With ``again``, the next look comes at the usual pace."""
+        wait_until = self._look_at.pop(repository, None)  # after any failure, the next round asks again
         try:
             pulls, settled = self._poll(repository) if ask else ([], False)
             if repository in self._settings.publish:
@@ -235,12 +236,11 @@ class Service:
                 self._follow(repository, pulls)
         except (PlatformError, KeyError, TypeError) as error:
             log.error("%s: %s", repository, error if isinstance(error, PlatformError) else repr(error))
-            self._look_at.pop(repository, None)
             return
-        if settled and self._clock() - self._woken_at.get(repository, -math.inf) < WEBHOOKS_TRUSTED:
+        if not ask and wait_until is not None:
+            self._look_at[repository] = wait_until
+        elif settled and not again and self._clock() - self._woken_at.get(repository, -math.inf) < WEBHOOKS_TRUSTED:
             self._look_at[repository] = self._clock() + FALLBACK_POLL
-        elif ask:
-            self._look_at.pop(repository, None)
 
     def _poll(self, repository: str) -> tuple[list[Pull], bool]:
         """Gives the open pull requests, and whether nothing is left that only another look finds."""
@@ -257,7 +257,7 @@ class Service:
         for job in self._store.drop_waiting(repository, [pull.number for pull in pulls], CLOSED):
             log.info("%s#%d: job %d skipped, %s", repository, job.number, job.id, CLOSED)
         paused = self._control.paused_since(repository) is not None
-        settled = not paused  # no webhook tells the end of a pause
+        settled = not paused
         for pull in pulls:
             latest = self._store.latest_job(repository, pull.number)
             if latest and latest.head != pull.head and latest.state in ("running", "batch"):

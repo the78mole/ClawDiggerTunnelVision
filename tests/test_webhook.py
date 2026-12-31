@@ -7,8 +7,12 @@ from __future__ import annotations
 
 import http.client
 import json
+import socket
+import sqlite3
 import threading
+import time
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -183,7 +187,6 @@ def test_what_no_webhook_tells_keeps_the_usual_pace(woken: Woken) -> None:
     control = woken.settings.control
     control.mkdir()
     (control / "pause-a%2Fb").touch()
-    woken.minutes(10)
     assert woken.minutes(10) == 10  # the end of a pause
     (control / "pause-a%2Fb").unlink()
     woken.minutes(1)
@@ -215,6 +218,53 @@ def test_failed_look_is_repeated_soon(woken: Woken) -> None:
     woken.service.wake()
     woken.github.open_pulls = ask  # type: ignore[method-assign]
     assert woken.minutes(1) == 1
+
+
+def test_failure_between_two_looks(woken: Woken, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Between them only the checks follow. A failure there also brings back the usual pace for one look."""
+    woken.mailbox.name("a/b")
+    woken.service.wake()
+    woken.minutes(1)
+    assert woken.minutes(2) == 0
+
+    def fails(_repository: str) -> None:
+        raise PlatformError("down", 502)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(woken.service, "_show_checks", fails)
+        patch.setattr(woken.service, "_settings", replace(woken.settings, publish=("a/b",)))
+        assert woken.minutes(1) == 0
+    assert woken.minutes(1) == 1
+
+
+def test_unexpected_failure_after_a_webhook(woken: Woken, monkeypatch: pytest.MonkeyPatch) -> None:
+    woken.mailbox.name("a/b")
+    woken.service.wake()
+    woken.minutes(1)
+
+    def locked(*_args: object) -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    woken.mailbox.name("a/b")
+    with monkeypatch.context() as patch:
+        patch.setattr(woken.service, "_poll", locked)
+        with pytest.raises(sqlite3.OperationalError):
+            woken.service.wake()
+    assert woken.minutes(1) == 1
+
+
+def test_only_a_few_bodies_at_once(receiver: Receiver, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(webhook, "_PATIENCE", 0.2)
+    slow = []
+    for _ in range(webhook._PARALLEL):
+        slow.append(socket.create_connection(("127.0.0.1", receiver.server.server_port)))
+        slow[-1].sendall(b"POST /webhook HTTP/1.1\r\nContent-Length: 9\r\nX-Hub-Signature-256: x\r\n\r\n")
+    time.sleep(0.3)
+    assert receiver.send(event()) == 503
+    for connection in slow:
+        connection.close()
+    time.sleep(0.3)
+    assert receiver.send(event()) == 202
 
 
 def test_review_after_a_webhook(woken: Woken) -> None:

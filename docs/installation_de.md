@@ -252,7 +252,8 @@ CLAWDIGGER_WEBHOOK_PORT=8081
 ```
 
 Hast du ClawDigger installiert, bevor es Webhooks gab, übernimm `compose.yml` noch einmal:
-Empfänger und Dienst schreiben beide in das Volume `wake`. Danach `docker compose up -d`.
+Empfänger und Dienst schreiben beide in das Volume `wake`. Danach
+`docker compose pull && docker compose up -d`.
 
 **2. Reverse Proxy.** Er soll nur `POST /webhook` an diesen Port durchlassen. **Gib nie den Port
 der Webseite nach außen frei**, sie hat keine Anmeldung. Für Nginx Proxy Manager:

@@ -13,6 +13,7 @@ import hmac
 import json
 import logging
 import re
+import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -28,6 +29,10 @@ PATH = "/webhook"
 MAX_BODY = 5 * 1024 * 1024
 
 _MIN_SECRET = 32
+
+#: Bodies that are in memory at the same time, and seconds that another request waits for its turn.
+_PARALLEL = 8
+_PATIENCE = 5
 
 #: What can give the service something to do. All other events and actions are ignored.
 _ACTIONS = {
@@ -67,6 +72,7 @@ def server(settings: Settings, secret: str, address: tuple[str, int]) -> Threadi
         raise SettingsError(f"the secret of the webhook needs at least {_MIN_SECRET} characters")
     key = secret.encode()
     wake = Wake(settings.wake)
+    turns = threading.BoundedSemaphore(_PARALLEL)
     names = {name.lower(): name for name in settings.repositories}
 
     class Handler(BaseHTTPRequestHandler):
@@ -82,9 +88,18 @@ def server(settings: Settings, secret: str, address: tuple[str, int]) -> Threadi
             if int(length) > MAX_BODY:
                 log.warning("webhook refused: more than %d bytes", MAX_BODY)
                 return self._send(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            if not turns.acquire(timeout=_PATIENCE):
+                log.warning("webhook refused: too many at once")
+                return self._send(HTTPStatus.SERVICE_UNAVAILABLE)
+            try:
+                return self._receive(int(length))
+            finally:
+                turns.release()
+
+        def _receive(self, length: int) -> None:
             signature = self.headers.get("X-Hub-Signature-256", "")
             # A request without a signature is refused before anything is read.
-            body = self.rfile.read(int(length)) if signature else b""
+            body = self.rfile.read(length) if signature else b""
             if not is_signed(key, body, signature):
                 log.warning("webhook refused: %s signature", "wrong" if signature else "no")
                 return self._send(HTTPStatus.UNAUTHORIZED)
