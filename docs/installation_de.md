@@ -151,7 +151,10 @@ auch bei den Checks seines Commits, unter dem Namen `ClawDigger`: erst wartend, 
 Ende mit dem Ergebnis und der Zahl der offenen Befunde. So siehst du schon vor dem Review, dass
 der Dienst arbeitet. Der Zustand folgt innerhalb einer Minute. Ein wartendes Review zeigt, in wie
 vielen Minuten es startet, oder wie lange es schon wartet, wenn andere zuerst an der Reihe sind. Ein
-Push lässt die Zeit neu beginnen. Ein laufendes Review listet seine Schritte auf und zeigt, bei
+Push lässt die Zeit neu beginnen. Sofort startest du es mit `@clawdigger review` oder mit *Jetzt
+starten* auf der [Webseite](#webseite). Ist `web.address` eingetragen, verlinkt der Check auf diesen
+Knopf, solange das Review wartet. Diese Adresse sieht dann jeder, der den Check sieht. GitHub
+selbst zeigt Knöpfe nur in fertigen Checks. Ein laufendes Review listet seine Schritte auf und zeigt, bei
 welchem es ist. Dazu kommen die Titel der bisher gefundenen Kandidaten. Die Gegenprüfung
 verwirft einige davon. Danach und auch am Ende zeigt der Eintrag, welche.
 
@@ -318,8 +321,8 @@ CLAWDIGGER_WEB_PORT=8080
 Nach `docker compose up -d` steht die Seite unter `http://192.168.1.20:8080`.
 
 **Als Vorgabe gibt es keine Anmeldung:** Wer diese Adresse erreicht, liest die Befunde, auch
-die aus privaten Repositories, kann Repositories pausieren und
-[Reviews ganzer Repositorys](#review-eines-ganzen-repositorys) starten, die bis zu deinen
+die aus privaten Repositories, kann Repositories pausieren, wartende
+Reviews sofort starten und [Reviews ganzer Repositorys](#review-eines-ganzen-repositorys) starten, die bis zu deinen
 Limits Geld kosten. Schalte die [Anmeldung](#anmeldung-auf-der-webseite) ein, und trage trotzdem
 nie eine Adresse ein, die im Internet offen ist. Die Seite läuft in einem eigenen Container ohne
 die Schlüssel des Dienstes, der die Datenbank nur lesen kann.
@@ -331,7 +334,12 @@ der Container GitHub höchstens alle sechs Stunden; ohne Zugang zum Internet feh
 Befehle wie oft liefen, wer sie ausgelöst hat, mit welchen Modellen und zu welchen Kosten.
 Reviews, die angefordert wurden, bevor das festgehalten wurde, stehen dort als *nicht
 festgehalten*.
-Dort kannst du ein Repository auch **pausieren**:
+
+*Jetzt starten* in der Warteschlange startet ein wartendes Review sofort. Es macht dasselbe wie
+`@clawdigger review`: Die Limits gelten weiter, und ein Review in der Batch API läuft ohne sie
+weiter, zum vollen Preis.
+
+Unter *Details* kannst du ein Repository auch **pausieren**:
 
 - Neues wird nicht geprüft. Ein begonnenes Review läuft noch zu Ende und wird geschrieben.
 - Ein neuer Pull Request bekommt einmal einen Kommentar, der das sagt, ebenso jeder Befehl.

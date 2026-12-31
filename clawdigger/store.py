@@ -18,6 +18,9 @@ from clawdigger.commands import Command
 from clawdigger.provider import Answer, Usage
 from clawdigger.review import Progress
 
+#: In the place of a person, if somebody without a sign-in pressed a button there. No account can have this name.
+WEB_PAGE = "web page"
+
 #: Begins the hidden first line of an answer.
 NOTE_MARK = "<!-- clawdigger:note:"
 
@@ -743,7 +746,7 @@ class Store:
         Those that ended without one stay without it, or an update of the service would add many old ones.
         """
         return self._db.execute(
-            "SELECT jobs.id, number, head, jobs.state, jobs.reason, jobs.attempts, jobs.ready_at, "
+            "SELECT jobs.id, number, head, deep, jobs.state, jobs.reason, jobs.attempts, jobs.ready_at, "
             "posts.state AS post, verdict, pending, run, shown, progress.data AS progress FROM jobs LEFT JOIN progress ON progress.job = jobs.id LEFT JOIN posts ON posts.job = jobs.id LEFT JOIN checks ON checks.job = jobs.id "
             "WHERE repository = ? AND number > 0 AND (run > 0 OR run IS NULL AND (jobs.state IN ('waiting', 'running', 'batch') "
             "OR jobs.state = 'done' AND posts.state = 'waiting' AND verdict = '')) ORDER BY jobs.id",

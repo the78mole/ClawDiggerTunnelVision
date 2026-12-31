@@ -2,7 +2,7 @@
 
 A folder of its own with small files, so the web page needs no write access to the database.
 
-@relation(REV-049, REV-052, REV-058, PROP-016, PROP-042, scope=file)
+@relation(REV-049, REV-052, REV-058, REV-072, PROP-016, PROP-042, scope=file)
 """
 
 from __future__ import annotations
@@ -61,6 +61,27 @@ class Control:
 
     def finish_order(self, repository: str) -> None:
         self._order(repository).unlink(missing_ok=True)
+
+    # Reviews that wait and should start now: one file per job with the name of the person ---
+
+    def start(self, job: int, person: str) -> None:
+        """The service never sees half of it. Without a sign-in, ``person`` is empty."""
+        new = self._folder / f"new-start-{job}"
+        new.write_text(person, encoding="utf-8")
+        os.replace(new, self._folder / f"start-{job}")
+
+    def starts(self) -> dict[int, str]:
+        """The jobs that the service has not started yet, and who wants that."""
+        found = {}
+        for path in self._folder.glob("start-*"):
+            number = path.name.removeprefix("start-")
+            if number.isdecimal():
+                with contextlib.suppress(FileNotFoundError):  # the service has just carried it out
+                    found[int(number)] = path.read_text(encoding="utf-8", errors="replace")
+        return found
+
+    def finish_start(self, job: int) -> None:
+        (self._folder / f"start-{job}").unlink(missing_ok=True)
 
     # Accounts: for each name of the settings the number of the account that first used it here ---
     #

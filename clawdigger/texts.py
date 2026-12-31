@@ -65,7 +65,7 @@ _GERMAN = {
         "Schreib ihn nach dem Ende der Pause noch einmal.",
     "The review has been waiting for {}": "Das Review wartet seit {}",
     "The review starts in about {}": "Das Review startet in etwa {}", "Next attempt in about {}": "Nächster Versuch in etwa {}",
-    "It starts by itself.": "Es startet von selbst.",
+    "It starts by itself.": "Es startet von selbst.", "`{}` starts it at once.": "`{}` startet es sofort.",
     "An attempt failed. The next one starts by itself.": "Ein Versuch ist fehlgeschlagen. Der nächste startet von selbst.",
     "Step {} of {}: {}": "Schritt {} von {}: {}",
     "Search for errors": "Fehlersuche", "Search line by line": "Suche Zeile für Zeile",

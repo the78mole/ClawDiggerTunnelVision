@@ -35,7 +35,8 @@ repositories:
 #   names: []
 #   # Without sign_in, everybody who reaches the page can use it. GitHub, a password or both,
 #   # see docs/installation.md:
-#   # address: https://clawdigger.example.com   # as in the browser, needed for GitHub
+#   # address: https://clawdigger.example.com   # as in the browser, needed for GitHub.
+#   #                                         # A waiting check on GitHub links to it
 #   # sign_in:
 #   #   github:
 #   #     client_id: Iv23...                    # of your GitHub App

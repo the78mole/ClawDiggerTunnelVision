@@ -59,7 +59,7 @@ from clawdigger.settings import (
     for_repository,
 )
 from clawdigger.snapshot import Snapshot, SnapshotError
-from clawdigger.store import NOTE_MARK, Job, Store
+from clawdigger.store import NOTE_MARK, WEB_PAGE, Job, Store
 from clawdigger.texts import Texts, translate
 from clawdigger.wake import Wake
 
@@ -483,6 +483,33 @@ class Service:
                                     deep=order == "deep")
             self._control.finish_order(repository)
 
+    def starts(self) -> None:
+        """Starts the waiting reviews for which a person has pressed the button on the web page.
+
+        This does the same as the command ``review``, so the limits hold here, too.
+
+        @relation(REV-072, scope=function)
+        """
+        if not self._control.possible:  # as for orders: it would be carried out again and again
+            return
+        for number, person in sorted(self._control.starts().items()):
+            self._control.finish_start(number)  # first, or an error would repeat it every few seconds
+            job = self._store.job(number)
+            if (job is None or not job.number or job.state not in ("waiting", "batch")
+                    or job.repository not in self._settings.repositories
+                    or self._control.paused_since(job.repository) is not None):
+                log.info("job %d is not started from the web page, because it does not wait any more or is paused", number)
+                continue
+            log.info("%s#%d: job %d is started from the web page", job.repository, job.number, number)
+            by = -number  # in the place of a comment, whose numbers are positive
+            try:
+                self.request(job.repository, job.number, force=False, deep=job.deep, comment=by)
+            except (PlatformError, KeyError, TypeError) as error:
+                log.error("%s#%d: not started: %s", job.repository, job.number, error)
+                continue
+            self._store.finish_command(by, job.repository, job.number, "", self._clock(),
+                                       str(commands.Command("review", job.deep)), person or WEB_PAGE)
+
     def _carry_out(self, repository: str, order: str) -> None:
         now = self._clock()
         job = self._store.open_whole(repository)
@@ -630,11 +657,15 @@ class Service:
             # What is finished keeps its language, or a new setting would write all old entries again.
             language = before.get("language", "English") if before.get("status") == "completed" else (
                 self._language(repository))
-            wanted = publish.check(dict(row), self._texts(language), self._clock())
+            slug = self._platform.own_name().removesuffix("[bot]")
+            command = str(commands.Command("review", bool(row["deep"])))
+            wanted = publish.check(dict(row), self._texts(language), self._clock(), f"@{slug} {command}")
             shown = json.dumps(vars(wanted) | {"language": language}) if wanted else ""
             if wanted is None or json.loads(shown) == {"language": language} | before:
                 continue
             address = f"{self._settings.url}/{repository}/pull/{row['number']}"
+            if self._settings.web_address and row["state"] in ("waiting", "batch"):
+                address = f"{self._settings.web_address}/jobs/{row['id']}"  # there it can be started at once
             try:
                 run = self._platform.show_check(repository, row["head"], row["id"], row["run"], address, wanted)
             except PlatformError as error:
@@ -1111,6 +1142,10 @@ def serve(settings: Settings, platform: Platform, provider: NewProvider, stop: t
                 service.orders()
             except Exception:
                 log.exception("the orders from the web page are not readable")
+            try:
+                service.starts()
+            except Exception:
+                log.exception("the starts from the web page are not readable")
             try:
                 service.wake()
             except Exception:

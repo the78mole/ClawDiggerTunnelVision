@@ -2,11 +2,11 @@
 
 It runs in a process of its own that has no keys and no write access to the
 database, only the secret with which people sign in through GitHub. It can only
-pause a repository and order a review of all of it, which the service then
-carries out. Titles and findings contain text of strangers, so
+pause a repository, order a review of all of it and start a waiting review, which
+the service then carries out. Titles and findings contain text of strangers, so
 everything goes through ``_e`` and the page allows no scripts.
 
-@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from clawdigger.github import Send, send
 from clawdigger.publish import confidential
 from clawdigger.settings import Settings
 from clawdigger.signin import SignIn, SignInError
-from clawdigger.store import Job, Store, StoreError
+from clawdigger.store import WEB_PAGE, Job, Store, StoreError
 
 log = logging.getLogger("clawdigger")
 
@@ -98,6 +98,7 @@ _GERMAN = {
     "Whole repository": "Ganzes Repository", "{}, whole repository": "{}, ganzes Repository", "web page": "Webseite",
     "whole repository": "ganzes Repository", "whole repository, deep": "ganzes Repository, deep",
     "Standard": "Standard", "Deep": "Deep", "Start": "Starten", "Do not start": "Nicht starten", "Stop": "Beenden",
+    "Start now": "Jetzt starten",
     "offered": "nicht bestätigt", "Parts": "Teile", "Not reviewed, too large": "Nicht geprüft, zu groß",
     "Reviews all files as they are now. First you see what it will probably cost, and it only starts when you confirm "
     "that.":
@@ -232,7 +233,7 @@ class Page(Frame):
             parts += [self._life(), self._paused(), f"<h2>{self._t('Limits')}</h2>", self._limits(),
                       f"<h2>{self._t('Queue')}</h2>", self._queue()]
         parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before, "/")]
-        return self.html(self._t("Overview"), "".join(parts), refresh=60 if before is None else 0)
+        return self.html(self._t("Overview"), "".join(parts), refresh=0 if before is not None else 5 if self._control.starts() else 60)
 
     def _life(self) -> str:
         last = self._store.last_sign_of_life("poll")
@@ -266,10 +267,23 @@ class Page(Frame):
         for job in self._store.queue():
             when = self._t("from {}", self._time(job.ready_at)) if job.state == "waiting" else ""
             rows.append([self._pull(job.id, job.repository, job.number, job.title), self._t(job.state),
-                         " · ".join(filter(None, (when, _e(job.reason))))])
+                         " · ".join(filter(None, (when, _e(job.reason)))) + self._start(job)])
         if not rows:
             return f'<p class="quiet">{self._t("Nothing is waiting.")}</p>'
         return self._table(("Pull request", "State", "Next step"), rows)
+
+    def _start(self, job: Job) -> str:
+        """The button for a review that began to wait by itself. For one that a person asked for, it would change nothing.
+
+        @relation(REV-072, scope=function)
+        """
+        waits = job.state == "batch" or (job.state == "waiting" and job.ready_at > self._now)
+        if (not waits or job.requested or not job.number or job.repository not in self._settings.repositories
+                or not self._control.possible or self._control.paused_since(job.repository) is not None):
+            return ""
+        if job.id in self._control.starts():
+            return f'<p class="quiet">{self._t("The service has not taken the order yet.")}</p>'
+        return f'<form class="switch" method="post" action="/jobs/{job.id}">{self._button("start", "Start now")}</form>'
 
     def _reviews(self, before: int | None, address: str, repository: str | None = None) -> str:
         found = self._store.finished(PAGE + 1, before, repository)
@@ -423,7 +437,7 @@ class Page(Frame):
         rows = []
         for (command, author), (runs, models) in sorted(
                 groups.items(), key=lambda group: (-sum(cost for _, cost in group[1][1].values()), group[0])):
-            who = _e(author) or self._t("ClawDigger" if not command else "web page" if command in known else "not recorded")
+            who = (self._t(author) if author == WEB_PAGE else _e(author)) or self._t("ClawDigger" if not command else "web page" if command in known else "not recorded")
             used = [f'<span class="line">{_e(model)}: {self._number(count)} ×, {self._dollars(cost)}</span>'
                     for model, (count, cost) in sorted(models.items(), key=lambda item: -item[1][1])]
             rows.append([known.get(command) or f"<code>{_e(command)}</code>", who,
@@ -447,7 +461,8 @@ class Page(Frame):
         review = self._store.review(number)
         if review is None:
             reason = f": {_e(job.reason)}" if job.reason else ""
-            parts.append(f"<p>{self._t(job.state)}{reason}</p>")
+            when = f" {self._t('from {}', self._time(job.ready_at))}" if job.state == "waiting" else ""
+            parts.append(f"<p>{self._t(job.state)}{when}{reason}</p>{self._start(job)}")
             return self.html(name, "".join(parts), refresh=60 if job.state in ("waiting", "running", "batch") else 0)
         data = json.loads(review["data"])
         usage = data["usage"]
@@ -677,9 +692,10 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             return known
 
         def do_POST(self) -> None:
-            """Signs in or out, pauses a repository, ends the pause, or orders something for the review of all of it.
+            """Signs in or out, pauses a repository, ends the pause, orders something for the review of all of it, or
+            starts a review that waits.
 
-            @relation(REV-049, REV-050, REV-052, scope=function)
+            @relation(REV-049, REV-050, REV-052, REV-072, scope=function)
             """
             if not self._is_known():
                 return None
@@ -695,10 +711,13 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                 ways.end(self._cookie(signin.SESSION))
                 return self._go("/")
             name = pages.get(self.path)
-            if name is None:
+            job = re.fullmatch(r"/jobs/([0-9]{1,15})", self.path)
+            if name is None and job is None:
                 return self._send(HTTPStatus.NOT_FOUND, "This page does not exist.", "text/plain")
             length = self.headers.get("Content-Length", "")
             body = self.rfile.read(int(length)) if re.fullmatch(r"[0-9]{1,3}", length) else b""
+            if job:
+                return self._start(int(job[1]), body, person)
             action = re.fullmatch(rb"action=(pause|end|standard|deep|(start|stop)-([0-9]{1,15}))", body)
             if action is None:
                 return self._send(HTTPStatus.BAD_REQUEST, "Unknown action.", "text/plain")
@@ -715,6 +734,17 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                                   "text/plain")
             log.info("%s: %s%s", name, signin.in_one_line(action[1].decode()), f" by {person}" if person else "")
             return self._go(self.path)
+
+        def _start(self, job: int, body: bytes, person: str) -> None:
+            if body != b"action=start":
+                return self._send(HTTPStatus.BAD_REQUEST, "Unknown action.", "text/plain")
+            try:
+                control.start(job, person)
+            except OSError as error:
+                log.error("job %d: %s", job, error)
+                return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "This could not be saved. See the log.", "text/plain")
+            log.info("job %d: start%s", job, f" by {person}" if person else "")
+            return self._go("/")  # the queue, because a new job may replace this one
 
         def _cookie(self, name: str) -> str:
             return signin.from_cookies(self.headers.get("Cookie", ""), name)

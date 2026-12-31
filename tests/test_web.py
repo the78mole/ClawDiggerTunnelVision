@@ -1,6 +1,6 @@
 """The web page: what it shows, and that it changes nothing but pauses and orders.
 
-@relation(REV-040, REV-048, REV-049, REV-052, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-052, REV-072, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
@@ -370,6 +370,49 @@ def test_result_of_a_whole_repository(site: Site) -> None:
 @pytest.mark.parametrize("body", ["action=start-", "action=start-x", "action=start 1", "action=pause&x=1", "action=deep\n"])
 def test_orders_that_are_refused(site: Site, body: str) -> None:
     assert site.send(body) == 400
+    assert os.listdir(site.control) == []
+
+
+# Waiting reviews ----------------------------------------------------------------
+
+
+def test_waiting_review_is_started(site: Site) -> None:
+    button = '<form class="switch" method="post" action="/jobs/{}"><button name="action" value="start">Start now<'
+    job = site.job(1)
+    for path in ("/", f"/jobs/{job.id}"):
+        assert button.format(job.id) in site.get(path)[1]
+    assert "Jetzt starten" in site.get(language="de")[1]
+    assert site.send("action=start", f"/jobs/{job.id}") == 303
+    assert site.headers["Location"] == "/"
+    assert os.listdir(site.control) == [f"start-{job.id}"]
+    _, page = site.get()
+    assert "The service has not taken the order yet." in page
+    assert 'content="5"' in page
+    assert "Start now" not in page
+    site.store.finish_command(-job.id, "a/b", 1, "", NOW, "review", "web page")
+    assert "Webseite" in site.get("/repositories/a/b", "de")[1]
+
+
+def test_reviews_without_the_button(site: Site) -> None:
+    site.job(1, requested=True)
+    site.job(2, ready_at=NOW - 1)  # only others are first
+    done = site.job(3, "skipped")
+    assert "Start now" not in site.get()[1] + site.get(f"/jobs/{done.id}")[1]
+    site.job(4)
+    assert "Start now" in site.get()[1]
+    site.send("action=pause")
+    assert "Start now" not in site.get()[1]
+    site.send("action=end")
+    site.control.rmdir()
+    assert "Start now" not in site.get()[1]
+    assert site.send("action=start", "/jobs/4") == 500
+
+
+@pytest.mark.parametrize(("change", "status"), [
+    ({"Origin": "http://evil.example"}, 403), ({"body": "action=pause"}, 400), ({"path": "/jobs/x"}, 404),
+    ({"path": "/jobs/1?x"}, 404), ({"path": "/jobs/../1"}, 404)])
+def test_starts_that_are_refused(site: Site, change: dict[str, str], status: int) -> None:
+    assert site.send(**{"body": "action=start", "path": "/jobs/1"} | change) == status
     assert os.listdir(site.control) == []
 
 

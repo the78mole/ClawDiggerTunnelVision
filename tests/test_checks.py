@@ -17,6 +17,7 @@ from test_service import NONE, World
 from clawdigger import publish
 from clawdigger.github import GitHub
 from clawdigger.platform import Check, PlatformError
+from clawdigger.control import Control
 from clawdigger.review import Progress
 from clawdigger.texts import Texts
 
@@ -36,7 +37,7 @@ class Checks(Board):
         self.calls += 1
         if self.refuse:
             raise self.refuse.pop(0)
-        assert address.startswith("https://github.com/a/b/pull/")
+        self.address = address
         if run is None:
             self.runs.append((head, job, check))
             return len(self.runs)
@@ -60,7 +61,8 @@ def checks(world: World) -> Checks:
 def test_from_the_queue_to_the_result(world: World, checks: Checks) -> None:
     head = world.push(1, {"b.py": "a = 1\nb = 2\n"})
     world.service.poll()
-    assert checks.runs == [(head, 1, Check("queued", "", "The review starts in about 5 min", "It starts by itself."))]
+    assert checks.runs == [(head, 1, Check("queued", "", "The review starts in about 5 min",
+                                             "It starts by itself. `@digger review` starts it at once."))]
     job = world.store.next_job(world.now + 3600)
     assert job is not None
     world.service.poll()
@@ -135,10 +137,10 @@ def test_refused_commit_and_failure_of_the_platform(world: World, checks: Checks
 def test_states(row: dict[str, Any], expected: tuple[str, str, str]) -> None:
     empty = {"state": "done", "reason": "", "attempts": 0, "progress": None, "ready_at": 0, "post": None, "verdict": "",
              "pending": 0}
-    check = publish.check(empty | row, Texts("English"), 60)
+    check = publish.check(empty | row, Texts("English"), 60, "@x review")
     assert check is not None
     assert (check.status, check.conclusion, check.summary) == expected
-    assert publish.check(empty, Texts("English"), 60) is None
+    assert publish.check(empty, Texts("English"), 60, "@x review") is None
 
 
 @pytest.mark.parametrize(("row", "title"), [
@@ -152,7 +154,7 @@ def test_states(row: dict[str, Any], expected: tuple[str, str, str]) -> None:
 ])
 def test_time_of_waiting(row: dict[str, Any], title: str) -> None:
     waiting = {"state": "waiting", "reason": "", "attempts": 0, "progress": None, "post": None, "verdict": "", "pending": 0}
-    check = publish.check(waiting | row, Texts("English"), 1000)
+    check = publish.check(waiting | row, Texts("English"), 1000, "@x review")
     assert check is not None
     assert check.title == title
 
@@ -166,6 +168,60 @@ def test_time_of_waiting_is_brought_up_to_date(world: World, checks: Checks) -> 
         world.now += seconds
         world.service.poll()
         assert (checks.states()[0][3], checks.calls) == (title, calls)
+
+
+def test_waiting_check_links_to_the_button(tmp_path: Path) -> None:
+    """@relation(REV-072, scope=function)"""
+    world = World(tmp_path, "publish: [a/b]\nweb: {address: 'https://digger.lan'}\n")
+    checks = Checks(world)
+    world.push(1, {"b.py": "a = 1\n"})
+    world.service.poll()
+    assert checks.address == "https://digger.lan/jobs/1"
+    assert world.store.next_job(world.now + 3600)
+    world.service.poll()
+    assert checks.address == "https://github.com/a/b/pull/1"
+
+
+def test_start_from_the_web_page(world: World, checks: Checks) -> None:
+    """@relation(REV-072, scope=function)"""
+    control = Control(world.settings.control)
+    world.settings.control.mkdir()
+    world.push(1, {"b.py": "a = 1\n"})
+    world.service.poll()
+    control.start(1, "mole")
+    control.start(99, "")
+    control.pause("a/b")
+    world.service.starts()
+    assert (world.states(), control.starts()) == ([(1, "waiting")], {})  # paused, and there is no job 99
+    control.end_pause("a/b")
+    control.start(1, "")
+    world.service.starts()
+    assert (world.states(), control.starts()) == ([(1, "superseded"), (1, "waiting")], {})
+    world.answers = [NONE, NONE, NONE, GUIDE]
+    while world.service.work():  # without any time in between
+        pass
+    assert world.states() == [(1, "superseded"), (1, "done")]
+    assert {(run.command, run.author) for run in world.store.runs("a/b")} == {("review", "web page")}
+    control.start(2, "mole")  # from a page that is out of date
+    world.service.starts()
+    assert len(world.states()) == 2
+
+
+def test_start_from_the_web_page_that_fails(world: World, checks: Checks) -> None:
+    """@relation(REV-072, scope=function)"""
+    control = Control(world.settings.control)
+    world.settings.control.mkdir()
+    world.push(1, {"b.py": "a = 1\n"})
+    world.service.poll()
+    github: Any = world.github
+
+    def fail(*_given: Any) -> None:
+        raise PlatformError("down", 502)
+
+    github.pull = fail
+    control.start(1, "mole")
+    world.service.starts()
+    assert (world.states(), control.starts(), world.store.runs("a/b")) == ([(1, "waiting")], {}, [])
 
 
 def test_github(key: str) -> None:  # noqa: F811
@@ -226,7 +282,7 @@ def test_progress_while_the_result_is_written() -> None:
     """@relation(REV-056, scope=function)"""
     row = {"state": "done", "reason": "", "attempts": 0, "ready_at": 0, "post": "waiting", "verdict": "", "pending": 0,
            "progress": '{"steps": ["Counter-check", "Write the guide and the result"], "done": 1, "found": [], "dropped": ["A"], "decided": true}'}
-    check = publish.check(row, Texts("German"), 60)
+    check = publish.check(row, Texts("German"), 60, "@x review")
     assert check is not None
     assert check.title == "Schritt 2 von 2: Guide und Ergebnis schreiben"
     assert "**Kandidaten: 1, verworfen: 1**\n\n- ~~A~~ · verworfen" in check.summary

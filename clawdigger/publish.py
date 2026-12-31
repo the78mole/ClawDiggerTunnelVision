@@ -383,12 +383,13 @@ def _candidates(row: Mapping[str, Any], t: Texts) -> str:
     return "\n".join([f"**{title}**", "", *_fitting(items, 30_000, t)])
 
 
-def check(row: Mapping[str, Any], t: Texts, now: float) -> Check | None:
+def check(row: Mapping[str, Any], t: Texts, now: float, command: str) -> Check | None:
     """What a row of ``Store.checks`` looks like among the checks of the commit. ``None``: it has no place there.
 
     It never blocks a merge, and errors are not named, because their texts are meant for the log.
+    ``command`` starts the review at once.
 
-    @relation(REV-044, scope=function)
+    @relation(REV-044, REV-072, scope=function)
     """
     newer = Check("completed", "skipped", t("Replaced by a newer review"), t("Replaced by a newer review"))
     log = t("The log of the service has the reason.")
@@ -396,6 +397,8 @@ def check(row: Mapping[str, Any], t: Texts, now: float) -> Check | None:
     if state == "waiting":
         text = t("An attempt failed. The next one starts by itself.") if row["attempts"] else (
             safe(row["reason"]) or t("It starts by itself."))
+        if not (row["attempts"] or row["reason"]) and row["ready_at"] > now:  # it only waits for further pushes
+            text += " " + t("`{}` starts it at once.", command)
         return Check("queued", "", _waits(row, t, now), text)
     if state in ("running", "batch"):
         title, steps = _progress(row, t)

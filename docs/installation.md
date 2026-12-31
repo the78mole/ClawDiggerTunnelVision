@@ -148,6 +148,9 @@ also appears among the checks of its commit, under the name `ClawDigger`: first 
 running, at the end with the result and the number of open findings. So you see that the service
 is at work before it writes. The state follows within a minute. A waiting review shows in how many
 minutes it starts, or how long it has been waiting if others are first. A push starts the time again.
+To start it at once, write `@clawdigger review` or press *Start now* on the [web page](#web-page).
+If `web.address` is set, the check links to that button while the review waits, so everybody who sees
+the check also sees this address. GitHub itself only shows buttons in checks that are finished.
 A running review lists its steps and shows which one it is at. It also lists
 the titles of what was found so far. The counter-check still drops some of these candidates. After
 it, and also at the end, the entry shows which ones.
@@ -308,8 +311,8 @@ CLAWDIGGER_WEB_PORT=8080
 After `docker compose up -d`, the page is at `http://192.168.1.20:8080`.
 
 **By default there is no sign-in:** everyone who reaches this address reads the findings, also
-those of private repositories, can pause repositories and can start
-[reviews of whole repositories](#review-of-a-whole-repository), which cost money up to your
+those of private repositories, can pause repositories, can start
+waiting reviews at once and [reviews of whole repositories](#review-of-a-whole-repository), which cost money up to your
 limits. Switch on the [sign-in](#sign-in-on-the-web-page), and all the same never enter an
 address that is open to the internet. The page runs in a container of its own without the keys
 of the service, which can only read the database.
@@ -319,7 +322,12 @@ the container asks GitHub at most every six hours; without access to the interne
 
 *Repositories* lists the repositories of `clawdigger.yml`. *Details* shows which commands ran
 how often, who started them, with which models and at what cost. Reviews that were
-ordered before this was recorded stand there as *not recorded*. There you can also **pause** a repository:
+ordered before this was recorded stand there as *not recorded*.
+
+*Start now* in the queue starts a waiting review at once. It does the same as `@clawdigger review`:
+the limits still hold, and a review in the Batch API goes on without it, at the full price.
+
+Under *Details* you can also **pause** a repository:
 
 - Nothing new is reviewed. A review that has begun is still finished and written.
 - A new pull request gets a comment that says so once, and so does every command.
