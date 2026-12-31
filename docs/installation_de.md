@@ -321,6 +321,9 @@ Limits Geld kosten. Schalte die [Anmeldung](#anmeldung-auf-der-webseite) ein, un
 nie eine Adresse ein, die im Internet offen ist. Die Seite läuft in einem eigenen Container ohne
 die Schlüssel des Dienstes, der die Datenbank nur lesen kann.
 
+Die Links oben rechts führen zum Repository von ClawDigger selbst. Für die Zahl der Sterne fragt
+der Container GitHub höchstens alle sechs Stunden; ohne Zugang zum Internet fehlt sie.
+
 *Repositories* zeigt die Repositories aus `clawdigger.yml`. Unter *Details* steht, welche
 Befehle wie oft liefen, wer sie ausgelöst hat, mit welchen Modellen und zu welchen Kosten.
 Reviews, die angefordert wurden, bevor das festgehalten wurde, stehen dort als *nicht

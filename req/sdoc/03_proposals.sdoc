@@ -527,3 +527,26 @@ Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt. Auf GitHub kann
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-058
+
+[REQUIREMENT]
+MID: 3e19ad4211c4497a8bc0cad60cbce0ca
+UID: PROP-043
+STATUS: Proposed
+STAGE: Base
+TITLE: The web page asks for the stars, not the browser
+STATEMENT: >>>
+The web page itself should ask GitHub for the number of stars, at most every six hours, so that the browsers of the readers contact nobody. Without an answer, the number should be left out.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Die Webseite fragt nach den Sternen, nicht der Browser
+
+Aussage: Die Webseite soll GitHub selbst nach der Zahl der Sterne fragen, höchstens alle sechs Stunden, damit die Browser der Leser niemanden kontaktieren. Ohne Antwort soll die Zahl fehlen.
+
+Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-059

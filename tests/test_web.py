@@ -17,8 +17,9 @@ import pytest
 import yaml
 from test_review import finding
 
+from clawdigger import project, web
 from clawdigger import store as store_module
-from clawdigger import web
+from clawdigger.platform import PlatformError
 from clawdigger.provider import Usage
 from clawdigger.settings import installation
 from clawdigger.store import Job, Store, StoreError
@@ -370,3 +371,43 @@ def test_result_of_a_whole_repository(site: Site) -> None:
 def test_orders_that_are_refused(site: Site, body: str) -> None:
     assert site.send(body) == 400
     assert os.listdir(site.control) == []
+
+
+# Links to the project --------------------------------------------------------
+
+
+def test_links_to_the_project(site: Site) -> None:
+    """@relation(REV-059, scope=function)"""
+    for path in ("/", "/repositories", "/repositories/a/b", "/consumption", "/x"):
+        _, page = site.get(path)
+        assert f'<a href="{project.REPOSITORY}"' in page
+        assert f'<a href="{project.PAGES}">Pages</a>' in page
+        assert "stargazers" not in page  # not known
+    assert '<a href="https://github.com/the78mole/ClawDiggerTunnelVision/stargazers" aria-label="1234 stars">★ 1,234</a>' in (
+        web.Frame("en", stars=1234).html("x", ""))
+
+
+def test_stars_are_asked_for_rarely() -> None:
+    """@relation(REV-059, PROP-043, scope=function)"""
+    asked: list[str] = []
+    answers: list[Any] = [{"stargazers_count": 5}, PlatformError("down"), {}, []]
+    done = threading.Semaphore(0)
+
+    def ask(_method: str, address: str, _headers: dict[str, str], _body: bytes | None) -> Any:
+        asked.append(address)
+        done.release()
+        answer = answers[len(asked) - 1]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    now = [NOW]
+    stars = project.Stars(ask, lambda: now[0])
+    stars.refresh()
+    assert done.acquire(timeout=5)
+    assert asked == ["https://api.github.com/repos/the78mole/ClawDiggerTunnelVision"]
+    for _ in range(3):
+        now[0] += project.AGE
+        assert (stars(), stars()) == (5, 5)
+        assert done.acquire(timeout=5)
+    assert len(asked) == 4

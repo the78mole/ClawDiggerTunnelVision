@@ -92,7 +92,12 @@ def test_nothing_without_sign_in(site: Site) -> None:
     assert f'href="{ADDRESS}/sign-in/github"' in page
     assert 'type="password"' in page
     assert "/repositories" not in page
+    assert page.index('type="password"') < page.index("/sign-in/github") < page.rindex("<svg")
     assert site.ask("GET", "/web.css")[0] == 200
+    connection = http.client.HTTPConnection("127.0.0.1", site.server.server_port, timeout=10)
+    connection.request("GET", "/logo.png", headers={"Host": "digger.example.com"})
+    logo = connection.getresponse()
+    assert (logo.headers["Content-Type"], logo.read(4)) == ("image/png", b"\x89PNG")
 
 
 def test_password_and_sign_out(site: Site, caplog: pytest.LogCaptureFixture) -> None:
@@ -206,7 +211,7 @@ def test_accounts_by_name(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> N
 
 def test_only_password(tmp_path: Path) -> None:
     site = Site(tmp_path, BY_PASSWORD)
-    assert "GitHub" not in site.ask("GET", "/sign-in")[1]
+    assert "/sign-in/github" not in site.ask("GET", "/sign-in")[1]
     assert site.ask("GET", "/sign-in/github")[0] == 303
     assert site.location == "/sign-in"
     site.server.shutdown()

@@ -1470,3 +1470,26 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet.
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-057
+
+[REQUIREMENT]
+MID: 7ec05cb90f244a669c51004db4207f57
+UID: REV-059
+STATUS: Verified
+STAGE: Base
+TITLE: Links to the project on the web page
+STATEMENT: >>>
+Every page of the web interface, also the one for signing in, must show links to the repository of ClawDigger with its number of stars and to its GitHub Pages in the upper right corner.
+<<<
+COMMENT: >>>
+[Claude] Derived from requests by the78mole on 31.12.2026.
+<<<
+COMMENT: >>>
+[DE] Links zum Projekt auf der Webseite
+
+Aussage: Jede Seite der Weboberfläche, auch die zum Anmelden, muss oben rechts Links zum Repository von ClawDigger mit der Zahl seiner Sterne und zu seinen GitHub Pages zeigen.
+
+Kommentar: [Claude] Aus Wünschen von the78mole vom 31.12.2026 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040

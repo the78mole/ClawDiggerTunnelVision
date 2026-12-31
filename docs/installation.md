@@ -312,6 +312,9 @@ limits. Switch on the [sign-in](#sign-in-on-the-web-page), and all the same neve
 address that is open to the internet. The page runs in a container of its own without the keys
 of the service, which can only read the database.
 
+The links in the upper right corner lead to ClawDigger's own repository. For the number of stars
+the container asks GitHub at most every six hours; without access to the internet it is left out.
+
 *Repositories* lists the repositories of `clawdigger.yml`. *Details* shows which commands ran
 how often, who started them, with which models and at what cost. Reviews that were
 ordered before this was recorded stand there as *not recorded*. There you can also **pause** a repository:
