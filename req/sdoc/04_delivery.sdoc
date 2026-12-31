@@ -115,6 +115,75 @@ RELATIONS:
   VALUE: UR-005
 
 [REQUIREMENT]
+MID: ae5919973a464e9bb0830fd175dd3ec1
+UID: DEL-005
+STATUS: Implemented
+STAGE: Base
+TITLE: Signed releases
+STATEMENT: >>>
+Every release must contain a signed proof of the commit and the workflow that its files come from. The container image must have such a proof, too.
+<<<
+COMMENT: >>>
+[Claude] Requested by the78mole on 30.12.2026, after the first result of OpenSSF Scorecard.
+<<<
+COMMENT: >>>
+[DE] Signierte Releases
+
+Aussage: Jedes Release muss einen signierten Nachweis enthalten, aus welchem Commit und welchem Workflow seine Dateien stammen. Auch das Container-Image muss einen solchen Nachweis haben.
+
+Kommentar: [Claude] Von the78mole am 30.12.2026 beauftragt, nach dem ersten Ergebnis von OpenSSF Scorecard.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: 5a2b4d1fe9e243a39ed1ef3bbcc2bd62
+UID: DEL-006
+STATUS: Implemented
+STAGE: Base
+TITLE: Packages with a hash
+STATEMENT: >>>
+The workflows and the container image must only install Python packages whose version and hash are in the repository. Packages that such a package needs only while it is built are not covered.
+<<<
+COMMENT: >>>
+[Claude] Requested by the78mole on 30.12.2026, after the first result of OpenSSF Scorecard.
+<<<
+COMMENT: >>>
+[DE] Pakete mit Hash
+
+Aussage: Die Workflows und das Container-Image dürfen nur Python-Pakete installieren, deren Version und Hash im Repository stehen. Pakete, die ein solches Paket nur zum Bauen braucht, sind nicht erfasst.
+
+Kommentar: [Claude] Von the78mole am 30.12.2026 beauftragt, nach dem ersten Ergebnis von OpenSSF Scorecard.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: 2e9765233d1c4999b06ff3e5bd1ac2b9
+UID: DEL-007
+STATUS: Implemented
+STAGE: Base
+TITLE: Fuzzing
+STATEMENT: >>>
+Everything that reads text from pull requests or from the settings of a repository must be tested with random input, after every change to the code and once a week.
+<<<
+COMMENT: >>>
+[Claude] Requested by the78mole on 30.12.2026, after the first result of OpenSSF Scorecard.
+<<<
+COMMENT: >>>
+[DE] Fuzzing
+
+Aussage: Alles, was Text aus Pull Requests oder aus den Einstellungen eines Repositorys liest, muss mit zufälligen Eingaben getestet werden, nach jeder Änderung am Code und einmal pro Woche.
+
+Kommentar: [Claude] Von the78mole am 30.12.2026 beauftragt, nach dem ersten Ergebnis von OpenSSF Scorecard.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
 MID: ef1b36d6bed94381a9adc25670bca0f3
 UID: DEL-010
 STATUS: Verified

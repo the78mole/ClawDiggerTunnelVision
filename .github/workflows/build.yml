@@ -1,4 +1,4 @@
-# @relation(DEL-001, DEL-002, scope=file)
+# @relation(DEL-001, DEL-002, DEL-005, DEL-006, scope=file)
 
 name: Build
 
@@ -68,11 +68,14 @@ jobs:
         with:
           python-version: "3.15"
       - name: Install tools
-        run: pip install -r requirements-dev.txt -e .
+        # All packages have a hash. The service itself needs nothing else from the network.
+        run: |
+          pip install --require-hashes -r requirements-dev.txt
+          pip install --no-build-isolation --no-deps -e .
       - name: Install the analysers of the image
         # The same versions as in the Dockerfile. Node.js is part of the runner.
         run: |
-          pip install -r deploy/analysers/requirements.txt
+          pip install --require-hashes -r deploy/analysers/requirements.txt
           npm ci --prefix deploy/analysers --ignore-scripts --no-audit --no-fund
           echo "${PWD}/deploy/analysers/node_modules/.bin" >> "$GITHUB_PATH"
           sudo apt-get update
@@ -112,7 +115,9 @@ jobs:
         with:
           python-version: "3.15"
       - name: Build
-        run: pip wheel . --no-deps --wheel-dir dist
+        run: |
+          pip install --require-hashes -r requirements-dev.txt
+          pip wheel . --no-build-isolation --no-deps --wheel-dir dist
       - name: Check program
         run: |
           pip install dist/*.whl
@@ -157,7 +162,11 @@ jobs:
           python-version: "3.15"
       - name: Install all packages in Python
         # The check reads the licenses of what is installed.
-        run: pip install -r requirements-dev.txt -r req/requirements.txt -e .
+        # One after the other, because both lists may name another version of a package.
+        run: |
+          pip install --require-hashes -r requirements-dev.txt
+          pip install --require-hashes -r req/requirements.txt
+          pip install --no-build-isolation --no-deps -e .
       - name: Check licenses
         run: python tools/check_licenses.py
 
@@ -170,7 +179,7 @@ jobs:
         with:
           python-version: "3.15"
       - name: Install StrictDoc
-        run: pip install -r req/requirements.txt
+        run: pip install --require-hashes -r req/requirements.txt
       - name: Export HTML
         run: strictdoc export . --output-dir output
       - name: Export single-file HTML
@@ -212,9 +221,7 @@ jobs:
           name: test-reports
           path: reports
       - name: Install tools
-        # Only the package the page needs, in the version from
-        # requirements-dev.txt.
-        run: pip install "$(grep '^defusedxml==' requirements-dev.txt)"
+        run: pip install --require-hashes -r requirements-dev.txt
       - name: Build page
         env:
           VERSION: ${{ needs.version.outputs.version }}
@@ -242,6 +249,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write      # certificate of Sigstore for the signature
+      attestations: write  # store the signature in the repository
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -256,6 +265,17 @@ jobs:
         with:
           name: requirements-single
           path: req-single
+      - name: Name the requirements after the version
+        run: cp req-single/ClawDiggerTunnelVision.html "ClawDiggerTunnelVision-Requirements-${TAG}.html"
+      - name: Sign the files
+        # Signed proof of the commit and the workflow that the files come from,
+        # without a key of our own. Check: gh attestation verify FILE --repo ...
+        id: sign
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.whl
+            ClawDiggerTunnelVision-Requirements-*.html
       - name: Create release
         # gh creates the release as a draft, uploads the files and only then
         # publishes it. If the upload fails, a draft without a tag remains.
@@ -263,17 +283,20 @@ jobs:
         # GitHub answers with 403 if a newer commit on main has changed a workflow
         # (the token may not tag such an old state). The next release then
         # contains this state too.
+        env:
+          SIGNATURE: ${{ steps.sign.outputs.bundle-path }}
         run: |
           if [ "$(gh release view "${TAG}" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then
             gh release delete "${TAG}" --yes
           fi
-          cp req-single/ClawDiggerTunnelVision.html "ClawDiggerTunnelVision-Requirements-${TAG}.html"
+          cp "${SIGNATURE}" "ClawDiggerTunnelVision-${TAG}.intoto.jsonl"
           gh release create "${TAG}" \
             --target "${GITHUB_SHA}" \
             --title "ClawDiggerTunnelVision ${VERSION}" \
             --generate-notes \
             dist/*.whl \
-            "ClawDiggerTunnelVision-Requirements-${TAG}.html"
+            "ClawDiggerTunnelVision-Requirements-${TAG}.html" \
+            "ClawDiggerTunnelVision-${TAG}.intoto.jsonl"
 
   push-image:
     name: Push container image
@@ -321,6 +344,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       packages: write
+      id-token: write      # certificate of Sigstore for the signature
+      attestations: write  # store the signature in the repository
     env:
       CLAWDIGGER_VERSION: ${{ needs.version.outputs.version }}
       IMAGE: *image
@@ -331,6 +356,7 @@ jobs:
           path: digests
           merge-multiple: true
       - name: Join both platforms under the version and "latest"
+        id: join
         env: *login
         run: |
           echo "${TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
@@ -339,6 +365,14 @@ jobs:
           docker buildx imagetools inspect "${IMAGE}:${CLAWDIGGER_VERSION}" | tee platforms.txt
           grep --quiet linux/amd64 platforms.txt
           grep --quiet linux/arm64 platforms.txt
+          digest="$(docker buildx imagetools inspect "${IMAGE}:${CLAWDIGGER_VERSION}" --format '{{json .Manifest}}' \
+            | jq --exit-status --raw-output .digest)"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+      - name: Sign the image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/the78mole/clawdiggertunnelvision
+          subject-digest: ${{ steps.join.outputs.digest }}
 
   site:
     name: Site for GitHub Pages

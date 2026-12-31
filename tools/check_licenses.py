@@ -47,6 +47,8 @@ EXCEPTIONS = {
     # Public domain, some files BSD-2-Clause, see its COPYING.rst. Only a file
     # for Emacs is under the GPL, and the package does not contain it.
     "docutils": "BSD-2-Clause",
+    # States no version. The file LICENSE has it.
+    "trove-classifiers": "Apache-2.0",
     # These only say "BSD".
     "jinja2": "BSD-3-Clause",
     "ply": "BSD-3-Clause",

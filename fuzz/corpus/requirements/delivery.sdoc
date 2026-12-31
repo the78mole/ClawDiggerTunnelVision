@@ -1,0 +1,75 @@
+[DOCUMENT]
+MID: c9944337bc1d43d2ab00394e0014e01b
+TITLE: ClawDiggerTunnelVision: Delivery and project page
+UID: CD-SYS-DEL
+VERSION: @GIT_VERSION (Git branch: @GIT_BRANCH)
+DATE: @GIT_COMMIT_DATETIME
+PREFIX: DEL-
+OPTIONS:
+  ENABLE_MID: True
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @clawdigger
+
+[TEXT]
+MID: 24cc842510264785bf622e0b1d7c68f7
+STATEMENT: >>>
+This document describes how the service reaches the user and what the project page on GitHub Pages shows. The tools for this live in ``tools/`` and run in the ``Build`` workflow.
+<<<
+COMMENT: >>>
+[DE] Dieses Dokument beschreibt, wie der Dienst zum Nutzer kommt und was die Projektseite auf GitHub Pages zeigt. Die Werkzeuge dazu liegen in ``tools/`` und laufen im Workflow ``Build``.
+<<<
+
+[REQUIREMENT]
+MID: 1230ee9b3ca44beab6961aaea444eae7
+UID: DEL-001
+STATUS: Implemented
+STAGE: Base
+TITLE: Package in the release
+STATEMENT: >>>
+Every release must contain the service as a Python package.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DenLab when the repository was set up, as requested by the78mole on 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Paket im Release
+
+Aussage: Jedes Release muss den Dienst als Python-Paket enthalten.
+
+Kommentar: [Claude] Beim Anlegen des Repositorys aus DenLab übernommen, von the78mole am 29.12.2026 beauftragt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: 1324ba9006124ce6886193b97767f728
+UID: DEL-002
+STATUS: Implemented
+STAGE: Base
+TITLE: New version for every state
+STATEMENT: >>>
+Every state on ``main`` must result in a new version, computed from the commit messages. The program must report this version.
+<<<
+COMMENT: >>>
+[Claude] Taken over from DenLab when the repository was set up, as requested by the78mole on 29.12.2026.
+<<<
+COMMENT: >>>
+[DE] Neue Version für jeden Stand
+
+Aussage: Jeder Stand auf ``main`` muss eine neue Version ergeben, die aus den Commit-Nachrichten berechnet wird. Das Programm muss diese Version melden.
+
+Kommentar: [Claude] Beim Anlegen des Repositorys aus DenLab übernommen, von the78mole am 29.12.2026 beauftragt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: 07c245d78f384d21a1fa704b9abfd1f5
+UID: DEL-003
+STATUS: Implemented
+STAGE: Base

@@ -50,18 +50,46 @@ willkommen.
 Du brauchst Python 3.12 oder neuer.
 
 ```sh
-pip install -r requirements-dev.txt -e .
+pip install --require-hashes -r requirements-dev.txt
+pip install --no-build-isolation --no-deps -e .
 pytest
 ```
 
 Für die Arbeit an den Anforderungen:
 
 ```sh
-pip install -r req/requirements.txt
+pip install --require-hashes -r req/requirements.txt
 strictdoc export . --output-dir output
 ```
 
+**Python-Pakete** sind in den Dateien `requirements*.txt` mit Hashes festgelegt. Ändere sie nicht
+von Hand, sondern `pyproject.toml` oder die `.in`-Datei, und führe mit
+[uv](https://docs.astral.sh/uv/) den Befehl aus den ersten Zeilen der `.txt`-Datei aus. Nach einer
+Änderung an `pyproject.toml`:
+
+```sh
+uv pip compile --universal --generate-hashes --python-version 3.12 pyproject.toml --output-file requirements.txt
+uv pip compile --universal --generate-hashes --python-version 3.12 pyproject.toml requirements-dev.in --output-file requirements-dev.txt
+```
+
+**Fuzzing** braucht Linux auf x86_64 und Python 3.12 bis 3.14. Neuer Code, der fremden Text liest,
+gehört in ein Ziel von [`fuzz/clawdigger_fuzz.py`](fuzz/clawdigger_fuzz.py):
+
+```sh
+pip install --require-hashes -r requirements.txt
+pip install --require-hashes -r requirements-fuzz.txt
+PYTHONPATH=. python fuzz/clawdigger_fuzz.py kicad -max_total_time=60 fuzz/corpus/kicad
+```
+
 Das [README](README_de.md) beschreibt den Aufbau des Repositorys.
+
+## Regeln für `main`
+
+[`.github/rulesets/main.json`](.github/rulesets/main.json) enthält die Einstellungen des Rulesets
+für `main`. Änderungen kommen nur über einen Pull Request mit grünen Checks und ohne offene
+Unterhaltungen hinein. Eine Freigabe ist nicht nötig, weil das Projekt einen Maintainer hat. Im
+Notfall kann der Maintainer einen Pull Request auch ohne diese Bedingungen mergen. Eine geänderte
+Datei wirkt erst, wenn sie unter *Settings*, *Rules*, *Rulesets* neu importiert ist.
 
 ## Aufbau, an den sich Änderungen halten
 

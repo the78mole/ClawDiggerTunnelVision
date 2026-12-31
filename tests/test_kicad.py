@@ -121,6 +121,12 @@ def test_nets_with_names_only(repo: Path) -> None:  # noqa: F811
     assert "SDA: R1.1 [new]" in text and "SDA: no tracks -> 5.0 mm" in text
 
 
+def test_list_instead_of_the_name_of_a_net(repo: Path) -> None:  # noqa: F811
+    """Found by fuzz/clawdigger_fuzz.py."""
+    text = lines(repo, None, '(kicad_pcb (net 1 (net "SDA")) (zone (net 1) (layer "F.Cu")))', "a.kicad_pcb")
+    assert "zone 1 (line 1)" in text
+
+
 @pytest.mark.parametrize(("text", "error"), [
     ("(kicad_sch (wire", "line 1: bracket without an end"),
     ("EESchema Schematic File Version 4\n", "line 1: not in the format"),

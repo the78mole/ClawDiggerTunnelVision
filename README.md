@@ -156,6 +156,7 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
 | [`clawdigger/rules`](clawdigger/rules) | The review rules with their sources |
 | [`tools/build_site.py`](tools/build_site.py) | Builds the overview page for GitHub Pages |
 | [`tools/check_licenses.py`](tools/check_licenses.py) | Checks the licenses of all dependencies |
+| [`fuzz`](fuzz) | Tests with random input (fuzzing) |
 | [`req`](req) | Requirements as StrictDoc documents |
 | [`tests`](tests) | Tests |
 
@@ -164,7 +165,8 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
 You need Python 3.12 or later.
 
 ```sh
-pip install -r requirements-dev.txt -e .
+pip install --require-hashes -r requirements-dev.txt
+pip install --no-build-isolation --no-deps -e .
 pytest
 clawdigger --version
 ```
@@ -191,10 +193,19 @@ GitHub Pages:
 
 - **Release:** the Python package `clawdigger-<version>-py3-none-any.whl` and
   `ClawDiggerTunnelVision-Requirements-v<version>.html` (requirements in one file).
+- **Signature:** `ClawDiggerTunnelVision-v<version>.intoto.jsonl` proves which commit and
+  which workflow the files come from. The image has such a proof, too.
 - **Container image:** `ghcr.io/the78mole/clawdiggertunnelvision` for amd64 and
   arm64, with the tags `<version>` and `latest`.
 - **GitHub Pages:** the [overview page](https://the78mole.github.io/ClawDiggerTunnelVision/)
   with requirements, test report and coverage.
+
+To check a file or the image with the [GitHub CLI](https://cli.github.com/):
+
+```sh
+gh attestation verify clawdigger-<version>-py3-none-any.whl --repo the78mole/ClawDiggerTunnelVision
+gh attestation verify oci://ghcr.io/the78mole/clawdiggertunnelvision:<version> --repo the78mole/ClawDiggerTunnelVision
+```
 
 For a pull request the workflow builds everything but publishes nothing. The
 overview page is attached to the run as artifact `site`.
@@ -202,7 +213,8 @@ overview page is attached to the run as artifact `site`.
 The workflow [`OpenSSF Scorecard`](.github/workflows/scorecard.yml) rates the security
 practice of this repository after every push to `main` and once a week. The badge above
 leads to the result. [`CodeQL`](.github/workflows/codeql.yml) searches the code and the
-workflows for security flaws, also in every pull request.
+workflows for security flaws, also in every pull request. [`Fuzzing`](.github/workflows/fuzz.yml)
+feeds random input to everything that reads text from strangers.
 
 ### Overview page
 

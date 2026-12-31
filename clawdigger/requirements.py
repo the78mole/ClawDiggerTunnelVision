@@ -149,7 +149,8 @@ def read(path: str, data: bytes) -> tuple[list[Node], list[Problem]]:
                 _set(node, name, value)
         elif not line.startswith((" ", "-")):
             error = error or number
-    for before, after in zip(nodes, [*nodes[1:], None], strict=True):
+    # Not strict: without any node, None is left over.
+    for before, after in zip(nodes, [*nodes[1:], None], strict=False):
         before.last_line = after.line - 1 if after else len(lines)
         while not lines[before.last_line - 1].strip():
             before.last_line -= 1

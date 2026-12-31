@@ -8,6 +8,15 @@
     "enabled": true,
     "title": "📦 Dependency Dashboard"
   },
+  "description": [
+    "The Python packages are pinned with hashes. Renovate generates the .txt files again from the .in files and pyproject.toml."
+  ],
+  "pip-compile": {
+    "managerFilePatterns": ["/(^|/)requirements(-dev|-fuzz)?\\.txt$/"]
+  },
+  "pip_requirements": {
+    "enabled": false
+  },
   "packageRules": [
     {
       "matchUpdateTypes": [

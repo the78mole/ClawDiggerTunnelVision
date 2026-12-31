@@ -159,6 +159,7 @@ clawdigger dry-run --language German --repo ../projekt --base "$(git -C ../proje
 | [`clawdigger/rules`](clawdigger/rules) | Die Prüfregeln mit ihren Quellen (englisch) |
 | [`tools/build_site.py`](tools/build_site.py) | Baut die Übersichtsseite für GitHub Pages |
 | [`tools/check_licenses.py`](tools/check_licenses.py) | Prüft die Lizenzen aller Abhängigkeiten |
+| [`fuzz`](fuzz) | Tests mit zufälligen Eingaben (Fuzzing) |
 | [`req`](req) | Anforderungen als StrictDoc-Dokumente |
 | [`tests`](tests) | Tests |
 
@@ -167,7 +168,8 @@ clawdigger dry-run --language German --repo ../projekt --base "$(git -C ../proje
 Du brauchst Python 3.12 oder neuer.
 
 ```sh
-pip install -r requirements-dev.txt -e .
+pip install --require-hashes -r requirements-dev.txt
+pip install --no-build-isolation --no-deps -e .
 pytest
 clawdigger --version
 ```
@@ -194,10 +196,19 @@ veröffentlicht GitHub Pages neu:
 
 - **Release:** das Python-Paket `clawdigger-<version>-py3-none-any.whl` und
   `ClawDiggerTunnelVision-Requirements-v<version>.html` (Anforderungen in einer Datei).
+- **Signatur:** `ClawDiggerTunnelVision-v<version>.intoto.jsonl` weist nach, aus welchem
+  Commit und welchem Workflow die Dateien stammen. Auch das Image hat einen solchen Nachweis.
 - **Container-Image:** `ghcr.io/the78mole/clawdiggertunnelvision` für amd64 und
   arm64, mit den Tags `<version>` und `latest`.
 - **GitHub Pages:** die [Übersichtsseite](https://the78mole.github.io/ClawDiggerTunnelVision/)
   mit Anforderungen, Testbericht und Coverage.
+
+Eine Datei oder das Image prüfst du mit der [GitHub CLI](https://cli.github.com/):
+
+```sh
+gh attestation verify clawdigger-<version>-py3-none-any.whl --repo the78mole/ClawDiggerTunnelVision
+gh attestation verify oci://ghcr.io/the78mole/clawdiggertunnelvision:<version> --repo the78mole/ClawDiggerTunnelVision
+```
 
 Bei einem Pull Request baut der Workflow alles, veröffentlicht aber nichts.
 Die Übersichtsseite hängt als Artefakt `site` am Lauf.
@@ -205,7 +216,8 @@ Die Übersichtsseite hängt als Artefakt `site` am Lauf.
 Der Workflow [`OpenSSF Scorecard`](.github/workflows/scorecard.yml) bewertet nach jedem
 Push auf `main` und einmal pro Woche, wie gut das Repository abgesichert ist. Das Badge
 oben führt zum Ergebnis. [`CodeQL`](.github/workflows/codeql.yml) sucht im Code und in den
-Workflows nach Sicherheitslücken, auch bei jedem Pull Request.
+Workflows nach Sicherheitslücken, auch bei jedem Pull Request. [`Fuzzing`](.github/workflows/fuzz.yml)
+gibt zufällige Eingaben an alles, was fremden Text liest.
 
 ### Übersichtsseite
 

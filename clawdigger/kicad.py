@@ -574,7 +574,8 @@ def _pads(old: Counter, new: Counter) -> str:
 
 
 def _board(root: Node) -> Board:
-    numbers = {node[1]: node[2] for node in root.all("net") if len(node) > 2 and isinstance(node[1], str)}
+    numbers = {node[1]: node[2] for node in root.all("net")
+               if len(node) > 2 and isinstance(node[1], str) and isinstance(node[2], str)}
 
     def net_of(node: Node) -> str:
         """Until KiCad 9 a number, with the name only at pads. Later the name."""
@@ -737,7 +738,7 @@ def _read(path: str, data: bytes) -> tuple[str, Any]:
         raise KicadError("line 1: not in the format of KiCad 6 or later")
     try:
         return root.text("version"), _KINDS[PurePosixPath(path).suffix][1](root)
-    except (ValueError, TypeError, IndexError, ArithmeticError) as error:
+    except (ValueError, TypeError, IndexError, AttributeError, ArithmeticError) as error:
         raise KicadError("unexpected content") from error
 
 

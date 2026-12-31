@@ -61,7 +61,7 @@ jobs:
           python-version: "3.15"
       - name: Install StrictDoc
         if: steps.files.outputs.count != '0'
-        run: pip install -r req/requirements.txt
+        run: pip install --require-hashes -r req/requirements.txt
       - name: Apply changes
         id: apply
         if: steps.files.outputs.count != '0'

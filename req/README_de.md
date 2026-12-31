@@ -39,7 +39,7 @@ legt den Commit des Branch `integration/all-features` fest. Der Branch vereint
 liegt die Konfiguration `strictdoc_config.py`.
 
 ```sh
-pip install -r req/requirements.txt
+pip install --require-hashes -r req/requirements.txt
 strictdoc export . --output-dir output
 ```
 

@@ -73,6 +73,7 @@ def test_every_rule(repo: Path, rule: str, files: dict[str, str]) -> None:
     {"new.sdoc": doc(node("NEW-1"))},  # nothing says which level it is
     {"code.py": CODE + "# @relation(name, scope=function)\n# see @relation(SYS-9)\n"},
     {"README.md": "@relation(SYS-9, scope=function)\n"},
+    {"empty.sdoc": ""},
     {"new.sdoc": doc(node("SYS-3", "EXT-1")), "other.md": "**UID:** EXT-1\n"},
     {"new.sdoc": doc(node("UR-3").replace("STATEMENT", "TEST-LEVEL: Unit\nSTATEMENT"))},
     {"new.sdoc": doc(node("UR-3", text="[REQUIREMENT]\n    <<<\nno field"))},

@@ -1,0 +1,87 @@
+# Settings of this installation. Copy the file to clawdigger.yml and adapt it.
+# Lines that begin with "#" show the defaults or an example.
+
+github:
+  # Your own GitHub App, see docs/installation.md.
+  app_id: 123456
+  private_key_file: /run/secrets/github-app.pem
+  # Only for a self-hosted GitHub Enterprise Server. Without this line: github.com.
+  # url: https://github.example.com
+
+anthropic:
+  api_key_file: /run/secrets/anthropic-api-key
+
+# Only these repositories are reviewed. The app must be installed there.
+repositories:
+  - owner/name
+
+# In these repositories the service writes a guide and a review into the pull request.
+# The app needs the permission "Pull requests: Read and write" there. Without this
+# line, the results only stand in the database. A review of a whole repository becomes an
+# issue there, see the installation guide.
+# publish: []
+
+# Model that describes the change in the guide. It costs about a cent.
+# guide:
+#   model: claude-haiku-5-5
+
+# Model of "@clawdigger review deep". It reads the whole change again and costs more.
+# deep:
+#   model: claude-opus-5-6
+
+# The web page answers under the IP address and under these names. How to switch it on:
+# docs/installation.md. It refuses all other names, so that no foreign web page can read it.
+# web:
+#   names: []
+
+# Whose pull requests are reviewed: maintainers, collaborators, outside.
+# Single accounts by number: gh api users/NAME --jq .id
+# people:
+#   authors: [maintainers]
+#   allow: []
+#   block: []
+#   commands: [maintainers]   # who may write commands such as "@clawdigger review" in comments
+#   deep: [maintainers]       # who may also start a review with the better model
+
+# Dollars. A review only starts if its estimate fits, and is then always finished.
+# limits:
+#   five_hours: 6
+#   week: 23
+#   month: 100
+#   month_starts_on: 1
+
+# Models that a repository can choose in its .clawdigger.yml.
+# models: [claude-sonnet-5-6]
+
+# Defaults for all repositories. A repository can change them in .clawdigger.yml.
+# Only there it can also choose another language than English.
+# review:
+#   model: claude-sonnet-5-6
+#   effort: medium
+#   clean_code:
+#     enabled: true
+#     principles: [DRY, KISS, BOO, FCOI, IOSP, RCA, SLA, SRP, SOC, SCC, ISP, DIP,
+#                  LSP, POLA, IHP, OCP, TDA, LOD, IRD, YAGNI, COMP]
+#   ignore: []
+#   # Requirements in StrictDoc: patterns of the UIDs that need a parent. Without this
+#   # line, the other requirements of the same document decide.
+#   # requirements:
+#   #   need_parent: [SYS-*]
+#   # Additional rules, all switched off by default. Better switch them on in the
+#   # .clawdigger.yml of the repositories that need them.
+#   # Possible: kicad, vhdl, embedded, freertos, arduino, automotive
+#   rules: []
+#   # Whose automatic reviews use the Batch API: half the price, but the result
+#   # comes after hours. "batch: []" switches it off. Requested reviews never wait.
+#   batch: [outside]
+#   # After a review, every further push starts a review of the new part. It costs less
+#   # than the first one, but still about half a dollar.
+#   after_push: true
+
+# Seconds between two questions to GitHub, and minutes without a push before a review.
+# poll_seconds: 60
+# quiet_minutes: 5
+
+# Fits to compose.yml.
+data: /data
+checkers: /run/clawdigger/checkers.sock

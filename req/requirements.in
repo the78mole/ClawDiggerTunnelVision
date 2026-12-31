@@ -1,0 +1,7 @@
+# StrictDoc from the fork the78mole/strictdoc, branch integration/all-features.
+# The branch combines STATIC_EDITING (with apply-changes), the single-file
+# export (html-single) and CHOICE_STATISTICS_SCREEN. The commit is pinned so
+# that every run uses the same version.
+# pip can only check a hash for a file, so it is the archive of the commit and not
+# the git repository.
+strictdoc @ https://github.com/the78mole/strictdoc/archive/c060fa2d9c3f98c5c5c42048a02279fb13db2d48.tar.gz

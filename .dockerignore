@@ -1,5 +1,7 @@
 *
 !pyproject.toml
+!requirements.txt
+!requirements-dev.txt
 !README.md
 !LICENSE
 !tools/package_version.py

@@ -40,7 +40,7 @@ commands run in the root directory of the repo, where the configuration
 `strictdoc_config.py` lives.
 
 ```sh
-pip install -r req/requirements.txt
+pip install --require-hashes -r req/requirements.txt
 strictdoc export . --output-dir output
 ```
 

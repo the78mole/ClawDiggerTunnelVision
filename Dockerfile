@@ -15,12 +15,13 @@ ENV UV_NO_CACHE=1 UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never
 
 FROM base AS package
 WORKDIR /source
-COPY pyproject.toml README.md LICENSE ./
+COPY pyproject.toml README.md LICENSE requirements-dev.txt ./
 COPY tools/package_version.py tools/
 COPY clawdigger clawdigger
 ARG CLAWDIGGER_VERSION=0.0.0
 RUN --mount=from=uv,source=/uv,target=/bin/uv \
-    CLAWDIGGER_VERSION="${CLAWDIGGER_VERSION}" uv build --wheel --out-dir /dist
+    CLAWDIGGER_VERSION="${CLAWDIGGER_VERSION}" uv build --wheel --out-dir /dist \
+    --build-constraints requirements-dev.txt --require-hashes
 
 FROM base
 RUN apt-get update \
@@ -30,12 +31,14 @@ RUN apt-get update \
 COPY deploy/analysers/requirements.txt /opt/analysers/
 RUN --mount=from=uv,source=/uv,target=/bin/uv \
     uv venv /opt/analysers/python \
-    && uv pip install --python /opt/analysers/python -r /opt/analysers/requirements.txt
+    && uv pip install --python /opt/analysers/python --require-hashes -r /opt/analysers/requirements.txt
 COPY --from=node /usr/local/bin/node /opt/analysers/bin/
 COPY --from=node /opt/analysers/node_modules /opt/analysers/node_modules
 COPY --from=package /dist /tmp/dist
+COPY requirements.txt /tmp/dist/
 RUN --mount=from=uv,source=/uv,target=/bin/uv \
-    uv pip install --system /tmp/dist/*.whl && rm -r /tmp/dist \
+    uv pip install --system --require-hashes -r /tmp/dist/requirements.txt \
+    && uv pip install --system --no-deps /tmp/dist/*.whl && rm -r /tmp/dist \
     && useradd --uid 10001 --create-home clawdigger \
     && install -d -o clawdigger -g clawdigger /data /control /run/clawdigger
 # Programs of the service come first, then those of the analysers.

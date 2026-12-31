@@ -1,0 +1,15 @@
+on: push
+jobs:
+  image:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner: [ubuntu-latest]
+        platform: [linux/amd64, linux/arm64]
+    env: {CIBW_ARCHS: "x86_64 aarch64"}
+    steps:
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/build-push-action@v6
+        with: {platforms: "${{ matrix.platform }}"}
+      - uses: pypa/cibuildwheel@v3
+      - run: docker run --platform linux/arm64 image
