@@ -15,6 +15,10 @@ The examples use these values, replace them with yours:
 | `192.168.1.20` | address of the computer with ClawDigger that the proxy reaches |
 | `203.0.113.7` | your public address |
 
+The web page has to be on, and the proxy has to reach it. Both are set in `.env`, see
+[Installation, Web page](installation.md#web-page): `COMPOSE_PROFILES` contains `web`, and
+`CLAWDIGGER_WEB_ADDRESS=192.168.1.20`.
+
 The sign-in comes before the proxy host: so the page is never reachable under its new name
 without one.
 
@@ -38,8 +42,8 @@ Open your app under [GitHub Apps](https://github.com/settings/apps), *Edit*.
 
 ## 3. Secret and password
 
-If you installed ClawDigger before it had the sign-in, take over `compose.yml` first. Then, in the
-folder with `compose.yml`:
+If you installed ClawDigger before it had the sign-in, take over `compose.yml` first and run
+`docker compose pull`. Then, in the folder with `compose.yml`:
 
 ```sh
 sudo install -d -m 500 -o 10001 web-secrets
@@ -78,8 +82,7 @@ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' \
   -H 'Host: clawdigger.example.com' http://192.168.1.20:8080/    # 303 .../sign-in
 ```
 
-If the computer has an address that only the proxy reaches, now enter it as
-`CLAWDIGGER_WEB_ADDRESS` in `.env` and run `docker compose up -d`. The page then no longer answers
+If the computer has an address that only the proxy reaches, now change `CLAWDIGGER_WEB_ADDRESS` to it in `.env` and run `docker compose up -d`. The page then no longer answers
 without encryption in the rest of your network.
 
 ## 5. Access list and proxy host
@@ -100,7 +103,8 @@ refused by itself. Then *Hosts*, *Proxy Hosts*, *Add Proxy Host*:
 
    Nginx Proxy Manager believes the header `X-Real-IP` if a request comes from a private address,
    from Cloudflare or from CloudFront. Then a sender could pretend to be in your network. This line
-   makes it believe nobody. Leave it out if you run such a service in front of the proxy on purpose.
+   makes it believe nobody. Do not run such a service in front of this name. The page is only for
+   your network, and the list would see the service instead of the visitor.
    Do not add a `location` here, the access list would not apply to it.
 
 **Check:** from your network, and through your public address, if the proxy also serves the

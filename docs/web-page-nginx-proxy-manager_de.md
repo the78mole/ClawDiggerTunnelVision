@@ -16,6 +16,10 @@ Die Beispiele benutzen diese Werte, ersetze sie durch deine:
 | `192.168.1.20` | Adresse des Rechners mit ClawDigger, die der Proxy erreicht |
 | `203.0.113.7` | deine öffentliche Adresse |
 
+Die Webseite muss eingeschaltet sein, und der Proxy muss sie erreichen. Beides steht in `.env`,
+siehe [Installation, Webseite](installation_de.md#webseite): `COMPOSE_PROFILES` enthält `web`, und
+`CLAWDIGGER_WEB_ADDRESS=192.168.1.20`.
+
 Die Anmeldung kommt vor dem Proxy Host: So ist die Seite unter ihrem neuen Namen nie ohne
 Anmeldung erreichbar.
 
@@ -39,8 +43,8 @@ auch, aber nur für Namen mit genau einem Teil davor.
 
 ## 3. Geheimnis und Passwort
 
-Hast du ClawDigger vor der Anmeldung installiert, übernimm zuerst `compose.yml`. Danach im Ordner
-mit `compose.yml`:
+Hast du ClawDigger vor der Anmeldung installiert, übernimm zuerst `compose.yml` und starte
+`docker compose pull`. Danach im Ordner mit `compose.yml`:
 
 ```sh
 sudo install -d -m 500 -o 10001 web-secrets
@@ -79,8 +83,8 @@ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' \
   -H 'Host: clawdigger.example.com' http://192.168.1.20:8080/    # 303 .../sign-in
 ```
 
-Hat der Rechner eine Adresse, die nur der Proxy erreicht, trage sie jetzt als
-`CLAWDIGGER_WEB_ADDRESS` in `.env` ein und starte `docker compose up -d`. Die Seite antwortet dann
+Hat der Rechner eine Adresse, die nur der Proxy erreicht, ändere `CLAWDIGGER_WEB_ADDRESS` in `.env`
+jetzt auf diese und starte `docker compose up -d`. Die Seite antwortet dann
 im übrigen Netz nicht mehr unverschlüsselt.
 
 ## 5. Access List und Proxy Host
@@ -102,8 +106,9 @@ selbst abgewiesen. Danach *Hosts*, *Proxy Hosts*, *Add Proxy Host*:
 
    Der Nginx Proxy Manager glaubt dem Header `X-Real-IP`, wenn eine Anfrage von einer privaten
    Adresse, von Cloudflare oder von CloudFront kommt. Dann könnte sich ein Absender als Gerät aus
-   deinem Netz ausgeben. Mit dieser Zeile glaubt er niemandem. Lass sie weg, wenn du einen solchen
-   Dienst mit Absicht vor dem Proxy betreibst. Lege hier keine `location` an, für sie würde die
+   deinem Netz ausgeben. Mit dieser Zeile glaubt er niemandem. Betreibe keinen solchen Dienst
+   vor diesem Namen. Die Seite ist nur für dein Netz, und die Liste sähe den Dienst statt des
+   Besuchers. Lege hier keine `location` an, für sie würde die
    Access List nicht gelten.
 
 **Prüfen:** aus deinem Netz und, falls der Proxy auch das Internet bedient, über deine öffentliche
