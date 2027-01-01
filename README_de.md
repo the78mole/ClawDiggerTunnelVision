@@ -49,7 +49,7 @@ Die Liste aller Befunde, die jedem Push folgt:
 
 Der Verbrauch auf der Webseite, mit Beispieldaten:
 
-<p align="center"><img src="docs/screenshots/web-consumption-de.png" alt="Webseite, Verbrauch: ein Balkendiagramm mit den Kosten je Tag, darunter Tokens und Kosten je Repository und Modell" width="800"></p>
+<p align="center"><img src="docs/screenshots/web-consumption-de.png" alt="Webseite, Verbrauch: Balkendiagramme mit den Kosten je Tag und je Repository, darunter Tokens und Kosten je Repository und Modell" width="800"></p>
 
 </details>
 

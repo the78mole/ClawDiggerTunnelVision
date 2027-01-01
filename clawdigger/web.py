@@ -55,6 +55,7 @@ from clawdigger.store import (
 
 log = logging.getLogger("clawdigger")
 
+COLOURS = 3  # models with a colour of their own in the diagram of the cost per repository
 PORT = 8080
 PAGE = 30  # jobs on one page
 #: Logo of GitHub, from its Octicons (MIT license, Copyright GitHub Inc.).
@@ -95,6 +96,7 @@ _GERMAN = {
     "First reported by {}.": "Zuerst gemeldet von {}.", "Model": "Modell", "Commit": "Commit",
     "Input tokens": "Tokens Eingabe", "of them from the cache": "davon aus dem Cache",
     "Output tokens": "Tokens Ausgabe", "Cost per day, last {} days": "Kosten je Tag, letzte {} Tage",
+    "Cost per repository, last {} days": "Kosten je Repository, letzte {} Tage", "Other models": "Andere Modelle",
     "Repositories": "Repositories", "active": "aktiv", "paused since {}": "pausiert seit {}", "Paused:": "Pausiert:",
     "Pull requests": "Pull Requests", "Cost, last {} days": "Kosten, letzte {} Tage", "Cost in total": "Kosten gesamt",
     "Details": "Details", "Pause": "Pausieren", "End the pause": "Pause beenden",
@@ -977,7 +979,7 @@ class Page(Frame):
         return self.html(title, "".join([
             f"<h1>{title}</h1>", f"<h2>{self._t('Cost per day, last {} days', DAYS)}</h2>",
             f'<div class="wide">{self._chart(per_day)}</div>',
-            f"<h2>{self._t('Repository')}</h2>",
+            f"<h2>{self._t('Cost per repository, last {} days', DAYS)}</h2>", self._shares(groups),
             self._table(("Repository", "Model", "Input tokens", "Output tokens", "Cost"), rows, right=(2, 3, 4)),
             f"<h2>{self._t('Day')}</h2>" + self._table(("Day", "Cost"), used, right=(1,)) if used else ""]), tab="/consumption")
 
@@ -1012,6 +1014,52 @@ class Page(Frame):
                 parts.append(f'<text x="{x + slot / 2:.1f}" y="{height - 10}" text-anchor="middle">{self._day(day)}</text>')
         return (f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" '
                 f'aria-label="{self._t("Cost per day, last {} days", DAYS)}">{"".join(parts)}</svg>')
+
+    def _shares(self, groups: dict[tuple[str, str], list[float]]) -> str:
+        """One bar per repository, divided by model. The table below has the same numbers."""
+        models: dict[str, float] = {}
+        for (_, model), (*_, dollars) in groups.items():
+            models[model] = models.get(model, 0.0) + dollars
+        # More colours would be hard to tell apart. In the order of their names, a model keeps its colour
+        # when another one becomes more expensive.
+        paid = sorted((model for model in models if models[model] > 0), key=lambda model: -models[model])
+        named = sorted(paid[:COLOURS], reverse=True)
+        names = [*named, self._t("Other models")] if len(paid) > COLOURS else named
+        bars: dict[str, list[float]] = {}
+        for (repository, model), (*_, dollars) in groups.items():
+            if dollars > 0:
+                bar = bars.setdefault(repository, [0.0] * len(names))
+                bar[named.index(model) if model in named else COLOURS] += dollars
+        if not bars:
+            return ""
+        width, left, right, row, thick = 960, 264, 88, 32, 16
+        scale = (width - left - right) / max(map(sum, bars.values()))
+        parts = []
+        for number, (repository, bar) in enumerate(sorted(bars.items(), key=lambda b: -sum(b[1]))):
+            top, x, last = 8 + number * row, float(left), max(place for place, dollars in enumerate(bar) if dollars)
+            middle, y, marks = top + row / 2 + 4, top + (row - thick) // 2, ""
+            for place, dollars in enumerate(bar):
+                if not dollars:
+                    continue
+                # A gap of two separates the parts. Even the smallest part stays visible.
+                wide = max(dollars * scale - (0 if place == last else 2), 1.0)
+                round_ = min(4.0, wide) if place == last else 0.0
+                marks += (f'<path class="part model-{place}" d="M{x:.1f} {y}h{wide - round_:.1f}q{round_:.1f} 0 {round_:.1f} '
+                          f'{round_:.1f}v{thick - 2 * round_:.1f}q0 {round_:.1f} {-round_:.1f} {round_:.1f}H{x:.1f}z"/>')
+                x += wide + (0 if place == last else 2)
+            short = repository if len(repository) <= 36 else repository[:35] + "…"
+            told = [f"{repository}: {self._dollars(sum(bar))}",
+                    *(f"{name}: {self._dollars(dollars)}" for name, dollars in zip(names, bar, strict=True) if dollars)]
+            parts.append(f'<g><rect class="hit" x="0" y="{top}" width="{width}" height="{row}"/>'
+                         f'<text x="{left - 12}" y="{middle:.0f}" text-anchor="end">{_e(short)}</text>{marks}'
+                         f'<text class="sum" x="{x + 8:.1f}" y="{middle:.0f}">{self._dollars(sum(bar))}</text>'
+                         f"<title>{_e(chr(10).join(told))}</title></g>")
+        height = 16 + len(bars) * row
+        parts.append(f'<line class="grid" x1="{left - .5}" x2="{left - .5}" y1="8" y2="{height - 8}"/>')
+        legend = "".join(f'<span><i class="key model-{place}"></i>{_e(name)}</span>' for place, name in enumerate(names))
+        return (f'<div class="wide shares">{f"""<p class="legend">{legend}</p>""" if len(names) > 1 else ""}'
+                f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" '
+                f'aria-label="{self._t("Cost per repository, last {} days", DAYS)}">{"".join(parts)}</svg></div>')
 
 
 def _words(text: str) -> str:

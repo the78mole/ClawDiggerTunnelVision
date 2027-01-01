@@ -48,7 +48,7 @@ The list of all findings, which follows every push:
 
 The consumption on the web page, with sample data:
 
-<p align="center"><img src="docs/screenshots/web-consumption-en.png" alt="Web page, consumption: a bar chart with the cost per day, below it tokens and cost for every repository and model" width="800"></p>
+<p align="center"><img src="docs/screenshots/web-consumption-en.png" alt="Web page, consumption: bar charts with the cost per day and per repository, below them tokens and cost for every repository and model" width="800"></p>
 
 </details>
 

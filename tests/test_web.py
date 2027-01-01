@@ -141,6 +141,41 @@ def test_consumption(site: Site) -> None:
     assert "4.02 $" in page
 
 
+def spend(site: Site, repository: str, model: str, millions: int) -> None:
+    job = site.store.job(site.store.add_job(repository, 1, f"{model}{millions}", "t", "Title", "", now=NOW, ready_at=NOW) or 0)
+    assert job
+    site.store.spend(job, model, Usage(input=millions * 1_000_000), NOW - 60)
+
+
+def test_cost_per_repository_and_model(site: Site) -> None:
+    """@relation(REV-040, scope=function)"""
+    spend(site, "a/small", "claude-sonnet-5-6", 1)
+    spend(site, "a/large", "claude-opus-5-6", 2)
+    spend(site, "a/large", "claude-sonnet-5-6", 1)
+    spend(site, "a/free", "claude-sonnet-5-6", 0)
+    _, page = site.get("/consumption")
+    assert "<title>a/large: 10.00 $\nclaude-sonnet-5-6: 2.00 $\nclaude-opus-5-6: 8.00 $</title>" in page
+    assert page.index("<title>a/large: ") < page.index("<title>a/small: 2.00 $\nclaude-sonnet-5-6: 2.00 $</title>")
+    assert "<title>a/free" not in page  # It is only in the table.
+    assert page.count('class="part model-0"') == 2
+    assert page.count('class="part model-1"') == 1
+    assert '<i class="key model-1"></i>claude-opus-5-6' in page
+    assert "Kosten je Repository, letzte 30 Tage" in site.get("/consumption", language="de")[1]
+
+
+def test_cost_per_repository_with_one_and_with_many_models(site: Site) -> None:
+    """@relation(REV-040, scope=function)"""
+    spend(site, "a/b", "claude-sonnet-5-6", 1)
+    assert 'class="legend"' not in site.get("/consumption")[1]
+    for model in ("claude-sonnet-5-5", "claude-opus-5-5"):
+        spend(site, "a/b", model, 2)
+    for model in ("claude-opus-5-6", "claude-fable-5-2"):
+        spend(site, "a/b", model, 4)
+    _, page = site.get("/consumption")
+    assert page.count('class="key ') == 4
+    assert "\nOther models: 6.00 $</title>" in page
+
+
 def test_empty_database_and_silent_service(site: Site) -> None:
     _, page = site.get()
     assert "has not asked GitHub yet" in page
