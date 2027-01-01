@@ -1363,17 +1363,17 @@ STATUS: Verified
 STAGE: Base
 TITLE: Findings of a whole repository on GitHub
 STATEMENT: >>>
-The service must write the result of a review of a whole repository to GitHub if the repository is in the list publish. Findings that could be security holes must not stand there in public, but in a confidential place. The public text must only say that there are such findings. If there is no confidential place, they must only stand on the web page.
+The service must write the result of a review of a whole repository to GitHub if the repository is in the list publish. Findings that could be security holes must not stand there in public, but in a confidential place. Known vulnerabilities from published lists are not such findings. The public text must only say that there are such findings. If there is no confidential place, they must only stand on the web page.
 <<<
 COMMENT: >>>
-[Claude] Derived from a request by the78mole on 30.12.2026, who named critical holes and proposed a private gist or the security area of GitHub. When in doubt, a finding counts as confidential.
+[Claude] Derived from a request by the78mole on 30.12.2026, who named critical holes and proposed a private gist or the security area of GitHub. When in doubt, a finding counts as confidential. Claude added the exception for published lists on 01.01.2027, to match REV-121.
 <<<
 COMMENT: >>>
 [DE] Befunde eines ganzen Repositorys auf GitHub
 
-Aussage: Der Dienst muss das Ergebnis eines Reviews des ganzen Repositorys auf GitHub schreiben, wenn das Repository in der Liste publish steht. Befunde, die Sicherheitslücken sein könnten, dürfen dort nicht öffentlich stehen, sondern an einem vertraulichen Ort. Der öffentliche Text darf nur sagen, dass es solche Befunde gibt. Gibt es keinen vertraulichen Ort, dürfen sie nur auf der Webseite stehen.
+Aussage: Der Dienst muss das Ergebnis eines Reviews des ganzen Repositorys auf GitHub schreiben, wenn das Repository in der Liste publish steht. Befunde, die Sicherheitslücken sein könnten, dürfen dort nicht öffentlich stehen, sondern an einem vertraulichen Ort. Bekannte Schwachstellen aus veröffentlichten Listen sind keine solchen Befunde. Der öffentliche Text darf nur sagen, dass es solche Befunde gibt. Gibt es keinen vertraulichen Ort, dürfen sie nur auf der Webseite stehen.
 
-Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet, der kritische Lücken nannte und einen privaten Gist oder den Sicherheitsbereich von GitHub vorschlug. Im Zweifel gilt ein Befund als vertraulich.
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 30.12.2026 abgeleitet, der kritische Lücken nannte und einen privaten Gist oder den Sicherheitsbereich von GitHub vorschlug. Im Zweifel gilt ein Befund als vertraulich. Die Ausnahme für veröffentlichte Listen hat Claude am 01.01.2027 ergänzt, passend zu REV-121.
 <<<
 RELATIONS:
 - TYPE: Parent
