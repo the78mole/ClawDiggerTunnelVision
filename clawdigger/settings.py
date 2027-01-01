@@ -94,7 +94,8 @@ GROUPS = ("maintainers", "collaborators", "outside")
 #: Files that programs write. They are not reviewed, and a pull request with only such files is skipped.
 GENERATED = (
     "**/*.lock", "**/package-lock.json", "**/npm-shrinkwrap.json", "**/pnpm-lock.yaml", "**/go.sum",
-    "**/gradle.lockfile", "**/*.min.js", "**/*.min.css", "**/*.map",
+    "**/gradle.lockfile", "**/.terraform.lock.hcl", "**/packages.lock.json", "**/Package.resolved",
+    "**/*.min.js", "**/*.min.css", "**/*.map",
 )
 
 #: A pull request that only changes these and generated files is skipped.
@@ -102,7 +103,8 @@ DATA = ("**/*.csv", "**/*.tsv", "**/*.parquet", "**/*.ndjson", "**/*.geojson")
 
 
 #: Files whose change only a person may approve: what a merge cannot take back, and what decides about checks and reviews.
-NOT_APPROVED = (".github/**", REPO_FILE, f"{REPO_FOLDER}/**", "**/migrations/**", "**/*.sql", "**/*.tf")
+NOT_APPROVED = (".github/**", "CODEOWNERS", "docs/CODEOWNERS", REPO_FILE, f"{REPO_FOLDER}/**",
+                "**/migrations/**", "**/*.sql", "**/*.tf")
 
 
 class SettingsError(Exception):

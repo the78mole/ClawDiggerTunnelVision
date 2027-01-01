@@ -299,14 +299,14 @@ Haken. Darüber entscheiden feste Regeln, nie das Modell. Alle müssen erfüllt 
   unter `ignore`. Hier zählen wie beim Review selbst die Einstellungen im Ziel-Branch. Eine
   ausgelassene Datei gilt als ungelesen, bis der Befehl `review deep` die ganze Änderung liest.
 - Er ändert keine Dateien, die nur ein Mensch freigeben darf. Als Vorgabe sind das die Workflows und
-  Einstellungen von GitHub, die Einstellungen von ClawDigger und Änderungen an Datenbanken und
+  Einstellungen von GitHub, `CODEOWNERS`, die Einstellungen von ClawDigger und Änderungen an Datenbanken und
   Infrastruktur. `not_files` ersetzt diese Liste. Enthält deine die `.clawdigger.yml`, gehört das
   Verzeichnis `.clawdigger` immer dazu:
 
 ```yaml
 approve:
   enabled: true
-  not_files: [.github/**, .clawdigger.yml, .clawdigger/**, "**/migrations/**", "**/*.sql", "**/*.tf"]
+  not_files: [.github/**, CODEOWNERS, docs/CODEOWNERS, .clawdigger.yml, .clawdigger/**, "**/migrations/**", "**/*.sql", "**/*.tf"]
 ```
 
 Die Muster schreibst du wie bei `ignore`, sie sind aber strenger: Groß- und Kleinschreibung spielt

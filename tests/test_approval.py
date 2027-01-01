@@ -441,6 +441,7 @@ def test_checks_are_looked_for_every_minute_despite_webhooks(desk: Desk) -> None
 
 @pytest.mark.parametrize(("path", "expected"), [
     (".github/workflows/ci.yml", True), (".GitHub/x", True), ("a/.github/x", False), (".clawdigger.yml", True),
+    ("CODEOWNERS", True), ("docs/CODEOWNERS", True), ("src/CODEOWNERS", False),
     ("migrations/1.py", True), ("app/db/migrations/v/1.py", True), ("migrations.py", False),
     ("x.sql", True), ("a/b.sql", True), ("a/b.sqlite", False), ("a/b\n.tf", True), ("clawdigger/yml", False),
 ])

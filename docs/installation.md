@@ -289,13 +289,13 @@ decide about it, never the model. All of them must be met:
   `ignore`. Here the settings of the target branch count, as for the review itself. A file that was
   left out counts as unread until the command `review deep` has read the whole change.
 - It changes no files that only a person may approve. These are by default the workflows and settings
-  of GitHub, the settings of ClawDigger, and changes to databases and infrastructure. `not_files`
+  of GitHub, `CODEOWNERS`, the settings of ClawDigger, and changes to databases and infrastructure. `not_files`
   replaces this list. If yours contains `.clawdigger.yml`, the folder `.clawdigger` always belongs to it:
 
 ```yaml
 approve:
   enabled: true
-  not_files: [.github/**, .clawdigger.yml, .clawdigger/**, "**/migrations/**", "**/*.sql", "**/*.tf"]
+  not_files: [.github/**, CODEOWNERS, docs/CODEOWNERS, .clawdigger.yml, .clawdigger/**, "**/migrations/**", "**/*.sql", "**/*.tf"]
 ```
 
 The patterns are written as in `ignore`, but are stricter: upper and lower case count as the same, and
