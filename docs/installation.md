@@ -284,13 +284,14 @@ a pattern that names a folder always covers everything in it.
 
 A new push takes the approval back within a minute, and so does everything else that breaks a rule,
 such as a conversation that somebody opens again. With webhooks, it usually takes only a few seconds
-after a push, unless the service is just busy with another repository. GitHub can also do it by itself
-at once: switch on *Dismiss stale pull request approvals when new commits are pushed* in the ruleset of
-the branch. This then also applies to the approvals of people. If you use webhooks, the service can notice a
-check that fails later, or passes when it runs again, only after ten minutes. If you dismiss the
-approval yourself, it does not come back for this commit. If you switch the setting off, approvals
-that stand already stay. Under `review` in `clawdigger.yml`, the same setting is the default for all
-repositories. The log of the service says for every commit why it has no approval.
+after a push, unless the service is just busy with another repository. GitHub can also do it by
+itself at once: switch on *Dismiss stale pull request approvals when new commits are pushed* in the
+ruleset of the branch. This then also applies to the approvals of people. If you use webhooks, the
+service can notice a check that fails later, or passes when it runs again, only after ten minutes.
+If you dismiss the approval yourself, it does not come back for this commit. If you switch the
+setting off, approvals that stand already stay. Under `review` in `clawdigger.yml`, the same setting
+is the default for all repositories. The log of the service says for every commit why it has no
+approval.
 
 **Before you switch it on:** everybody who may change `.clawdigger.yml` or the folder `.clawdigger` on the default branch can do
 so, therefore protect this branch. If a branch needs an approval before a merge, that of the app can

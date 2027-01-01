@@ -91,6 +91,9 @@ log = logging.getLogger("clawdigger")
 #: Seconds until the next attempt after a failure.
 RETRIES = (300, 1800, 7200, 21600)
 
+#: Answers of GitHub about approvals that another try soon does not change.
+REFUSED = (403, 404, 422)
+
 #: Seconds between two questions whether a batch is finished.
 BATCH_POLL = 30
 
@@ -516,7 +519,8 @@ class Service:
                         self._withdraw(repository, pull.number, item, approval.NEW_PUSH)
             except PlatformError as error:
                 log.warning("%s#%d: approvals of earlier commits stay for now: %s", repository, pull.number, error)
-                continue
+                if error.status not in REFUSED:
+                    continue  # the next look tries again
             self._seen_heads[repository, pull.number] = pull.head
 
     def _own_approvals(self, repository: str, number: int) -> list[Approval]:
@@ -546,7 +550,7 @@ class Service:
             try:
                 decision = self._approve_one(repository, pull, settings)
             except PlatformError as error:  # the others must not wait, one of them can have an old approval
-                decision = approval.Decision("wait" if error.status not in (403, 404, 422) else "no",
+                decision = approval.Decision("wait" if error.status not in REFUSED else "no",
                                              "GitHub gave no usable answer.", str(error))
             said = " ".join(filter(None, (pull.head[:12], decision.state, decision.reason, decision.detail)))
             if self._decided.get((repository, pull.number)) != said:
