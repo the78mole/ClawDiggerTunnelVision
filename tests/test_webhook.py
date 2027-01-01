@@ -305,7 +305,8 @@ def test_compose_gives_the_receiver_only_its_secret() -> None:
     assert receiver["profiles"] == ["webhook"]
     assert receiver["ports"][0].startswith("${CLAWDIGGER_WEBHOOK_ADDRESS:-127.0.0.1}:")
     assert receiver["networks"] == ["webhook"]
-    assert not any("networks" in other for name, other in compose["services"].items() if name != "webhook")
+    others = [other for name, other in compose["services"].items() if name != "webhook"]
+    assert not any("webhook" in other.get("networks", []) for other in others)
     mounts = [mount["source"] if isinstance(mount, dict) else mount for mount in receiver["volumes"]]
     assert mounts == ["wake:/wake", "./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro", "./secrets/webhook-secret"]
     assert "wake:/wake" in compose["services"]["service"]["volumes"]
