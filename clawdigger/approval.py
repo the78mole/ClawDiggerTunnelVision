@@ -1,6 +1,6 @@
 """Decides whether the service approves a pull request. Only fixed rules, no model is asked.
 
-@relation(REV-011, REV-088, PROP-046, scope=file)
+@relation(REV-011, REV-088, REV-129, scope=file)
 """
 
 from __future__ import annotations

@@ -71,7 +71,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: ce83fb51e52c457bb7e1e0c8b8bfca1e
 UID: REV-003
-STATUS: Agreed
+STATUS: Implemented
 STAGE: Base
 TITLE: Search with Claude and static analysis
 STATEMENT: >>>
@@ -324,7 +324,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: cd02a91ffbc546c7b2597321d887b83a
 UID: REV-013
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: Limits for 5 hours and a week
 STATEMENT: >>>
@@ -416,7 +416,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 64e5f9a4fd9e46cd880a9071c6f9efcd
 UID: REV-017
-STATUS: Agreed
+STATUS: Implemented
 STAGE: Base
 TITLE: Content is data
 STATEMENT: >>>
@@ -462,7 +462,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: cf992d853af04ae1811fa20a2231b1ae
 UID: REV-019
-STATUS: Agreed
+STATUS: Implemented
 STAGE: Base
 TITLE: Minimal rights
 STATEMENT: >>>
@@ -623,7 +623,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: f4a22ed7b20e48aa8594497a6ec5ad7c
 UID: REV-026
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: Estimate before the start
 STATEMENT: >>>
@@ -830,7 +830,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: 964bc2c2e4954631b8703a7afe751642
 UID: REV-035
-STATUS: Implemented
+STATUS: Verified
 STAGE: Base
 TITLE: Own GitHub server
 STATEMENT: >>>
@@ -899,7 +899,7 @@ RELATIONS:
 [REQUIREMENT]
 MID: b9cc4910c6a64800b2455381b5a5a6e6
 UID: REV-038
-STATUS: Implemented
+STATUS: Verified
 STAGE: Base
 TITLE: Requested reviews start at once
 STATEMENT: >>>
@@ -2279,3 +2279,578 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Da
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-060
+
+[REQUIREMENT]
+MID: 9e9fac770d6a4ccdbc66efef3319f19e
+UID: REV-108
+STATUS: Implemented
+STAGE: Base
+TITLE: Separate container for checkers
+STATEMENT: >>>
+The static checkers must run in a container without keys and without network access.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. No test proves yet that the container gets no network and no keys.
+<<<
+COMMENT: >>>
+[DE] Eigener Container für Prüfer
+
+Aussage: Die statischen Prüfer müssen in einem Container ohne Schlüssel und ohne Netzwerkzugriff laufen.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Dass der Container kein Netzwerk und keine Schlüssel bekommt, weist noch kein Test nach.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: e9fbf173057f480890a47f3c825b14ac
+UID: REV-109
+STATUS: Verified
+STAGE: Base
+TITLE: Only models with a known price
+STATEMENT: >>>
+A model must only be selectable if the service knows its price, because otherwise the budget has no effect.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Nur Modelle mit bekanntem Preis
+
+Aussage: Ein Modell darf nur wählbar sein, wenn der Dienst seinen Preis kennt, weil das Budget sonst nicht greift.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003
+
+[REQUIREMENT]
+MID: 0e681153c7004e07b354ed2e6905433a
+UID: REV-110
+STATUS: Implemented
+STAGE: Base
+TITLE: Clean code never blocks
+STATEMENT: >>>
+Clean code remarks must be a category of their own, apply only to changed code, never block the merge and be possible to switch off for each repository.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. No test proves yet that the remarks only apply to changed code.
+<<<
+COMMENT: >>>
+[DE] Clean Code blockiert nie
+
+Aussage: Clean-Code-Hinweise müssen eine eigene Kategorie und je Repository abschaltbar sein. Sie dürfen nur für geänderten Code gelten und nie den Merge blockieren.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Dass die Hinweise nur für geänderten Code gelten, weist noch kein Test nach.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-002
+
+[REQUIREMENT]
+MID: ab5a56764fdc47edbc37de085cbebe63
+UID: REV-111
+STATUS: Verified
+STAGE: Base
+TITLE: The file can only narrow protection
+STATEMENT: >>>
+The configuration file in the repository must not be able to extend limits, authorised people or the list of allowed models, only to narrow them.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Die Datei kann Schutz nur enger fassen
+
+Aussage: Die Konfigurationsdatei im Repository darf Limits, berechtigte Personen und die Liste erlaubter Modelle nicht erweitern, sondern nur enger fassen können.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: 26f91b76a94b4ebea830a08e8e415b7b
+UID: REV-112
+STATUS: Verified
+STAGE: Base
+TITLE: No review with a faulty file
+STATEMENT: >>>
+If the configuration file is faulty, the service must not start a review and must name the faulty line in the check run.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Kein Review bei fehlerhafter Datei
+
+Aussage: Ist die Konfigurationsdatei fehlerhaft, darf der Dienst kein Review starten und muss die fehlerhafte Zeile im Check-Run nennen.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: c09e0682f9404288ab1e41c9fe537288
+UID: REV-113
+STATUS: Verified
+STAGE: Base
+TITLE: Groups by repository role
+STATEMENT: >>>
+The service must assign people to groups by their role in the repository as reported by GitHub, and only maintainers must be authorised by default.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Gruppen nach Rolle im Repository
+
+Aussage: Der Dienst muss Personen nach ihrer von GitHub gemeldeten Rolle im Repository in Gruppen einteilen, und als Vorgabe dürfen nur Maintainer berechtigt sein.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-004
+
+[REQUIREMENT]
+MID: 2390ac4f13764c36980c8a4b2b24a8e4
+UID: REV-114
+STATUS: Implemented
+STAGE: Base
+TITLE: Show the static checkers
+STATEMENT: >>>
+Every review must list which static checkers ran, how many messages they had on changed lines and which of them were confirmed as findings.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. No test proves yet what the table of the checkers shows.
+<<<
+COMMENT: >>>
+[DE] Statische Prüfer sichtbar machen
+
+Aussage: Jedes Review muss nennen, welche statischen Prüfer liefen, wie viele Meldungen sie auf geänderten Zeilen hatten und welche davon als Befund bestätigt wurden.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Was die Tabelle der Prüfer zeigt, weist noch kein Test nach.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: b71885873fcc464c814b4d6d17374c2f
+UID: REV-115
+STATUS: Verified
+STAGE: Base
+TITLE: End of batches after a day
+STATEMENT: >>>
+A review that has used the Batch API for more than 24 hours must go on without it.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Ende der Batches nach einem Tag
+
+Aussage: Ein Review, das seit mehr als 24 Stunden die Batch API verwendet, muss ohne sie weiterlaufen.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+
+[REQUIREMENT]
+MID: 660a9836d70941189acefb07f4041d75
+UID: REV-116
+STATUS: Verified
+STAGE: Base
+TITLE: Level of a requirement without a setting
+STATEMENT: >>>
+Without a setting, a new requirement must need a parent if all other requirements of its document have one.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Ebene einer Anforderung ohne Einstellung
+
+Aussage: Ohne Einstellung muss eine neue Anforderung einen Parent brauchen, wenn alle anderen Anforderungen ihres Dokuments einen haben.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+
+[REQUIREMENT]
+MID: a0bebddbca8e462797b29d26b4b292af
+UID: REV-117
+STATUS: Verified
+STAGE: Base
+TITLE: Web page off by default
+STATEMENT: >>>
+The web page must be switched off by default and only be reachable at the address that the user enters.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. The first wording was "without a sign-in", which REV-124 has replaced.
+<<<
+COMMENT: >>>
+[DE] Webseite als Vorgabe aus
+
+Aussage: Die Webseite muss als Vorgabe ausgeschaltet sein und darf nur unter der Adresse erreichbar sein, die der Nutzer einträgt.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Zuerst hieß es "ohne Anmeldung", das hat REV-124 ersetzt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-003
+
+[REQUIREMENT]
+MID: 41959821132b49d59f6bfa08b93e2a68
+UID: REV-118
+STATUS: Verified
+STAGE: Base
+TITLE: Fixed findings without the right to write code
+STATEMENT: >>>
+Without the right to write code, the service must mark a fixed finding in its own comment and leave the conversation open.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Behobene Befunde ohne das Recht, Code zu schreiben
+
+Aussage: Ohne das Recht, Code zu schreiben, muss der Dienst einen behobenen Befund in seinem eigenen Kommentar kennzeichnen und die Unterhaltung offen lassen.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-019
+
+[REQUIREMENT]
+MID: e13416aff2384f41b0589e9bdf4d2e4a
+UID: REV-119
+STATUS: Verified
+STAGE: Base
+TITLE: What happens around a pause
+STATEMENT: >>>
+A review that has begun before the pause must be finished. When the pause ends, the reviews that were left out in open pull requests must start by themselves, but commands must not be made up for. Several pushes to a pull request during a pause must lead to one comment only.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Was rund um eine Pause geschieht
+
+Aussage: Ein vor der Pause begonnenes Review muss zu Ende laufen. Endet die Pause, müssen die ausgelassenen Reviews offener Pull Requests von selbst starten, Befehle aber dürfen nicht nachgeholt werden. Mehrere Pushes zu einem Pull Request während einer Pause dürfen nur zu einem Kommentar führen.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-049
+
+[REQUIREMENT]
+MID: dfcb2d3dc9a74978873bcae15bce5328
+UID: REV-120
+STATUS: Verified
+STAGE: Base
+TITLE: A whole repository in parts
+STATEMENT: >>>
+A review of a whole repository must be split into parts of about 2000 lines. The limits must be checked before each part, and reviews of pull requests must come first between two parts. If somebody stops the review, the finished parts must become the result. Data, generated files, drawings and very large files must be left out.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Ein ganzes Repository in Teilen
+
+Aussage: Ein Review eines ganzen Repositorys muss in Teile von rund 2000 Zeilen zerlegt werden. Die Limits müssen vor jedem Teil geprüft werden, und Reviews von Pull Requests müssen zwischen zwei Teilen zuerst drankommen. Beendet jemand das Review, müssen die fertigen Teile das Ergebnis sein. Daten, erzeugte Dateien, Zeichnungen und sehr große Dateien müssen ausgelassen werden.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-052
+
+[REQUIREMENT]
+MID: 17e2274af97e4db1913c154f22888589
+UID: REV-121
+STATUS: Verified
+STAGE: Base
+TITLE: An issue, and a draft of a security advisory
+STATEMENT: >>>
+The result of a whole repository must become one issue. The confidential findings must become one private draft of a repository security advisory, and not a secret gist, because everybody who has its address can read a gist. Findings must count as confidential if the model takes them for a security hole, if they are critical, if their rule is about security, or if their text hints at it.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. GitHub offers such drafts only in public repositories.
+<<<
+COMMENT: >>>
+[DE] Ein Issue und ein Entwurf einer Security Advisory
+
+Aussage: Das Ergebnis eines ganzen Repositorys muss ein Issue werden. Die vertraulichen Befunde müssen ein privater Entwurf einer Repository Security Advisory werden und kein geheimer Gist, weil einen Gist jeder lesen kann, der seine Adresse hat. Vertraulich müssen Befunde sein, die das Modell für eine Sicherheitslücke hält, die kritisch sind, deren Regel die Sicherheit betrifft oder deren Text darauf hindeutet.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. GitHub bietet solche Entwürfe nur in öffentlichen Repositories an.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-053
+
+[REQUIREMENT]
+MID: 782186ccc30749dd8d61ebbaae302df5
+UID: REV-122
+STATUS: Implemented
+STAGE: Base
+TITLE: No statement about conformity with standards
+STATEMENT: >>>
+The rules for vehicles must not quote protected standards such as MISRA, AUTOSAR and ISO 26262, and the service must never state that code conforms to them.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. A test cannot prove what the model writes.
+<<<
+COMMENT: >>>
+[DE] Keine Aussage zur Konformität mit Normen
+
+Aussage: Die Regeln für Fahrzeuge dürfen geschützte Normen wie MISRA, AUTOSAR und ISO 26262 nicht zitieren, und der Dienst darf nie aussagen, dass Code sie erfüllt.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Was das Modell schreibt, kann ein Test nicht nachweisen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-060
+
+[REQUIREMENT]
+MID: 0a70e042e45b46efbe86e5fb5fbec2bf
+UID: REV-123
+STATUS: Verified
+STAGE: Base
+TITLE: A receiver of its own for webhooks
+STATEMENT: >>>
+Webhooks must arrive in a container of its own without database, API key and key of the GitHub App. After checking the signature, it must only tell the service which repository to look at. As long as webhooks arrive for a repository, the service must look there by itself every ten minutes instead of every minute.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. GitHub does not repeat a lost webhook.
+<<<
+COMMENT: >>>
+[DE] Ein eigener Empfänger für Webhooks
+
+Aussage: Webhooks müssen in einem eigenen Container ohne Datenbank, API-Schlüssel und Schlüssel der GitHub App ankommen. Nach der Prüfung der Signatur darf er dem Dienst nur sagen, in welchem Repository er nachsehen soll. Solange für ein Repository Webhooks ankommen, muss der Dienst dort alle zehn Minuten statt jede Minute selbst nachsehen.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. GitHub wiederholt einen verlorenen Webhook nicht.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-002
+
+[REQUIREMENT]
+MID: c803ce69f0af48e4bbcdd68db6bc4011
+UID: REV-124
+STATUS: Verified
+STAGE: Base
+TITLE: Listed accounts, and optional
+STATEMENT: >>>
+The sign-in must be off until the installation sets it up, so that an update locks nobody out. Only GitHub accounts that stand in the settings must be able to sign in, regardless of their rights in the repositories. The settings must only contain a hash of the password. After five wrong passwords in a row, only one attempt every 30 seconds must be checked. A sign-in must last for 24 hours at most.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Eingetragene Konten, und freiwillig
+
+Aussage: Die Anmeldung muss aus sein, bis die Installation sie einrichtet, damit ein Update niemanden aussperrt. Nur GitHub-Konten, die in den Einstellungen stehen, dürfen sich anmelden können, unabhängig von ihren Rechten in den Repositories. In den Einstellungen darf nur ein Hash des Passworts stehen. Nach fünf falschen Passwörtern hintereinander darf nur noch ein Versuch alle 30 Sekunden geprüft werden. Eine Anmeldung darf höchstens 24 Stunden gelten.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-057
+
+[REQUIREMENT]
+MID: 5efb1d3986f64bd59e71caa24b32c660
+UID: REV-125
+STATUS: Verified
+STAGE: Base
+TITLE: A name belongs to its first account
+STATEMENT: >>>
+Names and numbers of accounts must be possible in the same list. For every name, ClawDigger must keep the number of the account that first used it, and not let in another account that has taken over the name. An account that shows up under a blocked name, or was let in under it before, must stay blocked under a new name.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. On GitHub, anybody can take a name that its owner has given up.
+<<<
+COMMENT: >>>
+[DE] Ein Name gehört seinem ersten Konto
+
+Aussage: Namen und Nummern von Konten müssen in derselben Liste möglich sein. ClawDigger muss sich zu jedem Namen die Nummer des Kontos merken, das ihn zuerst benutzt hat, und kein anderes Konto hineinlassen, das den Namen übernommen hat. Ein Konto, das unter einem gesperrten Namen auftaucht oder vorher unter ihm erlaubt war, muss auch unter einem neuen Namen gesperrt bleiben.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Auf GitHub kann jeder einen Namen nehmen, den sein Besitzer aufgegeben hat.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-058
+
+[REQUIREMENT]
+MID: 3e19ad4211c4497a8bc0cad60cbce0ca
+UID: REV-126
+STATUS: Verified
+STAGE: Base
+TITLE: The web page asks for the stars, not the browser
+STATEMENT: >>>
+The web page itself must ask GitHub for the number of stars, at most every six hours, so that the browsers of the readers contact nobody. Without an answer, the number must be left out.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Die Webseite fragt nach den Sternen, nicht der Browser
+
+Aussage: Die Webseite muss GitHub selbst nach der Zahl der Sterne fragen, höchstens alle sechs Stunden, damit die Browser der Leser niemanden kontaktieren. Ohne Antwort muss die Zahl fehlen.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-059
+
+[REQUIREMENT]
+MID: 4cf94acaf3fc476bb2e2e691f3fd6132
+UID: REV-127
+STATUS: Verified
+STAGE: Base
+TITLE: Several parts in batches at the same time
+STATEMENT: >>>
+With the Batch API, up to 8 parts of a whole repository must be reviewed at the same time. The limits must be checked before each part, and a part that fails must not hold up the others.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. Every step of a part waits for a batch of its own. One part after the other, a review could take several days.
+<<<
+COMMENT: >>>
+[DE] Mehrere Teile gleichzeitig in Batches
+
+Aussage: Mit der Batch API müssen bis zu 8 Teile eines ganzen Repositorys gleichzeitig geprüft werden. Die Limits müssen vor jedem Teil geprüft werden, und ein Teil, der scheitert, darf die anderen nicht aufhalten.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Jeder Schritt eines Teils wartet auf einen eigenen Batch. Ein Teil nach dem anderen könnte mehrere Tage dauern.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-073
+
+[REQUIREMENT]
+MID: 68502717b3d1435ab7d318fa278f96b2
+UID: REV-128
+STATUS: Verified
+STAGE: Base
+TITLE: An activated repository starts anew
+STATEMENT: >>>
+When a repository is activated, pull requests that are open at that time must only be reviewed after a command. When it is deactivated, reviews that have begun must be finished, and all others dropped.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. Otherwise a click could start many paid reviews at once.
+<<<
+COMMENT: >>>
+[DE] Ein aktiviertes Repository beginnt neu
+
+Aussage: Wird ein Repository aktiviert, dürfen Pull Requests, die dann schon offen sind, nur auf Befehl geprüft werden. Wird es deaktiviert, müssen begonnene Reviews fertig laufen und alle anderen entfallen.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Sonst könnte ein Klick viele bezahlte Reviews auf einmal starten.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-086
+
+[REQUIREMENT]
+MID: c27f4a90e6b14d58a3910d5e8f6b7a12
+UID: REV-129
+STATUS: Verified
+STAGE: Base
+TITLE: Details of the approval
+STATEMENT: >>>
+Only the settings file on the default branch, or the default of the installation, must count for the approval. What counts as irreversible must be a list of file patterns there. A change to files that the review does not read, such as lock files, must not be approved. For this, the settings of the review count, which come from the target branch. Without any passed check there must be no approval. A check that runs again must not take an approval back. If a person dismisses the approval, it must not come back for the same commit.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Einzelheiten der Freigabe
+
+Aussage: Für die Freigabe darf nur die Einstellungsdatei im Standard-Branch zählen, oder die Vorgabe der Installation. Was als unumkehrbar gilt, muss dort eine Liste von Dateimustern sein. Eine Änderung an Dateien, die das Review nicht liest, etwa Lock-Dateien, darf nicht freigegeben werden. Dafür zählen die Einstellungen des Reviews, die aus dem Ziel-Branch kommen. Ohne einen bestandenen Check darf es keine Freigabe geben. Ein Check, der erneut läuft, darf eine Freigabe nicht aufheben. Verwirft ein Mensch die Freigabe, darf sie für denselben Commit nicht wiederkommen.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-012
+
+[REQUIREMENT]
+MID: e44ccc35bb8546c9a2d9c856bff9a91b
+UID: REV-130
+STATUS: Verified
+STAGE: Base
+TITLE: Tokens as hashes, and bound to their creator
+STATEMENT: >>>
+The API must run in a container of its own that has no keys of the service, and that can only read, except for putting its orders into a volume of their own. Of an access token, only a hash must be kept. A token must end after 90 days by default and after 366 days at most, and as soon as its creator may no longer sign in to the web page.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Token als Hash und an ihren Ersteller gebunden
+
+Aussage: Die API muss in einem eigenen Container laufen, der keine Schlüssel des Dienstes hat und nur lesen kann, außer dass er seine Aufträge in ein eigenes Volume legt. Von einem Token darf nur ein Hash bleiben. Ein Token muss in der Vorgabe nach 90 und spätestens nach 366 Tagen enden, und sobald sein Ersteller sich nicht mehr auf der Webseite anmelden darf.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-095
+
+[REQUIREMENT]
+MID: e5cec9a60e7347b491914af03365daaf
+UID: REV-131
+STATUS: Verified
+STAGE: Base
+TITLE: Protection of the API against misuse
+STATEMENT: >>>
+The API must only answer under IP addresses and names from the settings, refuse requests of foreign web pages, and accept at most 60 requests per minute and token. Every result for a language model must say that titles and findings contain text of strangers.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Schutz der API vor Missbrauch
+
+Aussage: Die API darf nur unter IP-Adressen und Namen aus den Einstellungen antworten und höchstens 60 Anfragen je Minute und Token annehmen, und sie muss Anfragen fremder Webseiten ablehnen. Jedes Ergebnis für ein Sprachmodell muss sagen, dass Titel und Befunde Text von Fremden enthalten.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-095
+
+[REQUIREMENT]
+MID: 0214cbabead24692b1ac7688cb5b1b0b
+UID: REV-132
+STATUS: Verified
+STAGE: Base
+TITLE: The service decides, the API only asks
+STATEMENT: >>>
+The API must put every action as a file into a volume of its own, without write access to the database or to the orders of the web page. The service must check validity, rights, repositories and budget once more, carry out every action at most once, and keep the result for the program.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. So somebody who takes over the container of the API still cannot spend more than the budgets allow.
+<<<
+COMMENT: >>>
+[DE] Der Dienst entscheidet, die API fragt nur
+
+Aussage: Die API muss jede Aktion als Datei in ein eigenes Volume legen, ohne Schreibzugriff auf die Datenbank oder die Aufträge der Webseite. Der Dienst muss Gültigkeit, Rechte, Repositories und Budget noch einmal prüfen, jede Aktion höchstens einmal ausführen und das Ergebnis für das Programm behalten.
+
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Wer den Container der API übernimmt, kann so trotzdem nicht mehr ausgeben, als die Budgets erlauben.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-099

@@ -3,7 +3,7 @@ repositories in which the GitHub App is installed.
 
 A folder of its own with small files, so the web page needs no write access to the database.
 
-@relation(REV-049, REV-052, REV-058, REV-072, REV-085, REV-086, REV-087, PROP-016, PROP-042, PROP-045, scope=file)
+@relation(REV-049, REV-052, REV-058, REV-072, REV-085, REV-086, REV-087, REV-119, REV-125, REV-128, scope=file)
 """
 
 from __future__ import annotations

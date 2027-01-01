@@ -1,6 +1,6 @@
 """What programs ask for over the API and the MCP server, from the request to what the service makes of it.
 
-@relation(REV-099, REV-100, PROP-049, scope=file)
+@relation(REV-099, REV-100, REV-132, scope=file)
 """
 
 from __future__ import annotations

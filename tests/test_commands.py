@@ -391,7 +391,7 @@ def control(world: World) -> Control:
 
 
 def test_paused_repository(world: World, talk: Talk, control: Control) -> None:
-    """@relation(REV-049, PROP-016, scope=function)"""
+    """@relation(REV-049, REV-119, scope=function)"""
     control.pause("a/b")
     world.push(1, {"b.py": "a = 1\n"})
     world.push(2, {"c.py": "a = 1\n"}, author=9)  # not reviewed anyway, so nobody needs to know
@@ -415,7 +415,7 @@ def test_paused_repository(world: World, talk: Talk, control: Control) -> None:
 
 
 def test_pause_while_reviews_wait(world: World, talk: Talk, control: Control) -> None:
-    """@relation(REV-049, PROP-016, scope=function)"""
+    """@relation(REV-049, REV-119, scope=function)"""
     world.push(1, {"b.py": "a = 1\n"})
     world.answers = [NONE, ProviderError("down", Usage())]
     world.round()  # has begun
@@ -430,7 +430,7 @@ def test_pause_while_reviews_wait(world: World, talk: Talk, control: Control) ->
 
 
 def test_review_on_command_is_not_made_up_for(world: World, talk: Talk, control: Control) -> None:
-    """@relation(REV-049, PROP-016, scope=function)"""
+    """@relation(REV-049, REV-119, scope=function)"""
     world.push(1, {"b.py": "a = 1\n"})
     world.service.request("a/b", 1, force=False)
     control.pause("a/b")

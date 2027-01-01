@@ -1,6 +1,6 @@
 """Signing in to the web page, with a password and with an invented GitHub.
 
-@relation(REV-050, REV-057, PROP-041, scope=file)
+@relation(REV-050, REV-057, REV-124, scope=file)
 """
 
 from __future__ import annotations
@@ -194,7 +194,7 @@ def test_answers_that_do_not_belong_to_this_browser(site: Site) -> None:
 
 
 def test_accounts_by_name(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
-    """@relation(REV-058, PROP-042, scope=function)"""
+    """@relation(REV-058, REV-125, scope=function)"""
     site = Site(tmp_path, GITHUB.replace("[77]", "[The-Mole, 5]"))
 
     def status(number: int, login: str) -> int:

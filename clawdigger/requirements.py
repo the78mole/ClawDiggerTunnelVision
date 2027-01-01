@@ -7,7 +7,7 @@ error. Nothing here runs or loads anything from the repository.
 Only what the pull request causes is reported: the same checks run before and
 after the change, and what was wrong before is left out.
 
-@relation(REV-039, PROP-013, scope=file)
+@relation(REV-039, REV-116, scope=file)
 """
 
 from __future__ import annotations

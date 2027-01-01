@@ -6,7 +6,7 @@ activate or pause a repository, order a review of all of it and start a waiting 
 which the service then carries out, and create access tokens for the API. Titles and findings contain text of strangers, so
 everything goes through ``_e`` and the page allows no scripts but the files web.js and copy.js.
 
-@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, REV-091, REV-092, REV-093, REV-095, REV-098, REV-104, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, REV-091, REV-092, REV-093, REV-095, REV-098, REV-104, REV-117, REV-120, scope=file)
 """
 
 from __future__ import annotations
@@ -587,7 +587,7 @@ class Page(Frame):
         return f'<button name="action" value="{value}">{self._t(text)}</button>'
 
     def _whole(self, name: str) -> str:
-        """@relation(REV-052, PROP-017, scope=function)"""
+        """@relation(REV-052, REV-120, scope=function)"""
         if not self._control.possible:
             return f'<p class="quiet">{self._t("None.")}</p>'
         if order := self._control.order(name):

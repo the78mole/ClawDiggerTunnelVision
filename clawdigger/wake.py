@@ -3,7 +3,7 @@
 One empty file per repository in a folder of its own. So the receiver, which the internet can reach, needs no access
 to the database or to the orders of the web page, and many webhooks at once become one look.
 
-@relation(REV-002, REV-022, PROP-040, scope=file)
+@relation(REV-002, REV-022, REV-123, scope=file)
 """
 
 from __future__ import annotations

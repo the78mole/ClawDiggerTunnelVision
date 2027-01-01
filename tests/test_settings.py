@@ -120,7 +120,7 @@ def test_default_file_has_every_setting_with_its_default() -> None:
     ("clean_code: {principles: []}\n", "line 1: the list must not be empty"),
 ])
 def test_error_names_the_line(text: str, message: str) -> None:
-    """@relation(PROP-006, scope=function)"""
+    """@relation(REV-112, scope=function)"""
     with pytest.raises(SettingsError, match=re.escape(message)):
         for_repository(installation(SMALL), text)
 

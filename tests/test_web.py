@@ -1,6 +1,6 @@
 """The web page: what it shows, and that it changes nothing but pauses and orders.
 
-@relation(REV-040, REV-048, REV-049, REV-052, REV-072, REV-091, REV-092, REV-093, REV-104, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-052, REV-072, REV-091, REV-092, REV-093, REV-104, REV-117, REV-120, scope=file)
 """
 
 from __future__ import annotations
@@ -599,7 +599,7 @@ def test_links_to_the_project(site: Site) -> None:
 
 
 def test_stars_are_asked_for_rarely() -> None:
-    """@relation(REV-059, PROP-043, scope=function)"""
+    """@relation(REV-059, REV-126, scope=function)"""
     asked: list[str] = []
     answers: list[Any] = [{"stargazers_count": 5}, PlatformError("down"), {}, []]
     done = threading.Semaphore(0)

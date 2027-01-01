@@ -1,6 +1,6 @@
 """Review of a whole repository, from the order on the web page to the result.
 
-@relation(REV-052, PROP-017, scope=file)
+@relation(REV-052, REV-120, scope=file)
 """
 
 from __future__ import annotations
@@ -604,7 +604,7 @@ def end_batches(world: Whole, *numbers: int) -> None:
 
 
 def test_parts_wait_for_their_batches_side_by_side(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
-    """@relation(REV-073, PROP-044, scope=function)"""
+    """@relation(REV-073, REV-127, scope=function)"""
     runs: list[Any] = []
     monkeypatch.setattr("clawdigger.analysers.run", lambda *_args, **_more: runs.append(1) or [])
     world.order("standard")
@@ -642,7 +642,7 @@ def test_parts_wait_for_their_batches_side_by_side(world: Whole, monkeypatch: py
 
 
 def test_only_some_parts_wait_at_the_same_time(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
-    """@relation(PROP-044, scope=function)"""
+    """@relation(REV-127, scope=function)"""
     monkeypatch.setattr("clawdigger.service.BATCH_PARTS", 1)
     start_in_batches(world)
     assert len(world.batches.sent) == 1
@@ -653,7 +653,7 @@ def test_only_some_parts_wait_at_the_same_time(world: Whole, monkeypatch: pytest
 
 
 def test_limits_hold_before_every_part_in_batches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """@relation(REV-073, PROP-044, scope=function)"""
+    """@relation(REV-073, REV-127, scope=function)"""
     monkeypatch.setattr(whole, "PART_LINES", 2)
     world = Whole(tmp_path, "limits: {five_hours: 0.4}\n")
     commit(world.origin, {"b.py": "b = 1\nbb = 2\n"})

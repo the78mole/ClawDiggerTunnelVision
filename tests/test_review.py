@@ -565,7 +565,7 @@ def test_error_of_the_api_keeps_the_cost_so_far() -> None:
 
 
 def test_model_without_price_is_refused() -> None:
-    """@relation(PROP-003, scope=function)"""
+    """@relation(REV-109, scope=function)"""
     with pytest.raises(ValueError, match="no price"):
         AnthropicProvider("claude-unknown", client=FakeClient())
 

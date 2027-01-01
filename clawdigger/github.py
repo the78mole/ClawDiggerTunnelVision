@@ -192,7 +192,7 @@ class GitHub:
     def group(self, repository: str, login: str, account: int) -> str:
         """Group of a person by the role in the repository. Without a clear answer: ``outside``.
 
-        @relation(PROP-007, scope=function)
+        @relation(REV-113, scope=function)
         """
         try:
             answer = self._get(repository, f"/collaborators/{quote(login, safe='')}/permission")
@@ -258,7 +258,7 @@ class GitHub:
         return found
 
     def close_conversation(self, repository: str, conversation: str) -> None:
-        """@relation(REV-041, PROP-015, scope=function)"""
+        """@relation(REV-041, REV-118, scope=function)"""
         token = self._token_for(repository, CLOSING, "Contents", 403)
         answer = self._ask(token, _CLOSE, id=conversation)
         if errors := answer.get("errors"):
@@ -395,7 +395,7 @@ class GitHub:
         return self._call("POST", path, token, body)["number"]
 
     def write_advisory(self, repository: str, title: str, text: str, mark: str, severity: str) -> str:
-        """@relation(REV-053, PROP-018, scope=function)"""
+        """@relation(REV-053, REV-121, scope=function)"""
         granted = self._call("GET", f"/repos/{repository}/installation", self._proof()).get("permissions") or {}
         # GitHub does not document the name of this right for tokens, but tells it once somebody has given it.
         right = next((name for name, access in granted.items() if name.endswith("advisories") and access == "write"), "")

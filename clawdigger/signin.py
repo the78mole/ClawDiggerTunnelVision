@@ -3,7 +3,7 @@
 Sessions only stand in the memory of the web page, so a restart ends all of them. The token that GitHub gives for a
 person is only used to ask for the number of the account, and then forgotten.
 
-@relation(REV-050, REV-057, PROP-041, scope=file)
+@relation(REV-050, REV-057, REV-124, scope=file)
 """
 
 from __future__ import annotations

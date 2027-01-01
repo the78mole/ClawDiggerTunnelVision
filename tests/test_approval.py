@@ -1,6 +1,6 @@
 """Approvals of pull requests, given and taken back by fixed rules.
 
-@relation(REV-011, REV-012, REV-088, PROP-046, scope=file)
+@relation(REV-011, REV-012, REV-088, REV-129, scope=file)
 """
 
 from __future__ import annotations

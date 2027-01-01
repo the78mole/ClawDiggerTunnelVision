@@ -286,7 +286,7 @@ class Service:
 
         New ones are only shown. The service does nothing there until a person activates them.
 
-        @relation(REV-085, REV-086, REV-087, PROP-045, scope=function)
+        @relation(REV-085, REV-086, REV-087, REV-128, scope=function)
         """
         if not self._control.possible:
             return
@@ -377,7 +377,7 @@ class Service:
     def poll(self) -> None:
         """The regular look at every repository. If webhooks arrive for one, GitHub is asked less often.
 
-        @relation(REV-002, PROP-040, scope=function)
+        @relation(REV-002, REV-123, scope=function)
         """
         for repository in self._repositories.active():
             paused = self._control.paused_since(repository) is not None  # no webhook tells the end of a pause
@@ -387,7 +387,7 @@ class Service:
     def wake(self) -> None:
         """Looks at once at the repositories that a webhook has named.
 
-        @relation(REV-002, REV-022, PROP-040, scope=function)
+        @relation(REV-002, REV-022, REV-123, scope=function)
         """
         active = self._repositories.active()
         with contextlib.suppress(OSError):  # reported below, as soon as a note matters
@@ -1057,7 +1057,7 @@ class Service:
     def _review_part(self, job: Job, name: str) -> None:
         """The next part of a whole repository, or the result if there is none left.
 
-        @relation(REV-052, PROP-017, scope=function)
+        @relation(REV-052, REV-120, scope=function)
         """
         if self._store.whole_result(job)["batch"] and self._store.parts(job)["open"]:
             self._review_in_batches(job, name)
@@ -1113,7 +1113,7 @@ class Service:
 
         A step can take an hour in a batch, and a part has many. So several parts wait for theirs side by side.
 
-        @relation(REV-073, REV-075, PROP-044, scope=function)
+        @relation(REV-073, REV-075, REV-127, scope=function)
         """
         folder = self._fetch(job)
         settings = self._settings_of(folder, job.head)
@@ -1241,7 +1241,7 @@ class Service:
         A review that goes on with an earlier one writes the same issue again. People may have changed the draft of the
         earlier one, so what is new gets a draft of its own.
 
-        @relation(REV-053, REV-103, PROP-018, scope=function)
+        @relation(REV-053, REV-103, REV-121, scope=function)
         """
         data = self._whole_data(job)
         earlier = self._store.continued(job)
@@ -1524,7 +1524,7 @@ class Service:
 
         Without the right to close conversations, the note in the comment has to do.
 
-        @relation(REV-005, REV-041, PROP-015, scope=function)
+        @relation(REV-005, REV-041, REV-118, scope=function)
         """
         may_close = True
         for entry in shown:
@@ -1815,7 +1815,7 @@ class Service:
         return data["head"] if known else "", found, new
 
     def _settings_of(self, folder: Path, commit: str) -> ReviewSettings:
-        """@relation(REV-018, REV-105, REV-106, PROP-006, scope=function)"""
+        """@relation(REV-018, REV-105, REV-106, REV-112, scope=function)"""
         target = Snapshot.open(folder, commit, commit)
 
         def read(path: str) -> str | None:

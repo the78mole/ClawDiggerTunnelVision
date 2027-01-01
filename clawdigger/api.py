@@ -3,7 +3,7 @@
 Both run in a process of their own that has no keys of the service and cannot write to its database. It only puts down what
 programs ask for, see ``actions.py``. Every request needs an access token, except for the description of the API and the page for trying it out. What a token gets to see is decided in ``views.py``.
 
-@relation(REV-094, REV-095, REV-099, PROP-047, PROP-048, PROP-049, scope=file)
+@relation(REV-094, REV-095, REV-099, REV-130, REV-131, REV-132, scope=file)
 """
 
 from __future__ import annotations
@@ -142,7 +142,7 @@ class Guard:
         return None
 
     def _is_own(self, headers: Headers) -> bool:
-        """No web page of a stranger may use the API through the browser of a person. @relation(PROP-048, scope=function)"""
+        """No web page of a stranger may use the API through the browser of a person. @relation(REV-131, scope=function)"""
         host, origin = headers.get("host", ""), headers.get("origin")
         try:
             known = known_host(host, self._settings.api_names)
