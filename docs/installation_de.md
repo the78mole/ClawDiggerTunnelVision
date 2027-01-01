@@ -92,8 +92,12 @@ docker compose exec checkers clawdigger analysers              # laufen alle Pr�
 
 ## Einstellungen im Repository
 
-Die Datei `.clawdigger.yml` in einem Repository ändert das Review dort. Gelesen wird
-sie nur aus dem Ziel-Branch, nie aus dem Pull Request.
+Die Datei `.clawdigger.yml` in einem Repository ändert das Review dort. Sie kann auch als
+`config.yml` im Verzeichnis `.clawdigger` liegen, neben [deinen eigenen Regeln](#eigene-regeln). Gelesen
+wird beides nur aus dem Ziel-Branch, nie aus dem Pull Request.
+
+Gibt es beide Dateien, zählt nur `.clawdigger.yml`, und aus der anderen wird nichts ergänzt. Der Guide im
+Pull Request und die Seite des Repositorys auf der Webseite weisen dann darauf hin.
 
 [`clawdigger_default.yml`](../clawdigger/clawdigger_default.yml) enthält alle Einstellungen mit ihren
 Vorgaben. Kopiere sie als `.clawdigger.yml` in dein Repository und ändere oder erweitere, was du
@@ -111,7 +115,7 @@ requirements:
   need_parent: [SYS-*]      # StrictDoc: Anforderungen mit diesen UIDs brauchen einen Parent
 batch: [outside]            # wessen automatische Reviews über die Batch API laufen
 rules: []                   # zusätzliche Regeln: kicad, vhdl, embedded, freertos, arduino, automotive,
-                            # ears, sophist, incose, iso29148
+                            # ears, sophist, incose, iso29148 oder eigene
 after_push: true            # nach jedem Push den neuen Teil prüfen
 approve:
   enabled: true             # Vorgabe: false, siehe „Pull Requests freigeben“
@@ -126,6 +130,39 @@ Review einmal die festen Texte wie Überschriften und Checks. Bis dahin sind sie
 die Bilder der Schweregrade bleiben es. `review.language` in `clawdigger.yml` wirkt nicht mehr.
 
 Hat die Datei einen Fehler, startet kein Review, und `clawdigger status` nennt die Zeile.
+
+### Eigene Regeln
+
+Schreib deine Regeln in Markdown-Dateien unter `.clawdigger/rules` und nenne sie in den Einstellungen:
+
+```yaml
+rules:
+  - embedded                            # bringt ClawDigger mit
+  - file: .clawdigger/rules/general.md  # bei jeder Änderung
+  - file: .clawdigger/rules/go-api.md   # nur, wenn die Änderung solche Dateien enthält
+    paths: ["api/**/*.go"]
+```
+
+Eine Regel ist am besten eine Frage mit eigenem Kürzel. Befunde nennen dieses Kürzel. Nimm also eines,
+das die [Regeln von ClawDigger](../clawdigger/rules) nicht verwenden:
+
+```markdown
+# Regeln für unsere API
+
+- **API-01** Gibt ein Handler interne Fehlertexte an den Client weiter?
+- **API-02** Hat jede neue Route einen Eintrag in `docs/api.md`? Routen unter `/internal` brauchen keinen.
+```
+
+- **Nur aus dem Ziel-Branch:** Ein Pull Request kann die Regeln für sein eigenes Review nicht ändern. Neue
+  Regeln wirken, sobald sie gemergt sind.
+- **Zusätzlich:** Deine Regeln ergänzen die von ClawDigger und ersetzen keine. Die Gegenprüfung gilt auch
+  für sie. Limits, Modelle und die Freigabe können sie nicht ändern.
+- **Schweregrad:** Ein Verstoß gegen eine Konvention ist `low`, außer er hat schlimmere Folgen oder deine
+  Regel nennt eine Stufe.
+- **Länge:** Alle Dateien zusammen dürfen 20.000 Zeichen haben. Jedes Review, zu dem sie passen, bezahlt
+  dafür.
+- **Fehler:** Fehlt eine Datei, ist sie leer oder zu lang, startet kein Review, und der Check nennt den Grund.
+  Eine Datei im Verzeichnis, die die Einstellungen nicht nennen, hat keine Wirkung.
 
 ### In Pull Requests schreiben
 
@@ -245,12 +282,13 @@ Haken. Darüber entscheiden feste Regeln, nie das Modell. Alle müssen erfüllt 
   ausgelassene Datei gilt als ungelesen, bis der Befehl `review deep` die ganze Änderung liest.
 - Er ändert keine Dateien, die nur ein Mensch freigeben darf. Als Vorgabe sind das die Workflows und
   Einstellungen von GitHub, die Einstellungen von ClawDigger und Änderungen an Datenbanken und
-  Infrastruktur. `not_files` ersetzt diese Liste:
+  Infrastruktur. `not_files` ersetzt diese Liste. Enthält deine die `.clawdigger.yml`, gehört das
+  Verzeichnis `.clawdigger` immer dazu:
 
 ```yaml
 approve:
   enabled: true
-  not_files: [.github/**, .clawdigger.yml, "**/migrations/**", "**/*.sql", "**/*.tf"]
+  not_files: [.github/**, .clawdigger.yml, .clawdigger/**, "**/migrations/**", "**/*.sql", "**/*.tf"]
 ```
 
 Die Muster schreibst du wie bei `ignore`, sie sind aber strenger: Groß- und Kleinschreibung spielt
@@ -264,7 +302,7 @@ bleiben bestehende Freigaben stehen. Unter `review` in der `clawdigger.yml` ist 
 die Vorgabe für alle Repositories. Das Log des Dienstes nennt zu jedem Commit, warum er keine
 Freigabe hat.
 
-**Vor dem Einschalten:** Einschalten kann es jeder, der die `.clawdigger.yml` im Standard-Branch
+**Vor dem Einschalten:** Einschalten kann es jeder, der die `.clawdigger.yml` oder das Verzeichnis `.clawdigger` im Standard-Branch
 ändern darf. Schütze diesen Branch deshalb. Verlangt ein Branch eine Freigabe vor dem Merge, kann
 die der App mitzählen und den Blick eines Menschen ersetzen. Wer einen Pull Request geöffnet hat,
 kann die Befunde selbst schließen, wenn GitHub ihn Unterhaltungen schließen lässt, und bekommt dann
@@ -460,7 +498,7 @@ Das wirkt nach etwa einer Minute, ohne Neustart. Pull Requests, die dann schon o
 nur auf Befehl geprüft. Die Repositories aus `clawdigger.yml` bleiben aktiv wie bisher, die Seite
 kann sie nur pausieren. Die Auswahl liegt im Volume `control`.
 
-Aktivierst du ein Repository ohne `.clawdigger.yml`, öffnet der Dienst **einen Pull Request**, der die
+Aktivierst du ein Repository ohne Einstellungsdatei, öffnet der Dienst **einen Pull Request**, der die
 Datei mit dem Inhalt von [`clawdigger_default.yml`](../clawdigger/clawdigger_default.yml) anlegt. Ihre
 Werte haben Vorrang vor `review` in `clawdigger.yml`. Schließt du ihn, öffnet der Dienst keinen
 weiteren. Dafür braucht die App *Contents* und *Pull requests: Read and write*. Ohne diese Rechte zeigt

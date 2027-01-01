@@ -7,6 +7,8 @@
   --line: light-dark(#e2e2e0, #333333);
   --link: light-dark(#1b64be, #6aabf1);
   --series: light-dark(#257de0, #338ced);
+  --second: light-dark(#f47230, #e76624);
+  --third: light-dark(#00b894, #00a888);
   --track: light-dark(#cce3fd, #0e3d7e);
   --critical: light-dark(#c42f30, #f07a7b);
   --action: #1b64be;
@@ -139,4 +141,12 @@ pre { margin: 0; padding: 1rem; overflow-x: auto; }
 .chart text { fill: var(--quiet); font-size: 12px; }
 .chart .grid { stroke: var(--line); }
 .chart .hit { fill: transparent; }
-.chart g:hover .bar { opacity: .75; }
+.chart g:hover :is(.bar, .part) { opacity: .75; }
+.chart .sum { fill: var(--text); }
+.shares { margin-bottom: 1rem; }
+.legend { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0; padding: .75rem .75rem 0; }
+.key { display: inline-block; width: .75rem; height: .75rem; margin-right: .5rem; border-radius: 3px; }
+.model-0 { fill: var(--series); background: var(--series); }
+.model-1 { fill: var(--second); background: var(--second); }
+.model-2 { fill: var(--third); background: var(--third); }
+.model-3 { fill: var(--quiet); background: var(--quiet); }

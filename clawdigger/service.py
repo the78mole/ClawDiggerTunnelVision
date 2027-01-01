@@ -65,10 +65,12 @@ from clawdigger.review import Finding, readable, review
 from clawdigger.settings import (
     DATA,
     REPO_FILE,
+    REPO_FILES,
     ReviewSettings,
     Settings,
     SettingsError,
     for_repository,
+    with_own_rules,
 )
 from clawdigger.snapshot import Snapshot, SnapshotError
 from clawdigger.store import (
@@ -342,9 +344,12 @@ class Service:
         Only where a person has activated the repository with writing to GitHub. Otherwise the web page has a link.
         """
         before = self._control.setup(repository)
-        if self._platform.file(repository, REPO_FILE) is not None:
-            if before != Setup(exists=True):
-                self._control.keep_setup(repository, Setup(exists=True))
+        if found := [path for path in REPO_FILES if self._platform.file(repository, path) is not None]:
+            setup = Setup(exists=True, file="" if found[0] == REPO_FILE else found[0], overruled="".join(found[1:]))
+            if before != setup:
+                if setup.overruled:
+                    log.warning("%s: %s has no effect, because %s exists, too", repository, setup.overruled, found[0])
+                self._control.keep_setup(repository, setup)
             return
         if before and (before.pull or before.removed):
             return
@@ -596,7 +601,8 @@ class Service:
         settings, until = self._read.get(repository, (None, 0.0))
         if self._clock() >= until:
             try:
-                settings = for_repository(self._settings, self._platform.file(repository, REPO_FILE))
+                path, text = _first_file(lambda path: self._platform.file(repository, path))
+                settings = for_repository(self._settings, text, path)
             except (PlatformError, SettingsError) as error:
                 log.warning("%s: language and approvals stay as they are: %s", repository, error)
             self._read[repository] = settings, self._clock() + SETTINGS_AGE
@@ -1454,7 +1460,7 @@ class Service:
         guides = [post.id for post in self._platform.comments(job.repository, job.number)
                   if post.author == own and post.text.startswith(publish.GUIDE_MARK)]
         self._platform.write_comment(job.repository, job.number,
-                                     publish.guide(data, described, t, shown), guides[0] if guides else None)
+                                     publish.guide(data, described, t, shown, settings.overruled), guides[0] if guides else None)
         if publish.new_findings(data, written) and not any(
                 post.text.startswith(publish.review_mark(job.id)) for post in standing):
             self._write_review(job, name, data, found, written, t)
@@ -1774,16 +1780,36 @@ class Service:
         return data["head"] if known else "", found, new
 
     def _settings_of(self, folder: Path, commit: str) -> ReviewSettings:
-        """@relation(REV-018, PROP-006, scope=function)"""
+        """@relation(REV-018, REV-105, REV-106, PROP-006, scope=function)"""
         target = Snapshot.open(folder, commit, commit)
+
+        def read(path: str) -> str | None:
+            try:
+                return target.content(path).decode() if path in target.tree else None
+            except UnicodeDecodeError as error:
+                raise SettingsError(f"{path}: the file is not UTF-8") from error
+
         try:
-            text = target.content(REPO_FILE).decode() if REPO_FILE in target.tree else None
-            settings = for_repository(self._settings, text)
-        except (SettingsError, SnapshotError, UnicodeDecodeError) as error:
+            file, text = _first_file(read)
+            settings = for_repository(self._settings, text, file)
+            if not settings.enabled:
+                raise NotReviewed("skipped", f"switched off in {file}")
+            settings = with_own_rules(settings, read)
+        except (SettingsError, SnapshotError) as error:
             raise NotReviewed("refused", str(error)) from error
-        if not settings.enabled:
-            raise NotReviewed("skipped", f"switched off in {REPO_FILE}")
-        return settings
+        return replace(settings, overruled="".join(path for path in REPO_FILES if path != file and path in target.tree)
+                       if text is not None else "")
+
+
+def _first_file(read: Callable[[str], str | None]) -> tuple[str, str | None]:
+    """Name and text of the settings file that counts.
+
+    @relation(REV-106, scope=function)
+    """
+    for path in REPO_FILES:
+        if (text := read(path)) is not None:
+            return path, text
+    return REPO_FILE, None
 
 
 def _over_budget(dollars: float, left: float) -> str:

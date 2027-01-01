@@ -245,9 +245,30 @@ def test_pull_request_for_the_settings_comes_once(world: Installed) -> None:
     assert world.control.setup("c/d") == Setup(pull=PULL)
     assert world.control.setup("a/b") == Setup()  # named in the settings, so only the link
     world.push(1, {REPO_FILE: "effort: low\n"})
-    world.github.file = lambda _repository, _path: ""  # type: ignore[method-assign]
+    world.github.file = lambda _repository, path: "" if path == REPO_FILE else None  # type: ignore[method-assign]
     world.service.update_repositories()
     assert world.control.setup("c/d") == Setup(exists=True)
+
+
+def test_an_older_version_can_read_the_state(world: Installed) -> None:
+    """Without the folder, nothing new is written."""
+    world.control.keep_setup("c/d", Setup(exists=True))
+    assert world.control._read(world.control._setup_file("c/d")).keys() == {"exists", "pull", "refused", "removed"}
+
+
+def test_settings_in_the_folder(world: Installed, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-106, scope=function)"""
+    files = {".clawdigger/config.yml": ""}
+    world.github.file = lambda _repository, path: files.get(path)  # type: ignore[method-assign]
+    world.control.activate("c/d", PUBLISH)
+    world.service.update_repositories()
+    assert world.proposed == []
+    assert world.control.setup("c/d") == Setup(exists=True, file=".clawdigger/config.yml")
+    files[REPO_FILE] = ""
+    world.now += 3600
+    world.service.update_repositories()
+    assert world.control.setup("c/d") == Setup(exists=True, overruled=".clawdigger/config.yml")
+    assert "c/d: .clawdigger/config.yml has no effect, because .clawdigger.yml exists, too" in caplog.text
 
 
 def test_removed_settings_file_is_not_proposed(world: Installed) -> None:
@@ -423,6 +444,10 @@ def test_state_of_the_settings_file(site: Site, control: Control) -> None:  # no
 
     assert "looks for .clawdigger.yml" in site.get("/repositories/c/d")[1]
     assert "/c/d/blob/HEAD/.clawdigger.yml" in shown(Setup(exists=True))
+    assert "two settings files" not in shown(Setup(exists=True))
+    assert "/c/d/blob/HEAD/.clawdigger/config.yml" in shown(Setup(exists=True, file=".clawdigger/config.yml"))
+    assert "Only .clawdigger.yml counts, and .clawdigger/config.yml has no effect." in shown(
+        Setup(exists=True, overruled=".clawdigger/config.yml"))
     assert f'<a href="{PULL}" {NEW_TAB}>' in shown(Setup(pull=PULL))
     page = shown(Setup(refused="<no right>"))
     assert "&lt;no right&gt;" in page

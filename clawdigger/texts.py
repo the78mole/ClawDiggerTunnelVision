@@ -53,6 +53,8 @@ _GERMAN = {
         "Commit {}, {} geprüfte Zeilen, {} $, {} Tokens Eingabe ({} aus dem Cache), {} Tokens Ausgabe, Modell {}.",
     "Written by [ClawDigger]({}) with a language model, which can be wrong.":
         "Geschrieben von [ClawDigger]({}) mit einem Sprachmodell, das sich irren kann.",
+    "This repository has two settings files. Only {} counts, and {} has no effect.":
+        "Dieses Repository hat zwei Dateien mit Einstellungen. Nur {} zählt, {} hat keine Wirkung.",
     "Only the part since commit {} was reviewed.": "Geprüft wurde nur der Teil seit Commit {}.",
     "Fixed with commit {}": "Behoben mit Commit {}", "Changes recommended": "Änderungen empfohlen",
     "Only small remarks": "Nur kleine Hinweise", "No open findings": "Keine offenen Befunde",
