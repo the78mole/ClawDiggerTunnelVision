@@ -193,6 +193,8 @@ clawdigger dry-run --language German --repo ../projekt --base "$(git -C ../proje
   Ergebnis nennt die, die nicht liefen. opengrep und gitleaks sind noch nicht angebunden.
 - **Clean Code:** `--principles DRY KISS` prüft nur diese Prinzipien, `--principles`
   ohne Kürzel keine. Die [Liste der Prinzipien](docs/clean-code_de.md) erklärt alle Kürzel.
+- **Zusätzliche Regeln:** `--rules openssf kicad vhdl` schaltet sie ein. Die Liste ersetzt die
+  Vorgabe `openssf`. `--rules` ohne Namen schaltet alle aus.
 - **Erzeugte Dateien** wie Lock-Dateien und minifizierte Skripte bleiben außen vor.
 
 ## Aufbau

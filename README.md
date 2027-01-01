@@ -190,7 +190,8 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
 - **Clean code:** `--principles DRY KISS` checks only these principles, and
   `--principles` without a code none. The
   [list of principles](docs/clean-code.md) explains all codes.
-- **Additional rules:** `--rules kicad vhdl` switches them on.
+- **Additional rules:** `--rules openssf kicad vhdl` switches them on. The list replaces the
+  default, which is `openssf`. `--rules` without a name switches all of them off.
 - **Generated files** such as lock files and minified scripts are left out.
 
 ## Layout
