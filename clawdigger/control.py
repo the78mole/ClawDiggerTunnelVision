@@ -53,6 +53,10 @@ class Setup:
     overruled: str = ""  # a second one, which has no effect
 
 
+#: What versions before the folder ``.clawdigger`` know. They cannot read a state with anything else.
+_ALWAYS = ("exists", "pull", "refused", "removed")
+
+
 class Control:
     def __init__(self, folder: Path) -> None:
         self._folder = folder
@@ -147,7 +151,8 @@ class Control:
         return Setup(**data) if data else None
 
     def keep_setup(self, repository: str, setup: Setup) -> None:
-        self._write(self._setup_file(repository), json.dumps(vars(setup)))
+        self._write(self._setup_file(repository), json.dumps(
+            {name: value for name, value in vars(setup).items() if value != getattr(Setup, name) or name in _ALWAYS}))
 
     def _setup_file(self, repository: str) -> str:
         return f"setup-{quote(repository, safe='')}"

@@ -284,8 +284,10 @@ def own_rules(settings: ReviewSettings, snapshot: Snapshot) -> list[str]:
 
     @relation(REV-105, scope=function)
     """
-    chosen = [rules for rules in settings.own_rules if not rules.only or snapshot.touches(rules.only)]
-    return [_OWN_RULES, *(f"File `{rules.path}`:\n\n{rules.text}" for rules in chosen)] if chosen else []
+    # After a push, the whole pull request still counts. What is new can break a rule about the files before it.
+    change = replace(snapshot, since="")
+    chosen = [own for own in settings.own_rules if not own.only or change.touches(own.only)]
+    return [_OWN_RULES, *(f"File `{own.path}`:\n\n{own.text}" for own in chosen)] if chosen else []
 
 
 def readable(snapshot: Snapshot, settings: ReviewSettings) -> kicad.Change:

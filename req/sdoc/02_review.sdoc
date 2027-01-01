@@ -2049,7 +2049,7 @@ STATUS: Verified
 STAGE: Base
 TITLE: Propose a settings file
 STATEMENT: >>>
-If a repository that is activated with writing to GitHub has never had a `.clawdigger.yml`, the service must open one pull request that adds it. If it lacks the rights for this, or may not write in the repository, the web page must show a link to create the file.
+If a repository that is activated with writing to GitHub has never had a settings file, neither `.clawdigger.yml` nor `.clawdigger/config.yml`, the service must open one pull request that adds a `.clawdigger.yml`. If it lacks the rights for this, or may not write in the repository, the web page must show a link to create the file.
 <<<
 COMMENT: >>>
 [Claude] Derived from a request by the78mole on 31.12.2026. Opening it only on activation and only once is a proposal by Claude.
@@ -2057,7 +2057,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Eine Einstellungsdatei vorschlagen
 
-Aussage: Hatte ein Repository, das mit Schreiben auf GitHub aktiviert wird, noch nie eine `.clawdigger.yml`, muss der Dienst einen Pull Request öffnen, der sie anlegt. Fehlen ihm dafür die Rechte oder darf er in dem Repository nicht schreiben, muss die Webseite einen Link zum Anlegen der Datei zeigen.
+Aussage: Hatte ein Repository, das mit Schreiben auf GitHub aktiviert wird, noch nie eine Einstellungsdatei, weder `.clawdigger.yml` noch `.clawdigger/config.yml`, muss der Dienst einen Pull Request öffnen, der eine `.clawdigger.yml` anlegt. Fehlen ihm dafür die Rechte oder darf er in dem Repository nicht schreiben, muss die Webseite einen Link zum Anlegen der Datei zeigen.
 
 Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Dass er erst beim Aktivieren und nur einmal entsteht, ist ein Vorschlag von Claude.
 <<<

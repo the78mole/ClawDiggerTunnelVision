@@ -1784,15 +1784,19 @@ class Service:
         target = Snapshot.open(folder, commit, commit)
 
         def read(path: str) -> str | None:
-            return target.content(path).decode() if path in target.tree else None
+            try:
+                return target.content(path).decode() if path in target.tree else None
+            except UnicodeDecodeError as error:
+                raise SettingsError(f"{path}: the file is not UTF-8") from error
 
         try:
             file, text = _first_file(read)
-            settings = with_own_rules(for_repository(self._settings, text, file), read)
-        except (SettingsError, SnapshotError, UnicodeDecodeError) as error:
+            settings = for_repository(self._settings, text, file)
+            if not settings.enabled:
+                raise NotReviewed("skipped", f"switched off in {file}")
+            settings = with_own_rules(settings, read)
+        except (SettingsError, SnapshotError) as error:
             raise NotReviewed("refused", str(error)) from error
-        if not settings.enabled:
-            raise NotReviewed("skipped", f"switched off in {file}")
         return replace(settings, overruled="".join(path for path in REPO_FILES if path != file and path in target.tree)
                        if text is not None else "")
 

@@ -250,6 +250,12 @@ def test_pull_request_for_the_settings_comes_once(world: Installed) -> None:
     assert world.control.setup("c/d") == Setup(exists=True)
 
 
+def test_an_older_version_can_read_the_state(world: Installed) -> None:
+    """Without the folder, nothing new is written."""
+    world.control.keep_setup("c/d", Setup(exists=True))
+    assert world.control._read(world.control._setup_file("c/d")).keys() == {"exists", "pull", "refused", "removed"}
+
+
 def test_settings_in_the_folder(world: Installed, caplog: pytest.LogCaptureFixture) -> None:
     """@relation(REV-106, scope=function)"""
     files = {".clawdigger/config.yml": ""}

@@ -44,6 +44,8 @@ def test_names_and_files_side_by_side() -> None:
 @pytest.mark.parametrize(("rules", "message"), [
     ("[{file: docs/a.md}]", "line 1: expected a Markdown file below .clawdigger/rules"),
     ("[{file: .clawdigger/rules/../../a.md}]", "line 1: expected a Markdown file"),
+    ("[{file: .clawdigger/rules/../a.md}]", "line 1: expected a Markdown file"),
+    ("[{file: .clawdigger/rules/./a.md}]", "line 1: expected a Markdown file"),
     ("[{file: .clawdigger/rules/a.txt}]", "line 1: expected a Markdown file"),
     (f"[{{file: {API}, paths: []}}]", "line 1: the list must not be empty"),
     (f"\n- file: {API}\n- {{file: {API}, paths: [a]}}", "line 3: .* is listed twice"),
@@ -80,6 +82,8 @@ def test_only_for_files_that_fit(repo: Path) -> None:  # noqa: F811
     ignored = change(repo, {"api/v1/b.go": "b\n"})
     assert texts(Snapshot(ignored.repo, ignored.base, ignored.head, ("api/**",))) == [True, False]
     assert own_rules(ReviewSettings(), ignored) == []
+    pushed = commit(repo, {"c.go": "c\n"})
+    assert texts(Snapshot(ignored.repo, ignored.base, pushed, since=ignored.head)) == [True, True]
 
 
 def test_folder_is_only_approved_by_a_person() -> None:
@@ -126,6 +130,20 @@ def test_missing_rules_stop_the_review(world: World, board: Board) -> None:
     world.round()
     job = world.store.jobs()[0]
     assert (job.state, job.reason) == ("refused", f"{API}: the file with rules does not exist")
+
+
+@pytest.mark.parametrize(("more", "state", "reason"), [
+    ("", "refused", f"{API}: the file is not UTF-8"),
+    ("enabled: false\n", "skipped", f"switched off in {FOLDER}"),
+])
+def test_unreadable_rules(world: World, board: Board, more: str, state: str, reason: str) -> None:
+    (world.origin / API).parent.mkdir(parents=True)
+    (world.origin / API).write_bytes("- für\n".encode("latin-1"))
+    commit(world.origin, {FOLDER: f"{more}rules: [{{file: {API}}}]\n"})
+    world.push(1, {"b.py": "a = 1\n"})
+    world.round()
+    job = world.store.jobs()[0]
+    assert (job.state, job.reason) == (state, reason)
 
 
 def test_error_names_the_file_that_counts(world: World, board: Board) -> None:

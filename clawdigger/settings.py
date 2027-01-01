@@ -319,7 +319,7 @@ _REVIEW: dict[str, Check] = {
     "approve": _mapping({"enabled": _bool, "not_files": _list(_GLOB)}),
 }
 _OWN_RULES = _mapping({
-    "file": _pattern(re.compile(rf"{re.escape(REPO_FOLDER)}/rules/(?!.*(^|/)\.\.?/).*[^/]\.md"),
+    "file": _pattern(re.compile(rf"{re.escape(REPO_FOLDER)}/rules/(?!(.*/)?\.\.?/).*[^/]\.md"),
                      f"a Markdown file below {REPO_FOLDER}/rules, such as {REPO_FOLDER}/rules/api.md"),
     "paths": _list(_GLOB, minimum=1),
 }, required=("file",))
