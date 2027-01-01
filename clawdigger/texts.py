@@ -129,6 +129,44 @@ _GERMAN = {
     "There is no fixed version yet.": "Es gibt noch keine Version, in der das behoben ist.",
     "It only affects these systems: {0}.": "Es betrifft nur diese Systeme: {0}.",
     "Other names: {0}.": "Andere Namen: {0}.",
+    # Criteria of the OpenSSF
+    "Criteria of the OpenSSF": "Kriterien der OpenSSF", "Criterion": "Kriterium", "Note": "Hinweis",
+    "Only the files of the repository were compared. This is not the score of the OpenSSF Scorecard.":
+        "Verglichen wurden nur die Dateien des Repositorys. Das ist nicht der Score des OpenSSF Scorecard.",
+    "met": "erfüllt", "missing": "fehlt", "cannot be seen in the files": "aus den Dateien nicht erkennbar",
+    "Security policy": "Sicherheitsrichtlinie", "License": "Lizenz", "Guide for contributors": "Anleitung für Beiträge",
+    "Automatic updates of dependencies": "Automatische Updates von Abhängigkeiten",
+    "Security analysis of the code (SAST)": "Sicherheitsanalyse des Codes (SAST)", "Fuzzing": "Fuzzing",
+    "Signed releases": "Signierte Releases",
+    "No compiled programs in the repository": "Keine kompilierten Programme im Repository",
+    "Protection of the main branch": "Schutz des Haupt-Branches",
+    "A file SECURITY.md says how to report a vulnerability in private. GitHub also takes one from the repository .github of the account.":
+        "Eine Datei SECURITY.md sagt, wie man eine Sicherheitslücke vertraulich meldet. GitHub nimmt auch eine aus dem "
+        "Repository .github des Kontos.",
+    "A file LICENSE belongs in the top folder.": "Eine Datei LICENSE gehört in den obersten Ordner.",
+    "A file CONTRIBUTING.md explains how to contribute.": "Eine Datei CONTRIBUTING.md erklärt, wie man beiträgt.",
+    "There are no settings of Dependabot or Renovate.": "Es gibt keine Einstellungen von Dependabot oder Renovate.",
+    "No workflow runs a known tool. CodeQL can also be switched on in the settings on GitHub.":
+        "Kein Workflow startet ein bekanntes Werkzeug. CodeQL lässt sich auch in den Einstellungen auf GitHub einschalten.",
+    "There is no known fuzzing tool in the code. OSS-Fuzz keeps its settings elsewhere.":
+        "Im Code steht kein bekanntes Fuzzing-Werkzeug. OSS-Fuzz hat seine Einstellungen an anderer Stelle.",
+    "The workflows publish releases, but do not sign them.": "Die Workflows veröffentlichen Releases, signieren sie aber nicht.",
+    "No workflow publishes releases.": "Kein Workflow veröffentlicht Releases.",
+    "Nobody can review compiled programs.": "Kompilierte Programme kann niemand prüfen.",
+    "This stands in the settings on GitHub, under Rules.": "Das steht in den Einstellungen auf GitHub, unter Rules.",
+    "The security policy is gone. Nobody can see any more how to report a vulnerability in private.":
+        "Die Sicherheitsrichtlinie ist weg. Niemand sieht mehr, wie man eine Sicherheitslücke vertraulich meldet.",
+    "The license is gone. Without one, nobody may use the code.": "Die Lizenz ist weg. Ohne sie darf niemand den Code nutzen.",
+    "The guide for contributors is gone.": "Die Anleitung für Beiträge ist weg.",
+    "The settings of Dependabot or Renovate are gone. Updates of dependencies no longer come by themselves.":
+        "Die Einstellungen von Dependabot oder Renovate sind weg. Updates von Abhängigkeiten kommen nicht mehr von selbst.",
+    "The fuzzing is gone.": "Das Fuzzing ist weg.",
+    "The security analysis of the code (SAST) no longer runs in the workflows.":
+        "Die Sicherheitsanalyse des Codes (SAST) läuft nicht mehr in den Workflows.",
+    "The workflows still publish releases, but no longer sign them.":
+        "Die Workflows veröffentlichen weiter Releases, signieren sie aber nicht mehr.",
+    "This file is a compiled program. Nobody can review it or see whether it belongs to the source code.":
+        "Diese Datei ist ein kompiliertes Programm. Niemand kann sie prüfen oder sehen, ob sie zum Quellcode gehört.",
     # Problems of requirements
     "StrictDoc cannot read this document: a line is neither a node nor a field, or a text has no end (<<<).":
         "StrictDoc kann dieses Dokument nicht lesen: Eine Zeile ist weder Knoten noch Feld, oder ein Text hat kein Ende (<<<).",

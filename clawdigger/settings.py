@@ -87,6 +87,7 @@ PACKS: dict[str, tuple[str, ...]] = {
     "arduino": (),
     "automotive": (),
     **dict.fromkeys(FOR_REQUIREMENTS, _DOCUMENTS),
+    "openssf": (".yml", ".yaml", ".json", ".json5", ".toml", ".md", ".txt", ""),  # "" stands for LICENSE and Dockerfile
 }
 GROUPS = ("maintainers", "collaborators", "outside")
 

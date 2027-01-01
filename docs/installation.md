@@ -112,7 +112,7 @@ requirements:
   need_parent: [SYS-*]      # StrictDoc: requirements with these UIDs need a parent
 batch: [outside]            # whose automatic reviews use the Batch API
 rules: []                   # additional rules: kicad, vhdl, embedded, freertos, arduino, automotive,
-                            # ears, sophist, incose, iso29148, or your own
+                            # ears, sophist, incose, iso29148, openssf, or your own
 after_push: true            # review the new part after every push
 approve:
   enabled: true             # default: false, see "Approve pull requests"
@@ -760,6 +760,47 @@ rules: [ears, incose]
 - The sets overlap. One or two are enough for most projects, and each one costs a little more.
 - The rules are a selection in our own words. They are no proof of conformity with the standard or
   the guide.
+
+### Criteria of the OpenSSF
+
+The name `openssf` in `rules` watches over a part of the criteria of the
+[OpenSSF Scorecard](https://github.com/ossf/scorecard/blob/main/docs/checks.md) and the
+[Security Baseline](https://github.com/ossf/security-baseline). It is switched off by default:
+
+```yaml
+rules: [openssf]
+```
+
+**In a pull request**, only what gets worse counts. What was missing before is no finding. These
+checks work without the model:
+
+| Rule | Meaning | Severity |
+| --- | --- | --- |
+| `binaries` | new compiled program, such as `.exe`, `.so`, `.jar` or `.pyc` | medium |
+| `sast` | the last security analysis of the code is gone from the workflows or switched off | medium |
+| `signing` | the workflows still publish releases, but no longer sign them | medium |
+| `security-policy` | `SECURITY.md` is gone | low |
+| `license` | the license file is gone | low |
+| `contributing` | `CONTRIBUTING.md` is gone | low |
+| `updates` | the settings of Dependabot or Renovate are gone | low |
+| `fuzzing` | the fuzzing is gone | low |
+
+The model also gets rules for what needs judgement, for example an analysis that covers fewer
+languages than before, or an action that is no longer fixed by its hash. This makes reviews of changes to
+YAML, JSON, TOML, Markdown and text files and files without an ending a little more expensive.
+
+**In the review of a whole repository**, a table shows for every criterion whether it is met, missing or
+cannot be seen in the files. It stands in the issue and on the web page, is no finding and blocks nothing.
+
+- The service only reads the files. The protection of branches, CodeQL in its default setup and
+  OSS-Fuzz stand elsewhere, and so does a security policy for the whole account.
+- It recognises common tools by their names in the workflows. It can miss an uncommon one.
+- Dangerous workflows, rights of tokens, dependencies without a fixed version and known
+  vulnerabilities are not in the table. Every review checks the first three without this setting,
+  and known vulnerabilities only [for Rust](#static-analysers).
+- Files that `ignore` names do not count as compiled programs, for example `ignore: ["tests/data/**"]`.
+  `gradle-wrapper.jar` is fine if a workflow checks it with an action of Gradle.
+- The table is not the score of the Scorecard and no proof for the Baseline or the Best Practices Badge.
 
 ### Requirements in StrictDoc
 

@@ -2854,3 +2854,49 @@ Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-099
+
+[REQUIREMENT]
+MID: dd33f840f1ed4b69baeda385ae800aee
+UID: REV-134
+STATUS: Verified
+STAGE: Base
+TITLE: Criteria of the OpenSSF in a pull request
+STATEMENT: >>>
+If a setting switches it on, the service must report without the model when a pull request removes the security policy, the license, the guide for contributors, the settings for automatic updates of dependencies, the fuzzing, the security analysis of the code or the signing of releases, or adds a compiled program. It must not report what was missing before the pull request. It must be switched off until a setting names it.
+<<<
+COMMENT: >>>
+[Claude] Derived from a proposal by Claude that the78mole confirmed on 01.01.2027. The choice of the criteria and the severities are additions by Claude. The model also gets rules for protections that only become weaker.
+<<<
+COMMENT: >>>
+[DE] Kriterien der OpenSSF im Pull Request
+
+Aussage: Wenn eine Einstellung es einschaltet, muss der Dienst ohne das Modell melden, wenn ein Pull Request die Sicherheitsrichtlinie, die Lizenz, die Anleitung für Beiträge, die Einstellungen für automatische Updates von Abhängigkeiten, das Fuzzing, die Sicherheitsanalyse des Codes oder das Signieren der Releases entfernt oder ein kompiliertes Programm hinzufügt. Was schon vor dem Pull Request fehlte, darf er nicht melden. Die Prüfung muss ausgeschaltet sein, bis eine Einstellung sie nennt.
+
+Kommentar: [Claude] Aus einem Vorschlag von Claude abgeleitet, den the78mole am 01.01.2027 bestätigt hat. Die Auswahl der Kriterien und die Schweregrade sind Ergänzungen von Claude. Das Modell bekommt außerdem Regeln für Schutz, der nur schwächer wird.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-060
+
+[REQUIREMENT]
+MID: 86c41664907648a0a825a4f02a697604
+UID: REV-135
+STATUS: Verified
+STAGE: Base
+TITLE: Criteria of the OpenSSF for a whole repository
+STATEMENT: >>>
+If the setting of REV-134 is switched on, the review of a whole repository must show for each of these criteria and for the protection of the main branch whether it is met, missing or cannot be seen in the files. This must not count as a finding.
+<<<
+COMMENT: >>>
+[Claude] Derived from a proposal by Claude that the78mole confirmed on 01.01.2027. Settings on GitHub are not in the files, so the service must not guess them.
+<<<
+COMMENT: >>>
+[DE] Kriterien der OpenSSF für ein ganzes Repository
+
+Aussage: Wenn die Einstellung aus REV-134 eingeschaltet ist, muss das Review eines ganzen Repositorys für jedes dieser Kriterien und für den Schutz des Haupt-Branches zeigen, ob es erfüllt ist, fehlt oder aus den Dateien nicht erkennbar ist. Das darf nicht als Befund zählen.
+
+Kommentar: [Claude] Aus einem Vorschlag von Claude abgeleitet, den the78mole am 01.01.2027 bestätigt hat. Einstellungen auf GitHub stehen nicht in den Dateien, der Dienst darf sie deshalb nicht raten.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-052

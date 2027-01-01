@@ -115,7 +115,7 @@ requirements:
   need_parent: [SYS-*]      # StrictDoc: Anforderungen mit diesen UIDs brauchen einen Parent
 batch: [outside]            # wessen automatische Reviews über die Batch API laufen
 rules: []                   # zusätzliche Regeln: kicad, vhdl, embedded, freertos, arduino, automotive,
-                            # ears, sophist, incose, iso29148 oder eigene
+                            # ears, sophist, incose, iso29148, openssf oder eigene
 after_push: true            # nach jedem Push den neuen Teil prüfen
 approve:
   enabled: true             # Vorgabe: false, siehe „Pull Requests freigeben“
@@ -790,6 +790,47 @@ rules: [ears, incose]
   kostet etwas mehr.
 - Die Regeln sind eine Auswahl in eigenen Worten. Sie sind kein Nachweis, dass die Norm oder der
   Leitfaden erfüllt ist.
+
+### Kriterien der OpenSSF
+
+Der Name `openssf` in `rules` achtet auf einen Teil der Kriterien aus dem
+[OpenSSF Scorecard](https://github.com/ossf/scorecard/blob/main/docs/checks.md) und der
+[Security Baseline](https://github.com/ossf/security-baseline). Als Vorgabe ist er ausgeschaltet:
+
+```yaml
+rules: [openssf]
+```
+
+**Im Pull Request** zählt nur, was schlechter wird. Was vorher schon fehlte, ist kein Befund. Diese
+Prüfungen kommen ohne das Modell aus:
+
+| Regel | Bedeutung | Schwere |
+| --- | --- | --- |
+| `binaries` | neues kompiliertes Programm, etwa `.exe`, `.so`, `.jar` oder `.pyc` | medium |
+| `sast` | die letzte Sicherheitsanalyse des Codes ist aus den Workflows verschwunden oder abgeschaltet | medium |
+| `signing` | die Workflows veröffentlichen weiter Releases, signieren sie aber nicht mehr | medium |
+| `security-policy` | `SECURITY.md` ist weg | low |
+| `license` | die Lizenzdatei ist weg | low |
+| `contributing` | `CONTRIBUTING.md` ist weg | low |
+| `updates` | die Einstellungen von Dependabot oder Renovate sind weg | low |
+| `fuzzing` | das Fuzzing ist weg | low |
+
+Das Modell bekommt außerdem Regeln für alles, was Urteil braucht, etwa eine Analyse, die weniger
+Sprachen abdeckt als vorher, oder eine Action, die nicht mehr per Hash festgelegt ist. Reviews von Änderungen an
+YAML-, JSON-, TOML-, Markdown- und Textdateien und an Dateien ohne Endung werden dadurch etwas teurer.
+
+**Beim Review eines ganzen Repositorys** zeigt eine Tabelle zu jedem Kriterium, ob es erfüllt ist, fehlt
+oder aus den Dateien nicht erkennbar ist. Sie steht im Issue und auf der Webseite, ist kein Befund und blockiert nichts.
+
+- Der Dienst liest nur die Dateien. Der Schutz von Branches, CodeQL im Default Setup und OSS-Fuzz
+  stehen woanders, ebenso eine Sicherheitsrichtlinie für das ganze Konto.
+- Verbreitete Werkzeuge erkennt er an ihrem Namen in den Workflows. Ein seltenes kann ihm entgehen.
+- Gefährliche Workflows, Rechte von Tokens, nicht festgelegte Abhängigkeiten und bekannte
+  Sicherheitslücken stehen nicht in der Tabelle. Die ersten drei prüft jedes Review auch ohne diese
+  Einstellung, bekannte Sicherheitslücken nur [für Rust](#statische-prüfer).
+- Dateien, die `ignore` nennt, zählen nicht als kompilierte Programme, zum Beispiel `ignore: ["tests/data/**"]`.
+  `gradle-wrapper.jar` ist in Ordnung, wenn ein Workflow sie mit einer Action von Gradle prüft.
+- Die Tabelle ist nicht der Score des Scorecard und kein Nachweis für die Baseline oder das Best Practices Badge.
 
 ### Anforderungen in StrictDoc
 

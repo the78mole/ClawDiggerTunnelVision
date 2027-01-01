@@ -64,6 +64,10 @@ The consumption on the web page, with sample data:
   Arduino and automotive, and for written requirements EARS, SOPHIST, INCOSE and
   ISO/IEC/IEEE 29148. They are switched off until a
   [setting](docs/installation.md#additional-rules-for-hardware-embedded-systems-and-vehicles) names them.
+- **Criteria of the OpenSSF:** after you switch them on, a pull request gets a finding if it removes a
+  protection, such as the security policy or the signing of releases, or adds a compiled program.
+  The review of a whole repository shows
+  [which criteria are missing](docs/installation.md#criteria-of-the-openssf).
 - **Requirements in StrictDoc:** a fixed check, without the model, finds
   duplicate UIDs, missing parents, circles and requirements that no code names
   any more. The model gets the tree around every changed requirement.

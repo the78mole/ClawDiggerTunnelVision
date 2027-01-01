@@ -41,6 +41,7 @@ from clawdigger.access import (
 )
 from clawdigger.control import Control, Repositories
 from clawdigger.limits import DAYS
+from clawdigger.openssf import NAMES, NOTES, STATES
 from clawdigger.provider import BATCH_SHARE
 from clawdigger.publish import confidential
 from clawdigger.settings import REPO_FILE, Settings, principle, principle_page
@@ -52,6 +53,7 @@ from clawdigger.store import (
     can_start_now,
     plain,
 )
+from clawdigger.texts import Texts
 
 log = logging.getLogger("clawdigger")
 
@@ -90,6 +92,7 @@ _GERMAN = {
     "{} findings": "{} Befunde", "{} finding": "{} Befund", "Findings": "Befunde", "Clean code": "Clean Code",
     "None.": "Keine.", "Static analysers": "Statische Prüfer", "Analyser": "Prüfer", "Files": "Dateien",
     "Messages": "Meldungen", "ran": "gelaufen", "not installed": "nicht installiert",
+    "Criteria of the OpenSSF": "Kriterien der OpenSSF", "Criterion": "Kriterium", "Note": "Hinweis",
     "Requirements": "Anforderungen", "Left out": "Weggelassen", "Fixed since the last review": "Seit der letzten Prüfung behoben",
     "Stands since job {}.": "Offen seit Auftrag {}.", "Reason": "Grund", "Finding": "Befund",
     "critical": "kritisch", "high": "hoch", "medium": "mittel", "low": "niedrig",
@@ -768,6 +771,8 @@ class Page(Frame):
             rows = [[f"{self._principle(item['finding'])}{_e(item['finding']['title'])}<br>{self._place(item['finding'], blob)}", _text(item["reason"])]
                     for item in data["fixed"]]
             parts.append(f"<h2>{self._t('Fixed since the last review')}</h2>" + self._table(("Finding", "Reason"), rows))
+        if data.get("criteria"):
+            parts.append(f"<h2>{self._t('Criteria of the OpenSSF')}</h2>" + self._criteria(data["criteria"]))
         if data.get("requirements"):
             tree = _e("\n".join(data["requirements"]))
             parts.append(f'<h2>{self._t("Requirements")}</h2><div class="wide"><pre>{tree}</pre></div>')
@@ -807,8 +812,17 @@ class Page(Frame):
 
     def _place(self, found: dict[str, Any], blob: str) -> str:
         path = found["path"].encode("utf-8", "surrogateescape")
+        if not found["line"]:  # the whole file, which may be gone
+            return _e(found["path"])
         return (f'<a {_out(f"{blob}/{quote(path)}#L{int(found["line"])}")}>'
                 f'{_e(found["path"])}:{int(found["line"])}</a>')
+
+    def _criteria(self, criteria: list[dict[str, Any]]) -> str:
+        """@relation(REV-135, scope=function)"""
+        t = Texts("German" if self.language == "de" else "English")
+        return self._table(("Criterion", "State", "Note"), [
+            [_e(t(NAMES[one["name"]])), _e(t(STATES[one["state"]])),
+             _e(" ".join([t(NOTES[one["note"]]) if one["note"] else "", ", ".join(one["files"])]).strip())] for one in criteria])
 
     def _principle(self, found: dict[str, Any]) -> str:
         """Start of the title of a clean code remark, with a link to the explanation."""

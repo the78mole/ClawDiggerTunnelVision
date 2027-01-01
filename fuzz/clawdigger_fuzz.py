@@ -24,6 +24,7 @@ with atheris.instrument_imports(include=["clawdigger"]):
         commands,
         emulation,
         kicad,
+        openssf,
         publish,
         requirements,
         settings,
@@ -107,6 +108,7 @@ def fuzz_workflow(data: bytes) -> None:
         if (error := syntax.check(name, data)) and error[0] < 1:
             raise AssertionError(f"line {error[0]}")
     emulation.check(data)
+    openssf.commands(data)
 
 
 def fuzz_comment(data: bytes) -> None:

@@ -18,7 +18,7 @@ from importlib.resources import files
 from pathlib import PurePosixPath
 from typing import Any
 
-from clawdigger import analysers, kicad, requirements, usages
+from clawdigger import analysers, kicad, openssf, requirements, usages
 from clawdigger.provider import Provider, ProviderError, Tool, Usage
 from clawdigger.settings import (
     FOR_REQUIREMENTS,
@@ -47,7 +47,7 @@ class Finding:
     rule: str
     severity: str  # one of SEVERITIES, "none" for clean code
     path: str
-    line: int
+    line: int  # 0: the file as a whole, which the change can have deleted
     title: str
     text: str
     analyser: str = ""
@@ -97,6 +97,7 @@ class Review:
     requirements: list[str] = field(default_factory=list)  # changed requirements with parents, children and code
     since: str = ""  # commit of the earlier review, if only the new part was read
     fixed: list[Fixed] = field(default_factory=list)
+    criteria: list[openssf.Criterion] = field(default_factory=list)  # only for a whole repository
 
     @property
     def verdict(self) -> str:
@@ -487,7 +488,10 @@ def review(
         _add_vulnerabilities(replace(snapshot, since=""), vulnerabilities, texts, result,
                              [finding for finding in known if finding.analyser in analysers.WITH_LIST])
     known = [finding for finding in known if finding.analyser not in analysers.WITH_LIST]
-    _add(facts, known, result, "errors in the requirements")
+    lost = openssf.worsened(snapshot) if "openssf" in settings.rules and not snapshot.is_whole else []
+    _add(_openssf_facts(lost, texts), [finding for finding in known if finding.analyser == openssf.NAME], result,
+         "findings about the criteria of the OpenSSF")
+    _add(facts, [finding for finding in known if finding.analyser != openssf.NAME], result, "errors in the requirements")
     _sort(result)
     result.cost = result.usage.cost(provider.model)
     return result
@@ -525,11 +529,13 @@ def _add_vulnerabilities(snapshot: Snapshot, vulnerabilities: Vulnerabilities, t
 
 def add_facts(snapshot: Snapshot, settings: ReviewSettings, texts: Texts, result: Review,
               vulnerabilities: Vulnerabilities | None = None) -> None:
-    """The known vulnerabilities and the errors in the requirements of a whole repository, for a review in parts."""
+    """What fixed checks say about a whole repository, for a review in parts."""
     if vulnerabilities:
         _add_vulnerabilities(snapshot, vulnerabilities, texts, result)
     facts = _facts(requirements.check(snapshot, settings.need_parent).problems, settings, texts)
     _add(facts, [], result, "errors in the requirements")
+    if "openssf" in settings.rules:
+        result.criteria = openssf.criteria(snapshot)
     _sort(result)
 
 
@@ -557,6 +563,15 @@ def _facts(problems: list[requirements.Problem], settings: ReviewSettings, t: Te
         found.append(Finding("defect", problem.rule, "medium" if problem.rule in serious else "low",
                              problem.path, problem.line, text, text, "StrictDoc", search=0, key=problem.key))
     return found
+
+
+def _openssf_facts(problems: list[openssf.Problem], t: Texts) -> list[Finding]:
+    """What the change takes away from the criteria of the OpenSSF. The model has no say in it.
+
+    @relation(REV-134, scope=function)
+    """
+    return [Finding("defect", problem.rule, problem.severity, problem.path, 0, t(problem.text), t(problem.text), openssf.NAME,
+                    search=0, key=(problem.rule,)) for problem in problems]
 
 
 def _known_facts(

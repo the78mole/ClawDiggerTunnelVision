@@ -141,7 +141,10 @@ class Reviews:
 
 @dataclass(frozen=True)
 class Finding:
-    """``kind`` is ``defect`` or ``clean_code``. ``reason`` says why it is fixed or was left out, otherwise it is empty."""
+    """``kind`` is ``defect`` or ``clean_code``. ``reason`` says why it is fixed or was left out, otherwise it is empty.
+
+    ``line`` is 0 if it concerns the file as a whole, which the change can have deleted.
+    """
 
     kind: str
     severity: str

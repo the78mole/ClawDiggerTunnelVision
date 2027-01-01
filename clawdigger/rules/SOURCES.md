@@ -4,7 +4,7 @@ The rules are written in our own words. The sources support the rules; no text w
 
 CVSS is owned by FIRST and used by permission; only the level names are used here, no scores.
 
-All sources that only `packs` uses were opened on 2026-12-30, those of `requirements.md` and the sets for written requirements on 2027-01-01, some of them as stored copies up to four months older.
+All sources that only `packs` uses were opened on 2026-12-30, those of `requirements.md`, the sets for written requirements and `packs/openssf.md` on 2027-01-01, some of them as stored copies up to four months older.
 
 `[OWN]` marks engineering judgement of this project without an external source. Next to another key it means that the source supports only part of the rule.
 
@@ -100,6 +100,7 @@ All sources that only `packs` uses were opened on 2026-12-30, those of `requirem
 | OPEN-LOGIC-BITS | Open Logic: olo_base_cc_bits | Open Logic | https://raw.githubusercontent.com/open-logic/open-logic/main/doc/base/olo_base_cc_bits.md | PSI HDL Library License 1.0 | packs/vhdl.md |
 | OPEN-LOGIC-CC | Open Logic: Clock Crossing Principles | Open Logic | https://raw.githubusercontent.com/open-logic/open-logic/main/doc/base/clock_crossing_principles.md | PSI HDL Library License 1.0 | packs/vhdl.md |
 | OPEN-LOGIC-RESET | Open Logic: olo_base_reset_gen | Open Logic | https://raw.githubusercontent.com/open-logic/open-logic/main/doc/base/olo_base_reset_gen.md | PSI HDL Library License 1.0 | packs/vhdl.md |
+| OSPS | Open Source Project Security Baseline: controls for build and release, governance, licenses, quality and vulnerabilities | OpenSSF | https://github.com/ossf/security-baseline/tree/main/baseline | Apache-2.0 | packs/openssf.md |
 | OWASP-SAST | Static Code Analysis | OWASP Community | https://raw.githubusercontent.com/OWASP/www-community/master/pages/controls/Static_Code_Analysis.md | CC BY-SA 4.0 (OWASP site terms, not checked in this repository) | verify.md |
 | PG-ISO | PostgreSQL documentation: Concurrency Control | PostgreSQL Global Development Group | https://raw.githubusercontent.com/postgres/postgres/master/doc/src/sgml/mvcc.sgml | PostgreSQL License | search.md |
 | PKG-HALLU | Spracklen et al.: We Have a Package for You! A Comprehensive Analysis of Package Hallucinations by Code Generating LLMs | arXiv 2406.10279 | https://arxiv.org/html/2406.10279v3 | CC BY-NC-SA 4.0; cited only | search.md |
@@ -122,7 +123,7 @@ All sources that only `packs` uses were opened on 2026-12-30, those of `requirem
 | RUST-UNSAFE | The Rustonomicon: Working with Unsafe | Rust Project | https://raw.githubusercontent.com/rust-lang/nomicon/master/src/working-with-unsafe.md | MIT or Apache-2.0 (licence file not opened) | search.md |
 | SC2086 | SC2086: Double quote to prevent globbing and word splitting | ShellCheck wiki | https://raw.githubusercontent.com/wiki/koalaman/shellcheck/SC2086.md | No licence stated on the page | search.md |
 | SC2155 | SC2155: Declare and assign separately to avoid masking return values | ShellCheck wiki | https://raw.githubusercontent.com/wiki/koalaman/shellcheck/SC2155.md | No licence stated on the page | search.md |
-| SCORECARD | Scorecard: Check Documentation | OpenSSF | https://raw.githubusercontent.com/ossf/scorecard/main/docs/checks.md | Apache-2.0 | search.md |
+| SCORECARD | Scorecard: Check Documentation | OpenSSF | https://raw.githubusercontent.com/ossf/scorecard/main/docs/checks.md | Apache-2.0 | search.md, packs/openssf.md |
 | SEMGREP-FP | Reduce false positives | Semgrep | https://docs.semgrep.dev/kb/semgrep-code/reduce-false-positives | No licence checked; cited only | verify.md |
 | SEMVER | Semantic Versioning 2.0.0 | semver.org | https://raw.githubusercontent.com/semver/semver/master/semver.md | CC BY 3.0 | search.md |
 | SOPHIST-RULES | Das SOPHIST-REgelwerk (study of 2008 about the set of rules; the books of SOPHIST were not read) | GRIN / Diplomarbeiten24 | https://www.diplomarbeiten24.de/document/159805 | No licence stated; cited only | packs/sophist.md |
@@ -188,4 +189,4 @@ All sources that only `packs` uses were opened on 2026-12-30, those of `requirem
 | CWE-1088 | CWE-1088: Synchronous Access of Remote Resource without Timeout | MITRE | https://cwe.mitre.org/data/definitions/1088.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-1188 | CWE-1188: Initialization of a Resource with an Insecure Default | MITRE | https://cwe.mitre.org/data/definitions/1188.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-1333 | CWE-1333: Inefficient Regular Expression Complexity | MITRE | https://cwe.mitre.org/data/definitions/1333.html | CWE Terms of Use (free use, keep notice) | search.md |
-| OWN | Engineering judgement of this project, no external source | this project | - | Licence of this project | search.md, sequence.md, verify.md, severity.md, clean-code.md, packs/kicad.md, packs/vhdl.md, packs/embedded.md, packs/freertos.md, packs/arduino.md, packs/automotive.md, requirements.md, packs/ears.md, packs/incose.md, packs/iso29148.md |
+| OWN | Engineering judgement of this project, no external source | this project | - | Licence of this project | search.md, sequence.md, verify.md, severity.md, clean-code.md, packs/kicad.md, packs/vhdl.md, packs/embedded.md, packs/freertos.md, packs/arduino.md, packs/automotive.md, requirements.md, packs/ears.md, packs/incose.md, packs/iso29148.md, packs/openssf.md |

@@ -7,9 +7,14 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from clawdigger.review import Review, named
+from clawdigger.openssf import NAMES, NOTES, STATES
+from clawdigger.review import Finding, Review, named
 
 _VERDICT = {"clear": "No blocking finding", "open": "Blocking findings are open"}
+
+
+def _place(finding: Finding) -> str:
+    return f"`{finding.path}:{finding.line}`" if finding.line else f"`{finding.path}`"
 
 
 def markdown(review: Review) -> str:
@@ -34,7 +39,7 @@ def markdown(review: Review) -> str:
             if finding.origin:
                 rule += f", stands since job {finding.origin['job']}"
             if finding.search == 0:
-                lines += [f"### {level}{named(finding)}", "", f"`{finding.path}:{finding.line}`{rule}", "",
+                lines += [f"### {level}{named(finding)}", "", f"{_place(finding)}{rule}", "",
                           "Found by a fixed check, without the model.", "",
                           *([finding.text, ""] if finding.text != finding.title else [])]
                 continue
@@ -42,18 +47,22 @@ def markdown(review: Review) -> str:
             if finding.search == 2:
                 source += "\n\nFound by the second search."
             lines += [f"### {level}{named(finding)}", "",
-                      f"`{finding.path}:{finding.line}`{rule}", "", finding.text + source, ""]
+                      f"{_place(finding)}{rule}", "", finding.text + source, ""]
         if not chosen:
             lines.append("None.")
     if review.fixed:
         lines += ["", "## Fixed since the earlier review", ""]
-        lines += [f"- `{f.finding.path}:{f.finding.line}` {named(f.finding)}" + (f": {f.reason}" if f.reason else "")
+        lines += [f"- {_place(f.finding)} {named(f.finding)}" + (f": {f.reason}" if f.reason else "")
                   for f in review.fixed]
+    if review.criteria:
+        lines += ["", "## Criteria of the OpenSSF", "", "| Criterion | State | Note |", "| --- | --- | --- |"]
+        lines += [f"| {NAMES[c.name]} | {STATES[c.state]} | {' '.join([NOTES.get(c.note, ''), *c.files]).strip()} |"
+                  for c in review.criteria]
     if review.requirements:
         lines += ["", "## Requirements", "", "```text", *review.requirements, "```"]
     if review.dropped:
         lines += ["", "## Left out", ""]
-        lines += [f"- `{d.finding.path}:{d.finding.line}` {named(d.finding)}: {d.reason}"
+        lines += [f"- {_place(d.finding)} {named(d.finding)}: {d.reason}"
                   for d in review.dropped]
     return "\n".join(lines) + "\n"
 

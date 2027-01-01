@@ -497,6 +497,19 @@ def test_next_time_of_the_day(clock_time: str, hours: float) -> None:
     assert web._next(clock_time, noon) - noon == hours * 3600
 
 
+def test_criteria_of_the_openssf(site: Site) -> None:
+    """A finding about a whole file has no link, because the file may be gone. @relation(REV-134, REV-135, scope=function)"""
+    job = site.job(1)
+    site.store.keep_review(job, "m", 5, 1.0, {
+        "verdict": "open", "usage": vars(Usage()), "findings": [finding(path="gone.yml", line=0)], "dropped": [], "reports": [],
+        "criteria": [{"name": "license", "state": "missing", "note": "license", "files": []},
+                     {"name": "binaries", "state": "missing", "note": "binaries", "files": [EVIL]}]}, "", NOW)
+    _, page = site.get(f"/jobs/{job.id}")
+    assert "A file LICENSE belongs in the top folder." in page
+    assert page.count("<script") == page.count(OWN_SCRIPT) == 1
+    assert "gone.yml" in page and "/gone.yml" not in page and "gone.yml:0" not in page
+
+
 def test_result_of_a_whole_repository(site: Site) -> None:
     number = site.store.offer("a/b", "c" * 40, "Whole repository", False, [(5, ("a.py",))], [], 1, NOW)
     job = site.store.job(number)
