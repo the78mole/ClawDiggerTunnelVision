@@ -521,6 +521,51 @@ had the sign-in, take over `compose.yml` once more. Then
 - **How long:** a sign-in lasts for 24 hours. A restart of the web page ends all of them, also
   when you remove an account from the list.
 
+### API and MCP server
+
+Programs read reviews, repositories, limits and consumption over an API, and language models such as Claude
+the same over an MCP server (Streamable HTTP). Both are off by default, can change nothing and start no reviews. They need the
+[sign-in on the web page](#sign-in-on-the-web-page), because people create the access keys there.
+
+If you installed ClawDigger before it had the API, take over `compose.yml` once more. Then add to the file `.env`:
+
+```sh
+COMPOSE_PROFILES=web,api
+CLAWDIGGER_API_ADDRESS=192.168.1.20    # without this line only on the computer itself
+CLAWDIGGER_API_PORT=8082
+```
+
+After `docker compose up -d`, create a key on the web page under *Access keys*. It is shown only once:
+
+```sh
+curl -H "Authorization: Bearer $KEY" http://192.168.1.20:8082/api/v1/status
+claude mcp add --transport http clawdigger http://192.168.1.20:8082/mcp --header "Authorization: Bearer $KEY"
+```
+
+| API | MCP tool | Answer |
+| --- | --- | --- |
+| `GET /api/v1/status` | `get_status` | version, limits of the server, what runs or waits |
+| `GET /api/v1/repositories` | `list_repositories` | repositories with state and cost |
+| `GET /api/v1/reviews` | `list_reviews` | reviews that have ended, with `repository`, `pull_request`, `before` and `limit` |
+| `GET /api/v1/reviews/ID` | `get_review` | one review with its findings |
+| `GET /api/v1/usage` | `get_usage` | cost per day, repository and model, with `days` |
+
+`GET /api/v1/openapi.json` describes the API for programs. It needs a key, too.
+
+- **What a key may do:** it reads the repositories that you choose. Of findings that could be security holes
+  it only learns that they exist, unless you allow more. Those that the service has written into a pull request are not held back.
+  The limits in `status` count for the whole server.
+- **A language model sends what it reads to its provider.** Titles and findings also contain text of strangers, which
+  could try to steer it. The answers say so, but that is no protection. So give a key only what it needs.
+- **How long:** a key ends on the day that you choose, at once when you revoke it, and when the person who created it
+  may no longer sign in to the web page. ClawDigger only keeps a hash of it, in the volume `keys`.
+- **HTTPS:** without it, everybody who can listen in your network can read the key. Put the same reverse proxy
+  in front as for the web page, with the same list of addresses, and add the name to `clawdigger.yml`:
+  `api: {names: [clawdigger-api.example.com]}`. The API only answers under this name and its IP address.
+- **Not for the internet:** Claude on the web and on the phone calls MCP servers from the internet, so it cannot reach this one.
+  Claude Code on a computer in your network can.
+- **At most 60 requests a minute** for each key, after that the answer is 429.
+
 ### Review of a whole repository
 
 On the page of a repository, *Standard* and *Deep* prepare a review of all files as they are

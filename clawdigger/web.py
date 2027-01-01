@@ -3,10 +3,10 @@
 It runs in a process of its own that has no keys and no write access to the
 database, only the secret with which people sign in through GitHub. It can only
 activate or pause a repository, order a review of all of it and start a waiting review,
-which the service then carries out. Titles and findings contain text of strangers, so
+which the service then carries out, and create access keys for the API. Titles and findings contain text of strangers, so
 everything goes through ``_e`` and the page allows no scripts but the file web.js.
 
-@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, REV-091, REV-092, REV-093, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, REV-091, REV-092, REV-093, REV-095, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
@@ -18,7 +18,8 @@ import logging
 import math
 import re
 import time
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from html import escape
 from http import HTTPStatus
@@ -30,21 +31,29 @@ from typing import Any
 from urllib.parse import parse_qs, parse_qsl, quote, urlsplit
 
 from clawdigger import limits, project, signin, starter
+from clawdigger.access import DAYS as KEY_DAYS
+from clawdigger.access import MAX_DAYS, MAX_NAME, SECURITY, Creator, Key, Keys, is_valid
 from clawdigger.control import PUBLISH, QUIET, Control, Repositories
 from clawdigger.github import Send, send
 from clawdigger.provider import BATCH_SHARE
 from clawdigger.publish import confidential
 from clawdigger.settings import REPO_FILE, Settings
 from clawdigger.signin import SignIn, SignInError
-from clawdigger.store import WEB_PAGE, Job, Store, StoreError, can_start_now, plain
+from clawdigger.store import (
+    SILENCE,
+    WEB_PAGE,
+    Job,
+    Store,
+    StoreError,
+    can_start_now,
+    plain,
+)
 
 log = logging.getLogger("clawdigger")
 
 PORT = 8080
 PAGE = 30  # jobs on one page
 DAYS = 30  # days in the chart
-#: Seconds without a sign of life after which the service counts as stuck.
-SILENCE = 900
 #: Seconds between two looks for changes while a browser shows a page.
 LOOK = 1.0
 #: After so many seconds, the browser is told to look in any case: some things only change with the time, such as
@@ -72,6 +81,7 @@ _GITHUB_LOGO = (
     "1.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"
     '"/></svg>')
 _TABS = {"/": "Overview", "/repositories": "Repositories", "/consumption": "Consumption"}
+_KEYS = "/keys"
 _GERMAN = {
     "Overview": "Übersicht", "Consumption": "Verbrauch", "Limits": "Limits", "Queue": "Warteschlange",
     "Reviews": "Reviews", "Nothing is waiting.": "Nichts wartet.", "No reviews yet.": "Noch keine Reviews.",
@@ -187,6 +197,25 @@ _GERMAN = {
     "Repository": "Repository", "Total": "Summe", "Day": "Tag", "This page does not exist.": "Diese Seite gibt es nicht.",
     "Sign in": "Anmelden", "Sign out": "Abmelden", "Sign in with GitHub": "Mit GitHub anmelden", "Name": "Name",
     "Password": "Passwort", "or": "oder", "Sponsor": "Sponsern", "{} stars": "{} Sterne", "ClawDigger on GitHub": "ClawDigger auf GitHub",
+    "Access keys": "Zugangsschlüssel", "New access key": "Neuer Zugangsschlüssel", "Create": "Anlegen", "Revoke": "Sperren",
+    "May": "Darf", "read": "lesen", "security": "vertrauliche Befunde", "Created": "Angelegt", "Ends": "Endet",
+    "{} by {}": "{} von {}", "all": "alle", "no longer valid": "gilt nicht mehr", "All repositories, also later ones":
+        "Alle Repositories, auch spätere", "May also read confidential findings":
+        "Darf auch vertrauliche Befunde lesen", "Valid for how many days": "Gültig für wie viele Tage",
+    "Programs and language models use them to read reviews, repositories and consumption over the API and the MCP server. "
+    "A key can change nothing.":
+        "Programme und Sprachmodelle lesen damit Reviews, Repositories und Verbrauch über die API und den MCP-Server. Ändern "
+        "kann ein Schlüssel nichts.",
+    "Without this, a key only learns that there are findings that could be security holes. A language model that reads them "
+    "sends them to its provider.":
+        "Ohne das erfährt ein Schlüssel nur, dass es Befunde gibt, die Sicherheitslücken sein könnten. Liest ein Sprachmodell "
+        "sie, gehen sie an dessen Anbieter.",
+    "There are only access keys if the web page has a sign-in. See the installation guide.":
+        "Zugangsschlüssel gibt es nur, wenn die Webseite eine Anmeldung hat. Siehe Installationsanleitung.",
+    "Give a name, a number of days up to {} and at least one repository.":
+        "Gib einen Namen, eine Zahl von Tagen bis {} und mindestens ein Repository an.",
+    "Copy the key now. Nobody can see it again later.": "Kopiere den Schlüssel jetzt. Später kann ihn niemand mehr sehen.",
+    "Back to the access keys": "Zurück zu den Zugangsschlüsseln",
     "Version {}": "Version {}", "up to date": "aktuell", "Update to {} available": "Update auf {} verfügbar",
     "The web page does not answer at the moment. What you see may be out of date.":
         "Die Webseite antwortet gerade nicht. Was du siehst, kann veraltet sein.",
@@ -212,21 +241,22 @@ class Frame:
         shown = _GERMAN.get(text, text) if self.language == "de" else text
         return _e(shown).format(*(_e(str(value)) for value in values))
 
-    def html(self, title: str, body: str, refresh: int = 0, signed_in: bool = True, tab: str = "") -> str:
+    def html(self, title: str, body: str, refresh: int = 0, signed_in: bool = True, tab: str = "",
+             live: bool = True) -> str:
         """``refresh``: seconds until a browser without scripts loads the page again, 0: never.
 
         ``signed_in``: whether it is for people who may see everything. Only they get tabs, the version and news.
-        ``tab``: address of the tab to which the page belongs.
+        ``tab``: address of the tab to which the page belongs. ``live``: whether it updates itself.
         """
         again = f'<noscript><meta http-equiv="refresh" content="{refresh}"></noscript>' if refresh else ""
-        if signed_in:
+        if signed_in and live:
             again += '<script src="/web.js" defer></script>'
         text = self._t("The web page does not answer at the moment. What you see may be out of date.")
         stale = f'<p id="stale" class="bad" role="status" data-text="⚠ {text}"></p>' if signed_in else ""
         current = ' aria-current="true"'
         tabs = "".join(
             f'<a href="{address}"{current if address == tab else ""}>{self._t(name)}</a>'
-            for address, name in _TABS.items())
+            for address, name in self._tabs().items())
         links = f"<nav>{tabs}</nav>" if signed_in else ""
         person = (f'<form class="person" method="post" action="/sign-out"><span class="quiet">{_e(self._person)}</span>'
                   f'<button>{self._t("Sign out")}</button></form>') if self._person else ""
@@ -238,6 +268,9 @@ class Frame:
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{title} - ClawDigger</title><link rel="stylesheet" href="/web.css">'
             f'<link rel="icon" type="image/png" href="/logo.png"></head><body>{header}{stale}<main>{body}</main></body></html>')
+
+    def _tabs(self) -> dict[str, str]:
+        return _TABS
 
     def _version(self) -> str:
         """Nothing for people who have not signed in, because it would tell them which holes are still open."""
@@ -288,6 +321,10 @@ class Page(Frame):
         self._settings, self._store, self._now = settings, store, now
         self._control = Control(settings.control)
         self._repositories = Repositories(settings, self._control)
+        self._keys = Keys(settings.keys)
+
+    def _tabs(self) -> dict[str, str]:
+        return _TABS | ({_KEYS: "Access keys"} if self._keys.possible else {})
 
     def _version(self) -> str:
         """@relation(REV-091, scope=function)"""
@@ -391,7 +428,7 @@ class Page(Frame):
         return f'<form class="switch" method="post" action="/jobs/{job.id}">{self._button("start", "Start now")}</form>'
 
     def _reviews(self, before: int | None, address: str, repository: str | None = None) -> str:
-        found = self._store.finished(PAGE + 1, before, repository)
+        found = self._store.finished(PAGE + 1, before, repository and (repository,))
         rows = []
         for row in found[:PAGE]:
             done = row["state"] == "done"
@@ -772,6 +809,58 @@ class Page(Frame):
             [self._place(message, blob), f"{_e(message['tool'])}<br>{_e(message['rule'])}", _e(message["text"])]
             for message in messages])
 
+    # Access keys -----------------------------------------------------------
+
+    def access_keys(self, error: bool = False) -> str | None:
+        """Without the volume, the installation has no API. @relation(REV-095, scope=function)"""
+        if not self._keys.possible:
+            return None
+        title = self._t("Access keys")
+        text = self._t("Programs and language models use them to read reviews, repositories and consumption over the API and "
+                       "the MCP server. A key can change nothing.")
+        parts = [f'<h1>{title}</h1><p class="quiet">{text}</p>']
+        if not self._person:
+            text = self._t("There are only access keys if the web page has a sign-in. See the installation guide.")
+            return self.html(title, f"{parts[0]}<p>{text}</p>", tab=_KEYS)
+        if error:
+            text = self._t("Give a name, a number of days up to {} and at least one repository.", MAX_DAYS)
+            parts.append(f'<p class="alert" role="alert">{text}</p>')
+        rows = [self._access_key(key) for key in self._keys.all()]
+        parts.append(self._table(("Name", "Repositories", "May", "Created", "Ends", ""), rows) if rows
+                     else f'<p class="quiet">{self._t("None.")}</p>')
+        return self.html(title, "".join(parts) + self._new_key(), tab=_KEYS)
+
+    def _access_key(self, key: Key) -> list[str]:
+        ends = self._time(key.until)
+        if not is_valid(key, self._settings, self._control, self._now):
+            ends += f'<br><span class="bad">{self._t("no longer valid")}</span>'
+        return [_e(key.name), self._t("all") if key.repositories is None else "<br>".join(map(_e, key.repositories)),
+                ", ".join(self._t(right) for right in key.rights),
+                self._t("{} by {}", self._time(key.created), key.creator.name), ends,
+                f'<form method="post" action="{_KEYS}">{self._button(f"revoke-{key.id}", "Revoke")}</form>']
+
+    def _new_key(self) -> str:
+        names = "".join(f'<label class="choice"><input type="checkbox" name="repository" value="{_e(name)}">{_e(name)}</label>'
+                        for name in self._repositories.active())
+        text = self._t("Without this, a key only learns that there are findings that could be security holes. A language "
+                       "model that reads them sends them to its provider.")
+        return (f'<h2>{self._t("New access key")}</h2><form class="key" method="post" action="{_KEYS}">'
+                f'<label class="field">{self._t("Name")}<input name="name" maxlength="{MAX_NAME}" autocomplete="off" required></label>'
+                f'<label class="field">{self._t("Valid for how many days")}<input name="days" type="number" min="1" '
+                f'max="{MAX_DAYS}" value="{KEY_DAYS}" required></label>'
+                f'<fieldset><legend>{self._t("Repositories")}</legend><label class="choice"><input type="checkbox" name="all" '
+                f'value="on" checked>{self._t("All repositories, also later ones")}</label><div class="only-some">{names}</div>'
+                f'</fieldset><label class="choice"><input type="checkbox" name="{SECURITY}" value="on">'
+                f'{self._t("May also read confidential findings")}</label><p class="quiet">{text}</p>'
+                f'{self._button("create", "Create")}</form>')
+
+    def created_key(self, secret: str) -> str:
+        """The only page that ever shows the key. It does not update itself, because the key would vanish then."""
+        title = self._t("New access key")
+        return self.html(title, f'<h1>{title}</h1><p><strong>{self._t("Copy the key now. Nobody can see it again later.")}'
+                                f'</strong></p><p class="secret"><code>{_e(secret)}</code></p>'
+                                f'<p><a href="{_KEYS}">{self._t("Back to the access keys")}</a></p>', tab=_KEYS, live=False)
+
     # Consumption ---------------------------------------------------------
 
     def consumption(self) -> str:
@@ -908,7 +997,7 @@ def _is_german(header: str) -> bool:
     return max(weights, key=weights.__getitem__, default="en") == "de"
 
 
-def _known_host(header: str, names: tuple[str, ...]) -> bool:
+def known_host(header: str, names: tuple[str, ...]) -> bool:
     """Another name would let a web page of a stranger read this one (DNS rebinding)."""
     host = urlsplit(f"//{header}").hostname or ""
     if host == "localhost" or host in names:
@@ -918,6 +1007,27 @@ def _known_host(header: str, names: tuple[str, ...]) -> bool:
     except ValueError:
         return False
     return True
+
+
+@dataclass(frozen=True)
+class _NewKey:
+    """What a person has chosen for an access key."""
+
+    name: str
+    days: int
+    repositories: tuple[str, ...] | None
+    rights: tuple[str, ...]
+
+
+def _new_key(body: bytes, possible: Collection[str]) -> _NewKey | None:
+    """``None`` if something is missing or unknown. ``possible``: the repositories on the form."""
+    fields = parse_qs(body.decode("ascii", "replace"), keep_blank_values=True)
+    name, days = (fields.get(key, [""])[0].strip() for key in ("name", "days"))
+    names = None if "all" in fields else tuple(dict.fromkeys(fields.get("repository", ())))
+    if (not name or len(name) > MAX_NAME or not name.isprintable() or not re.fullmatch(r"[0-9]{1,3}", days)
+            or not 1 <= int(days) <= MAX_DAYS or names == () or not set(names or ()) <= set(possible)):
+        return None
+    return _NewKey(name, int(days), names, (SECURITY,) if SECURITY in fields else ())
 
 
 def _state_of(database: Path, control: Path) -> list[tuple[str, int, int]]:
@@ -942,7 +1052,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
         log.warning("the web page has no sign-in: everybody who reaches it can use it, see web.sign_in")
     style, script, logo = (files("clawdigger").joinpath(name).read_bytes() for name in ("web.css", "web.js", "logo.png"))
     path = settings.data / "clawdigger.sqlite3"
-    control = Control(settings.control)
+    control, keys = Control(settings.control), Keys(settings.keys)
     repositories = Repositories(settings, control)
 
     def pages() -> dict[str, str]:
@@ -955,7 +1065,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
 
         def _is_known(self) -> bool:
             try:
-                known = _known_host(self.headers.get("Host", ""), settings.web_names)
+                known = known_host(self.headers.get("Host", ""), settings.web_names)
             except ValueError:
                 known = False
             if not known:
@@ -982,6 +1092,8 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             if self.path == "/sign-out":
                 ways.end(self._cookie(signin.SESSION))
                 return self._go("/")
+            if self.path == _KEYS and keys.possible:
+                return self._change_keys()
             name = pages().get(self.path)
             job = re.fullmatch(r"/jobs/([0-9]{1,15})", self.path)
             if name is None and job is None and self.path != "/repositories":
@@ -1013,6 +1125,33 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                                   "text/plain")
             log.info("%s: %s%s", name, signin.in_one_line(order), f" by {person}" if person else "")
             return self._go(self.path)
+
+        def _change_keys(self) -> None:
+            """@relation(REV-095, scope=function)"""
+            creator = ways.creator(self._cookie(signin.SESSION))
+            length = self.headers.get("Content-Length", "")
+            body = self.rfile.read(int(length)) if re.fullmatch(r"[0-9]{1,5}", length) else b""
+            action = parse_qs(body.decode("ascii", "replace")).get("action", [""])[0]
+            if creator is None or not (action == "create" or action.startswith("revoke-")):
+                return self._send(HTTPStatus.BAD_REQUEST, "Unknown action.", "text/plain")
+            try:
+                if action == "create":
+                    return self._create_key(body, creator)
+                if key := keys.revoke(action.removeprefix("revoke-")):
+                    log.info("access key %s (%s) revoked by %s", key.id, key.name, creator.name)
+            except OSError as error:
+                log.error("access keys: %s", error)
+                return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "This could not be saved. See the log.", "text/plain")
+            return self._go(_KEYS)
+
+        def _create_key(self, body: bytes, creator: Creator) -> None:
+            wish = _new_key(body, repositories.active())
+            if wish is None:
+                return self._show(lambda page: page.access_keys(error=True), HTTPStatus.BAD_REQUEST)
+            now = clock()
+            secret = keys.create(wish.name, wish.rights, wish.repositories, creator, now, now + wish.days * 24 * 3600)
+            log.info("access key %s (%s) created by %s", secret.split("_")[1], wish.name, creator.name)
+            return self._show(lambda page: page.created_key(secret))
 
         def _search(self, body: bytes, person: str) -> None:
             if body != b"action=search":
@@ -1073,7 +1212,7 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             query = parse_qs(where.query)
             state, code = (query.get(key, [""])[0] for key in ("state", "code"))
             try:
-                token = ways.begin(ways.github.finish(self._cookie(signin.STARTED), state, code))
+                token = ways.begin(*ways.github.finish(self._cookie(signin.STARTED), state, code))
             except SignInError as error:
                 return self._send(HTTPStatus.FORBIDDEN, Frame(self._language(), stars=stars()).sign_in(ways, error))
             return self._go("/", signin.cookie(signin.SESSION, token, signin.LIFETIME, encrypted))
@@ -1098,8 +1237,11 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                 return self._go("/")
             if where == "/events":
                 return self._events()
+            return self._show(self._content)
+
+        def _show(self, content: Callable[[Page], str | None], status: HTTPStatus = HTTPStatus.OK) -> None:
             try:
-                self._send(*self._page())
+                self._send(*self._page(content, status))
             except StoreError as error:
                 self._send(HTTPStatus.SERVICE_UNAVAILABLE, f"{error}", "text/plain")
             except Exception:
@@ -1127,27 +1269,32 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
                         return  # the browser has left
                 time.sleep(LOOK)
 
-        def _page(self) -> tuple[HTTPStatus, str]:
+        def _page(self, content: Callable[[Page], str | None], status: HTTPStatus) -> tuple[HTTPStatus, str]:
             store = Store.reading(path)
             try:
                 page = Page(settings, store, self._language(), clock(), self._person(), stars(), newest())
-                where = urlsplit(self.path)
-                found = None
-                number = parse_qs(where.query).get("before", [""])[0]
-                before = int(number) if re.fullmatch(r"[0-9]{1,15}", number) else None
-                if where.path == "/":
-                    found = page.overview(before)
-                elif where.path == "/repositories":
-                    found = page.repositories()
-                elif name := pages().get(where.path):
-                    found = page.repository(name, before)
-                elif where.path == "/consumption":
-                    found = page.consumption()
-                elif match := re.fullmatch(r"/jobs/([0-9]{1,15})", where.path):
-                    found = page.job(int(match[1]))
-                return (HTTPStatus.OK, found) if found else (HTTPStatus.NOT_FOUND, page.missing())
+                found = content(page)
+                return (status, found) if found else (HTTPStatus.NOT_FOUND, page.missing())
             finally:
                 store.close()
+
+        def _content(self, page: Page) -> str | None:
+            where = urlsplit(self.path)
+            number = parse_qs(where.query).get("before", [""])[0]
+            before = int(number) if re.fullmatch(r"[0-9]{1,15}", number) else None
+            if where.path == "/":
+                return page.overview(before)
+            if where.path == "/repositories":
+                return page.repositories()
+            if name := pages().get(where.path):
+                return page.repository(name, before)
+            if where.path == "/consumption":
+                return page.consumption()
+            if where.path == _KEYS:
+                return page.access_keys()
+            if match := re.fullmatch(r"/jobs/([0-9]{1,15})", where.path):
+                return page.job(int(match[1]))
+            return None
 
         def _send(self, status: HTTPStatus, body: str | bytes, kind: str = "text/html",
                   more: dict[str, str] | None = None) -> None:

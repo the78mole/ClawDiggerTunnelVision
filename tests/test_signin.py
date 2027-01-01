@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 import pytest
 
 from clawdigger import cli, signin, web
+from clawdigger.access import Creator, Keys
 from clawdigger.platform import PlatformError
 from clawdigger.settings import SettingsError, installation
 from clawdigger.store import Store
@@ -40,7 +41,7 @@ class Site:
         (folder / "secret").write_text("very-secret\n")
         Store(folder / "clawdigger.sqlite3").close()
         self.control = folder / "control"
-        settings = installation(f"{BASE}data: {folder}\ncontrol: {self.control}\n"
+        settings = installation(f"{BASE}data: {folder}\ncontrol: {self.control}\nkeys: {folder}\n"
                                 f"web: {{address: '{ADDRESS}', sign_in: {{{ways.replace('%s', str(folder / 'secret'))}}}}}\n")
         self.server = web.server(settings, ("127.0.0.1", 0), lambda: self.now, self._github)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -156,6 +157,10 @@ def test_github(site: Site) -> None:
     verifier = base64.urlsafe_b64encode(hashlib.sha256(sent["code_verifier"].encode()).digest()).decode().rstrip("=")
     assert (sent["client_secret"], sent["code"], verifier) == ("very-secret", "c0de", question["code_challenge"])
     assert (address, headers["Authorization"]) == ("https://api.github.com/user", "Bearer ghu_x")
+    # An access key remembers the number of the account, because somebody else can take over the name.
+    assert site.ask("POST", "/keys", "action=create&name=x&days=1&all=on", cookie=session)[0] == 200
+    (key,) = Keys(site.control.parent).all()
+    assert key.creator == Creator("the-mole", 77)
 
 
 def test_only_the_accounts_in_the_settings(site: Site, caplog: pytest.LogCaptureFixture) -> None:

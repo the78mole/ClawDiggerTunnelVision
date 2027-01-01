@@ -47,6 +47,11 @@ repositories:
 #   #     name: admin
 #   #     hash: v1:...                          # docker compose run --rm --no-deps web password
 
+# Names under which the API and the MCP server answer, besides the IP address. They need the sign-in
+# of the web page, see docs/installation.md.
+# api:
+#   names: []
+
 # Whose pull requests are reviewed: maintainers, collaborators, outside.
 # Single accounts by their name on GitHub or by their number, which never changes:
 # gh api users/NAME --jq .id   A name that only consists of digits needs quotes.

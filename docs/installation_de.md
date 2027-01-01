@@ -545,6 +545,51 @@ installiert, übernimm `compose.yml` noch einmal. Danach
 - **Dauer:** Eine Anmeldung gilt 24 Stunden. Ein Neustart der Webseite beendet alle, auch wenn du
   ein Konto aus der Liste entfernst.
 
+### API und MCP-Server
+
+Programme lesen Reviews, Repositories, Limits und Verbrauch über eine API, Sprachmodelle wie Claude dasselbe über
+einen MCP-Server (Streamable HTTP). Beide sind in der Vorgabe aus, können nichts ändern und starten keine Reviews. Sie brauchen die
+[Anmeldung auf der Webseite](#anmeldung-auf-der-webseite), weil man dort die Zugangsschlüssel anlegt.
+
+Hast du ClawDigger installiert, bevor es die API gab, übernimm `compose.yml` noch einmal. Dann ergänze in der Datei `.env`:
+
+```sh
+COMPOSE_PROFILES=web,api
+CLAWDIGGER_API_ADDRESS=192.168.1.20    # ohne diese Zeile nur auf dem Rechner selbst
+CLAWDIGGER_API_PORT=8082
+```
+
+Nach `docker compose up -d` legst du auf der Webseite unter *Zugangsschlüssel* einen Schlüssel an. Er wird nur einmal angezeigt:
+
+```sh
+curl -H "Authorization: Bearer $KEY" http://192.168.1.20:8082/api/v1/status
+claude mcp add --transport http clawdigger http://192.168.1.20:8082/mcp --header "Authorization: Bearer $KEY"
+```
+
+| API | MCP-Werkzeug | Antwort |
+| --- | --- | --- |
+| `GET /api/v1/status` | `get_status` | Version, Limits des Servers, was läuft oder wartet |
+| `GET /api/v1/repositories` | `list_repositories` | Repositories mit Zustand und Kosten |
+| `GET /api/v1/reviews` | `list_reviews` | beendete Reviews, mit `repository`, `pull_request`, `before` und `limit` |
+| `GET /api/v1/reviews/ID` | `get_review` | ein Review mit seinen Befunden |
+| `GET /api/v1/usage` | `get_usage` | Kosten je Tag, Repository und Modell, mit `days` |
+
+`GET /api/v1/openapi.json` beschreibt die API für Programme, ebenfalls nur mit Schlüssel.
+
+- **Was ein Schlüssel darf:** Er liest die Repositories, die du auswählst. Von Befunden, die Sicherheitslücken sein
+  könnten, erfährt er nur, dass es sie gibt, wenn du nicht mehr erlaubst. Was der Dienst in einen Pull Request geschrieben hat, wird nicht
+  zurückgehalten. Die Limits in `status` gelten für den ganzen Server.
+- **Ein Sprachmodell schickt das Gelesene an seinen Anbieter.** Titel und Befunde enthalten auch Text von Fremden,
+  der es steuern wollen könnte. Die Antworten sagen das, aber das ist kein Schutz. Gib einem Schlüssel darum nur, was er braucht.
+- **Wie lange:** Ein Schlüssel endet an dem Tag, den du wählst, sofort beim Sperren, und wenn sein Ersteller sich nicht
+  mehr auf der Webseite anmelden darf. ClawDigger behält nur einen Hash davon, im Volume `keys`.
+- **HTTPS:** Ohne kann jeder den Schlüssel lesen, der in deinem Netz mithören kann. Stelle denselben Reverse Proxy
+  davor wie bei der Webseite, mit derselben Liste von Adressen, und ergänze den Namen in `clawdigger.yml`:
+  `api: {names: [clawdigger-api.example.com]}`. Die API antwortet nur unter diesem Namen und ihrer IP-Adresse.
+- **Nicht für das Internet:** Claude im Web und auf dem Handy ruft MCP-Server aus dem Internet auf und erreicht diesen
+  darum nicht. Claude Code auf einem Rechner in deinem Netz erreicht ihn.
+- **Höchstens 60 Anfragen je Minute** und Schlüssel, danach kommt die Antwort 429.
+
 ### Review eines ganzen Repositorys
 
 Auf der Seite eines Repositorys bereiten *Standard* und *Deep* ein Review aller Dateien in ihrem

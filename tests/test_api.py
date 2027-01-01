@@ -1,0 +1,395 @@
+"""The API and the MCP server: who gets in, and what a key gets to see. And the page on which people create the keys.
+
+@relation(REV-094, REV-095, REV-096, PROP-047, PROP-048, scope=file)
+"""
+
+from __future__ import annotations
+
+import http.client
+import json
+import re
+import threading
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlencode
+
+import pytest
+import yaml
+from starlette.testclient import TestClient
+from test_review import finding
+from test_signin import HASH, PASSWORD
+
+from clawdigger import access, api, web
+from clawdigger.access import SECURITY, Creator, Keys
+from clawdigger.control import Control
+from clawdigger.provider import Usage
+from clawdigger.settings import Settings, installation
+from clawdigger.store import Job, Store
+
+NOW = 1_800_000_000.0
+DAY = 24 * 3600
+MOLE = Creator("mole")
+HOLE = {"title": "SQL injection", "text": "An attacker can read everything", "security": True}
+
+
+class Place:
+    """An installation with two repositories, and its API."""
+
+    def __init__(self, folder: Path) -> None:
+        self.now = NOW
+        for name in ("control", "keys"):
+            (folder / name).mkdir()
+        (folder / "secret").write_text("very-secret")
+        self.folder = folder
+        self.store = Store(folder / "clawdigger.sqlite3")
+        self.settings = self.configure("accounts: [77, digger]")
+        self.keys = Keys(self.settings.keys)
+
+    def configure(self, accounts: str, password: bool = True) -> Settings:
+        by_password = f"password: {{name: mole, hash: '{HASH}'}}, " if password else ""
+        return installation(
+            "github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b, a/Secret]\npublish: [a/b]\n"
+            f"data: {self.folder}\ncontrol: {self.folder / 'control'}\nkeys: {self.folder / 'keys'}\n"
+            f"api: {{names: [api.lan]}}\nweb: {{address: 'https://digger.lan', names: [digger.lan], sign_in: {{{by_password}"
+            f"github: {{client_id: Iv1, client_secret_file: {self.folder / 'secret'}, {accounts}}}}}}}\n")
+
+    def key(self, *rights: str, repositories: tuple[str, ...] | None = None, creator: Creator = MOLE) -> str:
+        return self.keys.create("test", rights, repositories, creator, self.now, self.now + 90 * DAY)
+
+    def client(self, key: str = "", settings: Settings | None = None) -> TestClient:
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        return TestClient(api.app(settings or self.settings, lambda: self.now), base_url="http://api.lan", headers=headers)
+
+    def review(self, repository: str, number: int, *findings: dict[str, Any], written: bool = False,
+               messages: tuple[dict[str, Any], ...] = (), dropped: tuple[dict[str, Any], ...] = ()) -> Job:
+        job = self.store.job(self.store.add_job(repository, number, f"{number:040}", "t", "Title", "", now=NOW - 60,
+                                                ready_at=NOW, requested=True) or 0)
+        assert job
+        usage = Usage(input=1000, output=10)
+        self.store.spend(job, "claude-sonnet-5-6", usage, NOW - 60)
+        self.store.keep_review(job, "claude-sonnet-5-6", 12, 0.5, {
+            "verdict": "open", "usage": vars(usage), "findings": list(findings), "fixed": [], "requirements": [],
+            "dropped": [{"finding": found, "reason": "no"} for found in dropped],
+            "reports": [{"tool": "ruff", "files": 1, "state": "ran", "messages": list(messages)}]}, "", NOW - 60, written)
+        if written:
+            self.store.finish_post(job.id, "done")
+        return job
+
+
+@pytest.fixture
+def place(tmp_path: Path) -> Place:
+    return Place(tmp_path)
+
+
+# Who gets in -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("path", ["/api/v1/status", "/api/v1/openapi.json", "/mcp", "/"])
+def test_nothing_without_a_key(place: Place, path: str) -> None:
+    good = place.key()
+    wrong = good[:-1] + ("A" if good[-1] != "A" else "B")
+    with place.client() as client:
+        for header in (None, "Bearer", "Bearer x", f"Basic {good}", f"Bearer {wrong}", f"Bearer ../{good}", "Bearer \xe4"):
+            answer = client.get(path, headers={"Authorization": header.encode("latin-1")} if header else {})
+            assert (answer.status_code, answer.headers["WWW-Authenticate"]) == (401, "Bearer"), header
+
+
+def test_a_key_ends(place: Place, caplog: pytest.LogCaptureFixture) -> None:
+    key = place.key()
+    with place.client(key) as client:
+        assert client.get("/api/v1/status").status_code == 200
+        place.now += 90 * DAY
+        assert client.get("/api/v1/status").status_code == 401
+    assert "it has ended" in caplog.text
+    assert key not in caplog.text
+
+
+def test_a_revoked_key_ends_at_once(place: Place) -> None:
+    key = place.key()
+    with place.client(key) as client:
+        assert client.get("/api/v1/status").status_code == 200
+        assert place.keys.revoke(key.split("_")[1])
+        assert client.get("/api/v1/status").status_code == 401
+    assert place.keys.revoke("../control/found") is None
+
+
+def test_a_key_ends_with_the_rights_of_its_creator(place: Place) -> None:
+    Control(place.settings.control).is_listed(["digger"], 88, "digger")  # as at the first sign-in
+    for creator, changed in ((MOLE, place.configure("accounts: [77]", password=False)),
+                             (Creator("other", 77), place.configure("accounts: [digger]")),
+                             (Creator("digger", 88), place.configure("accounts: [77]"))):
+        key = place.key(creator=creator)
+        with place.client(key) as client:
+            assert client.get("/api/v1/status").status_code == 200
+        with place.client(key, changed) as client:
+            assert client.get("/api/v1/status").status_code == 401
+    # Somebody else has taken over the name.
+    with place.client(place.key(creator=Creator("digger", 99))) as client:
+        assert client.get("/api/v1/status").status_code == 401
+
+
+def test_only_the_hash_is_kept(place: Place) -> None:
+    key = place.key()
+    (file,) = (place.folder / "keys").iterdir()
+    assert key.split("_", 2)[2] not in file.read_text()
+    file.write_text("{}")
+    assert place.keys.find(key) is None
+    assert place.keys.all() == []
+
+
+@pytest.mark.parametrize(("headers", "status"), [
+    ({"Host": "evil.example.com"}, 403),
+    ({"Host": "192.168.1.20:8082"}, 200),
+    ({"Origin": "https://evil.example.com"}, 403),
+    ({"Origin": "null"}, 403),
+    ({"Origin": "http://api.lan"}, 200),
+])
+def test_no_foreign_web_pages(place: Place, headers: dict[str, str], status: int) -> None:
+    with place.client(place.key()) as client:
+        answer = client.get("/api/v1/status", headers=headers)
+        assert answer.status_code == status
+        assert "Access-Control-Allow-Origin" not in answer.headers
+
+
+def test_too_many_requests(place: Place) -> None:
+    with place.client(place.key()) as client:
+        codes = [client.get("/nothing").status_code for _ in range(api.PER_MINUTE + 1)]
+        assert codes == [404] * api.PER_MINUTE + [429]
+        assert client.get("/api/v1/status", headers={"Authorization": f"Bearer {place.key()}"}).status_code == 200
+        place.now += 61
+        assert client.get("/api/v1/status").status_code == 200
+
+
+def test_size_of_a_request(place: Place) -> None:
+    with place.client(place.key()) as client:
+        assert client.post("/mcp", content=b"x" * (api.MAX_BODY + 1)).status_code == 413
+        assert client.post("/mcp", content=iter([b"x"])).status_code == 411
+
+
+def test_nothing_can_be_changed(place: Place) -> None:
+    place.review("a/b", 1)
+    with place.client(place.key(SECURITY)) as client:
+        for path in ("status", "repositories", "reviews", "reviews/1", "usage"):
+            for method in ("POST", "PUT", "PATCH", "DELETE"):
+                assert client.request(method, f"/api/v1/{path}").status_code in (404, 405)
+
+
+# What a key gets to see ------------------------------------------------------
+
+
+def test_status_repositories_and_usage(place: Place) -> None:
+    place.store.sign_of_life("poll", NOW - 20)
+    place.review("a/b", 1)
+    place.store.add_job("a/b", 2, "c", "t", "Waits", "", now=NOW, ready_at=NOW + 300)
+    Control(place.settings.control).pause("a/Secret")
+    with place.client(place.key()) as client:
+        status = client.get("/api/v1/status").json()
+        assert status["service_alive"] is True
+        assert [limit["name"] for limit in status["limits"]] == ["5 hours", "week", "month"]
+        assert status["limits"][0]["used_dollars"] > 0
+        assert [(job["pull_request"], job["title"], job["state"]) for job in status["queue"]] == [(2, "Waits", "waiting")]
+        first, second = client.get("/api/v1/repositories").json()
+        assert (first["name"], first["active"], first["writes_on_github"], first["reviews"]) == ("a/b", True, True, 1)
+        assert first["paused_since"] is None and second["paused_since"]
+        usage = client.get("/api/v1/usage", params={"days": 2}).json()
+        assert usage["models"][0]["input_tokens"] == 1000
+        assert usage["dollars"] == usage["days"][0]["dollars"] > 0
+
+
+def test_list_of_reviews_in_pages(place: Place) -> None:
+    jobs = [place.review("a/b", number).id for number in (1, 2, 1)]
+    with place.client(place.key()) as client:
+        def ask(**more: Any) -> tuple[list[int], int | None]:
+            found = client.get("/api/v1/reviews", params=more).json()
+            return [review["id"] for review in found["reviews"]], found["next_before"]
+
+        assert ask(limit=2) == ([jobs[2], jobs[1]], jobs[1])
+        assert ask(limit=2, before=jobs[1]) == ([jobs[0]], None)
+        assert ask(repository="A/B", pull_request=1) == ([jobs[2], jobs[0]], None)
+        assert ask(repository="a/secret") == ([], None)
+        assert client.get("/api/v1/reviews", params={"repository": "x/y"}).status_code == 404
+        assert client.get("/api/v1/reviews", params={"limit": 1000}).status_code == 422
+
+
+def test_only_the_repositories_of_the_key(place: Place) -> None:
+    other = place.review("a/Secret", 1).id
+    own = place.review("a/b", 1).id
+    place.store.add_job("a/Secret", 2, "c", "t", "Waits", "", now=NOW, ready_at=NOW + 300)
+    with place.client(place.key(SECURITY, repositories=("a/b",))) as client:
+        assert client.get("/api/v1/status").json()["queue"] == []
+        assert [found["name"] for found in client.get("/api/v1/repositories").json()] == ["a/b"]
+        assert [found["id"] for found in client.get("/api/v1/reviews").json()["reviews"]] == [own]
+        assert client.get("/api/v1/reviews", params={"repository": "a/Secret"}).status_code == 404
+        missing, hidden = client.get("/api/v1/reviews/999"), client.get(f"/api/v1/reviews/{other}")
+        assert (hidden.status_code, hidden.json()) == (404, missing.json())
+        assert {cost["repository"] for cost in client.get("/api/v1/usage").json()["models"]} == {"a/b"}
+
+
+def test_confidential_findings(place: Place) -> None:
+    """Everywhere they can stand: findings, what was left out, messages, and the number of findings."""
+    message = {"tool": "zizmor", "path": "w.yml", "line": 3, "rule": "template-injection", "text": "Oops"}
+    harmless = {"tool": "ruff", "path": "a.py", "line": 1, "rule": "F401", "text": "unused import"}
+    whole = place.review("a/b", 0, finding(title="Harmless", text="Wrong sum"), finding(**HOLE),
+                         messages=(message, harmless), dropped=(finding(**HOLE),)).id
+    with place.client(place.key()) as client:
+        answer = client.get(f"/api/v1/reviews/{whole}")
+        found = answer.json()
+        assert "injection" not in answer.text and "Oops" not in answer.text
+        assert [one["title"] for one in found["findings"]] == ["Harmless"]
+        assert [one["text"] for one in found["analysers"][0]["messages"]] == ["unused import"]
+        assert found["confidential_left_out"] is True
+        assert found["web_page"] == f"https://digger.lan/jobs/{whole}"
+        assert client.get("/api/v1/reviews").json()["reviews"][0]["findings"] is None
+    with place.client(place.key(SECURITY)) as client:
+        found = client.get(f"/api/v1/reviews/{whole}").json()
+        assert [(one["title"], one["confidential"]) for one in found["findings"]] == [("Harmless", False), ("SQL injection", True)]
+        assert len(found["dropped"]) == 1 and len(found["analysers"][0]["messages"]) == 2
+        assert found["confidential_left_out"] is False
+        assert client.get("/api/v1/reviews").json()["reviews"][0]["findings"] == 2
+
+
+def test_findings_that_stand_on_github_are_not_held_back(place: Place) -> None:
+    written, quiet = place.review("a/b", 1, finding(**HOLE), written=True).id, place.review("a/Secret", 1, finding(**HOLE)).id
+    with place.client(place.key()) as client:
+        assert client.get(f"/api/v1/reviews/{written}").json()["findings"][0]["title"] == "SQL injection"
+        found = client.get(f"/api/v1/reviews/{quiet}").json()
+        assert (found["findings"], found["confidential_left_out"]) == ([], True)
+
+
+def test_review_without_a_result_and_odd_names(place: Place) -> None:
+    job = place.store.add_job("a/b", 5, "c", "t", "Waits", "", now=NOW, ready_at=NOW + 300)
+    odd = place.review("a/b", 6, finding(path="b\udce4.py")).id
+    with place.client(place.key()) as client:
+        found = client.get(f"/api/v1/reviews/{job}").json()
+        assert (found["state"], found["findings"], found["model"]) == ("waiting", [], None)
+        assert client.get(f"/api/v1/reviews/{odd}").json()["findings"][0]["path"] == "b\\udce4.py"
+
+
+def test_unreadable_database(place: Place) -> None:
+    place.store.close()
+    (place.folder / "clawdigger.sqlite3").unlink()
+    with place.client(place.key()) as client:
+        assert client.get("/api/v1/status").status_code == 503
+
+
+# MCP -------------------------------------------------------------------------
+
+
+def _rpc(client: TestClient, method: str, **params: Any) -> Any:
+    answer = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, headers={
+        "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-11-25"})
+    assert answer.status_code == 200
+    return answer.json()["result"]
+
+
+def _call(client: TestClient, tool: str, **arguments: Any) -> Any:
+    return _rpc(client, "tools/call", name=tool, arguments=arguments)
+
+
+def test_tools_say_the_same_as_the_api(place: Place) -> None:
+    job = place.review("a/b", 1, finding()).id
+    with place.client(place.key()) as client:
+        tools = _rpc(client, "tools/list")["tools"]
+        assert all(tool["annotations"]["readOnlyHint"] for tool in tools)
+        pairs = {"get_status": ("status", {}), "list_repositories": ("repositories", {}), "list_reviews": ("reviews", {}),
+                 "get_review": (f"reviews/{job}", {"review_id": job}), "get_usage": ("usage", {})}
+        assert {tool["name"] for tool in tools} == pairs.keys()
+        for tool, (path, arguments) in pairs.items():
+            answer = json.loads(_call(client, tool, **arguments)["content"][0]["text"])
+            assert answer == {"note": api.NOTE, "data": client.get(f"/api/v1/{path}").json()}
+
+
+def test_tools_know_the_key(place: Place) -> None:
+    whole = place.review("a/b", 0, finding(**HOLE)).id
+    other = place.review("a/Secret", 1).id
+    with place.client(place.key(repositories=("a/b",))) as client:
+        answer = _call(client, "get_review", review_id=whole)
+        assert "injection" not in json.dumps(answer) and '"confidential_left_out": true' in json.dumps(
+            json.loads(answer["content"][0]["text"]))
+        refused = _call(client, "get_review", review_id=other)
+        assert refused["isError"] and "may not see it" in refused["content"][0]["text"]
+
+
+# The page for the keys -------------------------------------------------------
+
+
+class Browser:
+    def __init__(self, place: Place, settings: Settings | None = None) -> None:
+        self.server = web.server(settings or place.settings, ("127.0.0.1", 0), lambda: place.now)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.cookie = ""
+
+    def ask(self, method: str, path: str, **fields: Any) -> tuple[int, str]:
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)
+        headers = {"Host": "digger.lan", "Origin": "https://digger.lan", "Cookie": self.cookie}
+        connection.request(method, path, urlencode(fields, doseq=True) or None, headers)
+        answer = connection.getresponse()
+        if cookie := answer.headers["Set-Cookie"]:
+            self.cookie = cookie.split(";")[0]
+        return answer.status, answer.read().decode()
+
+
+@pytest.fixture
+def browser(place: Place) -> Iterator[Browser]:
+    browser = Browser(place)
+    yield browser
+    browser.server.shutdown()
+    browser.server.server_close()
+
+
+def test_create_and_revoke_on_the_web_page(place: Place, browser: Browser, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level("INFO")
+    assert browser.ask("POST", "/keys", action="create", name="x", days=1, all="on")[0] == 303  # to the sign-in
+    assert place.keys.all() == []
+    browser.ask("POST", "/sign-in", name="mole", password=PASSWORD)
+    assert '<a href="/keys" aria-current="true">' in browser.ask("GET", "/keys")[1]
+    status, page = browser.ask("POST", "/keys", action="create", name="<b>", days=30, repository="a/b", security="on")
+    assert status == 200
+    assert "<script" not in page  # it would fetch the page again, and the key would vanish
+    match = re.search(r"clawdigger_[0-9a-f]{16}_[\w-]{43}", page)
+    assert match
+    with place.client(match[0]) as client:
+        assert [found["name"] for found in client.get("/api/v1/repositories").json()] == ["a/b"]
+    (key,) = place.keys.all()
+    assert (key.creator, key.until, key.rights) == (MOLE, NOW + 30 * DAY, access.RIGHTS)
+    page = browser.ask("GET", "/keys")[1]
+    assert "&lt;b&gt;" in page and match[0] not in page
+    assert match[0] not in caplog.text
+    assert browser.ask("POST", "/keys", action=f"revoke-{key.id}")[0] == 303
+    assert place.keys.all() == []
+
+
+@pytest.mark.parametrize("change", [
+    {"name": " "}, {"name": "x" * 61}, {"name": "a\nb"}, {"days": "0"}, {"days": "367"}, {"days": "x"}, {"all": []},
+    {"all": [], "repository": ["a/b", "x/y"]}])
+def test_wishes_that_are_refused(place: Place, browser: Browser, change: dict[str, Any]) -> None:
+    browser.ask("POST", "/sign-in", name="mole", password=PASSWORD)
+    status, page = browser.ask("POST", "/keys", **{"action": "create", "name": "x", "days": "1", "all": "on"} | change)
+    assert (status, 'role="alert"' in page) == (400, True)
+    assert place.keys.all() == []
+
+
+def test_no_keys_without_a_sign_in(place: Place) -> None:
+    settings = installation("github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\nweb: {names: [digger.lan]}\n"
+                            f"data: {place.folder}\ncontrol: {place.folder / 'control'}\nkeys: {place.folder / 'keys'}\n")
+    browser = Browser(place, settings)
+    try:
+        assert "only access keys if" in browser.ask("GET", "/keys")[1]
+        assert browser.ask("POST", "/keys", action="create", name="x", days=1, all="on")[0] == 400
+        (place.folder / "keys").rmdir()
+        assert browser.ask("GET", "/keys")[0] == 404
+        assert 'href="/keys"' not in browser.ask("GET", "/")[1]
+    finally:
+        browser.server.shutdown()
+        browser.server.server_close()
+
+
+def test_compose_lets_the_api_only_read() -> None:
+    compose = yaml.safe_load((Path(__file__).parent.parent / "deploy" / "compose.yml").read_text(encoding="utf-8"))
+    service = compose["services"]["api"]
+    assert service["profiles"] == ["api"]
+    assert service["ports"][0].startswith("${CLAWDIGGER_API_ADDRESS:-127.0.0.1}:")
+    assert all(mount.endswith(":ro") for mount in service["volumes"])
+    assert not [mount for mount in service["volumes"] if "secrets" in mount]
+    assert "keys:/keys" in compose["services"]["web"]["volumes"]

@@ -194,7 +194,7 @@ def test_compose_gives_the_page_no_keys() -> None:
     page = compose["services"]["web"]
     assert page["profiles"] == ["web"]
     assert page["ports"][0].startswith("${CLAWDIGGER_WEB_ADDRESS:-127.0.0.1}:")
-    assert [mount for mount in page["volumes"] if not mount.endswith(":ro")] == ["control:/control"]
+    assert [mount for mount in page["volumes"] if not mount.endswith(":ro")] == ["control:/control", "keys:/keys"]
     # Not ./secrets, which holds the keys of the service.
     assert [mount for mount in page["volumes"] if "secrets" in mount] == ["./web-secrets:/run/web-secrets:ro"]
     assert "control:/control" in compose["services"]["service"]["volumes"]  # it removes finished orders

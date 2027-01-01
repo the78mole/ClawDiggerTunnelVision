@@ -22,6 +22,7 @@ from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlencode
 
+from clawdigger.access import Creator
 from clawdigger.control import Control
 from clawdigger.github import API_VERSION, Send, api_of, send
 from clawdigger.platform import PlatformError
@@ -121,8 +122,8 @@ class _GitHub:
                     "code_challenge": _challenge(verifier), "code_challenge_method": "S256", "allow_signup": "false"}
         return f"{self._url}/login/oauth/authorize?{urlencode(question)}", f"{state}.{verifier}"
 
-    def finish(self, cookie: str, state: str, code: str) -> str:
-        """The name of the account, if it may sign in."""
+    def finish(self, cookie: str, state: str, code: str) -> tuple[str, int]:
+        """Name and number of the account, if it may sign in."""
         expected, _, verifier = cookie.partition(".")
         if not (_TOKEN.fullmatch(expected) and _TOKEN.fullmatch(verifier)
                 and hmac.compare_digest(expected.encode(), state.encode())):
@@ -138,7 +139,7 @@ class _GitHub:
         if not (isinstance(number, int) and self._control.is_listed(self._settings.accounts, number, name)):
             log.warning("sign-in refused: GitHub account %s (%s), see web.sign_in.github.accounts", name, number)
             raise SignInError("The GitHub account {} may not sign in here. Its number is {}.", name, number)
-        return name
+        return name, number
 
     def _person(self, code: str, verifier: str) -> dict[str, Any]:
         body = urlencode({"client_id": self._settings.client_id, "client_secret": self._secret, "code": code,
@@ -170,7 +171,7 @@ class SignIn:
         self._password = _Password(settings.password, clock) if settings.password else None
         self.github = (_GitHub(settings.github_sign_in, settings.url, settings.web_address, Control(settings.control), ask)
                        if settings.github_sign_in else None)
-        self._sessions: dict[str, tuple[str, float]] = {}
+        self._sessions: dict[str, tuple[Creator, float]] = {}
 
     @property
     def needed(self) -> bool:
@@ -182,8 +183,13 @@ class SignIn:
 
     def person(self, token: str) -> str:
         """Who has this session, or an empty text."""
-        name, until = self._sessions.get(token, ("", 0.0))
-        return name if self._clock() < until else ""
+        creator = self.creator(token)
+        return creator.name if creator else ""
+
+    def creator(self, token: str) -> Creator | None:
+        """The same person with the number of the account, as access keys remember them."""
+        person, until = self._sessions.get(token, (None, 0.0))
+        return person if self._clock() < until else None
 
     def by_password(self, name: str, password: str) -> str:
         """A new session."""
@@ -192,13 +198,14 @@ class SignIn:
             raise SignInError("The name or the password is wrong.")
         return self.begin(name)
 
-    def begin(self, name: str) -> str:
+    def begin(self, name: str, number: int = 0) -> str:
+        """``number`` is that of the GitHub account, 0 without one."""
         now = self._clock()
         for token, (_, until) in list(self._sessions.items()):
             if until <= now:
                 self._sessions.pop(token, None)
         token = secrets.token_urlsafe(32)
-        self._sessions[token] = name, now + LIFETIME
+        self._sessions[token] = Creator(name, number), now + LIFETIME
         log.info("%s has signed in", in_one_line(name))
         return token
 

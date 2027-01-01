@@ -137,6 +137,7 @@ class Settings:
     control: Path = Path("/control")  # what a person has set on the web page
     lists: Path = LISTS  # what analysers compare with, a folder for every tool
     wake: Path = Path("/wake")  # which repositories a webhook has named
+    keys: Path = Path("/keys")  # access keys for the API, which people create on the web page
     checkers: Path | None = None
     poll_seconds: int = 60
     quiet_minutes: int = 5
@@ -149,6 +150,7 @@ class Settings:
     deep: tuple[str, ...] = ("maintainers",)  # groups that may also start a deep review
     models: tuple[str, ...] = ("claude-sonnet-5-6",)
     web_names: tuple[str, ...] = ()  # names besides the IP address under which the web page answers
+    api_names: tuple[str, ...] = ()  # the same for the API
     web_address: str = ""  # address in the browser, GitHub sends people back to it
     github_sign_in: GitHubSignIn | None = None
     password: PasswordSignIn | None = None
@@ -293,6 +295,7 @@ _INSTALLATION = _mapping({
     "control": _text,
     "lists": _text,
     "wake": _text,
+    "keys": _text,
     "checkers": _text,
     "poll_seconds": _integer(20, 3600),
     "quiet_minutes": _integer(0, 1440),
@@ -304,6 +307,7 @@ _INSTALLATION = _mapping({
     "limits": _mapping({"five_hours": _dollars, "week": _dollars, "month": _dollars,
                         "month_starts_on": _integer(1, 28)}),
     "review": _mapping({**_REVIEW, "model": _choice(*PRICES)}),
+    "api": _mapping({"names": _list(_pattern(re.compile(r"[a-z0-9.-]+"), "a name such as clawdigger-api.lan"))}),
     "web": _mapping({
         "names": _list(_pattern(re.compile(r"[a-z0-9.-]+"), "a name such as clawdigger.lan")),
         "address": _pattern(re.compile(r"https?://[a-z0-9.-]+(:\d+)?"),
@@ -405,11 +409,12 @@ def installation(text: str) -> Settings:
     if "model" in found.get("deep", {}):
         values["deep_model"] = found["deep"]["model"]
     values |= _web(found.get("web", {}))
+    values["api_names"] = found.get("api", {}).get("names", ())
     if "url" in github:
         values["url"] = github["url"]
     if "start_at" in found.get("whole_repository", {}):
         values["whole_start"] = found["whole_repository"]["start_at"]
-    values |= {key: Path(found[key]) for key in ("data", "control", "lists", "wake", "checkers") if key in found}
+    values |= {key: Path(found[key]) for key in ("data", "control", "lists", "wake", "keys", "checkers") if key in found}
     values |= {key: found[key] for key in ("poll_seconds", "quiet_minutes", "quiet_minutes_answered") if key in found}
     return Settings(**values)
 

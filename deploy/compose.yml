@@ -59,8 +59,29 @@ services:
     volumes:
       - data:/data:ro
       - control:/control
+      - keys:/keys  # access keys for the API, only their hashes
       - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
       - ./web-secrets:/run/web-secrets:ro
+
+  # Answers programs (REST) and language models (MCP) in your network. Every request needs an access
+  # key, which you create on the web page. It can only read, and has no keys of the service.
+  # It starts only with "api" in COMPOSE_PROFILES in the file .env.
+  api:
+    <<: *common
+    profiles: [api]
+    command: api --address 0.0.0.0
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+    ports: ["${CLAWDIGGER_API_ADDRESS:-127.0.0.1}:${CLAWDIGGER_API_PORT:-8082}:8082"]
+    networks: [api]
+    volumes:
+      - data:/data:ro
+      - control:/control:ro
+      - keys:/keys:ro
+      - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
+    tmpfs: [/tmp]
+    mem_limit: 512m
+    pids_limit: 128
 
   # Receives webhooks of GitHub, behind a reverse proxy with HTTPS. The internet can reach it,
   # so it has no database, no key and no network with the other containers, only the secret of
@@ -83,6 +104,7 @@ services:
     pids_limit: 64
 
 networks:
+  api:
   webhook:
 
 volumes:
@@ -90,4 +112,5 @@ volumes:
   control:
   lists:
   wake:
+  keys:
   socket:

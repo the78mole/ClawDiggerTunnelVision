@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import secrets
 import sqlite3
-from collections.abc import Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -23,6 +23,9 @@ LIMIT = "limit: "
 
 #: In the place of a person, if somebody without a sign-in pressed a button there. No account can have this name.
 WEB_PAGE = "web page"
+
+#: Seconds without a sign of life after which the service counts as stuck.
+SILENCE = 900
 
 #: Begins the hidden first line of an answer.
 NOTE_MARK = "<!-- clawdigger:note:"
@@ -489,16 +492,21 @@ class Store:
             "ORDER BY state != 'running', ready_at, id LIMIT 200")
         return [_job(row) for row in rows]
 
-    def finished(self, limit: int, before: int | None = None, repository: str | None = None) -> list[sqlite3.Row]:
-        """Jobs that ended, the newest first, only with an ID below ``before``. Without ``repository``: of all."""
+    def finished(self, limit: int, before: int | None = None, among: Collection[str] | None = None,
+                 pull: int | None = None) -> list[sqlite3.Row]:
+        """Jobs that ended, the newest first, only with an ID below ``before``, in the repositories ``among`` and of the
+        pull request ``pull``. ``None``: of all.
+        """
         return self._db.execute(
             "SELECT jobs.id, repository, number, title, state, reason, lines, COALESCE(at, created) AS at, "
             "(SELECT TOTAL(dollars) FROM spending WHERE job = jobs.id) AS dollars, "
             "json_extract(data, '$.verdict') AS verdict, json_array_length(data, '$.findings') AS findings "
             "FROM jobs LEFT JOIN reviews ON reviews.job = jobs.id "
-            "WHERE state NOT IN ('before', 'offered', 'running', 'waiting', 'batch') AND jobs.id < ? "
-            "AND repository = COALESCE(?, repository) ORDER BY jobs.id DESC LIMIT ?",
-            (before or 2**62, repository, limit)).fetchall()
+            "WHERE state NOT IN ('before', 'offered', 'running', 'waiting', 'batch') AND jobs.id < :before "
+            "AND (:among IS NULL OR repository COLLATE NOCASE IN (SELECT value FROM json_each(:among))) "
+            "AND number = COALESCE(:pull, number) ORDER BY jobs.id DESC LIMIT :limit",
+            {"before": before or 2**62, "among": None if among is None else json.dumps(list(among)), "pull": pull,
+             "limit": limit}).fetchall()
 
     def next_job(self, now: float) -> Job | None:
         """Takes the oldest job that is ready and marks it as running. Whole repositories come after pull requests."""

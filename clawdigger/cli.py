@@ -45,7 +45,7 @@ from clawdigger.settings import (
 )
 from clawdigger.signin import MIN_PASSWORD, hash_of
 from clawdigger.snapshot import Snapshot, SnapshotError
-from clawdigger.store import Store, StoreError, plain
+from clawdigger.store import SILENCE, Store, StoreError, plain
 from clawdigger.vulnerabilities import Vulnerabilities
 
 CONFIG = Path(os.environ.get("CLAWDIGGER_CONFIG", "/etc/clawdigger/clawdigger.yml"))
@@ -110,6 +110,9 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:
     page = add("web", _web, "show reviews, queue, repositories and consumption on a web page")
     page.add_argument("--address", default="127.0.0.1", help="IP address to listen on (default: %(default)s)")
     page.add_argument("--port", type=int, default=web.PORT, help="port to listen on (default: %(default)s)")
+    programs = add("api", _api, "answer programs (REST) and language models (MCP) that have an access key")
+    programs.add_argument("--address", default="127.0.0.1", help="IP address to listen on (default: %(default)s)")
+    programs.add_argument("--port", type=int, default=8082, help="port to listen on (default: %(default)s)")
     receiver = add("webhook", _webhook, "receive webhooks of GitHub and tell the service where to look")
     receiver.add_argument("--address", default="127.0.0.1", help="IP address to listen on (default: %(default)s)")
     receiver.add_argument("--port", type=int, default=webhook.PORT, help="port to listen on (default: %(default)s)")
@@ -177,6 +180,15 @@ def _web(args: argparse.Namespace) -> int:
     return 0
 
 
+def _api(args: argparse.Namespace) -> int:
+    # Only here, because the other containers do not need these large packages in memory.
+    from clawdigger import api
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
+    api.serve(_settings(args), args.address, args.port)
+    return 0
+
+
 def _webhook(args: argparse.Namespace) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
@@ -215,7 +227,7 @@ def _status(args: argparse.Namespace) -> int:
     now = time.time()
     if args.healthy:
         last = store.last_sign_of_life("poll")
-        return 0 if last and now - last < web.SILENCE + settings.poll_seconds else 1
+        return 0 if last and now - last < SILENCE + settings.poll_seconds else 1
     for window in limits.windows(settings.limits, store.spent(), now):
         until = f", resets {_time(window.resets_at)}" if window.resets_at else ""
         print(f"{window.name}: {window.used:.2f} of {window.limit:.2f} ${until}")

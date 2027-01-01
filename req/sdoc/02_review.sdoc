@@ -1610,6 +1610,79 @@ RELATIONS:
   VALUE: REV-040
 
 [REQUIREMENT]
+MID: ae565c426d8d4f59897125513b3792e7
+UID: REV-094
+STATUS: Verified
+STAGE: Base
+TITLE: API and MCP server for reading
+STATEMENT: >>>
+Programs must be able to read state, repositories, reviews with their findings and consumption over an HTTP API, and language models the same over an MCP server.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027. He confirmed the proposal to begin with reading, and only in the own network.
+<<<
+COMMENT: >>>
+[DE] API und MCP-Server zum Lesen
+
+Aussage: Programme müssen Zustand, Repositories, Reviews mit ihren Befunden und Verbrauch über eine HTTP-API lesen können, und Sprachmodelle dasselbe über einen MCP-Server.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Den Vorschlag, mit dem Lesen zu beginnen und nur im eigenen Netz, hat er bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040
+
+[REQUIREMENT]
+MID: 6c189d345cb446748d29dcfe7873d261
+UID: REV-095
+STATUS: Verified
+STAGE: Base
+TITLE: Access keys for the API
+STATEMENT: >>>
+Every request to the API and the MCP server must need an access key. People must be able to create a key on the web page after signing in, choose its repositories, its rights and its end there, and revoke it with immediate effect. Without a sign-in for the web page there must be no keys.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027 not to forget the authentication. He confirmed this proposal on the same day.
+<<<
+COMMENT: >>>
+[DE] Zugangsschlüssel für die API
+
+Aussage: Jede Anfrage an die API und den MCP-Server muss einen Zugangsschlüssel brauchen. Nach der Anmeldung auf der Webseite muss man einen Schlüssel anlegen, dabei seine Repositories, seine Rechte und sein Ende wählen und ihn mit sofortiger Wirkung sperren können. Ohne Anmeldung auf der Webseite darf es keine Schlüssel geben.
+
+Kommentar: [Claude] Aus dem Wunsch von the78mole vom 01.01.2027 abgeleitet, die Authentifizierung nicht zu vergessen. Diesen Vorschlag hat er am selben Tag bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-057
+- TYPE: Parent
+  VALUE: REV-094
+
+[REQUIREMENT]
+MID: 971d8117509e469d927f27e1f0c01d28
+UID: REV-096
+STATUS: Verified
+STAGE: Base
+TITLE: Confidential findings need a right of their own
+STATEMENT: >>>
+Without a right of its own, an access key must not read findings that could be security holes, and not even learn how many there are, only that they exist. This must also hold for findings that were left out and for messages of the analysers. Findings that the service has written into a pull request are not held back.
+<<<
+COMMENT: >>>
+[Claude] Part of the proposal that the78mole confirmed on 01.01.2027. That findings in pull requests are not held back was added when it was built.
+<<<
+COMMENT: >>>
+[DE] Vertrauliche Befunde brauchen ein eigenes Recht
+
+Aussage: Ohne ein eigenes Recht darf ein Zugangsschlüssel Befunde, die Sicherheitslücken sein könnten, nicht lesen und auch nicht erfahren, wie viele es sind, nur dass es sie gibt. Das muss auch für weggelassene Befunde und für Meldungen der Prüfer gelten. Befunde, die der Dienst in einen Pull Request geschrieben hat, werden nicht zurückgehalten.
+
+Kommentar: [Claude] Teil des Vorschlags, den the78mole am 01.01.2027 bestätigt hat. Dass Befunde in Pull Requests nicht zurückgehalten werden, kam beim Bauen dazu.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-053
+- TYPE: Parent
+  VALUE: REV-095
+
+[REQUIREMENT]
 MID: 0644398cdf7440a1ad71c34dae9ab2c4
 UID: REV-072
 STATUS: Verified

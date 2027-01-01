@@ -99,6 +99,8 @@ The consumption on the web page, with sample data:
   every repository. There you activate the repositories in which the GitHub App is installed, and can pause them. It also shows whether an update is available. The page is
   [off by default](docs/installation.md#web-page), with an
   optional sign-in through GitHub or with a password.
+- **[API and MCP server](docs/installation.md#api-and-mcp-server):** programs and language models such as
+  Claude read reviews, findings and consumption in your network, each with an access key of its own. Off by default.
 - **Safe with code from strangers:** code from pull requests is never
   executed, and the model gets no keys. The analysers run in a container without
   network and keys.
