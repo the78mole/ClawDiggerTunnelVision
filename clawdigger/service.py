@@ -348,11 +348,20 @@ class Service:
         Only where a person has activated the repository with writing to GitHub. Otherwise the web page has a link.
         """
         before = self._control.setup(repository)
-        if found := [path for path in REPO_FILES if self._platform.file(repository, path) is not None]:
-            setup = Setup(exists=True, file="" if found[0] == REPO_FILE else found[0], overruled="".join(found[1:]))
+        texts = {path: self._platform.file(repository, path) for path in REPO_FILES}
+        if found := [path for path in REPO_FILES if texts[path] is not None]:
+            try:
+                unknown = for_repository(self._settings, texts[found[0]], found[0]).unknown
+            except SettingsError:  # the next review says so
+                unknown = ()
+            setup = Setup(exists=True, file="" if found[0] == REPO_FILE else found[0], overruled="".join(found[1:]),
+                          unknown=unknown)
             if before != setup:
                 if setup.overruled:
                     log.warning("%s: %s has no effect, because %s exists, too", repository, setup.overruled, found[0])
+                for entry in unknown:
+                    log.warning("%s: %s, line %d: left out, because this version does not know it: %s", repository, found[0],
+                                *entry)
                 self._control.keep_setup(repository, setup)
             return
         if before and (before.pull or before.removed):
@@ -1495,7 +1504,8 @@ class Service:
         guides = [post.id for post in self._platform.comments(job.repository, job.number)
                   if post.author == own and post.text.startswith(publish.GUIDE_MARK)]
         self._platform.write_comment(job.repository, job.number,
-                                     publish.guide(data, described, t, shown, settings.overruled), guides[0] if guides else None)
+                                     publish.guide(data, described, t, shown, settings.overruled, settings.unknown),
+                                     guides[0] if guides else None)
         if publish.new_findings(data, written) and not any(
                 post.text.startswith(publish.review_mark(job.id)) for post in standing):
             self._write_review(job, name, data, found, written, t)

@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote
 
-from clawdigger.settings import Settings
+from clawdigger.settings import Settings, Unknown
 
 log = logging.getLogger("clawdigger")
 
@@ -51,6 +51,7 @@ class Setup:
     removed: bool = False  # there was a file, so its absence is a decision, and nothing is proposed
     file: str = ""  # which file counts, empty: the usual one
     overruled: str = ""  # a second one, which has no effect
+    unknown: tuple[Unknown, ...] = ()  # entries that the service does not know and leaves out
 
 
 #: What versions before the folder ``.clawdigger`` know. They cannot read a state with anything else.
@@ -148,7 +149,10 @@ class Control:
     def setup(self, repository: str) -> Setup | None:
         """``None``: the service has not looked yet."""
         data = self._read(self._setup_file(repository))
-        return Setup(**data) if data else None
+        if not data:
+            return None
+        known = {name: value for name, value in data.items() if hasattr(Setup, name)}  # a newer version may write more
+        return Setup(**known | {"unknown": tuple(Unknown(*entry) for entry in data.get("unknown", ()))})
 
     def keep_setup(self, repository: str, setup: Setup) -> None:
         self._write(self._setup_file(repository), json.dumps(

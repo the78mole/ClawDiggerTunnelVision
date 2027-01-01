@@ -358,11 +358,11 @@ def test_settings_come_from_the_target_branch(world: World) -> None:
     world.answers = [NONE] * 2
     world.round()
     assert world.states() == [(1, "done")]
-    commit(world.origin, {".clawdigger.yml": "enabled: true\nclean_cod: 1\n"})
+    commit(world.origin, {".clawdigger.yml": "clean_cod: 1\nenabled: 1\n"})
     world.push(2, {"c.py": "a = 1\n"})
     world.round()
     job = world.store.jobs()[0]
-    assert (job.state, job.reason.split(",")[:2]) == ("refused", [".clawdigger.yml", " line 2: unknown setting 'clean_cod'"])
+    assert (job.state, job.reason.split(",")[:2]) == ("refused", [".clawdigger.yml", " line 2: expected true or false"])
 
 
 def close(world: World, number: int, is_open: bool = False) -> None:

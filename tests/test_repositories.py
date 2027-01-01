@@ -20,7 +20,7 @@ from clawdigger import starter
 from clawdigger.control import PUBLISH, QUIET, Control, Found, Setup
 from clawdigger.github import GitHub
 from clawdigger.platform import PlatformError
-from clawdigger.settings import REPO_FILE
+from clawdigger.settings import REPO_FILE, Unknown
 from clawdigger.wake import Wake
 
 PULL = "https://github.com/c/d/pull/9"
@@ -272,6 +272,25 @@ def test_settings_in_the_folder(world: Installed, caplog: pytest.LogCaptureFixtu
     assert "c/d: .clawdigger/config.yml has no effect, because .clawdigger.yml exists, too" in caplog.text
 
 
+def test_unknown_entries_in_the_settings(world: Installed, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-136, scope=function)"""
+    files = {REPO_FILE: "effort: low\nnew: 1\n"}
+    world.github.file = lambda _repository, path: files.get(path)  # type: ignore[method-assign]
+    world.control.activate("c/d", PUBLISH)
+    world.service.update_repositories()
+    assert world.control.setup("c/d") == Setup(exists=True, unknown=(Unknown(2, "new"),))
+    assert "c/d: .clawdigger.yml, line 2: left out, because this version does not know it: new" in caplog.text
+    files[REPO_FILE] = "effort: 1\n"  # an error, which the next review reports
+    world.now += 3600
+    world.service.update_repositories()
+    assert world.control.setup("c/d") == Setup(exists=True)
+
+
+def test_state_of_a_newer_version_is_readable(world: Installed) -> None:
+    world.control._write(world.control._setup_file("c/d"), '{"exists": true, "invented_later": 1}')
+    assert world.control.setup("c/d") == Setup(exists=True)
+
+
 def test_removed_settings_file_is_not_proposed(world: Installed) -> None:
     world.control.activate("c/d", PUBLISH)
     read = world.github.file
@@ -449,6 +468,12 @@ def test_state_of_the_settings_file(site: Site, control: Control) -> None:  # no
     assert "/c/d/blob/HEAD/.clawdigger/config.yml" in shown(Setup(exists=True, file=".clawdigger/config.yml"))
     assert "Only .clawdigger.yml counts, and .clawdigger/config.yml has no effect." in shown(
         Setup(exists=True, overruled=".clawdigger/config.yml"))
+    assert "Unknown settings" not in site.get("/repositories")[1]
+    page = shown(Setup(exists=True, unknown=(Unknown(3, "rules: <b>"),)))
+    assert "does not know these entries" in page and "<li>Line 3: <code>rules: &lt;b&gt;</code></li>" in page
+    assert "only a person approves" not in page
+    assert "Unknown settings" in site.get("/repositories")[1]
+    assert "only a person approves" in shown(Setup(exists=True, unknown=(Unknown(3, "approve.x"),)))
     assert f'<a href="{PULL}" {NEW_TAB}>' in shown(Setup(pull=PULL))
     page = shown(Setup(refused="<no right>"))
     assert "&lt;no right&gt;" in page

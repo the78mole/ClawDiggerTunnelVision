@@ -22,7 +22,13 @@ from urllib.parse import quote
 from clawdigger import analysers
 from clawdigger.platform import Check, Conversation, Placed, Remark
 from clawdigger.review import SEVERITIES
-from clawdigger.settings import REPO_FILE, principle, principle_page
+from clawdigger.settings import (
+    REPO_FILE,
+    Unknown,
+    approval_unclear,
+    principle,
+    principle_page,
+)
 from clawdigger.store import CONFLICT, plain, waits_for_attempt
 from clawdigger.texts import Texts
 
@@ -33,6 +39,7 @@ MAX_TEXT = 4_000
 MAX_LINE = 300
 MAX_TREE = 150
 MAX_FILES = 10  # for one part of the change
+MAX_UNKNOWN = 10  # entries in the settings
 GUIDE_MARK = "<!-- clawdigger:guide -->"
 REVIEW_MARK = "<!-- clawdigger:review:"
 FIXED_MARK = "<!-- clawdigger:fixed -->"
@@ -111,13 +118,15 @@ def _details(title: str, body: str, unfolded: bool = False) -> str:
 
 
 def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, t: Texts,
-          found: Iterable[Entry] | None = None, overruled: str = "") -> str:
+          found: Iterable[Entry] | None = None, overruled: str = "",
+          unknown: Sequence[Unknown] = ()) -> str:
     """The comment that every later review of the pull request replaces. ``review`` is from ``output.data``.
 
     Findings that a person has closed do not count. ``found`` tells which ones.
     ``overruled`` is a second settings file, which has no effect.
+    ``unknown`` are entries in the settings that were left out.
 
-    @relation(REV-106, scope=function)
+    @relation(REV-106, REV-136, scope=function)
     """
     findings = review["findings"] if found is None else [entry.found for entry in found if entry.pending]
     # The result and the cost always have their place. The rest gets what they leave.
@@ -138,6 +147,14 @@ def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, t: Tex
     if overruled:
         lines += ["", "⚠️ " + t("This repository has two settings files. Only {} counts, and {} has no effect.",
                                 _code(REPO_FILE), _code(overruled))]
+    if unknown:
+        lines += ["", "⚠️ " + t("The service does not know these entries in the settings of the repository and leaves them out. Either they are "
+                                "misspelt, or they need a newer version of the service."), ""]
+        lines += [f"- {t('line {}', entry.line)}: {_code(entry.name)}" for entry in unknown[:MAX_UNKNOWN]]
+        if len(unknown) > MAX_UNKNOWN:
+            lines.append(f"- … (+{len(unknown) - MAX_UNKNOWN})")
+        if approval_unclear(unknown):
+            lines += ["", t("As long as there is an unknown entry under approve, only a person approves pull requests here.")]
     if review.get("since"):
         lines += ["", t("Only the part since commit {} was reviewed.", review["since"][:12])]
     blocks = []
