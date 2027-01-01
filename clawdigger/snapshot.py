@@ -104,6 +104,8 @@ class Snapshot:
             assert process.stdout is not None
             data = process.stdout.read(count)
             process.kill()
+        if len(data) < min(count, self.tree[path].size):
+            raise SnapshotError(f"cannot read {path}")
         return data
 
     def contents(self, paths: list[str]) -> dict[str, bytes]:

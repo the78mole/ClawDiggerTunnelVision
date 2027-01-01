@@ -7,7 +7,7 @@ repository gets a table instead. Only files count here, so a criterion that depe
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 
@@ -19,6 +19,7 @@ from clawdigger.snapshot import EMPTY, Snapshot
 NAME = "OpenSSF"
 MAX_WORKFLOW = 200_000  # bytes
 MAX_NAME = 300  # characters of the name of an action
+MAX_SHOWN = 10  # files for one criterion
 PROGRAM_START = 64_000  # bytes that tell whether a file is a program
 
 #: The criteria that a change can take away: text and severity of the finding.
@@ -125,6 +126,11 @@ class Criterion:
     state: str  # one of STATES
     note: str = ""  # one of NOTES
     files: tuple[str, ...] = ()  # where it stands, or the programs
+
+
+def first_files(files: Sequence[str]) -> tuple[Sequence[str], int]:
+    """What a table shows, and the number of the others."""
+    return files[:MAX_SHOWN], max(0, len(files) - MAX_SHOWN)
 
 
 def _get(node: yaml.Node | None, name: str) -> yaml.Node | None:

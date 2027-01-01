@@ -7,7 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from clawdigger.openssf import NAMES, NOTES, STATES
+from clawdigger.openssf import NAMES, NOTES, STATES, first_files
 from clawdigger.review import Finding, Review, named
 
 _VERDICT = {"clear": "No blocking finding", "open": "Blocking findings are open"}
@@ -56,8 +56,10 @@ def markdown(review: Review) -> str:
                   for f in review.fixed]
     if review.criteria:
         lines += ["", "## Criteria of the OpenSSF", "", "| Criterion | State | Note |", "| --- | --- | --- |"]
-        lines += [f"| {NAMES[c.name]} | {STATES[c.state]} | {' '.join([NOTES.get(c.note, ''), *c.files]).strip()} |"
-                  for c in review.criteria]
+        for one in review.criteria:
+            first, others = first_files(one.files)
+            files = ", ".join([*first, *([f"{others} more"] if others else [])])
+            lines.append(f"| {NAMES[one.name]} | {STATES[one.state]} | {f'{NOTES.get(one.note, '')} {files}'.strip()} |")
     if review.requirements:
         lines += ["", "## Requirements", "", "```text", *review.requirements, "```"]
     if review.dropped:

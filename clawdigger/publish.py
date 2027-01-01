@@ -20,7 +20,7 @@ from typing import Any
 from urllib.parse import quote
 
 from clawdigger import analysers
-from clawdigger.openssf import NAMES, NOTES, STATES
+from clawdigger.openssf import NAMES, NOTES, STATES, first_files
 from clawdigger.platform import Check, Conversation, Placed, Remark
 from clawdigger.review import SEVERITIES
 from clawdigger.settings import REPO_FILE, principle, principle_page
@@ -594,7 +594,6 @@ def whole_issue(data: Mapping[str, Any], mark: str, advisories: Sequence[str], r
     return _filled(lines, blocks, _footer(data, None, t), t)
 
 
-MAX_SHOWN = 5  # files for one criterion
 _STATE_SIGNS = {"met": "✅", "missing": "❌", "unknown": "❔"}
 
 
@@ -605,8 +604,9 @@ def _criteria(criteria: Iterable[Mapping[str, Any]], t: Texts) -> str:
     """
     rows = []
     for one in criteria:
-        files = ", ".join(_code(_readable(path)).replace("|", "\\|") for path in one["files"][:MAX_SHOWN])
-        more = f", {t('{} more', len(one['files']) - MAX_SHOWN)}" if len(one["files"]) > MAX_SHOWN else ""
+        first, others = first_files(one["files"])
+        files = ", ".join(_code(_readable(path)).replace("|", "\\|") for path in first)
+        more = f", {t('{} more', others)}" if others else ""
         note = " ".join(filter(None, [t(NOTES[one["note"]]) if one["note"] else "", files + more]))
         rows.append(f"| {t(NAMES[one['name']])} | {_STATE_SIGNS[one['state']]} {t(STATES[one['state']])} | {note} |")
     return "\n".join([f"\n### {t('Criteria of the OpenSSF')}\n", t("Only the files of the repository were compared. This is not the "

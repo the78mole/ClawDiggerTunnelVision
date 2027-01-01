@@ -19,7 +19,7 @@ from test_whole import Whole
 from clawdigger import openssf, output, publish, texts
 from clawdigger.review import Finding, Review, review
 from clawdigger.settings import ReviewSettings, for_repository, installation
-from clawdigger.snapshot import Snapshot
+from clawdigger.snapshot import Entry, Snapshot, SnapshotError
 from clawdigger.texts import Texts
 
 ON = ReviewSettings(rules=("openssf",))
@@ -113,6 +113,22 @@ def test_large_program_without_an_ending(repo: Path) -> None:  # noqa: F811
     base = git(repo, "rev-parse", "HEAD")
     (repo / "tool").write_bytes(ELF + b"\0" * 25_000_000)
     assert rules(Snapshot.open(repo, base, commit(repo, {}))) == ["binaries"]
+
+
+def test_file_that_cannot_be_read_is_an_error(repo: Path) -> None:  # noqa: F811
+    shown = Snapshot.whole(repo, "HEAD")
+    assert shown.beginning("a.py", 6) == b"import"
+    shown.tree["gone"] = Entry("100644", 5)
+    with pytest.raises(SnapshotError, match="gone"):
+        shown.beginning("gone", 6)
+
+
+def test_long_lists_are_cut_everywhere() -> None:
+    """@relation(REV-135, scope=function)"""
+    one = openssf.Criterion("fuzzing", "met", "", tuple(f"f{n}" for n in range(12)))
+    text = output.markdown(Review("m", "a", "b", 0, [], criteria=[one]))
+    assert "f9, 2 more |" in text
+    assert "`f9`, 2 more |" in publish._criteria([vars(one)], Texts("English"))
 
 
 def test_new_programs(repo: Path) -> None:  # noqa: F811

@@ -41,7 +41,7 @@ from clawdigger.access import (
 )
 from clawdigger.control import Control, Repositories
 from clawdigger.limits import DAYS
-from clawdigger.openssf import NAMES, NOTES, STATES
+from clawdigger.openssf import NAMES, NOTES, STATES, first_files
 from clawdigger.provider import BATCH_SHARE
 from clawdigger.publish import confidential
 from clawdigger.settings import REPO_FILE, Settings, principle, principle_page
@@ -820,9 +820,13 @@ class Page(Frame):
     def _criteria(self, criteria: list[dict[str, Any]]) -> str:
         """@relation(REV-135, scope=function)"""
         t = Texts("German" if self.language == "de" else "English")
-        return self._table(("Criterion", "State", "Note"), [
-            [_e(t(NAMES[one["name"]])), _e(t(STATES[one["state"]])),
-             _e(" ".join([t(NOTES[one["note"]]) if one["note"] else "", ", ".join(one["files"])]).strip())] for one in criteria])
+        rows = []
+        for one in criteria:
+            first, others = first_files(one["files"])
+            files = ", ".join([*first, *([t("{} more", others)] if others else [])])
+            note = f"{t(NOTES[one['note']]) if one['note'] else ''} {files}".strip()
+            rows.append([_e(t(NAMES[one["name"]])), _e(t(STATES[one["state"]])), _e(note)])
+        return self._table(("Criterion", "State", "Note"), rows)
 
     def _principle(self, found: dict[str, Any]) -> str:
         """Start of the title of a clean code remark, with a link to the explanation."""

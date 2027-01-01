@@ -503,10 +503,11 @@ def test_criteria_of_the_openssf(site: Site) -> None:
     site.store.keep_review(job, "m", 5, 1.0, {
         "verdict": "open", "usage": vars(Usage()), "findings": [finding(path="gone.yml", line=0)], "dropped": [], "reports": [],
         "criteria": [{"name": "license", "state": "missing", "note": "license", "files": []},
-                     {"name": "binaries", "state": "missing", "note": "binaries", "files": [EVIL]}]}, "", NOW)
+                     {"name": "binaries", "state": "missing", "note": "binaries", "files": [EVIL, *"abcdefghijk"]}]}, "", NOW)
     _, page = site.get(f"/jobs/{job.id}")
     assert "A file LICENSE belongs in the top folder." in page
     assert page.count("<script") == page.count(OWN_SCRIPT) == 1
+    assert "h, i, 2 more<" in page
     assert "gone.yml" in page and "/gone.yml" not in page and "gone.yml:0" not in page
 
 
