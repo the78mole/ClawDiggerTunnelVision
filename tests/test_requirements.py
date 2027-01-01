@@ -269,3 +269,15 @@ def test_unapproved_stays_the_same_finding_in_another_file(repo: Path) -> None:
     first = look({"b.py": MARKED})
     second = look({"a.py": MARKED}, earlier=first.findings)
     assert ([finding.path for finding in second.findings], second.fixed) == (["a.py"], [])
+
+
+def test_status_after_another_push(repo: Path) -> None:
+    """A push can remove what an earlier one added. Old reports stay marked. @relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(with_status("A-1", "Implemented"), with_status("A-2", "Proposed"))})
+    base = git(repo, "rev-parse", "HEAD")
+    first = commit(repo, {"test_b.py": "a = 1\n" + MARKED, "c.py": CODE.replace("SYS-1", "A-2")})
+    second = commit(repo, {"test_b.py": "a = 1\n"})
+    lines = requirements.check(Snapshot.open(repo, base, second, since=first), (), StatusNames()).status
+    assert lines[4:] == ['A-1 "Title of A-1" (a.sdoc:4): Implemented, code: none',
+                         "Not finished yet, and not named by the changed code:",
+                         'A-2 "Title of A-2" (a.sdoc:12): Proposed [reported by the fixed check]']

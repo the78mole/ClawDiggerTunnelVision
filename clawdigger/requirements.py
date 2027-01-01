@@ -477,7 +477,7 @@ def check(snapshot: Snapshot, patterns: tuple[str, ...] | None = None, names: St
     if names:
         unapproved = list(_unapproved(after, before, snapshot.changed_lines, names))
         problems += [problem for _node, problem in unapproved]
-        touched = [*_changed(snapshot, after), *_nodes(linked, after), *_lost(snapshot, after, before)]
+        touched = [*_changed(snapshot, after), *_nodes(linked, after), *_lost(snapshot, projects, after, before)]
         result.status = _status(touched, after, before, {id(node) for node, _problem in unapproved}, names)
     return result
 
@@ -504,12 +504,13 @@ def _nodes(linked: list[tuple[str, str]], tree: Tree) -> list[Node]:
     return list({id(node): node for path, uid in linked if (node := tree.find(path, uid))}.values())
 
 
-def _lost(snapshot: Snapshot, after: Tree, before: Tree) -> list[Node]:
+def _lost(snapshot: Snapshot, projects: Projects, after: Tree, before: Tree) -> list[Node]:
     """Requirements whose code or tests lost lines. Such lines only exist in the state before the change."""
-    if snapshot.is_whole or not snapshot.touched_files:
+    if snapshot.is_whole:
         return []
-    back = Snapshot(snapshot.repo, snapshot.head, snapshot.base, only=tuple(snapshot.touched_files))
-    return [node for old in _nodes(_linked(back, before), before) if (node := _same(old, after, before))]
+    back = snapshot.reversed()
+    start = Tree(back, projects) if snapshot.since else before  # an earlier push can have added what this one removes
+    return [node for old in _nodes(_linked(back, start), start) if (node := _same(old, after, start))]
 
 
 def _changed(snapshot: Snapshot, after: Tree) -> list[Node]:
@@ -522,6 +523,9 @@ def _status(nodes: list[Node], after: Tree, before: Tree, reported: set[int], na
 
     @relation(REV-133, scope=function)
     """
+    def state(node: Node) -> str:
+        return " [reported by the fixed check]" if id(node) in reported else ""
+
     touched = {id(node): node for node in nodes}
     waiting = [node for node in after.requirements
                if id(node) not in touched and names.stage(node.status) in ("proposed", "agreed")]
@@ -532,13 +536,12 @@ def _status(nodes: list[Node], after: Tree, before: Tree, reported: set[int], na
         places = [f"{marker.path}:{marker.line}" for marker in after.named_by(node)]
         more = f" and {len(places) - MAX_PLACES} more" if len(places) > MAX_PLACES else ""
         lines.append(f"{node.label} ({node.place}): {_shown(node)}{was}, "
-                     f"code: {', '.join(places[:MAX_PLACES]) or 'none'}{more}"
-                     + (" [reported by the fixed check]" if id(node) in reported else ""))
+                     f"code: {', '.join(places[:MAX_PLACES]) or 'none'}{more}{state(node)}")
     if len(touched) > MAX_SHOWN:
         lines.append(f"{len(touched) - MAX_SHOWN} more requirements that the change touches")
     if waiting:
         lines.append("Not finished yet, and not named by the changed code:")
-        lines += [f"{node.label} ({node.place}): {_shown(node)}" for node in waiting[:MAX_OPEN]]
+        lines += [f"{node.label} ({node.place}): {_shown(node)}{state(node)}" for node in waiting[:MAX_OPEN]]
     if len(waiting) > MAX_OPEN:
         lines.append(f"{len(waiting) - MAX_OPEN} more")
     return [*names.lines(), *lines] if lines else []
