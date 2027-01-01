@@ -669,7 +669,7 @@ def test_limits_hold_before_every_part_in_batches(tmp_path: Path, monkeypatch: p
 
 
 def test_part_that_fails_does_not_hold_up_the_others(world: Whole) -> None:
-    """@relation(REV-073, scope=function)"""
+    """@relation(REV-073, REV-127, scope=function)"""
     start_in_batches(world)
     world.batches.answers = ["errored"] + [answer(NONE)] * 3
     end_batches(world, 0)
@@ -683,6 +683,21 @@ def test_part_that_fails_does_not_hold_up_the_others(world: Whole) -> None:
         end_batches(world, len(world.batches.states) - 1)
     assert (world.job().state, world.data()["parts"]) == ("done", {"done": 1, "total": 2})
     assert world.data()["ended"].startswith("ProviderError: the batch failed")
+
+
+def test_no_part_begins_after_one_has_failed_for_good(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-127, scope=function)"""
+    monkeypatch.setattr("clawdigger.service.BATCH_PARTS", 1)
+    start_in_batches(world)
+    for number in range(5):
+        assert (len(world.batches.sent), world.job().state) == (number + 1, "batch")
+        world.batches.answers = ["errored"]
+        end_batches(world, number)
+        world.now += 30_000
+        world.work()
+    assert len(world.batches.sent) == 5
+    assert world.store.parts(world.job())["open"] == 0
+    assert world.job().state != "batch"
 
 
 def test_stop_finishes_the_parts_that_have_begun_in_batches(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:

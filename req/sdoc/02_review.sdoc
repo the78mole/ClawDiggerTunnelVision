@@ -2444,21 +2444,21 @@ RELATIONS:
 [REQUIREMENT]
 MID: b71885873fcc464c814b4d6d17374c2f
 UID: REV-115
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: End of batches after a day
 STATEMENT: >>>
-A review that has used the Batch API for more than 24 hours must go on without it.
+A review of a pull request that has used the Batch API for more than 24 hours must go on without it.
 <<<
 COMMENT: >>>
-[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. For a review of a whole repository, only REV-075 ends the batches, so the status stays "Agreed".
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. For a review of a whole repository, only REV-075 ends the batches. The statement was adapted to the behaviour on the same day, as the78mole wished.
 <<<
 COMMENT: >>>
 [DE] Ende der Batches nach einem Tag
 
-Aussage: Ein Review, das seit mehr als 24 Stunden die Batch API verwendet, muss ohne sie weiterlaufen.
+Aussage: Ein Review eines Pull Requests, das seit mehr als 24 Stunden die Batch API verwendet, muss ohne sie weiterlaufen.
 
-Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Bei einem Review des ganzen Repositorys beendet nur REV-075 die Batches, darum bleibt der Status "Agreed".
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Bei einem Review des ganzen Repositorys beendet nur REV-075 die Batches. Die Aussage wurde am selben Tag auf Wunsch von the78mole an das Verhalten angepasst.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -2582,21 +2582,21 @@ RELATIONS:
 [REQUIREMENT]
 MID: 17e2274af97e4db1913c154f22888589
 UID: REV-121
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: An issue, and a draft of a security advisory
 STATEMENT: >>>
-The result of a whole repository must become one issue. The confidential findings must become one private draft of a repository security advisory, and not a secret gist, because everybody who has its address can read a gist. Findings must count as confidential if the model takes them for a security hole, if they are critical, if their rule is about security, or if their text hints at it.
+The result of a whole repository must become one issue. The confidential findings must become one private draft of a repository security advisory, and not a secret gist, because everybody who has its address can read a gist. Findings must count as confidential if the model takes them for a security hole, if they are critical, if their rule is about security, or if their text hints at it. Known vulnerabilities from published lists must not count as confidential, because everybody can read the list.
 <<<
 COMMENT: >>>
-[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. GitHub offers such drafts only in public repositories. Known vulnerabilities from published lists stand in the public issue, whatever their severity, because the list is public. The statement does not name this exception, so the status stays "Agreed".
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. GitHub offers such drafts only in public repositories. The statement was adapted to the behaviour on the same day, as the78mole wished.
 <<<
 COMMENT: >>>
 [DE] Ein Issue und ein Entwurf einer Security Advisory
 
-Aussage: Das Ergebnis eines ganzen Repositorys muss ein Issue werden. Die vertraulichen Befunde müssen ein privater Entwurf einer Repository Security Advisory werden und kein geheimer Gist, weil einen Gist jeder lesen kann, der seine Adresse hat. Vertraulich müssen Befunde sein, die das Modell für eine Sicherheitslücke hält, die kritisch sind, deren Regel die Sicherheit betrifft oder deren Text darauf hindeutet.
+Aussage: Das Ergebnis eines ganzen Repositorys muss ein Issue werden. Die vertraulichen Befunde müssen ein privater Entwurf einer Repository Security Advisory werden und kein geheimer Gist, weil einen Gist jeder lesen kann, der seine Adresse hat. Vertraulich müssen Befunde sein, die das Modell für eine Sicherheitslücke hält, die kritisch sind, deren Regel die Sicherheit betrifft oder deren Text darauf hindeutet. Bekannte Schwachstellen aus veröffentlichten Listen dürfen nicht als vertraulich gelten, weil jeder die Liste lesen kann.
 
-Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. GitHub bietet solche Entwürfe nur in öffentlichen Repositories an. Bekannte Schwachstellen aus veröffentlichten Listen stehen unabhängig von ihrer Stufe im öffentlichen Issue, weil die Liste öffentlich ist. Die Aussage nennt diese Ausnahme nicht, darum bleibt der Status "Agreed".
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. GitHub bietet solche Entwürfe nur in öffentlichen Repositories an. Die Aussage wurde am selben Tag auf Wunsch von the78mole an das Verhalten angepasst.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -2720,21 +2720,21 @@ RELATIONS:
 [REQUIREMENT]
 MID: 4cf94acaf3fc476bb2e2e691f3fd6132
 UID: REV-127
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: Several parts in batches at the same time
 STATEMENT: >>>
-With the Batch API, up to 8 parts of a whole repository must be reviewed at the same time. The limits must be checked before each part, and a part that fails must not hold up the others.
+With the Batch API, up to 8 parts of a whole repository must be reviewed at the same time. The limits must be checked before each part, and a part that fails must not hold up the others that have begun. If it fails for good, no other part must begin after that.
 <<<
 COMMENT: >>>
-[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. Every step of a part waits for a batch of its own. One part after the other, a review could take several days. A part that fails for good keeps those from beginning that have not begun yet, so the status stays "Agreed".
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. Every step of a part waits for a batch of its own. One part after the other, a review could take several days. The statement was adapted to the behaviour on the same day, as the78mole wished.
 <<<
 COMMENT: >>>
 [DE] Mehrere Teile gleichzeitig in Batches
 
-Aussage: Mit der Batch API müssen bis zu 8 Teile eines ganzen Repositorys gleichzeitig geprüft werden. Die Limits müssen vor jedem Teil geprüft werden, und ein Teil, der scheitert, darf die anderen nicht aufhalten.
+Aussage: Mit der Batch API müssen bis zu 8 Teile eines ganzen Repositorys gleichzeitig geprüft werden. Die Limits müssen vor jedem Teil geprüft werden, und ein Teil, der scheitert, darf die anderen begonnenen nicht aufhalten. Scheitert er endgültig, darf danach kein anderer Teil mehr beginnen.
 
-Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Jeder Schritt eines Teils wartet auf einen eigenen Batch. Ein Teil nach dem anderen könnte mehrere Tage dauern. Ein Teil, der endgültig scheitert, hält die auf, die noch nicht begonnen haben, darum bleibt der Status "Agreed".
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Jeder Schritt eines Teils wartet auf einen eigenen Batch. Ein Teil nach dem anderen könnte mehrere Tage dauern. Die Aussage wurde am selben Tag auf Wunsch von the78mole an das Verhalten angepasst.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -2743,21 +2743,21 @@ RELATIONS:
 [REQUIREMENT]
 MID: 68502717b3d1435ab7d318fa278f96b2
 UID: REV-128
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: An activated repository starts anew
 STATEMENT: >>>
-When a repository is activated, pull requests that are open at that time must only be reviewed after a command. When it is deactivated, reviews that have begun must be finished, and all others dropped.
+When a repository is activated, pull requests that are open at that time must only be reviewed after a command. When it is deactivated, reviews of pull requests that have begun must be finished, and all others dropped. Of a review of a whole repository, the parts that have begun must be finished, and the others dropped.
 <<<
 COMMENT: >>>
-[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. Otherwise a click could start many paid reviews at once. Of a review of a whole repository, only the parts that have begun are finished, so the status stays "Agreed".
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. Otherwise a click could start many paid reviews at once. The statement was adapted to the behaviour on the same day, as the78mole wished.
 <<<
 COMMENT: >>>
 [DE] Ein aktiviertes Repository beginnt neu
 
-Aussage: Wird ein Repository aktiviert, dürfen Pull Requests, die dann schon offen sind, nur auf Befehl geprüft werden. Wird es deaktiviert, müssen begonnene Reviews fertig laufen und alle anderen entfallen.
+Aussage: Wird ein Repository aktiviert, dürfen Pull Requests, die dann schon offen sind, nur auf Befehl geprüft werden. Wird es deaktiviert, müssen begonnene Reviews von Pull Requests fertig laufen und alle anderen entfallen. Von einem Review des ganzen Repositorys müssen die begonnenen Teile fertig laufen und die anderen entfallen.
 
-Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Sonst könnte ein Klick viele bezahlte Reviews auf einmal starten. Von einem Review des ganzen Repositorys laufen nur die begonnenen Teile fertig, darum bleibt der Status "Agreed".
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Sonst könnte ein Klick viele bezahlte Reviews auf einmal starten. Die Aussage wurde am selben Tag auf Wunsch von the78mole an das Verhalten angepasst.
 <<<
 RELATIONS:
 - TYPE: Parent

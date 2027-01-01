@@ -198,6 +198,7 @@ def test_whole_repository_is_stopped_once(world: Installed) -> None:
     job = world.store.job(number)
     assert job
     assert (job.state, job.ready_at) == ("waiting", world.now + 30)
+    assert world.store.parts(job)["open"] == 1  # only the one that has begun
 
 
 def test_what_has_begun_is_finished_first(world: Installed) -> None:
