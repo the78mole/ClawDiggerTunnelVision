@@ -1,5 +1,5 @@
 // The button that copies a new access token. It is hidden in the page, because without this script it does nothing.
-// @relation(REV-101, scope=file)
+// @relation(REV-102, scope=file)
 "use strict";
 
 const button = document.querySelector("button.copy");

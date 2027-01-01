@@ -912,7 +912,7 @@ class Page(Frame):
     def created_token(self, token: Token, secret: str) -> str:
         """The only page that ever shows the token. It does not update itself, because the token would vanish then.
 
-        @relation(REV-101, scope=function)
+        @relation(REV-102, scope=function)
         """
         title = self._t("New access token")
         rights = token.rights

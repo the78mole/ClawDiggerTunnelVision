@@ -419,7 +419,7 @@ GOOD = {"action": "create", "budget": "0", "name": "x", "days": "1", "all": "on"
 
 
 def test_create_change_and_revoke_on_the_web_page(place: Place, browser: Browser, caplog: pytest.LogCaptureFixture) -> None:
-    """@relation(REV-098, REV-101, scope=function)"""
+    """@relation(REV-098, REV-102, scope=function)"""
     caplog.set_level("INFO")
     assert browser.ask("POST", "/tokens", **GOOD)[0] == 303  # to the sign-in
     assert place.tokens.of(MOLE) == []
