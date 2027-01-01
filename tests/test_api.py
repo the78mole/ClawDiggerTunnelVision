@@ -55,7 +55,7 @@ class Place:
             f"github: {{client_id: Iv1, client_secret_file: {self.folder / 'secret'}, {accounts}}}}}}}\n")
 
     def key(self, *rights: str, repositories: tuple[str, ...] | None = None, creator: Creator = MOLE) -> str:
-        return self.keys.create("test", rights, repositories, creator, self.now, self.now + 90 * DAY)
+        return self.keys.create("test", rights, repositories, creator, self.now, self.now + 90 * DAY)[1]
 
     def client(self, key: str = "", settings: Settings | None = None) -> TestClient:
         headers = {"Authorization": f"Bearer {key}"} if key else {}

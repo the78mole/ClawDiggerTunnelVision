@@ -33,7 +33,7 @@ MAX_NAME = 60
 
 _ID = re.compile(r"[0-9a-f]{16}")
 # The beginning tells people and programs that search for leaked keys what this is.
-_SECRET = re.compile(r"clawdigger_([0-9a-f]{16})_[A-Za-z0-9_-]{43}")
+_SECRET = re.compile(r"clawdigger_[0-9a-f]{16}_[A-Za-z0-9_-]{43}")
 
 
 @dataclass(frozen=True)
@@ -72,8 +72,8 @@ class Keys:
         return self._folder.is_dir() and os.access(self._folder, os.W_OK)
 
     def create(self, name: str, rights: Collection[str], repositories: Collection[str] | None, creator: Creator,
-               now: float, until: float) -> str:
-        """The key itself. Nobody can see it again later."""
+               now: float, until: float) -> tuple[Key, str]:
+        """Also the secret, which nobody can see again later."""
         number = secrets.token_hex(8)
         secret = f"clawdigger_{number}_{secrets.token_urlsafe(32)}"
         key = Key(number, name, tuple(right for right in RIGHTS if right == READ or right in rights),
@@ -81,7 +81,7 @@ class Keys:
         new = self._folder / f"new-{number}"
         new.write_text(json.dumps(asdict(key)), encoding="utf-8")
         os.replace(new, self._file(number))  # the API never sees half of it
-        return secret
+        return key, secret
 
     def revoke(self, number: str) -> Key | None:
         """The key that no longer holds."""
@@ -97,9 +97,10 @@ class Keys:
 
     def find(self, secret: str) -> Key | None:
         """Only says whose key it is. Whether it still holds: ``is_valid``."""
-        match = _SECRET.fullmatch(secret)
-        key = self._read(match[1]) if match else None
-        return key if key and hmac.compare_digest(key.hash, _hash(secret)) else None
+        if not _SECRET.fullmatch(secret):
+            return None
+        wanted = _hash(secret)
+        return next((key for key in self.all() if hmac.compare_digest(key.hash, wanted)), None)
 
     def _file(self, number: str) -> Path:
         return self._folder / f"{number}.json"

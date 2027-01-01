@@ -1149,8 +1149,9 @@ def server(settings: Settings, address: tuple[str, int], clock: Callable[[], flo
             if wish is None:
                 return self._show(lambda page: page.access_keys(error=True), HTTPStatus.BAD_REQUEST)
             now = clock()
-            secret = keys.create(wish.name, wish.rights, wish.repositories, creator, now, now + wish.days * 24 * 3600)
-            log.info("access key %s (%s) created by %s", secret.split("_")[1], wish.name, creator.name)
+            key, secret = keys.create(wish.name, wish.rights, wish.repositories, creator, now,
+                                      now + wish.days * 24 * 3600)
+            log.info("access key %s (%s) created by %s", key.id, key.name, creator.name)
             return self._show(lambda page: page.created_key(secret))
 
         def _search(self, body: bytes, person: str) -> None:
