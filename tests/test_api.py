@@ -1,7 +1,4 @@
-"""The API and the MCP server: who gets in, and what a key gets to see. And the page on which people create the keys.
-
-@relation(REV-094, REV-095, REV-096, REV-097, REV-130, REV-131, scope=file)
-"""
+"""The API and the MCP server: who gets in, and what a key gets to see. And the page on which people create the keys."""
 
 from __future__ import annotations
 
@@ -91,6 +88,7 @@ def place(tmp_path: Path) -> Place:
 
 @pytest.mark.parametrize("path", ["/api/v1/status", "/api/v1/docs/x", "/mcp", "/"])
 def test_nothing_without_a_token(place: Place, path: str) -> None:
+    """@relation(REV-095, scope=function)"""
     good = place.token()
     wrong = good[:-1] + ("A" if good[-1] != "A" else "B")
     with place.client() as client:
@@ -100,6 +98,7 @@ def test_nothing_without_a_token(place: Place, path: str) -> None:
 
 
 def test_a_token_ends(place: Place, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-130, scope=function)"""
     token = place.token()
     with place.client(token) as client:
         assert client.get("/api/v1/status").status_code == 200
@@ -110,6 +109,7 @@ def test_a_token_ends(place: Place, caplog: pytest.LogCaptureFixture) -> None:
 
 
 def test_a_revoked_token_ends_at_once(place: Place) -> None:
+    """@relation(REV-095, scope=function)"""
     token = place.token()
     with place.client(token) as client:
         assert client.get("/api/v1/status").status_code == 200
@@ -119,6 +119,7 @@ def test_a_revoked_token_ends_at_once(place: Place) -> None:
 
 
 def test_a_token_ends_with_the_rights_of_its_creator(place: Place) -> None:
+    """@relation(REV-130, scope=function)"""
     Control(place.settings.control).is_listed(["digger"], 88, "digger")  # as at the first sign-in
     for creator, changed in ((MOLE, place.configure("accounts: [77]", password=False)),
                              (Creator("other", 77), place.configure("accounts: [digger]")),
@@ -134,7 +135,7 @@ def test_a_token_ends_with_the_rights_of_its_creator(place: Place) -> None:
 
 
 def test_an_old_token_does_not_take_back_a_name(place: Place) -> None:
-    """Somebody deletes the kept number, so that another account can use the name."""
+    """Somebody deletes the kept number, so that another account can use the name. @relation(REV-130, scope=function)"""
     control = Control(place.settings.control)
     control.is_listed(["digger"], 88, "digger")
     token = place.token(creator=Creator("digger", 88))
@@ -145,6 +146,7 @@ def test_an_old_token_does_not_take_back_a_name(place: Place) -> None:
 
 
 def test_only_the_hash_is_kept(place: Place) -> None:
+    """@relation(REV-130, scope=function)"""
     token = place.token()
     (file,) = (place.folder / "tokens").iterdir()
     assert token.split("_", 2)[2] not in file.read_text()
@@ -161,6 +163,7 @@ def test_only_the_hash_is_kept(place: Place) -> None:
     ({"Origin": "http://api.lan"}, 200),
 ])
 def test_no_foreign_web_pages(place: Place, headers: dict[str, str], status: int) -> None:
+    """@relation(REV-131, scope=function)"""
     with place.client(place.token()) as client:
         answer = client.get("/api/v1/status", headers=headers)
         assert answer.status_code == status
@@ -168,6 +171,7 @@ def test_no_foreign_web_pages(place: Place, headers: dict[str, str], status: int
 
 
 def test_too_many_requests(place: Place) -> None:
+    """@relation(REV-131, scope=function)"""
     with place.client(place.token()) as client:
         codes = [client.get("/nothing").status_code for _ in range(api.PER_MINUTE + 1)]
         assert codes == [404] * api.PER_MINUTE + [429]
@@ -177,12 +181,14 @@ def test_too_many_requests(place: Place) -> None:
 
 
 def test_size_of_a_request(place: Place) -> None:
+    """@relation(REV-131, scope=function)"""
     with place.client(place.token()) as client:
         assert client.post("/mcp", content=b"x" * (api.MAX_BODY + 1)).status_code == 413
         assert client.post("/mcp", content=iter([b"x"])).status_code == 411
 
 
 def test_nothing_can_be_changed(place: Place) -> None:
+    """@relation(REV-094, scope=function)"""
     place.review("a/b", 1)
     with place.client(place.token(security=True)) as client:
         for path in ("status", "repositories", "reviews", "reviews/1", "usage"):
@@ -191,6 +197,7 @@ def test_nothing_can_be_changed(place: Place) -> None:
 
 
 def test_page_for_trying_out(place: Place, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-097, scope=function)"""
     monkeypatch.setattr(swagger, "FOLDER", tmp_path)
     with place.client() as client:
         assert client.get(api.DOCS).status_code == 401  # no files of Swagger UI, no page
@@ -214,6 +221,7 @@ def test_page_for_trying_out(place: Place, tmp_path: Path, monkeypatch: pytest.M
 
 
 def test_status_repositories_and_usage(place: Place) -> None:
+    """@relation(REV-094, scope=function)"""
     place.store.sign_of_life("poll", NOW - 20)
     place.review("a/b", 1)
     place.store.add_job("a/b", 2, "c", "t", "Waits", "", now=NOW, ready_at=NOW + 300)
@@ -233,6 +241,7 @@ def test_status_repositories_and_usage(place: Place) -> None:
 
 
 def test_list_of_reviews_in_pages(place: Place) -> None:
+    """@relation(REV-094, scope=function)"""
     jobs = [place.review("a/b", number).id for number in (1, 2, 1)]
     with place.client(place.token()) as client:
         def ask(**more: Any) -> tuple[list[int], int | None]:
@@ -248,6 +257,7 @@ def test_list_of_reviews_in_pages(place: Place) -> None:
 
 
 def test_only_the_repositories_of_the_token(place: Place) -> None:
+    """@relation(REV-095, scope=function)"""
     other = place.review("a/Secret", 1).id
     own = place.review("a/b", 1).id
     place.store.add_job("a/Secret", 2, "c", "t", "Waits", "", now=NOW, ready_at=NOW + 300)
@@ -262,7 +272,10 @@ def test_only_the_repositories_of_the_token(place: Place) -> None:
 
 
 def test_confidential_findings(place: Place) -> None:
-    """Everywhere they can stand: findings, what was left out, messages, and the number of findings."""
+    """Everywhere they can stand: findings, what was left out, messages, and the number of findings.
+
+    @relation(REV-096, scope=function)
+    """
     message = {"tool": "zizmor", "path": "w.yml", "line": 3, "rule": "template-injection", "text": "Oops"}
     harmless = {"tool": "ruff", "path": "a.py", "line": 1, "rule": "F401", "text": "unused import"}
     whole = place.review("a/b", 0, finding(title="Harmless", text="Wrong sum"), finding(**HOLE),
@@ -285,6 +298,7 @@ def test_confidential_findings(place: Place) -> None:
 
 
 def test_findings_that_stand_on_github_are_not_held_back(place: Place) -> None:
+    """@relation(REV-096, scope=function)"""
     written, quiet = place.review("a/b", 1, finding(**HOLE), written=True).id, place.review("a/Secret", 1, finding(**HOLE)).id
     with place.client(place.token()) as client:
         assert client.get(f"/api/v1/reviews/{written}").json()["findings"][0]["title"] == "SQL injection"
@@ -298,6 +312,7 @@ def test_findings_that_stand_on_github_are_not_held_back(place: Place) -> None:
 
 
 def test_a_whole_repository_is_held_back_also_with_its_issue(place: Place) -> None:
+    """@relation(REV-096, scope=function)"""
     job = place.review("a/b", 0, finding(**HOLE), written=True, left_out=["big.c"]).id
     assert place.store.is_written(job)
     with place.client(place.token()) as client:
@@ -307,7 +322,10 @@ def test_a_whole_repository_is_held_back_also_with_its_issue(place: Place) -> No
 
 
 def test_what_does_not_stand_on_github_is_held_back(place: Place) -> None:
-    """Of what was left out, only titles stand there, and of the messages only how many there are."""
+    """Of what was left out, only titles stand there, and of the messages only how many there are.
+
+    @relation(REV-096, scope=function)
+    """
     message = {"tool": "cppcheck", "path": "a.c", "line": 3, "rule": "arrayIndexOutOfBounds", "text": "Index 9 of 8"}
     job = place.review("a/b", 1, finding(), written=True, messages=(message,), dropped=(finding(**HOLE),)).id
     with place.client(place.token()) as client:
@@ -317,7 +335,7 @@ def test_what_does_not_stand_on_github_is_held_back(place: Place) -> None:
 
 
 def test_usage_begins_at_midnight(place: Place) -> None:
-    """As on the web page, so that the first day is a whole one."""
+    """As on the web page, so that the first day is a whole one. @relation(REV-094, scope=function)"""
     midnight = datetime.fromtimestamp(NOW).replace(hour=0, minute=0, second=0).timestamp()
     job = place.review("a/b", 1)
     for at in (midnight - DAY - 1, midnight - DAY + 1):
@@ -328,6 +346,7 @@ def test_usage_begins_at_midnight(place: Place) -> None:
 
 
 def test_review_without_a_result_and_odd_names(place: Place) -> None:
+    """@relation(REV-094, scope=function)"""
     job = place.store.add_job("a/b", 5, "c", "t", "Waits", "", now=NOW, ready_at=NOW + 300)
     odd = place.review("a/b", 6, finding(path="b\udce4.py")).id
     with place.client(place.token()) as client:
@@ -337,6 +356,7 @@ def test_review_without_a_result_and_odd_names(place: Place) -> None:
 
 
 def test_unreadable_database(place: Place) -> None:
+    """@relation(REV-094, scope=function)"""
     place.store.close()
     (place.folder / "clawdigger.sqlite3").unlink()
     with place.client(place.token()) as client:
@@ -358,6 +378,7 @@ def _call(client: TestClient, tool: str, **arguments: Any) -> Any:
 
 
 def test_tools_say_the_same_as_the_api(place: Place) -> None:
+    """@relation(REV-094, REV-131, scope=function)"""
     job = place.review("a/b", 1, finding()).id
     with place.client(place.token()) as client:
         tools = _rpc(client, "tools/list")["tools"]
@@ -373,6 +394,7 @@ def test_tools_say_the_same_as_the_api(place: Place) -> None:
     ("get_review", "reviews/{}", "review_id", (0, 2**63)), ("list_reviews", "reviews?limit={}", "limit", (0, 101)),
     ("list_reviews", "reviews?before={}", "before", (0, 2**63)), ("get_usage", "usage?days={}", "days", (0, 367))])
 def test_the_same_limits(place: Place, tool: str, path: str, name: str, wrong: tuple[int, int]) -> None:
+    """@relation(REV-094, scope=function)"""
     with place.client(place.token()) as client:
         for value in wrong:
             assert client.get(f"/api/v1/{path.format(value)}").status_code == 422
@@ -380,6 +402,7 @@ def test_the_same_limits(place: Place, tool: str, path: str, name: str, wrong: t
 
 
 def test_tools_know_the_token(place: Place) -> None:
+    """@relation(REV-095, REV-096, scope=function)"""
     whole = place.review("a/b", 0, finding(**HOLE)).id
     other = place.review("a/Secret", 1).id
     with place.client(place.token(repositories=("a/b",))) as client:
@@ -419,7 +442,7 @@ GOOD = {"action": "create", "budget": "0", "name": "x", "days": "1", "all": "on"
 
 
 def test_create_change_and_revoke_on_the_web_page(place: Place, browser: Browser, caplog: pytest.LogCaptureFixture) -> None:
-    """@relation(REV-098, REV-102, scope=function)"""
+    """@relation(REV-095, REV-098, REV-102, scope=function)"""
     caplog.set_level("INFO")
     assert browser.ask("POST", "/tokens", **GOOD)[0] == 303  # to the sign-in
     assert place.tokens.of(MOLE) == []
@@ -462,6 +485,7 @@ def test_create_change_and_revoke_on_the_web_page(place: Place, browser: Browser
     {"all": [], "repository": ["a/b", "x/y"]}, {"api": "none"}, {"api": "root"}, {"mcp": []},
     {"budget": ""}, {"budget": "-1"}, {"budget": "1e9"}, {"budget": "10001"}, {"budget": "nan"}])
 def test_wishes_that_are_refused(place: Place, browser: Browser, change: dict[str, Any]) -> None:
+    """@relation(REV-095, scope=function)"""
     browser.ask("POST", "/sign-in", name="mole", password=PASSWORD)
     status, page = browser.ask("POST", "/tokens", **GOOD | change)
     assert (status, 'role="alert"' in page) == (400, True)
@@ -497,6 +521,7 @@ def test_api_and_mcp_server_apart(place: Place) -> None:
 
 
 def test_no_tokens_without_a_sign_in(place: Place) -> None:
+    """@relation(REV-095, scope=function)"""
     settings = installation("github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\nweb: {names: [digger.lan]}\n"
                             f"data: {place.folder}\ncontrol: {place.folder / 'control'}\ntokens: {place.folder / 'tokens'}\n")
     browser = Browser(place, settings)
@@ -511,6 +536,7 @@ def test_no_tokens_without_a_sign_in(place: Place) -> None:
 
 
 def test_compose_lets_the_api_only_ask() -> None:
+    """@relation(REV-130, REV-132, scope=function)"""
     compose = yaml.safe_load((Path(__file__).parent.parent / "deploy" / "compose.yml").read_text(encoding="utf-8"))
     service = compose["services"]["api"]
     assert service["profiles"] == ["api"]
@@ -522,6 +548,7 @@ def test_compose_lets_the_api_only_ask() -> None:
 
 
 def test_unusable_database_is_only_explained_in_the_log(place: Place, browser: Browser, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-094, scope=function)"""
     place.store.close()
     for file in place.settings.data.glob("clawdigger.sqlite3*"):
         file.unlink()

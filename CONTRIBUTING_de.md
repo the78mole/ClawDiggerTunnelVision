@@ -146,6 +146,21 @@ Browser.
   - Mehrere UIDs stehen durch Komma und Leerzeichen getrennt in einem Marker.
     Bereiche wie "DEL-010 bis DEL-013" schreibst du aus.
   - Ein Test verweist auf die Anforderung, die er nachweist.
+- **Markiere die kleinste sinnvolle Einheit**, meist eine Funktion. Einzelne Zeilen und kurze
+  Blöcke in einer Funktion sagen zu wenig, eine ganze Datei sagt fast nichts:
+
+  | Scope | Wann |
+  | --- | --- |
+  | `function` | Der Normalfall. |
+  | `range_start`, `range_end` in einer Funktion | Die Funktion hat mehr als 40 Zeilen, und weniger als die Hälfte davon dient der Anforderung. Der Block hat mindestens 5 Zeilen. |
+  | `class` | Mindestens 80 % der Methoden dienen der Anforderung. |
+  | `file` | Mindestens 80 % der Funktionen dienen der Anforderung. Höchstens 3 UIDs je Datei. |
+  | `line` oder ein Bereich außerhalb von Funktionen | Nur für Konstanten und Attribute und in Dateien ohne Funktionen, etwa Workflows. |
+
+  Zwei Warnzeichen, die keine Fehler sind: mehr als 3 UIDs an einer Funktion (sie macht vermutlich
+  zu viel) und mehr als 5 Codestellen für eine Anforderung (sie ist vermutlich zu grob und sollte
+  geteilt werden). Tests zählen nicht als Codestellen. Die Zahlen sind Erfahrungswerte und keine
+  Norm. Ist im Einzelfall ein anderer Scope klarer, nenne den Grund im Pull Request.
 - Verhalten, das keine Anforderung deckt, braucht zuerst eine Anforderung.
   Neue Anforderungen beginnen mit dem Status `Proposed`. Bist du unsicher, in
   welches Dokument sie gehört, nimm `03_proposals.sdoc`. Schreibe sie auf

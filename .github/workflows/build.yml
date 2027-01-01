@@ -1,5 +1,3 @@
-# @relation(DEL-001, DEL-002, DEL-005, DEL-006, scope=file)
-
 name: Build
 
 # Builds and tests ClawDiggerTunnelVision.
@@ -41,6 +39,7 @@ jobs:
         with:
           # semantic-version needs the whole history and all tags.
           fetch-depth: 0
+      # @relation(DEL-002, scope=range_start)
       - name: Compute version
         id: semver
         uses: paulhatch/semantic-version@5ae1354e589c5a67345fb2c6e65b025ff676d7c7 # v6.0.7
@@ -58,6 +57,7 @@ jobs:
           TYPE: ${{ steps.semver.outputs.version_type }}
           PREVIOUS: ${{ steps.semver.outputs.previous_version }}
         run: echo "Version ${VERSION} (${TYPE}), previously ${PREVIOUS}" | tee -a "$GITHUB_STEP_SUMMARY"
+      # @relation(DEL-002, scope=range_end)
 
   test:
     name: Tests
@@ -67,11 +67,13 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.15"
+      # @relation(DEL-006, scope=range_start)
       - name: Install tools
         # All packages have a hash. The service itself needs nothing else from the network.
         run: |
           pip install --require-hashes -r requirements-dev.txt
           pip install --no-build-isolation --no-deps -e .
+      # @relation(DEL-006, scope=range_end)
       - name: Lint
         # The rules are in pyproject.toml.
         run: ruff check --output-format=github .
@@ -106,6 +108,7 @@ jobs:
           # A rerun replaces the reports of the previous attempt.
           overwrite: true
 
+  # @relation(DEL-001, scope=range_start)
   package:
     name: Package
     needs: version
@@ -134,6 +137,7 @@ jobs:
           name: package
           path: dist
           if-no-files-found: error
+  # @relation(DEL-001, scope=range_end)
 
   image:
     name: Container image
@@ -175,6 +179,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.15"
+      # @relation(DEL-006, scope=range_start)
       - name: Install all packages in Python
         # The check reads the licenses of what is installed.
         # One after the other, because both lists may name another version of a package.
@@ -182,6 +187,7 @@ jobs:
           pip install --require-hashes -r requirements-dev.txt
           pip install --require-hashes -r req/requirements.txt
           pip install --no-build-isolation --no-deps -e .
+      # @relation(DEL-006, scope=range_end)
       - name: Check licenses
         run: python tools/check_licenses.py
 
@@ -286,6 +292,7 @@ jobs:
           path: req-single
       - name: Name the requirements after the version
         run: cp req-single/ClawDiggerTunnelVision.html "ClawDiggerTunnelVision-Requirements-${TAG}.html"
+      # @relation(DEL-005, scope=range_start)
       - name: Sign the files
         # Signed proof of the commit and the workflow that the files come from,
         # without a key of our own. Check: gh attestation verify FILE --repo ...
@@ -295,6 +302,7 @@ jobs:
           subject-path: |
             dist/*.whl
             ClawDiggerTunnelVision-Requirements-*.html
+      # @relation(DEL-005, scope=range_end)
       - name: Write the release notes
         # Without an earlier release, the first argument is empty.
         run: |
@@ -394,11 +402,13 @@ jobs:
           digest="$(docker buildx imagetools inspect "${IMAGE}:${CLAWDIGGER_VERSION}" --format '{{json .Manifest}}' \
             | jq --exit-status --raw-output .digest)"
           echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+      # @relation(DEL-005, scope=range_start)
       - name: Sign the image
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.join.outputs.digest }}
+      # @relation(DEL-005, scope=range_end)
 
   site:
     name: Site for GitHub Pages

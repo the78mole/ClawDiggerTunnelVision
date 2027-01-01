@@ -428,8 +428,9 @@ class Service:
             self._look_at[repository] = self._clock() + FALLBACK_POLL
 
     def _poll(self, repository: str, pulls: list[Pull]) -> bool:
-        """Gives whether nothing is left that only another look finds."""
+        """Gives whether nothing is left that only another look finds. @relation(REV-119, scope=function)"""
         now = self._clock()
+        # @relation(REV-128, scope=range_start)
         if self._control.begins_anew(repository):
             self._store.forget_repository(repository)
         if not self._store.is_known(repository):
@@ -446,6 +447,7 @@ class Service:
             self._control.finish_first_look(repository)
             log.info("%s: %d open pull requests are left out", repository, len(pulls))
             return True
+        # @relation(REV-128, scope=range_end)
         for job in self._store.drop_waiting(repository, [pull.number for pull in pulls], CLOSED):
             log.info("%s#%d: job %d skipped, %s", repository, job.number, job.id, CLOSED)
         paused = self._control.paused_since(repository) is not None
@@ -1288,7 +1290,7 @@ class Service:
             self._store.finish(job, state, reason)
 
     def _tell_pause(self, number: int) -> None:
-        """@relation(REV-049, scope=function)"""
+        """@relation(REV-049, REV-119, scope=function)"""
         job = self._store.job(number)
         assert job is not None
         # Only automatic reviews are made up for. The others can belong to a closed pull request.

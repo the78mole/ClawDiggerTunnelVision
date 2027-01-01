@@ -1,7 +1,4 @@
-"""Writing the guide and the review into a pull request.
-
-@relation(REV-006, REV-007, REV-014, scope=file)
-"""
+"""Writing the guide and the review into a pull request."""
 
 from __future__ import annotations
 
@@ -126,6 +123,7 @@ def found(world: World, *findings: dict[str, Any], guide: Any = GUIDE) -> str:
 
 
 def test_guide_and_remarks(world: World, board: Board) -> None:
+    """@relation(REV-006, REV-007, REV-014, scope=function)"""
     head = found(world, finding(), finding(line=2, title="Second"))
     (guide,), (review,) = board.guides, board.done
     assert guide.text.startswith(publish.GUIDE_MARK)
@@ -211,6 +209,7 @@ def test_finding_without_a_comment(world: World, board: Board, changed: bool) ->
 
 
 def test_no_findings_no_review_and_the_next_review_replaces_the_guide(world: World, board: Board) -> None:
+    """@relation(REV-006, REV-007, scope=function)"""
     board.guides = [Post(1, "someone", publish.GUIDE_MARK), Post(2, BOT, "other")]
     found(world)
     world.answers = [NONE] * 3 + [GUIDE | {"summary": "Again."}]
@@ -223,6 +222,7 @@ def test_no_findings_no_review_and_the_next_review_replaces_the_guide(world: Wor
 
 
 def test_after_an_interruption_nothing_stands_twice(world: World, board: Board) -> None:
+    """@relation(REV-006, REV-007, scope=function)"""
     board.fail = [PlatformError("no answer")]
     found(world, finding())
     post = world.store.post(1)
@@ -468,6 +468,7 @@ def test_fixed_finding_without_a_comment_keeps_its_text(world: World, board: Boa
 
 
 def test_the_right_one_of_two_equal_findings_is_marked_once() -> None:
+    """@relation(REV-007, scope=function)"""
     old = finding() | {"search": 1, "origin": {"job": 1, "path": "b.py", "line": 7}}
     data = {"head": "2" * 40, "fixed": [{"finding": old, "reason": "gone"}]}
     data["findings"] = []
@@ -507,6 +508,7 @@ def test_note_that_could_not_be_written_comes_with_the_next_review(world: World,
 
 
 def test_findings_that_were_never_written_come_with_the_next_review(world: World, board: Board) -> None:
+    """@relation(REV-007, scope=function)"""
     board.fail = [PlatformError("no right", 403)]
     found(world, finding())
     later(world, 1, "open")  # replaces the review that could not be written
@@ -519,6 +521,7 @@ def test_findings_that_were_never_written_come_with_the_next_review(world: World
 
 @pytest.mark.parametrize("unknown", [True, False])
 def test_removed_commit(world: World, board: Board, unknown: bool) -> None:
+    """@relation(REV-007, scope=function)"""
     board.unknown = unknown
     board.fail = [] if unknown else [PlatformError("commit is not part of the pull request", 422)]
     found(world, finding())
@@ -527,6 +530,7 @@ def test_removed_commit(world: World, board: Board, unknown: bool) -> None:
 
 
 def test_gives_up_and_keeps_the_review(world: World, board: Board) -> None:
+    """@relation(REV-007, scope=function)"""
     board.fail = [PlatformError("no right", 403)] * 9
     found(world, finding())
     for _ in range(6):
@@ -538,6 +542,7 @@ def test_gives_up_and_keeps_the_review(world: World, board: Board) -> None:
 
 
 def test_guide_without_an_answer_of_the_model(world: World, board: Board) -> None:
+    """@relation(REV-006, scope=function)"""
     board.fail = [PlatformError("no answer")]
     found(world, finding(), guide=ProviderError("refused", Usage()))
     world.now += 301
@@ -551,6 +556,7 @@ def test_guide_without_an_answer_of_the_model(world: World, board: Board) -> Non
 
 
 def test_only_named_repositories(tmp_path: Path) -> None:
+    """@relation(REV-006, REV-007, scope=function)"""
     world = World(tmp_path)
     board = Board(world)
     found(world, finding())
@@ -563,6 +569,7 @@ def test_only_named_repositories(tmp_path: Path) -> None:
 
 
 def test_earlier_review_can_be_written_later(world: World, board: Board) -> None:
+    """@relation(REV-006, REV-007, scope=function)"""
     head = world.push(1, {"b.py": "a = 1\n"})
     base = git(world.origin, "rev-parse", "main")
     job = world.store.add_job("a/b", 1, head, base, "T", "", now=1, ready_at=1, state="done")
@@ -581,6 +588,7 @@ def test_earlier_review_can_be_written_later(world: World, board: Board) -> None
 
 
 def test_language_and_fixed_findings(world: World, board: Board) -> None:
+    """@relation(REV-006, REV-007, scope=function)"""
     commit(world.origin, {".clawdigger.yml": "language: German\n", "x.sdoc": "[DOCUMENT]\nTITLE: X\n"})
     world.push(1, {"x.sdoc": "[DOCUMENT]\nTITLE: X\n\n[REQUIREMENT]\nUID: A-1\nRELATIONS:\n- TYPE: Parent\n  VALUE: B-1\n"})
     world.answers = [NONE, NONE, NONE, GUIDE]
@@ -598,6 +606,7 @@ def test_language_and_fixed_findings(world: World, board: Board) -> None:
     "#1https://evil.example", "a_www.evil.example", "~~~\nthe rest", "`a\r\r@user`", "a\r```\rb\r```\r@user", "```\r\n@user\r\n```\r\n@user",
 ])
 def test_text_of_the_model_has_no_effect(text: str) -> None:
+    """@relation(REV-006, REV-007, scope=function)"""
     shown = publish.safe(text)
     assert "\r" not in shown
     plain = re.sub(r"(?m)^```\n.*?\n```$|`[^`\n]+`", "", shown, flags=re.DOTALL)
@@ -606,6 +615,7 @@ def test_text_of_the_model_has_no_effect(text: str) -> None:
 
 
 def test_text_keeps_its_form() -> None:
+    """@relation(REV-006, REV-007, scope=function)"""
     assert publish.safe("a[0]\\") == "a&#91;0&#93;&#92;"
     text = "One `a[0] < @b`.\n\n- two\n\n```py\nx[1]\n```"
     assert publish.safe(text) == text
@@ -615,6 +625,7 @@ LONG = "`" + "@user [x] " * 20_000 + "`"
 
 
 def test_size_of_a_review() -> None:
+    """@relation(REV-007, scope=function)"""
     data = {"head": "1" * 40, "findings": [finding(title=LONG, text=f"Text {LONG}") | {"search": 1}] * 400}
     data["findings"][300:] = [found | {"title": "@user <b> `<i>` [x](//y)"} for found in data["findings"][300:]]
     entries = publish.entries(data, 1, [], [], {}, 0)
@@ -630,6 +641,7 @@ def test_size_of_a_review() -> None:
 
 
 def test_size_of_a_guide() -> None:
+    """@relation(REV-006, scope=function)"""
     data = {"head": "1" * 40, "findings": [finding()], "model": "m", "reviewed_lines": 7, "cost": 1.0,
             "usage": vars(Usage(input=5)), "reports": [], "requirements": [LONG] * 400}
     described = {"summary": LONG, "cut": False, "model": "s", "dollars": 0.5,
@@ -644,6 +656,7 @@ def test_size_of_a_guide() -> None:
 
 
 def test_small_model_costs_more_for_long_prompts_and_gets_no_choice_of_tools() -> None:
+    """@relation(REV-014, scope=function)"""
     assert Usage(input=100_000, calls=1).cost("claude-haiku-5-5") == pytest.approx(0.01)
     assert Usage(input=60_000, cache_read=60_000, calls=1).cost("claude-haiku-5-5") == pytest.approx(0.033)
     requests: list[dict[str, Any]] = []

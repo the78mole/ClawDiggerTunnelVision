@@ -1,7 +1,4 @@
-"""The entry of a review among the checks of a commit.
-
-@relation(REV-044, scope=file)
-"""
+"""The entry of a review among the checks of a commit."""
 
 from __future__ import annotations
 
@@ -61,6 +58,7 @@ def checks(world: World) -> Checks:
 
 
 def test_from_the_queue_to_the_result(world: World, checks: Checks) -> None:
+    """@relation(REV-044, scope=function)"""
     head = world.push(1, {"b.py": "a = 1\nb = 2\n"})
     world.service.poll()
     assert checks.runs == [(head, 1, Check("queued", "", "The review starts in about 5 min",
@@ -81,6 +79,7 @@ def test_from_the_queue_to_the_result(world: World, checks: Checks) -> None:
 
 
 def test_new_push_replaces_a_waiting_review(world: World, checks: Checks) -> None:
+    """@relation(REV-044, scope=function)"""
     world.push(1, {"b.py": "a = 1\n"})
     world.service.poll()
     head = world.push(1, {"b.py": "a = 2\n"})
@@ -102,6 +101,7 @@ def test_merge_conflict_is_named(world: World, checks: Checks) -> None:
 
 
 def test_no_entry_for_what_is_not_reviewed(world: World, checks: Checks) -> None:
+    """@relation(REV-044, scope=function)"""
     world.push(1, {"b.py": "a = 1\n"}, author=9)
     world.round()
     assert world.states() == [(1, "skipped")]
@@ -113,6 +113,7 @@ def test_no_entry_for_what_is_not_reviewed(world: World, checks: Checks) -> None
 
 
 def test_works_without_the_permission(world: World, checks: Checks, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-044, scope=function)"""
     checks.refuse = [PlatformError("no permission", 403)]
     found(world)
     world.service.poll()
@@ -127,6 +128,7 @@ def test_works_without_the_permission(world: World, checks: Checks, caplog: pyte
 
 
 def test_refused_commit_and_failure_of_the_platform(world: World, checks: Checks) -> None:
+    """@relation(REV-044, scope=function)"""
     world.push(1, {"b.py": "a = 1\n"})
     checks.refuse = [PlatformError("down", 502), PlatformError("No commit found", 422)]
     for _ in range(3):
@@ -148,6 +150,7 @@ def test_refused_commit_and_failure_of_the_platform(world: World, checks: Checks
      ("completed", "success", "Open findings: 2. This is only a hint, not an approval.")),
 ])
 def test_states(row: dict[str, Any], expected: tuple[str, str, str]) -> None:
+    """@relation(REV-044, scope=function)"""
     empty = {"state": "done", "reason": "", "attempts": 0, "progress": None, "ready_at": 0, "post": None, "verdict": "",
              "pending": 0}
     check = publish.check(empty | row, Texts("English"), 60, "")
@@ -170,6 +173,7 @@ def test_states(row: dict[str, Any], expected: tuple[str, str, str]) -> None:
     ({"ready_at": 580}, "The review has been waiting for 7 min"),
 ])
 def test_time_of_waiting(row: dict[str, Any], title: str) -> None:
+    """@relation(REV-044, scope=function)"""
     waiting = {"state": "waiting", "reason": "", "attempts": 0, "progress": None, "post": None, "verdict": "", "pending": 0}
     check = publish.check(waiting | row, Texts("English"), 1000, "")
     assert check is not None
@@ -409,6 +413,7 @@ def test_progress_does_not_go_back(world: World, checks: Checks) -> None:
 
 
 def test_count_of_candidates_with_an_unusable_one() -> None:
+    """@relation(REV-056, scope=function)"""
     row = {"progress": json.dumps(vars(Progress(["A", "B"], 1, ["x", "y"], ["z"])))}
     assert publish._candidates(row, Texts("English")).splitlines() == [
         "**Candidates so far, before the counter-check: 3**", "", "- x", "- y", "- ~~z~~ · dropped"]

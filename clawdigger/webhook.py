@@ -3,7 +3,7 @@
 It checks the signature and then only notes which repository the service should look at. Everything else the service
 asks GitHub itself. So a webhook that arrives twice, late or in the wrong order does no harm.
 
-@relation(REV-002, REV-019, REV-123, scope=file)
+@relation(REV-002, REV-123, scope=file)
 """
 
 from __future__ import annotations
@@ -43,6 +43,7 @@ _ACTIONS = {
 
 
 def is_signed(secret: bytes, body: bytes, signature: str) -> bool:
+    """@relation(REV-019, scope=function)"""
     expected = "sha256=" + hmac.new(secret, body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected.encode(), signature.encode("utf-8", "replace"))
 

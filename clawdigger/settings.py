@@ -7,8 +7,6 @@ allowed models.
 
 Every error names the line, because a typing error must not silently switch off
 a restriction.
-
-@relation(REV-030, scope=file)
 """
 
 from __future__ import annotations
@@ -493,7 +491,10 @@ def installation(text: str) -> Settings:
 
 
 def for_repository(settings: Settings, text: str | None, path: str = REPO_FILE) -> ReviewSettings:
-    """The settings for one repository. ``text`` is its file ``path`` from the target branch."""
+    """The settings for one repository. ``text`` is its file ``path`` from the target branch.
+
+    @relation(REV-030, scope=function)
+    """
     if text is None:
         return settings.review
     check = _mapping({"enabled": _bool, **_REVIEW, "rules": _rules, "model": _choice(*settings.models)})

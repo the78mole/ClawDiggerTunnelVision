@@ -1,7 +1,4 @@
-"""Commands in comments.
-
-@relation(REV-009, scope=file)
-"""
+"""Commands in comments."""
 
 from __future__ import annotations
 
@@ -50,6 +47,7 @@ COMMENT = "@digger review"
     ("    @digger review", None),
 ])
 def test_parse(text: str, expected: Command | None) -> None:
+    """@relation(REV-009, scope=function)"""
     assert parse(text, "digger") == expected
 
 
@@ -157,6 +155,7 @@ def test_command_is_marked_before_it_is_carried_out(world: World, talk: Talk) ->
 
 
 def test_old_comments_do_not_count(world: World) -> None:
+    """@relation(REV-009, scope=function)"""
     talk = Talk(world)
     world.push(1, {"b.py": "a = 1\n"}, author=9)
     talk.spoken = [Spoken(1, "user1", COMMENT, 1, 1, "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z")]
@@ -232,6 +231,7 @@ def test_answer_stands_once_after_a_restart(world: World, talk: Talk, monkeypatc
 
 
 def test_answer_without_a_mark_is_always_written(world: World, talk: Talk) -> None:
+    """@relation(REV-009, scope=function)"""
     for _ in range(2):  # from before the update, with the same text
         world.store._db.execute("INSERT INTO notes (repository, number, text, ready_at) VALUES ('a/b', 1, 'x', 0)")
         world.service.work()
@@ -300,6 +300,7 @@ def test_limit_that_could_not_be_written_is_told_again(tmp_path: Path) -> None:
 
 
 def test_answer_is_written_later_and_errors_are_named(world: World, talk: Talk) -> None:
+    """@relation(REV-009, scope=function)"""
     write = talk.write_comment
     github: Any = world.github
     errors = [PlatformError("down", 502)]
@@ -332,6 +333,7 @@ def test_answer_is_written_later_and_errors_are_named(world: World, talk: Talk) 
 
 
 def test_comments_of_issues_only_move_the_time(world: World, talk: Talk) -> None:
+    """@relation(REV-009, scope=function)"""
     talk.say(COMMENT)
     talk.spoken[0] = replace(talk.spoken[0], number=0)
     world.round()
@@ -340,6 +342,7 @@ def test_comments_of_issues_only_move_the_time(world: World, talk: Talk) -> None
 
 
 def test_no_answer_after_writing_was_switched_off(world: World, talk: Talk) -> None:
+    """@relation(REV-009, scope=function)"""
     world.store.add_note("c/d", 1, "x", world.now)
     world.round()
     assert talk.answers == []
@@ -367,6 +370,7 @@ def test_too_many_requests(monkeypatch: pytest.MonkeyPatch, headers: dict[str, s
 
 
 def test_github_marks_comments_of_issues() -> None:
+    """@relation(REV-009, scope=function)"""
     def send(_method: str, address: str, _headers: Any, _body: Any) -> Any:
         if "/issues/comments" in address:
             assert "since=2027-01-01T00%3A00%3A00Z&" in address

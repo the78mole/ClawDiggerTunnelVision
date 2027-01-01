@@ -141,6 +141,21 @@ the browser.
   - Several UIDs go into one marker, separated by comma and space. Write out
     ranges such as "DEL-010 to DEL-013".
   - A test references the requirement it proves.
+- **Mark the smallest unit that makes sense**, mostly a function. Single lines and short blocks
+  inside a function say too little, and a whole file says almost nothing:
+
+  | Scope | When |
+  | --- | --- |
+  | `function` | The normal case. |
+  | `range_start`, `range_end` in a function | The function has more than 40 lines, and less than half of them serve the requirement. The block has at least 5 lines. |
+  | `class` | At least 80 % of the methods serve the requirement. |
+  | `file` | At least 80 % of the functions serve the requirement. At most 3 UIDs per file. |
+  | `line`, or a range outside of functions | Only for constants and attributes, and in files without functions, such as workflows. |
+
+  Two warning signs, which are no errors: more than 3 UIDs at one function (it probably does too
+  much), and more than 5 places in the code for one requirement (it is probably too coarse and
+  should be split). Tests do not count as places. The numbers are experience and no standard. If
+  another scope is clearer in a single case, give the reason in the pull request.
 - Behaviour not covered by a requirement needs a requirement first. New
   requirements start with the status `Proposed`. If you are unsure which
   document it belongs to, use `03_proposals.sdoc`. Write it in English and,

@@ -2,8 +2,6 @@
 
 Both run in a process of their own that has no keys of the service and cannot write to its database. It only puts down what
 programs ask for, see ``actions.py``. Every request needs an access token, except for the description of the API and the page for trying it out. What a token gets to see is decided in ``views.py``.
-
-@relation(REV-094, REV-095, REV-099, REV-130, REV-131, REV-132, scope=file)
 """
 
 from __future__ import annotations
@@ -118,7 +116,10 @@ class Guard:
         return self._app if scope["path"] == DESCRIPTION else self._open.get(scope["path"])
 
     async def _refusal(self, scope: Scope) -> ASGIApp | None:
-        """Why this request gets no answer from the API, otherwise the token goes into its state."""
+        """Why this request gets no answer from the API, otherwise the token goes into its state.
+
+        @relation(REV-095, scope=function)
+        """
         headers = Headers(scope=scope)
         if scope["path"].startswith("/.well-known/"):
             return _error(404, "There is no sign-in here. Use an access token from the web page.")
@@ -151,6 +152,7 @@ class Guard:
             return False
 
     def _token(self, secret: str) -> Token | None:
+        """@relation(REV-095, REV-130, scope=function)"""
         token = self._tokens.find(secret)
         if token is None:
             return None
@@ -161,7 +163,7 @@ class Guard:
         return token
 
     def _wait(self, token: Token) -> int:
-        """Seconds until this token may ask again, 0: now."""
+        """Seconds until this token may ask again, 0: now. @relation(REV-131, scope=function)"""
         now = self._clock()
         times = self._times.setdefault(token.id, deque())
         while times and times[0] <= now - 60:
@@ -191,6 +193,7 @@ def app(settings: Settings, clock: Callable[[], float] = time.time) -> ASGIApp:
     given = Actions(settings.actions)
 
     async def act(request: Any, way: str, name: str, **options: Any) -> ActionState:
+        """@relation(REV-132, scope=function)"""
         action = Action(name, request.state.token.id, way, **options)
         await run_in_threadpool(ask, request, lambda views: views.check(action))
         try:
@@ -269,6 +272,7 @@ _BEARER = [Depends(HTTPBearer(description="Access token from the web page"))]
 
 
 def _routes(found: FastAPI, ask: Ask) -> None:
+    """@relation(REV-094, scope=function)"""
     @found.get(f"{PREFIX}/status", dependencies=_BEARER)
     def status(request: Request) -> Status:
         """Version, limits and queue."""
@@ -408,6 +412,7 @@ def _start_options(body: Start) -> dict[str, Any]:
 
 
 def _mcp(ask: Ask, act: Act) -> MCPServer:
+    """@relation(REV-094, REV-131, scope=function)"""
     server = MCPServer("clawdigger", title="ClawDigger", version=version("clawdigger"), instructions=_INSTRUCTIONS,
                        log_level="WARNING")
     reads = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)

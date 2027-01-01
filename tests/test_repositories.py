@@ -1,7 +1,4 @@
-"""Repositories of the GitHub App: finding them, activating them on the web page, and their first settings file.
-
-@relation(REV-085, REV-086, REV-087, REV-128, scope=file)
-"""
+"""Repositories of the GitHub App: finding them, activating them on the web page, and their first settings file."""
 
 from __future__ import annotations
 
@@ -73,6 +70,7 @@ def world(tmp_path: Path) -> Installed:
 
 
 def test_new_repositories_are_found_but_nothing_happens_there(world: Installed) -> None:
+    """@relation(REV-085, REV-086, scope=function)"""
     world.service.update_repositories()
     assert world.control.found() == Found(world.now, {"a/b": "main", "c/d": "dev"})
     world.push(1, {"b.py": "b = 1\n"})
@@ -86,6 +84,7 @@ def test_new_repositories_are_found_but_nothing_happens_there(world: Installed) 
 
 
 def test_list_is_renewed_regularly_and_on_request(world: Installed) -> None:
+    """@relation(REV-085, scope=function)"""
     world.service.update_repositories()
     world.service.update_repositories()
     assert world.searches == 1
@@ -100,6 +99,7 @@ def test_list_is_renewed_regularly_and_on_request(world: Installed) -> None:
 
 
 def test_activated_repository_is_reviewed(world: Installed) -> None:
+    """@relation(REV-086, REV-128, scope=function)"""
     world.push(1, {"b.py": "b = 1\n"})
     world.control.activate("c/d", QUIET)
     world.service.update_repositories()
@@ -114,6 +114,7 @@ def test_activated_repository_is_reviewed(world: Installed) -> None:
 
 
 def test_deactivated_repository_starts_anew(world: Installed) -> None:
+    """@relation(REV-128, scope=function)"""
     world.control.activate("c/d", PUBLISH)
     world.service.poll()
     world.push(1, {"b.py": "b = 1\n"})
@@ -134,7 +135,10 @@ def test_deactivated_repository_starts_anew(world: Installed) -> None:
 
 
 def test_what_was_opened_in_the_meantime_is_left_out(world: Installed) -> None:
-    """Also if the service has known the repository all the time, and also after the next push."""
+    """Also if the service has known the repository all the time, and also after the next push.
+
+    @relation(REV-128, scope=function)
+    """
     world.control.activate("c/d", QUIET)
     world.service.poll()
     world.push(1, {"b.py": "b = 1\n"})
@@ -153,6 +157,7 @@ def test_what_was_opened_in_the_meantime_is_left_out(world: Installed) -> None:
 
 
 def test_checks_are_finished_before_a_repository_is_forgotten(world: Installed) -> None:
+    """@relation(REV-128, scope=function)"""
     world.control.activate("c/d", PUBLISH)
     world.service.poll()
     world.push(1, {"b.py": "b = 1\n"})
@@ -184,6 +189,7 @@ def test_checks_are_finished_before_a_repository_is_forgotten(world: Installed) 
 
 
 def test_whole_repository_is_stopped_once(world: Installed) -> None:
+    """@relation(REV-128, scope=function)"""
     world.control.activate("c/d", QUIET)
     world.service.poll()
     number = world.store.offer("c/d", "c" * 40, "Whole", False, [(5, ("a.py",)), (5, ("b.py",))], [], 1.0, world.now)
@@ -202,6 +208,7 @@ def test_whole_repository_is_stopped_once(world: Installed) -> None:
 
 
 def test_what_has_begun_is_finished_first(world: Installed) -> None:
+    """@relation(REV-128, scope=function)"""
     world.control.activate("c/d", QUIET)
     world.service.poll()
     world.push(1, {"b.py": "b = 1\n"})
@@ -219,6 +226,7 @@ def test_what_has_begun_is_finished_first(world: Installed) -> None:
 
 
 def test_settings_of_the_installation_stay(world: Installed) -> None:
+    """@relation(REV-086, scope=function)"""
     (world.settings.control / "active-a%2Fb").write_text("publish ended")
     world.service.update_repositories()
     assert world.store.is_known("a/b")
@@ -226,6 +234,7 @@ def test_settings_of_the_installation_stay(world: Installed) -> None:
 
 
 def test_webhook_only_counts_where_the_service_is_active(world: Installed) -> None:
+    """@relation(REV-086, scope=function)"""
     world.control.activate("c/d", QUIET)
     for name in ("c/d", "e/f"):
         world.notes.name(name)
@@ -238,6 +247,7 @@ def test_webhook_only_counts_where_the_service_is_active(world: Installed) -> No
 
 
 def test_pull_request_for_the_settings_comes_once(world: Installed) -> None:
+    """@relation(REV-087, scope=function)"""
     world.control.activate("c/d", PUBLISH)
     for _ in range(3):
         world.service.update_repositories()
@@ -252,7 +262,7 @@ def test_pull_request_for_the_settings_comes_once(world: Installed) -> None:
 
 
 def test_an_older_version_can_read_the_state(world: Installed) -> None:
-    """Without the folder, nothing new is written."""
+    """Without the folder, nothing new is written. @relation(REV-087, scope=function)"""
     world.control.keep_setup("c/d", Setup(exists=True))
     assert world.control._read(world.control._setup_file("c/d")).keys() == {"exists", "pull", "refused", "removed"}
 
@@ -273,6 +283,7 @@ def test_settings_in_the_folder(world: Installed, caplog: pytest.LogCaptureFixtu
 
 
 def test_removed_settings_file_is_not_proposed(world: Installed) -> None:
+    """@relation(REV-087, scope=function)"""
     world.control.activate("c/d", PUBLISH)
     read = world.github.file
     world.github.file = lambda _repository, _path: ""  # type: ignore[method-assign]
@@ -286,6 +297,7 @@ def test_removed_settings_file_is_not_proposed(world: Installed) -> None:
 
 
 def test_without_the_right_there_is_a_link(world: Installed) -> None:
+    """@relation(REV-087, scope=function)"""
     world.control.activate("c/d", PUBLISH)
     world.refusal = PlatformError("no permission", 403)
     world.service.update_repositories()
@@ -347,6 +359,7 @@ def propose(api: Api, private: str) -> str:
 
 
 def test_file_is_proposed(key: tuple[str, Any]) -> None:  # noqa: F811
+    """@relation(REV-087, scope=function)"""
     api = Api()
     assert propose(api, key[0]) == PULL
     assert api.written() == [("POST", "/repos/c/d/git/refs"), ("PUT", f"/repos/c/d/contents/{REPO_FILE}"),
@@ -357,6 +370,7 @@ def test_file_is_proposed(key: tuple[str, Any]) -> None:  # noqa: F811
 
 
 def test_proposal_goes_on_and_is_not_repeated(key: tuple[str, Any]) -> None:  # noqa: F811
+    """@relation(REV-087, scope=function)"""
     api = Api()
     api.things["/repos/c/d/git/ref/heads/clawdigger/settings"] = {}
     api.things[f"/repos/c/d/contents/{REPO_FILE}?ref=clawdigger%2Fsettings"] = {}
@@ -368,12 +382,14 @@ def test_proposal_goes_on_and_is_not_repeated(key: tuple[str, Any]) -> None:  # 
 
 
 def test_missing_right_is_named(key: tuple[str, Any]) -> None:  # noqa: F811
+    """@relation(REV-087, scope=function)"""
     with pytest.raises(PlatformError, match='"Contents" and "Pull requests: Read and write"') as error:
         propose(Api(right=False), key[0])
     assert error.value.status == 403
 
 
 def test_all_repositories_of_all_installations(key: tuple[str, Any]) -> None:  # noqa: F811
+    """@relation(REV-085, scope=function)"""
     def page(names: list[str]) -> dict[str, Any]:
         return {"repositories": [{"full_name": name, "default_branch": "main"} for name in names]}
 
@@ -398,6 +414,7 @@ def control(site: Site) -> Control:  # noqa: F811
 
 
 def test_activate_and_deactivate_on_the_page(site: Site, control: Control) -> None:  # noqa: F811
+    """@relation(REV-086, scope=function)"""
     _, page = site.get("/repositories")
     assert page.count("not activated") == 1
     assert page.index("a/b") < page.index("c/d")
@@ -421,6 +438,7 @@ def test_activate_and_deactivate_on_the_page(site: Site, control: Control) -> No
 
 
 def test_repository_of_the_settings_is_only_paused(site: Site, control: Control) -> None:  # noqa: F811
+    """@relation(REV-086, scope=function)"""
     assert 'value="deactivate"' not in site.get("/repositories/a/b")[1]
     assert site.send("action=deactivate") == site.send("action=activate") == 400
     control.keep_found(Found(NOW, {"c/d": "dev"}))
@@ -428,6 +446,7 @@ def test_repository_of_the_settings_is_only_paused(site: Site, control: Control)
 
 
 def test_new_list_is_asked_for(site: Site, control: Control) -> None:  # noqa: F811
+    """@relation(REV-085, scope=function)"""
     assert site.send("action=search", "/repositories") == 303
     assert control.is_searching
     assert "The service asks GitHub for the list." in site.get("/repositories")[1]
@@ -437,6 +456,7 @@ def test_new_list_is_asked_for(site: Site, control: Control) -> None:  # noqa: F
 
 
 def test_state_of_the_settings_file(site: Site, control: Control) -> None:  # noqa: F811
+    """@relation(REV-087, scope=function)"""
     control.activate("c/d", PUBLISH)
 
     def shown(setup: Setup) -> str:

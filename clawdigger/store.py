@@ -1,7 +1,4 @@
-"""Everything the service remembers, in one SQLite file.
-
-@relation(REV-021, REV-022, scope=file)
-"""
+"""Everything the service remembers, in one SQLite file."""
 
 from __future__ import annotations
 
@@ -345,6 +342,7 @@ class Store:
     """One connection. Every thread needs its own."""
 
     def __init__(self, path: Path) -> None:
+        """@relation(REV-021, scope=function)"""
         try:
             self._db = sqlite3.connect(path, isolation_level=None, timeout=30)
             self._db.row_factory = sqlite3.Row
@@ -486,6 +484,8 @@ class Store:
         One that is skipped replaces no review that has begun and only waits for its next attempt.
 
         Returns ``None`` if this commit already has a job that nobody asked to repeat.
+
+        @relation(REV-022, scope=function)
         """
         with self._transaction():
             if not requested and self._db.execute(
@@ -616,7 +616,10 @@ class Store:
         return replace(job, reason="")
 
     def continue_interrupted(self) -> int:
-        """Jobs that ran when the service stopped start again, with the answers they already have."""
+        """Jobs that ran when the service stopped start again, with the answers they already have.
+
+        @relation(REV-022, scope=function)
+        """
         return self._db.execute(f"UPDATE jobs SET state = {_WAITING} WHERE state = 'running'").rowcount  # noqa: S608 (fixed texts only)
 
     # Whole repositories ----------------------------------------------------

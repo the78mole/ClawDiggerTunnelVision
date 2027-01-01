@@ -5,8 +5,6 @@ database, only the secret with which people sign in through GitHub. It can only
 activate or pause a repository, order a review of all of it and start a waiting review,
 which the service then carries out, and create access tokens for the API. Titles and findings contain text of strangers, so
 everything goes through ``_e`` and the page allows no scripts but the files web.js and copy.js.
-
-@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, REV-091, REV-092, REV-093, REV-095, REV-098, REV-104, REV-117, REV-120, scope=file)
 """
 
 from __future__ import annotations
@@ -259,6 +257,8 @@ class Frame:
 
         ``signed_in``: whether it is for people who may see everything. Only they get tabs, the version and news.
         ``tab``: address of the tab to which the page belongs. ``live``: whether it updates itself.
+
+        @relation(REV-092, scope=function)
         """
         again = f'<noscript><meta http-equiv="refresh" content="{refresh}"></noscript>' if refresh else ""
         if signed_in and live:
@@ -365,6 +365,7 @@ class Page(Frame):
     # Overview ------------------------------------------------------------
 
     def overview(self, before: int | None) -> str:
+        """@relation(REV-040, scope=function)"""
         parts = [f"<h1>{self._t('Overview')}</h1>"]
         if before is None:
             parts += [self._life(), self._paused(), f"<h2>{self._t('Limits')}</h2>", self._limits(),
@@ -688,6 +689,7 @@ class Page(Frame):
                 f'{self._t(job.state)}{reason}</p>')
 
     def _switch(self, name: str) -> str:
+        """@relation(REV-049, REV-086, scope=function)"""
         if not self._control.possible:
             text = self._t("Pausing is not possible, because the web page cannot write to the volume control. See the installation guide.")
             return f'<p>{self._state(name)}</p><p class="quiet">{text}</p>'
@@ -727,6 +729,7 @@ class Page(Frame):
     # One review ----------------------------------------------------------
 
     def job(self, number: int) -> str | None:
+        """@relation(REV-040, scope=function)"""
         job = self._store.job(number)
         if job is None:
             return None
@@ -963,6 +966,7 @@ class Page(Frame):
     # Consumption ---------------------------------------------------------
 
     def consumption(self) -> str:
+        """@relation(REV-040, scope=function)"""
         today = datetime.fromtimestamp(self._now).date()
         days = [today - timedelta(days=back) for back in range(DAYS - 1, -1, -1)]
         per_day: dict[date, float] = dict.fromkeys(days, 0.0)
@@ -1159,7 +1163,10 @@ def is_german(header: str) -> bool:
 
 
 def known_host(header: str, names: tuple[str, ...]) -> bool:
-    """Another name would let a web page of a stranger read this one (DNS rebinding)."""
+    """Another name would let a web page of a stranger read this one (DNS rebinding).
+
+    @relation(REV-050, scope=function)
+    """
     host = urlsplit(f"//{header}").hostname or ""
     if host == "localhost" or host in names:
         return True

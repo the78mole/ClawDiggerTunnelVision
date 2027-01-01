@@ -1,7 +1,4 @@
-"""What programs ask for over the API and the MCP server, from the request to what the service makes of it.
-
-@relation(REV-099, REV-100, REV-132, scope=file)
-"""
+"""What programs ask for over the API and the MCP server, from the request to what the service makes of it."""
 
 from __future__ import annotations
 
@@ -82,6 +79,7 @@ def desk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Desk:
 
 
 def test_pause_and_resume(desk: Desk) -> None:
+    """@relation(REV-099, scope=function)"""
     assert desk.ask("PUT", "repositories/A/B/pause")[0] == "done"
     assert desk.control.paused_since("a/b") is not None
     desk.push(1, {"c.py": "c = 1\n"})
@@ -92,6 +90,7 @@ def test_pause_and_resume(desk: Desk) -> None:
 
 
 def test_activate_and_deactivate(desk: Desk) -> None:
+    """@relation(REV-099, scope=function)"""
     desk.github.branches = {"a/b": "main", "c/d": "main"}
     desk.github.installed = lambda: desk.github.branches  # type: ignore[attr-defined]
     assert desk.ask("POST", "repositories/search")[0] == "done"
@@ -106,6 +105,7 @@ def test_activate_and_deactivate(desk: Desk) -> None:
 
 
 def test_review_of_a_pull_request_counts_for_the_budget(desk: Desk) -> None:
+    """@relation(REV-099, REV-100, scope=function)"""
     desk.push(1, {"c.py": "c = 1\n"})
     state, answer, job = desk.ask("POST", "repositories/a/b/pulls/1/reviews")
     assert state == "done" and re.fullmatch(r"The review of commit [0-9a-f]{12} is ordered\.", answer)
@@ -121,6 +121,7 @@ def test_review_of_a_pull_request_counts_for_the_budget(desk: Desk) -> None:
 
 
 def test_automatic_reviews_do_not_count(desk: Desk) -> None:
+    """@relation(REV-100, scope=function)"""
     desk.push(1, {"c.py": "c = 1\n"})
     desk.answers = list(FOUND)
     desk.round()
@@ -143,7 +144,10 @@ def test_waiting_review_starts_now(desk: Desk) -> None:
 
 
 def test_a_used_up_budget(desk: Desk) -> None:
-    """A review can cost more than its estimate. Then nothing starts until the next month."""
+    """A review can cost more than its estimate. Then nothing starts until the next month.
+
+    @relation(REV-100, scope=function)
+    """
     desk.push(1, {"c.py": "c = 1\n"})
     desk.tokens.change(desk.token, "robot", replace(desk.token.rights, budget=0.01))
     _, _, job = desk.ask("POST", "repositories/a/b/pulls/1/reviews")
@@ -164,6 +168,7 @@ def test_a_used_up_budget(desk: Desk) -> None:
 
 
 def test_a_token_that_ends_before_the_review_starts(desk: Desk) -> None:
+    """@relation(REV-132, scope=function)"""
     desk.push(1, {"c.py": "c = 1\n"})
     _, _, job = desk.ask("POST", "repositories/a/b/pulls/1/reviews")
     desk.tokens.revoke(desk.token)
@@ -173,6 +178,7 @@ def test_a_token_that_ends_before_the_review_starts(desk: Desk) -> None:
 
 
 def test_whole_repository(desk: Desk) -> None:
+    """@relation(REV-099, scope=function)"""
     state, answer, job = desk.ask("POST", "repositories/a/b/full-reviews")
     assert state == "done" and "It has not started." in answer
     offer = next(one for one in desk.send("GET", "repositories")[1] if one["name"] == "a/b")["full_review"]  # type: ignore[index]
@@ -196,6 +202,7 @@ def test_whole_repository(desk: Desk) -> None:
 
 
 def test_whole_repository_above_the_budget(desk: Desk) -> None:
+    """@relation(REV-100, scope=function)"""
     desk.tokens.change(desk.token, "robot", replace(desk.token.rights, budget=0.01))
     _, _, job = desk.ask("POST", "repositories/a/b/full-reviews")
     assert "left in the budget" in desk.ask("POST", f"reviews/{job}/start", max_dollars=9)[1]
@@ -203,7 +210,7 @@ def test_whole_repository_above_the_budget(desk: Desk) -> None:
 
 
 def test_budget_ends_between_two_parts(desk: Desk) -> None:
-    """What is finished stays."""
+    """What is finished stays. @relation(REV-100, scope=function)"""
     _, _, job = desk.ask("POST", "repositories/a/b/full-reviews")
     assert desk.ask("POST", f"reviews/{job}/start", max_dollars=9)[0] == "done"
     desk.answers = [NOTHING] * 3
@@ -215,7 +222,7 @@ def test_budget_ends_between_two_parts(desk: Desk) -> None:
 
 
 def test_budget_is_only_enough_for_one_part_in_batches(desk: Desk) -> None:
-    """A part costs about 0.26 $ in batches, and 0.53 $ without them."""
+    """A part costs about 0.26 $ in batches, and 0.53 $ without them. @relation(REV-100, scope=function)"""
     _, _, job = desk.ask("POST", "repositories/a/b/full-reviews")
     until = datetime.fromtimestamp(desk.now + 7200, UTC).isoformat()
     assert desk.ask("POST", f"reviews/{job}/start", max_dollars=9, batch=True, finish_by=until)[0] == "done"
@@ -235,6 +242,7 @@ def test_budget_is_only_enough_for_one_part_in_batches(desk: Desk) -> None:
 
 @pytest.mark.parametrize("rights", [{"api": READ, "mcp": WRITE}, {"repositories": ("x/y",)}])
 def test_rights_that_are_taken_away_after_the_order(desk: Desk, rights: dict[str, Any]) -> None:
+    """@relation(REV-132, scope=function)"""
     _, _, whole_job = desk.ask("POST", "repositories/a/b/full-reviews")
     assert desk.ask("POST", f"reviews/{whole_job}/start", max_dollars=9)[0] == "done"
     desk.push(1, {"c.py": "c = 1\n"})
@@ -248,6 +256,7 @@ def test_rights_that_are_taken_away_after_the_order(desk: Desk, rights: dict[str
 
 @pytest.mark.parametrize("orders", [1, 2])
 def test_refused_order_brings_the_automatic_review_back(desk: Desk, orders: int) -> None:
+    """@relation(REV-100, scope=function)"""
     desk.push(1, {"c.py": "c = 1\n"})
     desk.service.poll()
     automatic = desk.store.jobs()[0].id
@@ -268,6 +277,7 @@ def test_refused_order_brings_the_automatic_review_back(desk: Desk, orders: int)
 
 
 def test_estimate_as_it_was_shown_is_enough(desk: Desk) -> None:
+    """@relation(REV-099, scope=function)"""
     _, answer, job = desk.ask("POST", "repositories/a/b/full-reviews")
     shown = float(re.findall(r"cost ([0-9.]+) \$", answer)[0])
     desk.store._db.execute("UPDATE jobs SET estimate = ? WHERE id = ?", (shown + 0.004, job))
@@ -276,6 +286,7 @@ def test_estimate_as_it_was_shown_is_enough(desk: Desk) -> None:
 
 
 def test_budget_must_be_enough_to_take_a_review_out_of_its_batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-100, scope=function)"""
     monkeypatch.setattr(api, "PATIENCE", 0)
     desk = Desk(tmp_path, OUTSIDE)
     desk.push(1, {"b.py": "a = 1\n"}, author=9)
@@ -293,6 +304,7 @@ def test_budget_must_be_enough_to_take_a_review_out_of_its_batch(tmp_path: Path,
 
 
 def test_stop(desk: Desk) -> None:
+    """@relation(REV-099, scope=function)"""
     _, _, job = desk.ask("POST", "repositories/a/b/full-reviews")
     assert desk.ask("POST", f"reviews/{job}/stop")[0] == "done"
     assert desk.job().state == "skipped"
@@ -315,6 +327,7 @@ COSTS = {0: False, 1: True, 2: True, 3: False, 4: False, 5: True, 6: False, 7: T
 
 
 def test_rights(desk: Desk) -> None:
+    """@relation(REV-099, REV-100, scope=function)"""
     desk.ask("POST", "repositories/a/b/full-reviews")  # job 1
     only_reads, no_budget = desk.new_token(5, READ, WRITE)[1], desk.new_token(0)[1]
     elsewhere, old = desk.new_token(5, repositories=("x/y",))[1], desk.new_token(5, days=0)[1]
@@ -326,7 +339,10 @@ def test_rights(desk: Desk) -> None:
 
 
 def test_the_service_checks_everything_again(desk: Desk) -> None:
-    """Whoever takes over the container of the API can write there whatever they want."""
+    """Whoever takes over the container of the API can write there whatever they want.
+
+    @relation(REV-132, scope=function)
+    """
     desk.ask("POST", "repositories/a/b/full-reviews")  # job 1
     tokens = (desk.new_token(5, READ, NONE)[0].id, desk.new_token(0, READ, WRITE)[0].id, desk.new_token(5, days=0)[0].id,
               desk.new_token(5, repositories=("x/y",))[0].id, "0" * 16, "../control/x")
@@ -345,6 +361,7 @@ def test_the_service_checks_everything_again(desk: Desk) -> None:
 
 
 def test_broken_files_are_no_actions(desk: Desk) -> None:
+    """@relation(REV-132, scope=function)"""
     folder, good = desk.settings.actions, Action(actions.Name.PAUSE, desk.token.id, actions.API, "a/b")
     for number, text in enumerate(("", "[]", "{}", json.dumps(vars(good)), json.dumps(vars(good) | {"id": f"{4:032x}", "name": "rm"}),
                                    json.dumps(vars(good) | {"id": f"{5:032x}", "deep": "no"}),
@@ -357,6 +374,7 @@ def test_broken_files_are_no_actions(desk: Desk) -> None:
 
 
 def test_an_action_is_never_carried_out_twice(desk: Desk) -> None:
+    """@relation(REV-132, scope=function)"""
     action = Action(actions.Name.PAUSE, desk.token.id, actions.API, "a/b")
     desk.store.begin_action(action.id, action.token, action.way, desk.now)  # and then the service ended
     desk.given.give(action)
@@ -368,6 +386,7 @@ def test_an_action_is_never_carried_out_twice(desk: Desk) -> None:
 
 
 def test_errors(desk: Desk, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-132, scope=function)"""
     def fail(error: Exception) -> Any:
         def pull(*_: Any) -> Any:
             raise error
@@ -388,6 +407,7 @@ def test_errors(desk: Desk, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogC
 
 @pytest.mark.parametrize("body", [{"max_dollars": -1}, {"max_dollars": "nan"}, {"start_at": "2027-01-01T04:00:00"}, {"force": True}])
 def test_bodies_that_are_refused(desk: Desk, body: dict[str, Any]) -> None:
+    """@relation(REV-099, scope=function)"""
     desk.ask("POST", "repositories/a/b/full-reviews")
     assert desk.send("POST", "reviews/1/start", **body)[0] == 422
 
@@ -396,6 +416,7 @@ def test_bodies_that_are_refused(desk: Desk, body: dict[str, Any]) -> None:
 
 
 def test_tools_and_waiting_for_the_service(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-099, REV-100, scope=function)"""
     monkeypatch.setattr(api, "PATIENCE", 20)
     monkeypatch.setattr(api, "LOOK", 0.02)
     secret = desk.new_token(0, NONE, WRITE)[1]

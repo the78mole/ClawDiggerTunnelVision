@@ -1,7 +1,4 @@
-"""Webhooks: what the receiver accepts, and when the service looks at GitHub.
-
-@relation(REV-002, REV-019, REV-022, REV-123, scope=file)
-"""
+"""Webhooks: what the receiver accepts, and when the service looks at GitHub."""
 
 from __future__ import annotations
 
@@ -68,12 +65,14 @@ def receiver(tmp_path: Path) -> Iterator[Receiver]:
 
 
 def test_signature_of_the_documentation() -> None:
+    """@relation(REV-019, scope=function)"""
     signature = "sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17"
     assert webhook.is_signed(b"It's a Secret to Everybody", b"Hello, World!", signature)
     assert not webhook.is_signed(b"It's a Secret to Everybody", b"Hello, World?", signature)
 
 
 def test_signed_webhook_names_its_repository(receiver: Receiver) -> None:
+    """@relation(REV-002, REV-123, scope=function)"""
     assert receiver.send(event(name="A/b")) == 202  # GitHub may write the name in another way than the settings
     assert receiver.send(event(name="A/b")) == 202
     assert receiver.named() == ["a/B"]
@@ -81,6 +80,7 @@ def test_signed_webhook_names_its_repository(receiver: Receiver) -> None:
 
 
 def test_unsigned_requests_have_no_effect(receiver: Receiver) -> None:
+    """@relation(REV-019, scope=function)"""
     assert receiver.send(event(), secret="x" * 32) == 401
     assert receiver.send(event(), X_Hub_Signature_256="") == 401
     assert receiver.send(event(), X_Hub_Signature_256="sha256=ü") == 401
@@ -111,6 +111,7 @@ def test_unsigned_requests_have_no_effect(receiver: Receiver) -> None:
     ("pull_request", b"[" * 200_000, False),
 ])
 def test_only_what_matters_starts_a_look(receiver: Receiver, name: str, data: Any, looks: bool) -> None:
+    """@relation(REV-002, scope=function)"""
     assert receiver.send(data, name) == (202 if looks else 200)
     assert receiver.named() == (["a/B"] if looks else [])
 
@@ -122,12 +123,14 @@ def test_other_repositories_are_left_to_the_service(receiver: Receiver) -> None:
 
 
 def test_github_hears_that_nothing_was_noted(receiver: Receiver) -> None:
+    """@relation(REV-123, scope=function)"""
     receiver.folder.rmdir()
     assert receiver.send(event()) == 500
     receiver.folder.mkdir()
 
 
 def test_short_secret_is_refused(receiver: Receiver) -> None:
+    """@relation(REV-019, scope=function)"""
     with pytest.raises(SettingsError, match="32 characters"):
         webhook.server(receiver.settings, "", ("127.0.0.1", 0))
 
@@ -163,6 +166,7 @@ def woken(tmp_path: Path) -> Woken:
 
 
 def test_webhook_starts_a_look_at_once(woken: Woken) -> None:
+    """@relation(REV-002, scope=function)"""
     woken.push(1, {"b.py": "a = 1\n"})
     woken.service.wake()
     assert woken.states() == []
@@ -176,6 +180,7 @@ def test_webhook_starts_a_look_at_once(woken: Woken) -> None:
 
 
 def test_service_looks_less_often_only_while_webhooks_arrive(woken: Woken) -> None:
+    """@relation(REV-123, scope=function)"""
     assert woken.minutes(20) == 20
     woken.mailbox.name("a/b")
     woken.service.wake()
@@ -187,6 +192,7 @@ def test_service_looks_less_often_only_while_webhooks_arrive(woken: Woken) -> No
 
 
 def test_what_no_webhook_tells_keeps_the_usual_pace(woken: Woken) -> None:
+    """@relation(REV-123, scope=function)"""
     woken.mailbox.name("a/b")
     woken.service.wake()
     woken.minutes(1)
@@ -211,6 +217,7 @@ def test_what_no_webhook_tells_keeps_the_usual_pace(woken: Woken) -> None:
 
 
 def test_failed_look_is_repeated_soon(woken: Woken) -> None:
+    """@relation(REV-123, scope=function)"""
     woken.mailbox.name("a/b")
     woken.service.wake()
     woken.minutes(1)
@@ -227,7 +234,10 @@ def test_failed_look_is_repeated_soon(woken: Woken) -> None:
 
 
 def test_failure_between_two_looks(woken: Woken, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Between them only the checks follow. A failure there also brings back the usual pace for one look."""
+    """Between them only the checks follow. A failure there also brings back the usual pace for one look.
+
+    @relation(REV-123, scope=function)
+    """
     woken.mailbox.name("a/b")
     woken.service.wake()
     woken.minutes(1)
@@ -244,6 +254,7 @@ def test_failure_between_two_looks(woken: Woken, monkeypatch: pytest.MonkeyPatch
 
 
 def test_unexpected_failure_after_a_webhook(woken: Woken, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-123, scope=function)"""
     woken.mailbox.name("a/b")
     woken.service.wake()
     woken.minutes(1)
@@ -260,6 +271,7 @@ def test_unexpected_failure_after_a_webhook(woken: Woken, monkeypatch: pytest.Mo
 
 
 def test_only_a_few_bodies_at_once(receiver: Receiver, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-123, scope=function)"""
     monkeypatch.setattr(webhook, "_PATIENCE", 0.2)
     slow = []
     for _ in range(webhook._PARALLEL):
@@ -274,6 +286,7 @@ def test_only_a_few_bodies_at_once(receiver: Receiver, monkeypatch: pytest.Monke
 
 
 def test_review_after_a_webhook(woken: Woken) -> None:
+    """@relation(REV-002, REV-022, scope=function)"""
     woken.push(1, {"b.py": "a = 1\n"})
     woken.mailbox.name("a/b")
     woken.service.wake()
@@ -288,6 +301,7 @@ def test_review_after_a_webhook(woken: Woken) -> None:
 
 def test_note_that_stays_does_not_start_looks(woken: Woken, monkeypatch: pytest.MonkeyPatch,
                                               caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-123, scope=function)"""
     def refuse(*_args: object, **_more: object) -> None:
         raise PermissionError("read-only")
 
@@ -300,6 +314,7 @@ def test_note_that_stays_does_not_start_looks(woken: Woken, monkeypatch: pytest.
 
 
 def test_compose_gives_the_receiver_only_its_secret() -> None:
+    """@relation(REV-019, REV-123, scope=function)"""
     compose = yaml.safe_load((DEPLOY / "compose.yml").read_text(encoding="utf-8"))
     receiver = compose["services"]["webhook"]
     assert receiver["profiles"] == ["webhook"]
@@ -313,6 +328,7 @@ def test_compose_gives_the_receiver_only_its_secret() -> None:
 
 
 def test_template_for_the_proxy_fits_to_the_receiver() -> None:
+    """@relation(REV-123, scope=function)"""
     text = (DEPLOY / "nginx-proxy-manager.conf").read_text(encoding="utf-8")
     assert f"location = {webhook.PATH} {{" in text
     assert f"client_max_body_size {webhook.MAX_BODY // 1024 ** 2}m;" in text

@@ -1,7 +1,4 @@
-"""Review of a whole repository, from the order on the web page to the result.
-
-@relation(REV-052, REV-120, scope=file)
-"""
+"""Review of a whole repository, from the order on the web page to the result."""
 
 from __future__ import annotations
 
@@ -83,6 +80,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Whole:
 
 
 def test_parts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-120, scope=function)"""
     git(tmp_path, "init", "-q")
     (tmp_path / "bin").write_bytes(b"\0\1")
     head = commit(tmp_path, {"a.py": "1\n" * 5, "b/c ü.py": "1\n2", "b/d.py": "1\n", "big.txt": "x" * 500, "e.svg": "x\n",
@@ -129,6 +127,7 @@ def test_parts_use_the_additional_rules(tmp_path: Path) -> None:
 
 
 def test_nothing_starts_before_the_estimate_is_confirmed(world: Whole) -> None:
+    """@relation(REV-052, scope=function)"""
     world.order("standard")
     job = world.job()
     assert (job.state, job.head, job.estimate > 1.0) == ("offered", git(world.origin, "rev-parse", "main"), True)
@@ -144,6 +143,7 @@ def test_nothing_starts_before_the_estimate_is_confirmed(world: Whole) -> None:
 
 
 def test_whole_repository_is_reviewed_in_parts(world: Whole) -> None:
+    """@relation(REV-052, REV-120, scope=function)"""
     world.order("deep")
     world.order(f"start {world.job().id}")
     world.answers = [{"findings": [finding(path="a.py")]}, NONE, NONE, KEEP,
@@ -372,6 +372,7 @@ def test_draft_that_fails_for_now_holds_back_the_issue(world: Whole) -> None:
 
 
 def test_only_repositories_in_publish_get_an_issue(world: Whole) -> None:
+    """@relation(REV-053, scope=function)"""
     object.__setattr__(world.settings, "publish", ())
     review_all(world)
     assert (world.job().state, world.issues) == ("done", [])
@@ -389,6 +390,7 @@ def test_what_is_confidential(more: dict[str, Any], secret: bool) -> None:
 
 
 def test_issue_has_a_limit(world: Whole) -> None:
+    """@relation(REV-053, scope=function)"""
     review_all(world)
     many = [finding(path=f"a{number}.py", text="<" * 3000) | {"kind": "defect", "analyser": "", "search": 1}
             for number in range(20)]
@@ -401,6 +403,7 @@ def test_issue_has_a_limit(world: Whole) -> None:
 
 
 def test_pull_requests_come_first(world: Whole) -> None:
+    """@relation(REV-120, scope=function)"""
     world.order("standard")
     world.order(f"start {world.job().id}")
     world.push(1, {"d.py": "d = 1\n"})
@@ -412,6 +415,7 @@ def test_pull_requests_come_first(world: Whole) -> None:
 
 
 def test_stop_keeps_what_is_finished(world: Whole) -> None:
+    """@relation(REV-120, scope=function)"""
     world.order("standard")
     world.order(f"start {world.job().id}")
     world.answers = [NONE, NONE, NONE]
@@ -428,6 +432,7 @@ def test_stop_keeps_what_is_finished(world: Whole) -> None:
 
 
 def test_stop_still_finishes_a_part_that_waits_for_its_next_attempt(world: Whole) -> None:
+    """@relation(REV-120, scope=function)"""
     world.order("standard")
     world.order(f"start {world.job().id}")
     world.answers = [NONE, ProviderError("down", Usage())]
@@ -443,6 +448,7 @@ def test_stop_still_finishes_a_part_that_waits_for_its_next_attempt(world: Whole
 
 
 def test_stop_during_the_first_call_of_a_part_still_finishes_it(world: Whole) -> None:
+    """@relation(REV-120, scope=function)"""
     world.order("standard")
     world.order(f"start {world.job().id}")
     world.store.next_job(world.now)
@@ -494,7 +500,7 @@ def test_counter_check_can_add_the_mark_for_a_hole(world: Whole) -> None:
 
 
 def test_orders_wait_if_they_cannot_be_removed(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Otherwise every look would make a new estimate."""
+    """Otherwise every look would make a new estimate. @relation(REV-052, scope=function)"""
     monkeypatch.setattr(Control, "possible", False)
     world.control.give_order("a/b", "standard")
     for _ in range(3):
@@ -503,6 +509,7 @@ def test_orders_wait_if_they_cannot_be_removed(world: Whole, monkeypatch: pytest
 
 
 def test_only_other_parts_can_repeat_a_finding(tmp_path: Path) -> None:
+    """@relation(REV-120, scope=function)"""
     git(tmp_path, "init", "-q")
     head = commit(tmp_path, {"a.py": "a = 1\n"})
     shown = whole.snapshot(tmp_path, head, ReviewSettings())
@@ -517,6 +524,7 @@ def test_only_other_parts_can_repeat_a_finding(tmp_path: Path) -> None:
 
 
 def test_failure_in_a_part_keeps_the_others(world: Whole) -> None:
+    """@relation(REV-120, scope=function)"""
     world.order("standard")
     world.order(f"start {world.job().id}")
     world.answers = [NONE, NONE, NONE, NONE, *[ProviderError("down", Usage()) for _ in range(5)]]
@@ -529,6 +537,7 @@ def test_failure_in_a_part_keeps_the_others(world: Whole) -> None:
 
 
 def test_limits_hold_between_parts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-120, scope=function)"""
     monkeypatch.setattr(whole, "PART_LINES", 2)
     world = Whole(tmp_path, "limits: {five_hours: 1}\n")
     commit(world.origin, {"b.py": "b = 1\nbb = 2\n"})
@@ -550,6 +559,7 @@ def test_limits_hold_between_parts(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 
 
 def test_order_that_fails_is_shown(world: Whole, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-052, scope=function)"""
     def fail(_repository: str) -> str:
         raise PlatformError("no access", 404)
 
@@ -559,6 +569,7 @@ def test_order_that_fails_is_shown(world: Whole, monkeypatch: pytest.MonkeyPatch
 
 
 def test_requirements_are_checked_once(tmp_path: Path) -> None:
+    """@relation(REV-120, scope=function)"""
     git(tmp_path, "init", "-q")
     text = "[DOCUMENT]\nTITLE: T\n\n" + "".join(
         f"[REQUIREMENT]\nUID: R-{n}\nSTATEMENT: x\nRELATIONS:\n- TYPE: Parent\n  VALUE: X-{n}\n\n" for n in (1, 2))
@@ -582,6 +593,7 @@ def test_requirements_are_checked_once(tmp_path: Path) -> None:
 
 
 def test_empty_tree_is_the_one_of_git(tmp_path: Path) -> None:
+    """@relation(REV-052, scope=function)"""
     git(tmp_path, "init", "-q")
     head = commit(tmp_path, {"a": "1\n"})
     assert git(tmp_path, "mktree", "--missing") == Snapshot.whole(tmp_path, head).base

@@ -3,8 +3,6 @@
 The model has read text of strangers, so its answers may contain what a stranger
 wants to see here. ``safe`` takes away what has an effect on GitHub: mentions,
 links, images and HTML.
-
-@relation(REV-006, REV-007, REV-014, scope=file)
 """
 
 from __future__ import annotations
@@ -117,7 +115,7 @@ def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, t: Tex
     Findings that a person has closed do not count. ``found`` tells which ones.
     ``overruled`` is a second settings file, which has no effect.
 
-    @relation(REV-106, scope=function)
+    @relation(REV-006, REV-106, scope=function)
     """
     findings = review["findings"] if found is None else [entry.found for entry in found if entry.pending]
     # The result and the cost always have their place. The rest gets what they leave.
@@ -165,6 +163,7 @@ def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, t: Tex
 
 
 def _footer(review: Mapping[str, Any], described: Mapping[str, Any] | None, t: Texts) -> list[str]:
+    """@relation(REV-014, scope=function)"""
     usage = Counter(review["usage"])
     if described:
         usage.update(described.get("usage", {}))
@@ -302,6 +301,8 @@ def new_remarks(data: Mapping[str, Any], job: int, visible: Mapping[str, set[int
     """Comments for the new findings on ``visible`` lines, which are those that GitHub shows in the change.
 
     Without what stands there already as a comment on the file, if the review after it could not be written.
+
+    @relation(REV-007, scope=function)
     """
     there = {entry.mark for entry in shown if entry.remark}
     return [Remark(found["path"], found["line"], remark(Entry(found, "new", mark=_finding_mark(found, job, number)), t))

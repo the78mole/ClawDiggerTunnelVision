@@ -7,7 +7,7 @@ error. Nothing here runs or loads anything from the repository.
 Only what the pull request causes is reported: the same checks run before and
 after the change, and what was wrong before is left out.
 
-@relation(REV-039, REV-116, scope=file)
+@relation(REV-039, scope=file)
 """
 
 from __future__ import annotations
@@ -362,7 +362,10 @@ class Tree:
 
 
 def _needs_parent(node: Node, before: Tree, patterns: tuple[str, ...] | None) -> bool:
-    """Decided by the settings. Without them, by the other requirements of the document before the change."""
+    """Decided by the settings. Without them, by the other requirements of the document before the change.
+
+    @relation(REV-116, scope=function)
+    """
     if patterns is not None:
         return any(fnmatchcase(node.uid, pattern) for pattern in patterns)
     others = [other for other in before.documents.get(node.path, ())

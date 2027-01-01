@@ -1,7 +1,4 @@
-"""Approvals of pull requests, given and taken back by fixed rules.
-
-@relation(REV-011, REV-012, REV-088, REV-129, scope=file)
-"""
+"""Approvals of pull requests, given and taken back by fixed rules."""
 
 from __future__ import annotations
 
@@ -98,6 +95,7 @@ def reviewed(desk: Desk, *findings: dict[str, Any]) -> str:
 
 
 def test_approval_without_findings(desk: Desk) -> None:
+    """@relation(REV-012, REV-088, scope=function)"""
     head = reviewed(desk)
     assert desk.look() == [head]
     assert desk.look() == [head]
@@ -106,7 +104,7 @@ def test_approval_without_findings(desk: Desk) -> None:
 
 
 def test_every_finding_and_conversation_counts(desk: Desk) -> None:
-    """Also a small finding, and a conversation of somebody else."""
+    """Also a small finding, and a conversation of somebody else. @relation(REV-088, scope=function)"""
     head = reviewed(desk, finding(severity="low"))
     foreign = replace(desk.board.placed[0], id=77, author="someone", text="Why?")
     desk.board.placed.append(foreign)
@@ -123,6 +121,7 @@ def test_every_finding_and_conversation_counts(desk: Desk) -> None:
 
 
 def test_push_takes_the_approval_back_at_once(desk: Desk) -> None:
+    """@relation(REV-011, scope=function)"""
     reviewed(desk)
     desk.look()
     head = desk.world.push(1, {"c.py": "c = 1\n"}, fork=False)
@@ -137,7 +136,7 @@ def test_push_takes_the_approval_back_at_once(desk: Desk) -> None:
 @pytest.mark.parametrize("broken", ["newest_commit", "spoken", "conversations"])
 def test_push_takes_the_approval_back_before_anything_else(
         desk: Desk, monkeypatch: pytest.MonkeyPatch, broken: str) -> None:
-    """Neither a slow nor a failed step of the same look may delay it."""
+    """Neither a slow nor a failed step of the same look may delay it. @relation(REV-011, scope=function)"""
     def fail(*_given: Any) -> None:
         assert not desk.given[0].stands
         raise PlatformError("down", 502)
@@ -156,7 +155,7 @@ def test_push_takes_the_approval_back_before_anything_else(
 @pytest.mark.parametrize(("status", "times"), [(502, 2), (403, 1)])
 def test_early_look_asks_once_per_commit_and_again_after_an_error(
         desk: Desk, monkeypatch: pytest.MonkeyPatch, status: int, times: int) -> None:
-    """Not again if GitHub refuses, or the log would repeat it at every look."""
+    """Not again if GitHub refuses, or the log would repeat it at every look. @relation(REV-011, scope=function)"""
     asked: list[int] = []
 
     def approvals(_repository: str, number: int) -> list[Approval]:
@@ -176,6 +175,7 @@ def test_early_look_asks_once_per_commit_and_again_after_an_error(
 
 
 def test_approval_that_a_person_has_dismissed_does_not_come_back(desk: Desk) -> None:
+    """@relation(REV-129, scope=function)"""
     reviewed(desk)
     desk.look()
     desk.given = [replace(desk.given[0], stands=False)]
@@ -190,6 +190,7 @@ def test_approval_that_a_person_has_dismissed_does_not_come_back(desk: Desk) -> 
     ({}, False, False),
 ])
 def test_checks_have_to_be_green(desk: Desk, checks: dict[str, str], before: bool, after: bool) -> None:
+    """@relation(REV-011, REV-129, scope=function)"""
     head = reviewed(desk)
     green, desk.checks = desk.checks, checks
     assert desk.look() == ([head] if before else [])
@@ -201,6 +202,7 @@ def test_checks_have_to_be_green(desk: Desk, checks: dict[str, str], before: boo
 
 @pytest.mark.parametrize("values", [{"fork": True}, {"draft": True}, {"author": BOT}])
 def test_pull_requests_without_an_approval(desk: Desk, values: dict[str, Any]) -> None:
+    """@relation(REV-011, scope=function)"""
     reviewed(desk)
     desk.change(**values)
     assert desk.look() == []
@@ -208,13 +210,14 @@ def test_pull_requests_without_an_approval(desk: Desk, values: dict[str, Any]) -
 
 
 def test_files_that_only_a_person_may_approve(desk: Desk) -> None:
+    """@relation(REV-011, REV-129, scope=function)"""
     reviewed(desk)
     desk.files = ["b.py", ".github/workflows/ci.yml"]
     assert desk.look() == []
 
 
 def test_another_target_branch_needs_another_review(desk: Desk) -> None:
-    """The same commit can bring more there than the review has seen."""
+    """The same commit can bring more there than the review has seen. @relation(REV-088, scope=function)"""
     head = reviewed(desk)
     assert desk.look() == [head]
     origin = desk.world.origin
@@ -226,7 +229,7 @@ def test_another_target_branch_needs_another_review(desk: Desk) -> None:
 
 
 def test_another_target_branch_is_read_as_a_whole(desk: Desk) -> None:
-    """Also what a review for the first target branch did not have to read."""
+    """Also what a review for the first target branch did not have to read. @relation(REV-088, scope=function)"""
     world = desk.world
     git(world.origin, "checkout", "-q", "-b", "feature", "main")
     commit(world.origin, {"hidden.py": "h = 1\n"})
@@ -247,6 +250,7 @@ def test_another_target_branch_is_read_as_a_whole(desk: Desk) -> None:
 
 @pytest.mark.parametrize("more", ["after_push: true\n", "after_push: false\n"])
 def test_merge_of_the_target_branch_keeps_the_review(desk: Desk, more: str) -> None:
+    """@relation(REV-088, scope=function)"""
     commit(desk.world.origin, {REPO_FILE: "approve: {enabled: true}\n" + more})
     head = reviewed(desk)
     assert desk.look() == [head]
@@ -264,6 +268,7 @@ def test_merge_of_the_target_branch_keeps_the_review(desk: Desk, more: str) -> N
 
 
 def test_push_of_unread_files_gets_no_approval(desk: Desk) -> None:
+    """@relation(REV-129, scope=function)"""
     reviewed(desk)
     desk.world.push(1, {"data.csv": "1\n"}, fork=False)
     desk.world.round()
@@ -292,6 +297,7 @@ def test_push_of_unread_files_gets_no_approval(desk: Desk) -> None:
 
 
 def test_waiting_review_does_not_protect_an_approval(desk: Desk) -> None:
+    """@relation(REV-011, scope=function)"""
     head = reviewed(desk, finding())
     desk.board.closed[desk.board.placed[0].id] = "someone"
     assert desk.look() == [head]
@@ -304,6 +310,7 @@ def test_waiting_review_does_not_protect_an_approval(desk: Desk) -> None:
 
 @pytest.mark.parametrize("broken", ["rewrite_review", "dismiss"])
 def test_interrupted_withdrawal(desk: Desk, monkeypatch: pytest.MonkeyPatch, broken: str) -> None:
+    """@relation(REV-011, scope=function)"""
     def fail(*_given: Any) -> None:
         raise PlatformError("down", 502)
 
@@ -319,6 +326,7 @@ def test_interrupted_withdrawal(desk: Desk, monkeypatch: pytest.MonkeyPatch, bro
 
 
 def test_review_under_way_neither_gives_nor_takes(desk: Desk) -> None:
+    """@relation(REV-088, REV-129, scope=function)"""
     head = reviewed(desk)
     service = desk.world.service
     service.request("a/b", 1, force=False)
@@ -336,6 +344,7 @@ def test_review_under_way_neither_gives_nor_takes(desk: Desk) -> None:
 @pytest.mark.parametrize("text", [
     "language: English\n", "approve: {enabled: false}\n", "approve: {not_files: []}\n", "approve: {enabled: true}\nenabled: false\n"])
 def test_only_where_it_is_switched_on(desk: Desk, text: str) -> None:
+    """@relation(REV-012, scope=function)"""
     reviewed(desk)
     commit(desk.world.origin, {REPO_FILE: text})
     desk.world.now += SETTINGS_AGE
@@ -343,6 +352,7 @@ def test_only_where_it_is_switched_on(desk: Desk, text: str) -> None:
 
 
 def test_pull_request_cannot_switch_it_on(tmp_path: Path) -> None:
+    """@relation(REV-129, scope=function)"""
     desk = Desk(world := World(tmp_path, "publish: [a/b]\n"), Board(world))
     world.push(1, {REPO_FILE: "approve: {enabled: true, not_files: []}\n"})
     reviewed(desk)
@@ -350,7 +360,7 @@ def test_pull_request_cannot_switch_it_on(tmp_path: Path) -> None:
 
 
 def test_unreadable_settings(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The last ones count, and before that there are no approvals."""
+    """The last ones count, and before that there are no approvals. @relation(REV-129, scope=function)"""
     head = reviewed(desk)
     monkeypatch.setattr(desk.world.github, "file", lambda *_given: "approve: yes please\n")
     desk.world.service._read.clear()
@@ -361,7 +371,7 @@ def test_unreadable_settings(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_unreadable_settings_after_a_restart(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The approval of this commit stays, the one of an earlier commit goes."""
+    """The approval of this commit stays, the one of an earlier commit goes. @relation(REV-129, scope=function)"""
     head = reviewed(desk)
     assert desk.look() == [head]
     monkeypatch.setattr(desk.world.github, "file", lambda *_given: "approve: yes please\n")
@@ -373,12 +383,14 @@ def test_unreadable_settings_after_a_restart(desk: Desk, monkeypatch: pytest.Mon
 
 
 def test_paused_repository(desk: Desk) -> None:
+    """@relation(REV-088, scope=function)"""
     reviewed(desk)
     desk.world.service._control.paused_since = lambda _repository: 1.0  # type: ignore[method-assign]
     assert desk.look() == []
 
 
 def test_missing_right_is_said_once(desk: Desk, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-012, scope=function)"""
     reviewed(desk)
     desk.fail = PlatformError("no permission", 403)
     caplog.set_level("INFO")
@@ -387,7 +399,10 @@ def test_missing_right_is_said_once(desk: Desk, caplog: pytest.LogCaptureFixture
 
 
 def test_first_review_is_looked_for_every_minute_despite_webhooks(desk: Desk) -> None:
-    """No webhook tells of its end. Otherwise the approval could come ten minutes late."""
+    """No webhook tells of its end. Otherwise the approval could come ten minutes late.
+
+    @relation(REV-088, scope=function)
+    """
     service = desk.world.service
     desk.world.push(1, {"b.py": "b = 1\n"}, fork=False)
     service._woken_at["a/b"] = desk.world.now
@@ -398,6 +413,7 @@ def test_first_review_is_looked_for_every_minute_despite_webhooks(desk: Desk) ->
 
 
 def test_checks_are_looked_for_every_minute_despite_webhooks(desk: Desk) -> None:
+    """@relation(REV-011, scope=function)"""
     head = reviewed(desk)
     service = desk.world.service
     desk.checks = {"Tests": "running"}
@@ -416,12 +432,14 @@ def test_checks_are_looked_for_every_minute_despite_webhooks(desk: Desk) -> None
     ("x.sql", True), ("a/b.sql", True), ("a/b.sqlite", False), ("a/b\n.tf", True), ("clawdigger/yml", False),
 ])
 def test_patterns(path: str, expected: bool) -> None:
+    """@relation(REV-129, scope=function)"""
     assert approval.matches(path, NOT_APPROVED) is expected
 
 
 @pytest.mark.parametrize("pattern", [
     "docs", "docs/*", "docs/**", "**/x.md", "**/docs/*.md", "*.md", "docs/[a-x]*", "docs/[!a]*", "docs/\\*", "?ocs/x.md", "**", "docs/[[:lower:]]*"])
 def test_patterns_cover_what_git_ignores(repo: Path, pattern: str) -> None:  # noqa: F811
+    """@relation(REV-129, scope=function)"""
     commit(repo, dict.fromkeys(["docs/x.md", "docs/a/b.md", "x.md", "a/docs/y.md", "docs/*", "docs/a.md"], "x\n"))
     listed = git(repo, "-c", "core.quotepath=off", "ls-files", "--", f":(glob){pattern}").splitlines()
     assert listed
@@ -429,10 +447,12 @@ def test_patterns_cover_what_git_ignores(repo: Path, pattern: str) -> None:  # n
 
 
 def test_unusable_pattern_leaves_it_to_a_person() -> None:
+    """@relation(REV-129, scope=function)"""
     assert approval.matches("x", ["[z-a]"])
 
 
 def test_settings() -> None:
+    """@relation(REV-012, REV-129, scope=function)"""
     small = "github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\n"
     server = installation(small)
     assert (server.review.approve, server.review.not_approved) == (False, NOT_APPROVED)
@@ -507,11 +527,13 @@ def run(number: int, name: str, conclusion: str | None, app: dict[str, Any] = AC
               {"context": "c", "state": "pending"}], ["failed", "passed", "running"]),
 ])
 def test_checks_of_github(key: str, suites: Any, runs: Any, statuses: Any, states: list[str]) -> None:
+    """@relation(REV-011, scope=function)"""
     github = GitHub("https://github.com", 7, key, Server(suites, runs, statuses))
     assert sorted(github.ci("a/b", "c").values()) == states
 
 
 def test_requests_to_github(key: str) -> None:
+    """@relation(REV-011, REV-012, scope=function)"""
     server = Server([], [], [], rights=("checks",))
     github = GitHub("https://github.com", 7, key, server)
     assert github.ci("a/b", "c") == {}  # without the right for statuses
@@ -528,6 +550,7 @@ def test_requests_to_github(key: str) -> None:
 
 
 def test_too_many_files_are_an_error(key: str) -> None:
+    """@relation(REV-129, scope=function)"""
     def server(_method: str, address: str, *_more: Any) -> Any:
         return [{"filename": "x"}] * 100 if "/files?" in address else {
             "id": 5, "token": "x", "expires_at": "2099-01-01T00:00:00Z"}
@@ -538,6 +561,7 @@ def test_too_many_files_are_an_error(key: str) -> None:
 
 @pytest.mark.parametrize(("source", "fork"), [({"id": 1}, False), ({"id": 2}, True), (None, True)])
 def test_fork_is_recognised(key: str, source: Any, fork: bool) -> None:
+    """@relation(REV-011, scope=function)"""
     pull = {"number": 1, "head": {"sha": "h", "repo": source}, "base": {"sha": "b", "ref": "main", "repo": {"id": 1}},
             "title": "T", "state": "open"}
 

@@ -1,7 +1,5 @@
 """Talks to GitHub as a GitHub App. It writes comments and reviews, closes conversations, approves and
 proposes the settings file of a repository, nothing else.
-
-@relation(REV-019, scope=file)
 """
 
 from __future__ import annotations
@@ -68,7 +66,7 @@ Send = Callable[[str, str, dict[str, str], bytes | None], Any]
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """A redirect would send the token to another address."""
+    """A redirect would send the token to another address. @relation(REV-019, scope=class)"""
 
     def redirect_request(self, *_args: Any, **_more: Any) -> None:
         return None
@@ -116,7 +114,10 @@ class GitHub:
         return Access(f"{self._url}/{repository}.git", "x-access-token", self.token(repository))
 
     def token(self, repository: str, permissions: dict[str, str] = PERMISSIONS) -> str:
-        """A token for this one repository with no more than these rights. It is valid for an hour."""
+        """A token for this one repository with no more than these rights. It is valid for an hour.
+
+        @relation(REV-019, scope=function)
+        """
         kind = json.dumps(permissions)
         token, until = self._tokens.get((repository, kind), ("", 0.0))
         if time.time() < until - 300:

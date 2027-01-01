@@ -3,7 +3,7 @@
 Sessions only stand in the memory of the web page, so a restart ends all of them. The token that GitHub gives for a
 person is only used to ask for the number of the account, and then forgotten.
 
-@relation(REV-050, REV-057, REV-124, scope=file)
+@relation(REV-057, scope=file)
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ def _derive(password: str, salt: bytes) -> bytes:
 
 
 def hash_of(password: str) -> str:
-    """What stands in the settings. ``v1`` names the parameters of ``_derive``."""
+    """What stands in the settings. ``v1`` names the parameters of ``_derive``. @relation(REV-124, scope=function)"""
     if len(password) < MIN_PASSWORD:
         raise ValueError(f"the password needs at least {MIN_PASSWORD} characters")
     salt = secrets.token_bytes(16)
@@ -88,6 +88,7 @@ class _Password:
         self._next = 0.0
 
     def is_right(self, name: str, password: str) -> bool:
+        """@relation(REV-124, scope=function)"""
         with self._lock:
             if self._clock() < self._next:
                 raise SignInError("Too many wrong passwords. Wait {} seconds.", PAUSE)
@@ -123,7 +124,7 @@ class _GitHub:
         return f"{self._url}/login/oauth/authorize?{urlencode(question)}", f"{state}.{verifier}"
 
     def finish(self, cookie: str, state: str, code: str) -> tuple[str, int]:
-        """Name and number of the account, if it may sign in."""
+        """Name and number of the account, if it may sign in. @relation(REV-124, scope=function)"""
         expected, _, verifier = cookie.partition(".")
         if not (_TOKEN.fullmatch(expected) and _TOKEN.fullmatch(verifier)
                 and hmac.compare_digest(expected.encode(), state.encode())):
@@ -187,7 +188,10 @@ class SignIn:
         return creator.name if creator else ""
 
     def creator(self, token: str) -> Creator | None:
-        """The same person with the number of the account, as access tokens remember them."""
+        """The same person with the number of the account, as access tokens remember them.
+
+        @relation(REV-050, scope=function)
+        """
         person, until = self._sessions.get(token, (None, 0.0))
         return person if self._clock() < until else None
 
@@ -199,7 +203,7 @@ class SignIn:
         return self.begin(name)
 
     def begin(self, name: str, number: int = 0) -> str:
-        """``number`` is that of the GitHub account, 0 without one."""
+        """``number`` is that of the GitHub account, 0 without one. @relation(REV-124, scope=function)"""
         now = self._clock()
         for token, (_, until) in list(self._sessions.items()):
             if until <= now:

@@ -1,7 +1,4 @@
-"""What the web page shows about the project ClawDigger itself: links, stars and the newest version.
-
-@relation(REV-059, REV-091, REV-126, scope=file)
-"""
+"""What the web page shows about the project ClawDigger itself: links, stars and the newest version."""
 
 from __future__ import annotations
 
@@ -33,6 +30,8 @@ class _Known[T]:
     """Something that GitHub knows about the project. The page never waits for it, and without an answer it is ``None``.
 
     The web page asks, not the browser, so no visitor is known to anybody else.
+
+    @relation(REV-126, scope=class)
     """
 
     def __init__(self, what: str, path: str, age: int, ask: Send, clock: Callable[[], float]) -> None:
@@ -69,7 +68,7 @@ class _Known[T]:
 
 
 class Stars(_Known[int]):
-    """The number of stars at GitHub."""
+    """The number of stars at GitHub. @relation(REV-059, scope=class)"""
 
     def __init__(self, ask: Send = send, clock: Callable[[], float] = time.time) -> None:
         super().__init__("the number of stars", "", AGE, ask, clock)
@@ -91,7 +90,10 @@ class Newest(_Known[str]):
 
 
 def is_newer(newest: str | None, own: str) -> bool | None:
-    """``None``: the two cannot be compared, because one is not known or not from a release."""
+    """``None``: the two cannot be compared, because one is not known or not from a release.
+
+    @relation(REV-091, scope=function)
+    """
     if newest is None or own == _OWN_BUILD or not _VERSION.fullmatch(own):
         return None
     return _numbers(newest) > _numbers(own)

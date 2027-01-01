@@ -3,7 +3,7 @@
 The API only puts a small file for each action into a folder of its own. The service takes it away, checks every right once
 more, and writes the result into the database. So only the service decides what costs money.
 
-@relation(REV-099, REV-100, REV-132, scope=file)
+@relation(REV-099, REV-132, scope=file)
 """
 
 from __future__ import annotations

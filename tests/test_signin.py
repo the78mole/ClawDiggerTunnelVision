@@ -1,7 +1,4 @@
-"""Signing in to the web page, with a password and with an invented GitHub.
-
-@relation(REV-050, REV-057, REV-124, scope=file)
-"""
+"""Signing in to the web page, with a password and with an invented GitHub."""
 
 from __future__ import annotations
 
@@ -81,6 +78,7 @@ def site(tmp_path: Path) -> Iterator[Site]:
 
 
 def test_nothing_without_sign_in(site: Site) -> None:
+    """@relation(REV-050, REV-057, scope=function)"""
     for path in ("/", "/repositories", "/repositories/a/b", "/consumption", "/jobs/1", "/events", "/x"):
         for cookie in ("", f"{signin.SESSION}=", f"{signin.SESSION}=wrong"):
             status, page = site.ask("GET", path, cookie=cookie)
@@ -101,6 +99,7 @@ def test_nothing_without_sign_in(site: Site) -> None:
 
 
 def test_password_and_sign_out(site: Site, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-057, scope=function)"""
     caplog.set_level("INFO")
     assert site.by_password()[0] == 303
     assert site.location == "/"
@@ -119,6 +118,7 @@ def test_password_and_sign_out(site: Site, caplog: pytest.LogCaptureFixture) -> 
 
 
 def test_session_ends_and_cookie_without_encryption(site: Site) -> None:
+    """@relation(REV-124, scope=function)"""
     site.by_password(scheme="http")
     assert "Secure" not in site.cookie
     session = site.cookie.split(";")[0]
@@ -129,6 +129,7 @@ def test_session_ends_and_cookie_without_encryption(site: Site) -> None:
 
 
 def test_wrong_passwords_are_slowed_down(site: Site) -> None:
+    """@relation(REV-124, scope=function)"""
     for name, password in (("mole", "x"), ("x", PASSWORD), ("", ""), ("mole", PASSWORD + " "), ("Mole", PASSWORD)):
         status, page = site.by_password(name, password)
         assert (status, site.cookie) == (403, "")
@@ -143,6 +144,7 @@ def test_wrong_passwords_are_slowed_down(site: Site) -> None:
 
 
 def test_github(site: Site) -> None:
+    """@relation(REV-057, scope=function)"""
     question, cookie = site.at_github()
     assert site.location.startswith("https://github.com/login/oauth/authorize?")
     assert question["redirect_uri"] == ADDRESS + signin.CALLBACK
@@ -164,6 +166,7 @@ def test_github(site: Site) -> None:
 
 
 def test_only_the_accounts_in_the_settings(site: Site, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-124, scope=function)"""
     for account in ({"id": 78, "login": "<b>"}, {"id": "77", "login": "x"}, {"login": "x"}, [], PlatformError("down")):
         site.account = account
         question, cookie = site.at_github()
@@ -179,6 +182,7 @@ def test_only_the_accounts_in_the_settings(site: Site, caplog: pytest.LogCapture
 
 
 def test_answers_that_do_not_belong_to_this_browser(site: Site) -> None:
+    """@relation(REV-050, REV-057, scope=function)"""
     question, cookie = site.at_github()
     other, _ = site.at_github()
     for state, sent in ((other["state"], cookie), (question["state"], ""), ("", f"{signin.STARTED}=."),
@@ -214,6 +218,7 @@ def test_accounts_by_name(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> N
 
 
 def test_only_password(tmp_path: Path) -> None:
+    """@relation(REV-057, scope=function)"""
     site = Site(tmp_path, BY_PASSWORD)
     assert "/sign-in/github" not in site.ask("GET", "/sign-in")[1]
     assert site.ask("GET", "/sign-in/github")[0] == 303
@@ -232,11 +237,13 @@ def test_only_password(tmp_path: Path) -> None:
     ("address: https://a.example/", "without a path"),
 ])
 def test_settings_that_are_refused(block: str, text: str) -> None:
+    """@relation(REV-124, scope=function)"""
     with pytest.raises(SettingsError, match=text):
         installation(f"{BASE}web: {{{block}}}\n")
 
 
 def test_hash_is_not_shown_and_command(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """@relation(REV-124, scope=function)"""
     assert HASH not in repr(installation(f"{BASE}web: {{sign_in: {{{BY_PASSWORD}}}}}\n"))
     monkeypatch.setattr(getpass, "getpass", lambda _: PASSWORD)
     assert cli.main(["password"]) == 0

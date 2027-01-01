@@ -1,7 +1,4 @@
-"""The web page: what it shows, and that it changes nothing but pauses and orders.
-
-@relation(REV-040, REV-048, REV-049, REV-052, REV-072, REV-091, REV-092, REV-093, REV-104, REV-117, REV-120, scope=file)
-"""
+"""The web page: what it shows, and that it changes nothing but pauses and orders."""
 
 from __future__ import annotations
 
@@ -102,6 +99,7 @@ def site(tmp_path: Path) -> Iterator[Site]:
 
 
 def test_overview(site: Site) -> None:
+    """@relation(REV-040, scope=function)"""
     site.store.sign_of_life("poll", NOW - 20)
     site.review(1, finding())
     site.job(2)
@@ -121,6 +119,7 @@ def test_overview(site: Site) -> None:
 
 
 def test_review_and_text_of_strangers(site: Site) -> None:
+    """@relation(REV-040, scope=function)"""
     job = site.review(1, finding(title=EVIL, text=f"`a < b` {EVIL}", path="b c.py"))
     for path in ("/", f"/jobs/{job.id}", "/consumption"):
         status, page = site.get(path)
@@ -142,6 +141,7 @@ def test_principle_of_a_clean_code_remark(site: Site) -> None:
 
 
 def test_consumption(site: Site) -> None:
+    """@relation(REV-040, scope=function)"""
     site.review(1)
     site.review(2, at=NOW - 3 * 24 * 3600)
     site.review(3, at=NOW - 90 * 24 * 3600)
@@ -196,6 +196,7 @@ def test_long_names_of_repositories_keep_their_end_in_the_diagram(site: Site) ->
 
 
 def test_empty_database_and_silent_service(site: Site) -> None:
+    """@relation(REV-040, scope=function)"""
     _, page = site.get()
     assert "has not asked GitHub yet" in page
     assert "No reviews yet." in page
@@ -205,6 +206,7 @@ def test_empty_database_and_silent_service(site: Site) -> None:
 
 
 def test_older_reviews(site: Site) -> None:
+    """@relation(REV-040, scope=function)"""
     for number in range(1, web.PAGE + 3):
         site.job(number, "skipped")
     _, page = site.get()
@@ -217,6 +219,7 @@ def test_older_reviews(site: Site) -> None:
 
 @pytest.mark.parametrize("path", ["/jobs/99", "/jobs/x", "/x", "//evil.example/", "/../clawdigger.yml"])
 def test_unknown_page(site: Site, path: str) -> None:
+    """@relation(REV-040, scope=function)"""
     assert site.get(path)[0] == 404
 
 
@@ -225,10 +228,12 @@ def test_unknown_page(site: Site, path: str) -> None:
     ("evil.example", 403), ("127.0.0.1.evil.example", 403), ("", 403), ("[", 403),
 ])
 def test_only_known_names(site: Site, host: str, status: int) -> None:
+    """@relation(REV-050, scope=function)"""
     assert site.get(host=host)[0] == status
 
 
 def test_nothing_can_be_changed(site: Site) -> None:
+    """@relation(REV-050, scope=function)"""
     assert site.get(method="PUT")[0] == 405
     store = Store.reading(site.path)
     with pytest.raises(sqlite3.OperationalError, match="readonly"):
@@ -237,6 +242,7 @@ def test_nothing_can_be_changed(site: Site) -> None:
 
 
 def test_database_that_nobody_has_open_or_that_does_not_fit(tmp_path: Path) -> None:
+    """@relation(REV-040, scope=function)"""
     path = tmp_path / "clawdigger.sqlite3"
     with pytest.raises(StoreError, match="may not have run yet"):
         Store.reading(path)
@@ -253,6 +259,7 @@ def test_database_that_nobody_has_open_or_that_does_not_fit(tmp_path: Path) -> N
 
 
 def test_compose_gives_the_page_no_keys() -> None:
+    """@relation(REV-050, REV-117, scope=function)"""
     compose = yaml.safe_load((Path(__file__).parent.parent / "deploy" / "compose.yml").read_text(encoding="utf-8"))
     page = compose["services"]["web"]
     assert page["profiles"] == ["web"]
@@ -275,11 +282,12 @@ def test_compose_gives_the_page_no_keys() -> None:
     ("", False),
 ])
 def test_language_of_the_browser(header: str, german: bool) -> None:
+    """@relation(REV-040, scope=function)"""
     assert web.is_german(header) is german
 
 
 def test_service_starts_while_the_page_reads(site: Site) -> None:
-    """What the page has begun to read does not change under it."""
+    """What the page has begun to read does not change under it. @relation(REV-040, scope=function)"""
     site.job(1)
     site.store.close()
     assert not site.path.with_name("clawdigger.sqlite3-wal").exists()
@@ -292,6 +300,7 @@ def test_service_starts_while_the_page_reads(site: Site) -> None:
 
 
 def test_copy_is_not_used_if_somebody_writes(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-040, scope=function)"""
     site.job(1)
     site.store.close()
     whole = Path.read_bytes
@@ -310,6 +319,7 @@ def test_copy_is_not_used_if_somebody_writes(site: Site, monkeypatch: pytest.Mon
 
 
 def test_repositories_and_what_ran_there(site: Site) -> None:
+    """@relation(REV-048, scope=function)"""
     _, page = site.get("/repositories")
     assert "0.00 $" in page
     assert "Nothing has run yet." in site.get("/repositories/a/b")[1]
@@ -340,6 +350,7 @@ def test_repositories_and_what_ran_there(site: Site) -> None:
 
 
 def test_pause_and_end(site: Site) -> None:
+    """@relation(REV-049, scope=function)"""
     assert "Paused:" not in site.get()[1]
     assert site.send("action=pause") == 303
     assert site.headers["Location"] == "/repositories/a/b"
@@ -357,11 +368,13 @@ def test_pause_and_end(site: Site) -> None:
     ({"body": "action=x"}, 400), ({"Content-Length": "x"}, 400),
 ])
 def test_forms_that_are_refused(site: Site, change: dict[str, str], status: int) -> None:
+    """@relation(REV-050, scope=function)"""
     assert site.send(**{"body": "action=pause"} | change) == status
     assert os.listdir(site.control) == []
 
 
 def test_page_without_the_folder_for_pauses(site: Site) -> None:
+    """@relation(REV-049, scope=function)"""
     site.control.rmdir()
     _, page = site.get("/repositories/a/b")
     assert "<button" not in page
@@ -370,6 +383,7 @@ def test_page_without_the_folder_for_pauses(site: Site) -> None:
 
 
 def test_folder_of_the_image_without_the_volume(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-049, scope=function)"""
     monkeypatch.setattr(os, "access", lambda *_: False)  # as on a disk that is read-only
     assert "Pausing is not possible" in site.get("/repositories/a/b")[1]
 
@@ -378,6 +392,7 @@ def test_folder_of_the_image_without_the_volume(site: Site, monkeypatch: pytest.
 
 
 def test_whole_repository_is_ordered_and_confirmed(site: Site) -> None:
+    """@relation(REV-052, REV-120, scope=function)"""
     address = "/repositories/a/b"
     _, page = site.get(address)
     assert 'value="standard">Standard<' in page
@@ -498,6 +513,7 @@ def test_next_time_of_the_day(clock_time: str, hours: float) -> None:
 
 
 def test_result_of_a_whole_repository(site: Site) -> None:
+    """@relation(REV-052, REV-120, scope=function)"""
     number = site.store.offer("a/b", "c" * 40, "Whole repository", False, [(5, ("a.py",))], [], 1, NOW)
     job = site.store.job(number)
     assert job
@@ -528,6 +544,7 @@ def test_result_of_a_whole_repository(site: Site) -> None:
 @pytest.mark.parametrize("body", ["action=start-", "action=start-x", "action=start 1", "action=pause&x=1", "action=deep\n",
                                   "action=pause&at=04%3A00", "action=start-1&action=stop-1", "action=later-1&at=24%3A00"])
 def test_orders_that_are_refused(site: Site, body: str) -> None:
+    """@relation(REV-052, scope=function)"""
     assert site.send(body) == 400
     assert os.listdir(site.control) == []
 
@@ -536,6 +553,7 @@ def test_orders_that_are_refused(site: Site, body: str) -> None:
 
 
 def test_waiting_review_is_started(site: Site) -> None:
+    """@relation(REV-072, scope=function)"""
     button = '<form class="switch" method="post" action="/jobs/{}"><button name="action" value="start">Start now<'
     job = site.job(1)
     for path in ("/", f"/jobs/{job.id}"):
@@ -562,6 +580,7 @@ def test_mark_for_limits_is_not_shown(site: Site) -> None:
 
 
 def test_reviews_without_the_button(site: Site) -> None:
+    """@relation(REV-072, scope=function)"""
     site.job(1, requested=True)
     site.job(2, ready_at=NOW - 1)  # only others are first
     done = site.job(3, "skipped")
@@ -580,6 +599,7 @@ def test_reviews_without_the_button(site: Site) -> None:
     ({"Origin": "http://evil.example"}, 403), ({"body": "action=pause"}, 400), ({"path": "/jobs/x"}, 404),
     ({"path": "/jobs/1/x"}, 404), ({"path": "/jobs/../1"}, 404)])
 def test_starts_that_are_refused(site: Site, change: dict[str, str], status: int) -> None:
+    """@relation(REV-050, REV-072, scope=function)"""
     assert site.send(**{"body": "action=start", "path": "/jobs/1"} | change) == status
     assert os.listdir(site.control) == []
 

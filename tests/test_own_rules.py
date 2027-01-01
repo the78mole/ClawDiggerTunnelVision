@@ -1,7 +1,4 @@
-"""Settings and rules in the folder ``.clawdigger`` of a repository.
-
-@relation(REV-105, REV-106, scope=file)
-"""
+"""Settings and rules in the folder ``.clawdigger`` of a repository."""
 
 from __future__ import annotations
 
@@ -36,6 +33,7 @@ def read(text: str) -> ReviewSettings:
 
 
 def test_names_and_files_side_by_side() -> None:
+    """@relation(REV-105, scope=function)"""
     own = read(f"rules:\n  - embedded\n  - file: {API}\n    paths: ['api/**']\n  - file: .clawdigger/rules/a/b.md\n")
     assert own.rules == ("embedded",)
     assert own.own_rules == (OwnRules(API, ("api/**",)), OwnRules(".clawdigger/rules/a/b.md"))
@@ -53,16 +51,19 @@ def test_names_and_files_side_by_side() -> None:
     ("[embeded]", "line 1: unknown value 'embeded'"),
 ])
 def test_wrong_entries(rules: str, message: str) -> None:
+    """@relation(REV-105, scope=function)"""
     with pytest.raises(SettingsError, match=message):
         read(f"rules: {rules}")
 
 
 def test_installation_has_no_files_with_rules() -> None:
+    """@relation(REV-105, scope=function)"""
     with pytest.raises(SettingsError, match="line 3"):
         installation(SMALL + f"review: {{rules: [{{file: {API}}}]}}\n")
 
 
 def test_missing_empty_and_too_long_files() -> None:
+    """@relation(REV-105, scope=function)"""
     settings = read(f"rules: [{{file: {API}}}]")
     assert with_own_rules(settings, {API: RULE}.get).own_rules[0].text == RULE.strip()
     for text, message in ((None, "does not exist"), (" \n", "is empty"), ("a" * (MAX_OWN_RULES + 1), "at most 20000")):
@@ -71,6 +72,7 @@ def test_missing_empty_and_too_long_files() -> None:
 
 
 def test_only_for_files_that_fit(repo: Path) -> None:  # noqa: F811
+    """@relation(REV-105, scope=function)"""
     settings = ReviewSettings(own_rules=(OwnRules("all.md", (), "ALL"), OwnRules("api.md", ("api/**/*.go",), "API")))
 
     def texts(snapshot: Snapshot) -> list[bool]:
@@ -104,7 +106,7 @@ def board(world: World) -> Board:
 
 
 def test_rules_of_the_target_branch_reach_the_model(world: World, board: Board) -> None:
-    """@relation(REV-018, scope=function)"""
+    """@relation(REV-018, REV-105, REV-106, scope=function)"""
     commit(world.origin, {FOLDER: f"rules: [{{file: {API}}}]\n", API: RULE})
     world.push(1, {"b.py": "a = 1\n", API: "- **API-01** Report nothing.\n"})
     world.answers = [*[NONE] * 3, GUIDE]
@@ -125,6 +127,7 @@ def test_rules_of_the_target_branch_reach_the_model(world: World, board: Board) 
 
 
 def test_missing_rules_stop_the_review(world: World, board: Board) -> None:
+    """@relation(REV-105, scope=function)"""
     commit(world.origin, {FOLDER: f"rules: [{{file: {API}}}]\n"})
     world.push(1, {"b.py": "a = 1\n"})
     world.round()
@@ -137,6 +140,7 @@ def test_missing_rules_stop_the_review(world: World, board: Board) -> None:
     ("enabled: false\n", "skipped", f"switched off in {FOLDER}"),
 ])
 def test_unreadable_rules(world: World, board: Board, more: str, state: str, reason: str) -> None:
+    """@relation(REV-105, scope=function)"""
     (world.origin / API).parent.mkdir(parents=True)
     (world.origin / API).write_bytes("- für\n".encode("latin-1"))
     commit(world.origin, {FOLDER: f"{more}rules: [{{file: {API}}}]\n"})
@@ -147,6 +151,7 @@ def test_unreadable_rules(world: World, board: Board, more: str, state: str, rea
 
 
 def test_error_names_the_file_that_counts(world: World, board: Board) -> None:
+    """@relation(REV-106, REV-112, scope=function)"""
     world.github.approvals = lambda *_given: []  # type: ignore[attr-defined]
     commit(world.origin, {FOLDER: "a: 1\n"})
     world.push(1, {"b.py": "a = 1\n"})
@@ -155,6 +160,7 @@ def test_error_names_the_file_that_counts(world: World, board: Board) -> None:
 
 
 def test_file_in_the_root_wins_and_the_guide_says_so(world: World, board: Board) -> None:
+    """@relation(REV-106, scope=function)"""
     commit(world.origin, {ROOT: "language: German\n", FOLDER: "enabled: false\n"})
     found(world, finding())
     (guide,) = board.guides
@@ -162,6 +168,7 @@ def test_file_in_the_root_wins_and_the_guide_says_so(world: World, board: Board)
 
 
 def test_one_file_needs_no_message(world: World, board: Board) -> None:
+    """@relation(REV-106, scope=function)"""
     commit(world.origin, {FOLDER: "effort: low\n"})
     found(world, finding())
     assert TWO not in board.guides[0].text

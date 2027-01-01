@@ -3,7 +3,7 @@
 Everybody who may sign in to the web page creates and manages their own there. The page writes one small file per token into
 a folder of its own, which the container of the API can only read. The files contain no token, only its hash.
 
-@relation(REV-095, REV-098, REV-100, REV-130, scope=file)
+@relation(REV-095, scope=file)
 """
 
 from __future__ import annotations
@@ -92,7 +92,7 @@ class Tokens:
         return token, secret
 
     def change(self, token: Token, name: str, rights: Rights) -> None:
-        """Holds from the next request on. The end stays."""
+        """Holds from the next request on. The end stays. @relation(REV-098, scope=function)"""
         with self._lock:
             if self._file(token.id).exists():
                 self._write(replace(token, name=name, rights=rights))
@@ -102,12 +102,12 @@ class Tokens:
             self._file(token.id).unlink(missing_ok=True)
 
     def of(self, creator: Creator) -> list[Token]:
-        """The newest first."""
+        """The newest first. @relation(REV-098, scope=function)"""
         return sorted((token for token in self._all() if token.creator.is_same(creator)),
                       key=lambda token: token.created, reverse=True)
 
     def get(self, number: str, creator: Creator) -> Token | None:
-        """Nothing for a token of somebody else."""
+        """Nothing for a token of somebody else. @relation(REV-098, scope=function)"""
         token = self.by_id(number)
         return token if token and token.creator.is_same(creator) else None
 
@@ -148,7 +148,10 @@ class Tokens:
 
 
 def is_valid(token: Token, settings: Settings, control: Control, now: float) -> bool:
-    """Whether the token has not ended and its creator could still sign in to the web page."""
+    """Whether the token has not ended and its creator could still sign in to the web page.
+
+    @relation(REV-130, scope=function)
+    """
     if now >= token.until:
         return False
     creator = token.creator
@@ -159,10 +162,10 @@ def is_valid(token: Token, settings: Settings, control: Control, now: float) -> 
 
 
 def spent_this_month(token: Token, settings: Settings, store: Store, now: float) -> float:
-    """Dollars. The month is the one of the limits."""
+    """Dollars. The month is the one of the limits. @relation(REV-100, scope=function)"""
     return store.token_spent(token.id, month_began(settings.limits, now).timestamp())
 
 
 def _hash(secret: str) -> str:
-    """Without salt and slowness, because nobody can guess 256 random bits."""
+    """Without salt and slowness, because nobody can guess 256 random bits. @relation(REV-130, scope=function)"""
     return hashlib.sha256(secret.encode()).hexdigest()
