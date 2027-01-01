@@ -113,3 +113,789 @@ Kommentar: [Claude] Vorschlag von Claude, noch nicht bestätigt.
 RELATIONS:
 - TYPE: Parent
   VALUE: UR-004
+
+[REQUIREMENT]
+MID: 70b9834588fa4f1e94b6ef0455551404
+UID: PROP-050
+STATUS: Proposed
+STAGE: Later
+TITLE: Read the results of KiCad checks from GitHub Actions
+STATEMENT: >>>
+The checks of KiCad files should run in a reusable workflow in GitHub Actions of the reviewed repository, only when KiCad files change, with read access only and without secrets. The service should wait for the workflow, read its results as untrusted data and use them in the review.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Open: the GitHub App would need permission to read the results of Actions. Nothing of it has been tried.
+<<<
+COMMENT: >>>
+[DE] Ergebnisse von KiCad-Prüfungen aus GitHub Actions lesen
+
+Aussage: Die Prüfungen von KiCad-Dateien sollen in einem wiederverwendbaren Workflow in GitHub Actions des geprüften Repositorys laufen, nur wenn sich KiCad-Dateien ändern, nur mit Leserecht und ohne Secrets. Der Dienst soll auf den Workflow warten, seine Ergebnisse als nicht vertrauenswürdige Daten lesen und im Review verwenden.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Offen: Die GitHub App bräuchte das Recht, Ergebnisse von Actions zu lesen. Nichts davon ist ausprobiert.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-061
+
+[REQUIREMENT]
+MID: 3f3a79a91eee40829967b9b59e953003
+UID: PROP-051
+STATUS: Proposed
+STAGE: Later
+TITLE: Only new or worse results of KiCad checks
+STATEMENT: >>>
+Every KiCad check should run on the target branch and on the pull request, and the service should only report what is new or worse.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Nur neue oder schlechtere Ergebnisse der KiCad-Prüfungen
+
+Aussage: Jede KiCad-Prüfung soll auf dem Ziel-Branch und auf dem Pull Request laufen, und der Dienst soll nur melden, was neu oder schlechter ist.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-050
+
+[REQUIREMENT]
+MID: bf6893c07e354ec19629468c3d2356fe
+UID: PROP-052
+STATUS: Proposed
+STAGE: Later
+TITLE: Electrical rules check of schematics
+STATEMENT: >>>
+The KiCad checks should include the electrical rules check (ERC) of KiCad for changed schematics.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Prüfung der elektrischen Regeln in Schaltplänen
+
+Aussage: Die KiCad-Prüfungen sollen die Prüfung der elektrischen Regeln (ERC) von KiCad für geänderte Schaltpläne enthalten.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-050
+
+[REQUIREMENT]
+MID: fc83647105404d70b0d36463f7ce4192
+UID: PROP-053
+STATUS: Proposed
+STAGE: Later
+TITLE: Design rules check of boards
+STATEMENT: >>>
+The KiCad checks should include the design rules check (DRC) of KiCad for changed boards, with the rules of the project itself and with the differences between schematic and board.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Prüfung der Entwurfsregeln von Platinen
+
+Aussage: Die KiCad-Prüfungen sollen die Prüfung der Entwurfsregeln (DRC) von KiCad für geänderte Platinen enthalten, mit den eigenen Regeln des Projekts und mit den Unterschieden zwischen Schaltplan und Platine.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-050
+
+[REQUIREMENT]
+MID: 03d9baf577cb40d397a079ea3bcd8b0e
+UID: PROP-054
+STATUS: Proposed
+STAGE: Later
+TITLE: Style of schematics
+STATEMENT: >>>
+The KiCad checks should include the style of schematics: grid, overlapping texts, missing values, footprints or data sheets, names of nets, and direction of supply and ground symbols. A setting should be able to choose each rule on its own.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Pictures for a model that can read images are possible in addition.
+<<<
+COMMENT: >>>
+[DE] Stil von Schaltplänen
+
+Aussage: Die KiCad-Prüfungen sollen den Stil von Schaltplänen enthalten: Raster, überlappende Texte, fehlende Werte, Footprints oder Datenblätter, Namen von Netzen und Richtung von Versorgungs- und Massesymbolen. Eine Einstellung soll jede Regel einzeln wählen können.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Zusätzlich sind Bilder für ein Modell möglich, das Bilder lesen kann.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-050
+
+[REQUIREMENT]
+MID: a991f5139e5a4dff840e94e6faadd405
+UID: PROP-055
+STATUS: Proposed
+STAGE: Later
+TITLE: Style of layouts
+STATEMENT: >>>
+The KiCad checks should include the style of layouts: placement of decoupling capacitors, readable silkscreen, orientation of components, track widths per net class, and test points.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Pictures before and after the change are possible in addition.
+<<<
+COMMENT: >>>
+[DE] Stil von Layouts
+
+Aussage: Die KiCad-Prüfungen sollen den Stil von Layouts enthalten: Platzierung von Abblockkondensatoren, lesbarer Bestückungsdruck, Ausrichtung von Bauteilen, Leiterbahnbreiten je Netzklasse und Testpunkte.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Zusätzlich sind Bilder vor und nach der Änderung möglich.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-050
+
+[REQUIREMENT]
+MID: 4e8d91fa48644a5db526a1ee5c8c98e7
+UID: PROP-056
+STATUS: Proposed
+STAGE: Later
+TITLE: EMC review of layouts
+STATEMENT: >>>
+The KiCad checks should examine layouts by fixed rules for electromagnetic compatibility: fast nets without a ground plane next to them, layer changes without a nearby ground via, fast nets close to the board edge, gaps in the via fence, ground islands, and exposed pads without vias. The fast nets should stand in the settings of the repository.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] EMV-Prüfung von Layouts
+
+Aussage: Die KiCad-Prüfungen sollen Layouts nach festen Regeln auf elektromagnetische Verträglichkeit untersuchen: schnelle Netze ohne benachbarte Massefläche, Lagenwechsel ohne nahe Masse-Durchkontaktierung, schnelle Netze nahe am Platinenrand, Lücken im Via-Zaun, Masseinseln und freiliegende Pads ohne Durchkontaktierungen. Die schnellen Netze sollen in den Einstellungen des Repositorys stehen.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-050
+
+[REQUIREMENT]
+MID: 7b3d104b1b5c4eb18455562b5c080760
+UID: PROP-057
+STATUS: Proposed
+STAGE: Later
+TITLE: Estimate of the emission of a board
+STATEMENT: >>>
+The KiCad checks should estimate the emission from clock, edge time, loop area and cable length, and compare it with the limits of CISPR 32. The service should only use the estimate for ranking and never state that a board passes.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Clock and edge time come from the settings.
+<<<
+COMMENT: >>>
+[DE] Abschätzung der Abstrahlung einer Platine
+
+Aussage: Die KiCad-Prüfungen sollen die Abstrahlung aus Takt, Flankenzeit, Schleifenfläche und Kabellänge abschätzen und mit den Grenzwerten der CISPR 32 vergleichen. Der Dienst soll die Abschätzung nur zum Einordnen verwenden und nie aussagen, dass eine Platine besteht.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Takt und Flankenzeit kommen aus den Einstellungen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-050
+
+[REQUIREMENT]
+MID: eefdf18e454c4f71b9dc9126f347626b
+UID: PROP-058
+STATUS: Proposed
+STAGE: Later
+TITLE: Current distribution in copper areas
+STATEMENT: >>>
+On request, the KiCad checks should calculate the DC current in copper areas: resistance of the path, bottlenecks, current per via, and a heat map before and after the change. The load cases should stand in a file in the repository.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Open: the run time on a runner has to be measured.
+<<<
+COMMENT: >>>
+[DE] Stromverteilung in Kupferflächen
+
+Aussage: Auf Anforderung sollen die KiCad-Prüfungen den Gleichstrom in Kupferflächen berechnen: Widerstand des Pfads, Engstellen, Strom je Durchkontaktierung und eine Heatmap vor und nach der Änderung. Die Lastfälle sollen in einer Datei im Repository stehen.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Offen: Die Laufzeit auf einem Runner muss gemessen werden.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-050
+
+[REQUIREMENT]
+MID: a44321b276bd4895acebeb70dc701260
+UID: PROP-059
+STATUS: Proposed
+STAGE: Later
+TITLE: Field simulation of a board
+STATEMENT: >>>
+The KiCad checks should simulate the fields of a board, started only by a command, a label or a schedule. The service should use the result to compare two variants, and never as proof of a limit.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. openEMS is the candidate. A run can take from minutes to hours.
+<<<
+COMMENT: >>>
+[DE] Feldsimulation einer Platine
+
+Aussage: Die KiCad-Prüfungen sollen die Felder einer Platine simulieren, gestartet nur durch einen Befehl, ein Label oder einen Zeitplan. Der Dienst soll das Ergebnis zum Vergleich zweier Varianten verwenden und nie als Nachweis eines Grenzwerts.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Kandidat ist openEMS. Ein Lauf kann Minuten bis Stunden dauern.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-050
+
+[REQUIREMENT]
+MID: f2ab4776bbfe4850815e94b4149a4ae8
+UID: PROP-060
+STATUS: Proposed
+STAGE: Later
+TITLE: Check whether the fuzzing is complete
+STATEMENT: >>>
+In a repository with fuzzing, a review should report functions that read input from outside and have no fuzz target, targets that the CI does not run, targets without a start corpus, and targets that hide errors by catching too much.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Prüfen, ob das Fuzzing vollständig ist
+
+Aussage: In einem Repository mit Fuzzing soll ein Review Funktionen melden, die Eingaben von außen lesen und kein Fuzz-Target haben, Targets, die die CI nicht ausführt, Targets ohne Startkorpus und Targets, die Fehler verbergen, weil sie zu viel abfangen.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-001
+
+[REQUIREMENT]
+MID: f3731e8bd44d4b1280c957f63ce3926c
+UID: PROP-061
+STATUS: Proposed
+STAGE: Later
+TITLE: Fuzz targets for the remaining inputs
+STATEMENT: >>>
+For webhook bodies, output of the analysers, diffs, answers of the model, and forms and cookies of the web page, the project should have a fuzz target or a written reason why none is worth it.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Fuzz-Targets für die übrigen Eingaben
+
+Aussage: Für Inhalte von Webhooks, Ausgaben der Prüfer, Diffs, Antworten des Modells sowie Formulare und Cookies der Webseite soll das Projekt ein Fuzz-Target haben oder eine schriftliche Begründung, warum sich keines lohnt.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: DEL-007
+
+[REQUIREMENT]
+MID: 71e5f1570ead4baaaf334c39d3f43e86
+UID: PROP-062
+STATUS: Proposed
+STAGE: Later
+TITLE: Coverage of the fuzzing
+STATEMENT: >>>
+The weekly fuzzing should measure which code every target reaches, and publish the report.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Abdeckung des Fuzzings
+
+Aussage: Das wöchentliche Fuzzing soll messen, welchen Code jedes Target erreicht, und den Bericht veröffentlichen.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: DEL-007
+
+[REQUIREMENT]
+MID: 59f44d9928e942f7ba4ac77c579f855e
+UID: PROP-063
+STATUS: Proposed
+STAGE: Later
+TITLE: Public service for many users
+STATEMENT: >>>
+An installation should be able to serve many users who do not know each other as a public service.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. FastAPI as the base, which the issue also names, exists already.
+<<<
+COMMENT: >>>
+[DE] Öffentlicher Dienst für viele Nutzer
+
+Aussage: Eine Installation soll als öffentlicher Dienst viele Nutzer bedienen können, die einander nicht kennen.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. FastAPI als Basis, das im Issue ebenfalls steht, gibt es schon.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-005
+
+[REQUIREMENT]
+MID: d18861e759ba4f079abb1eebe17a45e5
+UID: PROP-064
+STATUS: Proposed
+STAGE: Later
+TITLE: Public service behind Nginx
+STATEMENT: >>>
+The project should provide a configuration of Nginx for the public service, with HTTPS and with limits for requests and connections, that does not hold back the live updates.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Öffentlicher Dienst hinter Nginx
+
+Aussage: Das Projekt soll für den öffentlichen Dienst eine Konfiguration von Nginx mitbringen, mit HTTPS und mit Grenzen für Anfragen und Verbindungen, die die Live-Aktualisierung nicht zurückhält.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-063
+
+[REQUIREMENT]
+MID: 43f3449be46a41ac95d23cc370fb44fa
+UID: PROP-065
+STATUS: Proposed
+STAGE: Later
+TITLE: One query for all open pages
+STATEMENT: >>>
+A single query of the data should feed the live updates of all open pages, however many there are.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Today every open page looks for changes on its own.
+<<<
+COMMENT: >>>
+[DE] Eine Abfrage für alle offenen Seiten
+
+Aussage: Eine einzige Abfrage der Daten soll die Live-Aktualisierung aller offenen Seiten speisen, egal wie viele es sind.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Heute sieht jede offene Seite selbst nach Änderungen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-063
+
+[REQUIREMENT]
+MID: fde8de624a6d4a66922ffb80991833ac
+UID: PROP-066
+STATUS: Proposed
+STAGE: Later
+TITLE: Rights per user
+STATEMENT: >>>
+Every user should only see and control the repositories that they can access on GitHub.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Rechte je Nutzer
+
+Aussage: Jeder Nutzer soll nur die Repositories sehen und steuern, auf die er bei GitHub Zugriff hat.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-063
+
+[REQUIREMENT]
+MID: 1cf61f1b9eac4144b890cecfe22e652e
+UID: PROP-067
+STATUS: Proposed
+STAGE: Later
+TITLE: Cost limits per user
+STATEMENT: >>>
+The service should limit the cost for each user.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Kostengrenzen je Nutzer
+
+Aussage: Der Dienst soll die Kosten für jeden Nutzer begrenzen.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-063
+
+[REQUIREMENT]
+MID: e3c1ee4f8b3549eca340c4ce2b4fe272
+UID: PROP-068
+STATUS: Proposed
+STAGE: Later
+TITLE: Several reviews at the same time
+STATEMENT: >>>
+The queue should be able to work on several reviews at the same time. A setting should limit their number.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. The setting is an addition by Claude.
+<<<
+COMMENT: >>>
+[DE] Mehrere Reviews gleichzeitig
+
+Aussage: Die Warteschlange soll mehrere Reviews gleichzeitig bearbeiten können. Eine Einstellung soll ihre Zahl begrenzen.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Die Einstellung ist eine Ergänzung von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-063
+
+[REQUIREMENT]
+MID: 8da37ed803c645c0ac81a77bc1ec6681
+UID: PROP-069
+STATUS: Proposed
+STAGE: Later
+TITLE: One layer for the database
+STATEMENT: >>>
+The service should reach its data only through one layer, so that a setting can exchange the database. SQLite should stay the default.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Eine Schicht für die Datenbank
+
+Aussage: Der Dienst soll seine Daten nur über eine Schicht erreichen, damit eine Einstellung die Datenbank austauschen kann. SQLite soll die Vorgabe bleiben.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-063
+
+[REQUIREMENT]
+MID: 21702e381dff4524808479d869d689bf
+UID: PROP-070
+STATUS: Proposed
+STAGE: Later
+TITLE: PostgreSQL
+STATEMENT: >>>
+The service should also be able to keep its data in PostgreSQL, so that several servers can run together.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] PostgreSQL
+
+Aussage: Der Dienst soll seine Daten auch in PostgreSQL halten können, damit mehrere Server zusammen laufen können.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-069
+
+[REQUIREMENT]
+MID: c0c13061adf5448abb0dc41fc56b2168
+UID: PROP-071
+STATUS: Proposed
+STAGE: Later
+TITLE: Take replies to findings into account
+STATEMENT: >>>
+When a later review judges an earlier finding, the model should get the replies of people with write access as untrusted text, and be able to call the finding declined with a reason.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Open: whether that counts for an approval.
+<<<
+COMMENT: >>>
+[DE] Antworten auf Befunde berücksichtigen
+
+Aussage: Beurteilt ein späteres Review einen früheren Befund, soll das Modell die Antworten von Personen mit Schreibrecht als nicht vertrauenswürdigen Text bekommen und den Befund als begründet abgelehnt einstufen können.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Offen: ob das für eine Freigabe zählt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-010
+
+[REQUIREMENT]
+MID: 03ad69f7b4bd47559b64d664a2bd793a
+UID: PROP-072
+STATUS: Proposed
+STAGE: Later
+TITLE: Repositories of other owners
+STATEMENT: >>>
+Whoever may install the GitHub App on a repository according to GitHub should be able to add that repository, also if it does not belong to the operator of the server.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. The app has to be public for this. Who may activate the repository afterwards is part of the requirement for users and groups.
+<<<
+COMMENT: >>>
+[DE] Repositories anderer Besitzer
+
+Aussage: Wer die GitHub App nach den Regeln von GitHub in einem Repository installieren darf, soll dieses Repository hinzufügen können, auch wenn es nicht dem Betreiber des Servers gehört.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Die App muss dafür öffentlich sein. Wer das Repository danach aktivieren darf, gehört zur Anforderung für Benutzer und Gruppen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-085
+
+[REQUIREMENT]
+MID: 91a7115731c240f69a6b475996a312de
+UID: PROP-073
+STATUS: Proposed
+STAGE: Later
+TITLE: Own AI service for repositories of other owners
+STATEMENT: >>>
+The settings file of a repository of another owner should name an AI service or access token that is stored on the server, and never contain the token itself. Without a valid name, the service should not start a review and should say why. A name should only work for repositories of the account that has stored the token.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Further suggestions: the token is stored encrypted and never shown again, the name is only read from the target branch, and the address of an own service must not lead into the internal network of the server.
+<<<
+COMMENT: >>>
+[DE] Eigener KI-Dienst für Repositories anderer Besitzer
+
+Aussage: Die Einstellungsdatei eines Repositorys eines anderen Besitzers soll einen KI-Dienst oder ein Zugangstoken nennen, das auf dem Server hinterlegt ist, und nie das Token selbst enthalten. Ohne gültigen Namen soll der Dienst kein Review starten und den Grund nennen. Ein Name soll nur für Repositories des Kontos gelten, das das Token hinterlegt hat.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Weitere Vorschläge: Das Token wird verschlüsselt gespeichert und nie wieder angezeigt, der Name wird nur aus dem Ziel-Branch gelesen, und die Adresse eines eigenen Dienstes darf nicht in das interne Netz des Servers führen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-072
+- TYPE: Parent
+  VALUE: REV-033
+
+[REQUIREMENT]
+MID: d99e3622824f493c852907d81cc0c061
+UID: PROP-074
+STATUS: Proposed
+STAGE: Later
+TITLE: Users and groups
+STATEMENT: >>>
+The service should know people and groups with rights of their own: who may activate or pause repositories, start reviews, store tokens and see costs.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Belongs to the rights per user of the public service.
+<<<
+COMMENT: >>>
+[DE] Benutzer und Gruppen
+
+Aussage: Der Dienst soll Personen und Gruppen mit eigenen Rechten kennen: wer Repositories aktivieren oder pausieren, Reviews starten, Token hinterlegen und Kosten sehen darf.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Gehört zu den Rechten je Nutzer des öffentlichen Dienstes.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-007
+
+[REQUIREMENT]
+MID: bc0be2c24bb041f8ae2ea954d1e23279
+UID: PROP-075
+STATUS: Proposed
+STAGE: Later
+TITLE: Statistics of the findings
+STATEMENT: >>>
+The service should show for the server and for each repository how many findings of each category were discovered, fixed, ignored and are still open, for a period that the user chooses.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Open: what a category is (severity, kind or group of rules), and what counts as ignored. Findings that the second pass has refuted are a number of their own.
+<<<
+COMMENT: >>>
+[DE] Statistik der Befunde
+
+Aussage: Der Dienst soll für den Server und für jedes Repository zeigen, wie viele Befunde jeder Kategorie entdeckt, behoben und ignoriert wurden und wie viele noch offen sind, für einen Zeitraum, den der Nutzer wählt.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Offen: was eine Kategorie ist (Schweregrad, Art oder Regelgruppe) und was als ignoriert zählt. Befunde, die der zweite Durchlauf widerlegt hat, sind eine eigene Zahl.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: UR-002
+
+[REQUIREMENT]
+MID: 889c6991438f4ca39ebb2ae8f90c4c0a
+UID: PROP-076
+STATUS: Proposed
+STAGE: Later
+TITLE: Name the changed files that are left out
+STATEMENT: >>>
+The model should get a list of the changed files that the review leaves out, so that it does not report them as not updated.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Found while reading the code, not seen in a review.
+<<<
+COMMENT: >>>
+[DE] Ausgelassene geänderte Dateien nennen
+
+Aussage: Das Modell soll eine Liste der geänderten Dateien bekommen, die das Review auslässt, damit es sie nicht als nicht aktualisiert meldet.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Beim Lesen des Codes gefunden, in einem Review nicht gesehen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-003
+
+[REQUIREMENT]
+MID: 2858211930004cd6b8162b88fc960b33
+UID: PROP-077
+STATUS: Proposed
+STAGE: Later
+TITLE: Budget per repository
+STATEMENT: >>>
+A repository should be able to set its own monthly budget and the day on which it starts again in its settings file. This budget should apply in addition to the limits of the server and never extend them. The web page should show the budget, what is used and the day of the reset.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Both values are only read from the target branch.
+<<<
+COMMENT: >>>
+[DE] Budget je Repository
+
+Aussage: Ein Repository soll in seiner Einstellungsdatei ein eigenes Monatsbudget und den Tag festlegen können, an dem es neu beginnt. Dieses Budget soll zusätzlich zu den Limits des Servers gelten und sie nie erweitern. Die Webseite soll das Budget, den Verbrauch und den Tag des Neubeginns zeigen.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Beide Werte werden nur aus dem Ziel-Branch gelesen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-013
+- TYPE: Parent
+  VALUE: REV-030
+
+[REQUIREMENT]
+MID: 70eac5dd07464c5db7783bfac90e8b15
+UID: PROP-078
+STATUS: Proposed
+STAGE: Later
+TITLE: Rule sets on the server
+STATEMENT: >>>
+The operator should be able to name repositories with review rules on the web page, and the service should use these rules in reviews.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. They are separate from the rules in the reviewed repository itself.
+<<<
+COMMENT: >>>
+[DE] Regelwerke auf dem Server
+
+Aussage: Der Betreiber soll auf der Webseite Repositories mit Prüfregeln nennen können, und der Dienst soll diese Regeln in Reviews verwenden.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Sie sind getrennt von den Regeln im geprüften Repository selbst.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-105
+
+[REQUIREMENT]
+MID: 689d0f8b673f46cf972e8d4db0d17aba
+UID: PROP-079
+STATUS: Proposed
+STAGE: Later
+TITLE: Access to private rule sets
+STATEMENT: >>>
+The service should read a private repository with rules through the GitHub App, with a short-lived token that is only valid for this repository and only for reading its contents.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Perhaps later also a deploy key with read access only.
+<<<
+COMMENT: >>>
+[DE] Zugriff auf private Regelwerke
+
+Aussage: Der Dienst soll ein privates Repository mit Regeln über die GitHub App lesen, mit einem kurzlebigen Token, das nur für dieses Repository und nur zum Lesen seiner Inhalte gilt.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Später vielleicht auch ein Deploy Key nur mit Leserecht.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-078
+
+[REQUIREMENT]
+MID: 11402a03413e41c4923405c08059f5b0
+UID: PROP-080
+STATUS: Proposed
+STAGE: Later
+TITLE: Page for rule sets
+STATEMENT: >>>
+A page of the web interface should show for each rule set its name, repository, branch or tag, folder, state and errors. If GitHub cannot be reached, the last valid state of the rules should apply.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Seite für Regelwerke
+
+Aussage: Eine Seite der Weboberfläche soll zu jedem Regelwerk Name, Repository, Branch oder Tag, Ordner, Stand und Fehler zeigen. Ist GitHub nicht erreichbar, soll der letzte gültige Stand der Regeln gelten.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-078
+
+[REQUIREMENT]
+MID: bfefe93aa7ef432689500570aa23449b
+UID: PROP-081
+STATUS: Proposed
+STAGE: Later
+TITLE: Choice of the repositories for a rule set
+STATEMENT: >>>
+The operator should be able to apply a rule set to all repositories, or only to those that name it in their settings file.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet.
+<<<
+COMMENT: >>>
+[DE] Auswahl der Repositories für ein Regelwerk
+
+Aussage: Der Betreiber soll ein Regelwerk auf alle Repositories anwenden können oder nur auf die, die es in ihrer Einstellungsdatei nennen.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-078
+
+[REQUIREMENT]
+MID: 5a584b8b77ff4d6c98b67355b1c19da0
+UID: PROP-082
+STATUS: Proposed
+STAGE: Later
+TITLE: Protection of private rules
+STATEMENT: >>>
+A private rule set should only work for repositories that the operator has chosen for it.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Findings in a public repository can reveal the contents of private rules.
+<<<
+COMMENT: >>>
+[DE] Schutz privater Regeln
+
+Aussage: Ein privates Regelwerk soll nur für Repositories gelten, die der Betreiber dafür ausgewählt hat.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Befunde in einem öffentlichen Repository können den Inhalt privater Regeln verraten.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-078
+
+[REQUIREMENT]
+MID: 9cfaf88c55834fcdb5f9aaad6b4b25f0
+UID: PROP-083
+STATUS: Proposed
+STAGE: Later
+TITLE: Fixed state of a rule set
+STATEMENT: >>>
+The operator should be able to fix a rule set to a commit, and the page should recommend it. For a tag, the service should remember its commit and report when the tag has moved.
+<<<
+COMMENT: >>>
+[Claude] From the collection of ideas in issue 60, not confirmed yet. Whoever can write to the repository with the rules influences all reviews that use them. The report is an addition by Claude.
+<<<
+COMMENT: >>>
+[DE] Fester Stand eines Regelwerks
+
+Aussage: Der Betreiber soll ein Regelwerk auf einen Commit festlegen können, und die Seite soll das empfehlen. Bei einem Tag soll sich der Dienst den Commit merken und melden, wenn der Tag verschoben wurde.
+
+Kommentar: [Claude] Aus der Ideensammlung in Issue 60, noch nicht bestätigt. Wer in das Repository mit den Regeln schreiben darf, beeinflusst alle Reviews, die sie verwenden. Die Meldung ist eine Ergänzung von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: PROP-078
