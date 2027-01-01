@@ -152,11 +152,17 @@ class Control:
         if not data:
             return None
         known = {name: value for name, value in data.items() if hasattr(Setup, name)}  # a newer version may write more
-        return Setup(**known | {"unknown": tuple(Unknown(*entry) for entry in data.get("unknown", ()))})
+        entries = self._read(self._unknown_file(repository)).get("entries", ())
+        return Setup(**known | {"unknown": tuple(Unknown(*entry) for entry in entries)})
 
     def keep_setup(self, repository: str, setup: Setup) -> None:
+        # A file of its own, because versions before it could not read the other one any more after a step back.
+        self._write(self._unknown_file(repository), json.dumps({"entries": setup.unknown}))
         self._write(self._setup_file(repository), json.dumps(
-            {name: value for name, value in vars(setup).items() if value != getattr(Setup, name) or name in _ALWAYS}))
+            {name: value for name, value in vars(setup).items() if name != "unknown" and (value != getattr(Setup, name) or name in _ALWAYS)}))
+
+    def _unknown_file(self, repository: str) -> str:
+        return f"unknown-{quote(repository, safe='')}"
 
     def _setup_file(self, repository: str) -> str:
         return f"setup-{quote(repository, safe='')}"

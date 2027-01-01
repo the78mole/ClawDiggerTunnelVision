@@ -162,6 +162,7 @@ def test_file_in_the_root_wins_and_the_guide_says_so(world: World, board: Board)
 
 def test_guide_names_unknown_entries(world: World, board: Board) -> None:
     """@relation(REV-136, scope=function)"""
+    world.github.approvals = lambda *_given: []  # type: ignore[attr-defined]
     commit(world.origin, {ROOT: "language: German\napprove: {'`x': 1}\n" + "".join(f"a{n}: 1\n" for n in range(10))})
     found(world, finding())
     text = board.guides[0].text

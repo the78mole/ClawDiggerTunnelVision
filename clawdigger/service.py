@@ -538,8 +538,8 @@ class Service:
 
     @staticmethod
     def _may_have_approvals(settings: ReviewSettings | None) -> bool:
-        """Also as long as the settings are not known."""
-        return settings is None or (settings.enabled and settings.approve)
+        """Also as long as the settings are not known or may forbid approvals, because then the old ones have to go."""
+        return settings is None or (settings.enabled and (settings.approve or settings.only_people_approve))
 
     def _approve(self, repository: str, pulls: list[Pull]) -> bool:
         """Approves what needs nothing any more, and takes back approvals that do not hold any more.

@@ -286,6 +286,13 @@ def test_unknown_entries_in_the_settings(world: Installed, caplog: pytest.LogCap
     assert world.control.setup("c/d") == Setup(exists=True)
 
 
+def test_an_older_version_can_read_the_state_with_unknown_entries(world: Installed) -> None:
+    setup = Setup(exists=True, unknown=(Unknown(2, "new"),))
+    world.control.keep_setup("c/d", setup)
+    assert world.control.setup("c/d") == setup
+    assert "unknown" not in world.control._read(world.control._setup_file("c/d"))
+
+
 def test_state_of_a_newer_version_is_readable(world: Installed) -> None:
     world.control._write(world.control._setup_file("c/d"), '{"exists": true, "invented_later": 1}')
     assert world.control.setup("c/d") == Setup(exists=True)

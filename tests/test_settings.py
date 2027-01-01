@@ -11,7 +11,6 @@ import yaml
 from test_review import FakeProvider, change, finding, repo  # noqa: F401
 
 from clawdigger import cli, starter
-from clawdigger.approval import matches
 from clawdigger.provider import EFFORTS
 from clawdigger.review import clean_code_rules, review
 from clawdigger.settings import (
@@ -97,9 +96,8 @@ def test_unknown_entry_about_approvals_leaves_them_to_a_person() -> None:
     """@relation(REV-136, scope=function)"""
     settings = installation(SMALL)
     own = for_repository(settings, "approve: {enabled: true, not_flies: [docs/**]}\n")
-    assert (own.approve, own.not_approved) == (True, ("**",))
-    assert matches("a.py", own.not_approved) and matches(".github/a/b.yml", own.not_approved)
-    assert for_repository(settings, "approve: {enabled: true}\napprovers: 2\n").not_approved == NOT_APPROVED
+    assert (own.approve, own.only_people_approve) == (True, True)
+    assert not for_repository(settings, "approve: {enabled: true}\napprovers: 2\n").only_people_approve
 
 
 def test_unknown_entries_have_an_end() -> None:
@@ -127,7 +125,7 @@ def test_unknown_entry_of_the_installation_about_approvals() -> None:
     """It holds for every repository, whatever its file says. @relation(REV-136, scope=function)"""
     settings = installation(SMALL + "review: {approve: {enabled: true, not_flies: [a]}}\n")
     for text in (None, "", "approve: {not_files: [b]}\n"):
-        assert for_repository(settings, text).not_approved == ("**",)
+        assert for_repository(settings, text).only_people_approve
 
 
 def test_sign_in_without_a_known_method_stays_an_error() -> None:

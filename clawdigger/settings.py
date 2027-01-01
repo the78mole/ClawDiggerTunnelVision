@@ -186,6 +186,7 @@ class ReviewSettings:
     own_rules: tuple[OwnRules, ...] = ()  # only the repository can have them
     approve: bool = False  # whether the service approves pull requests, only where it writes comments
     not_approved: tuple[str, ...] = NOT_APPROVED
+    only_people_approve: bool = False  # an unknown entry may forbid approvals, whatever ``approve`` says
     overruled: str = ""  # a second settings file in the repository, which has no effect
     unknown: tuple[Unknown, ...] = ()  # entries that were left out
 
@@ -409,7 +410,7 @@ def _rules(node: yaml.Node) -> tuple[str | OwnRules, ...]:
         if not isinstance(item, yaml.MappingNode):
             return _choice(*PACKS)(item)
         names = [key.value for key, _ in item.value]
-        if "file" not in names and not {"paths"}.issuperset(map(str, names)):  # without the names, only "paths" is left
+        if "file" not in names and any(name != "paths" for name in names):
             raise _UnknownError(item, "unknown kind of rules, expected a name or a file")
         found = _OWN_RULES(item)
         if found["file"] in files:
@@ -645,8 +646,8 @@ def approval_unclear(unknown: Iterable[Unknown]) -> bool:
 
 
 def _closed(review: ReviewSettings, unknown: Iterable[Unknown]) -> ReviewSettings:
-    """An unknown entry may forbid an approval. Nothing is switched off, so approvals of earlier commits still go."""
-    return replace(review, not_approved=("**",)) if approval_unclear(unknown) else review
+    """An unknown entry may forbid an approval."""
+    return replace(review, only_people_approve=True) if approval_unclear(unknown) else review
 
 
 def _allowed(models: tuple[str, ...]) -> Check:
