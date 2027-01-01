@@ -231,10 +231,10 @@ VERSION = len(_SCHEMAS)
 #: ``batch`` waits for the Batch API and is never replaced by a newer job.
 STATES = ("before", "offered", "waiting", "running", "batch", "done", "skipped", "refused", "superseded", "failed")
 
-# A review in batches keeps its state, so that no newer job replaces it.
 #: What ``hurry`` can go on with.
 _HAS_BEGUN = ("(batch_since IS NOT NULL AND state IN ('batch', 'running') "
               "OR state = 'waiting' AND EXISTS (SELECT 1 FROM answers WHERE job = jobs.id))")
+# A review in batches keeps its state, so that no newer job replaces it.
 _WAITING = "CASE WHEN batch_since IS NULL THEN 'waiting' ELSE 'batch' END"
 
 
