@@ -429,7 +429,7 @@ def test_create_change_and_revoke_on_the_web_page(place: Place, browser: Browser
                                api="read", mcp="none", budget="0")
     assert status == 200
     # web.js would fetch the page again, and the token would vanish.
-    assert re.findall(r"<script[^>]*>", page) == ['<script src="/copy.js" defer>']
+    assert page.count("<script") == page.count('<script src="/copy.js" defer></script>') == 1
     assert '<h2>&lt;b&gt;</h2>' in page and re.search(r'<button type="button" class="copy"[^>]* hidden>Copy</button>', page)
     assert "clipboard" in browser.ask("GET", "/copy.js")[1]
     match = re.search(r"clawdigger_[0-9a-f]{16}_[\w-]{43}", page)
