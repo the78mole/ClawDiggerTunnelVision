@@ -217,6 +217,7 @@ CREATE TABLE actions (
     number INTEGER PRIMARY KEY,
     id TEXT NOT NULL UNIQUE,
     token TEXT NOT NULL,
+    way TEXT NOT NULL,
     at REAL NOT NULL,
     state TEXT NOT NULL DEFAULT 'running',
     answer TEXT NOT NULL DEFAULT '',
@@ -231,6 +232,9 @@ VERSION = len(_SCHEMAS)
 STATES = ("before", "offered", "waiting", "running", "batch", "done", "skipped", "refused", "superseded", "failed")
 
 # A review in batches keeps its state, so that no newer job replaces it.
+#: What ``hurry`` can go on with.
+_HAS_BEGUN = ("(batch_since IS NOT NULL AND state IN ('batch', 'running') "
+              "OR state = 'waiting' AND EXISTS (SELECT 1 FROM answers WHERE job = jobs.id))")
 _WAITING = "CASE WHEN batch_since IS NULL THEN 'waiting' ELSE 'batch' END"
 
 
@@ -565,9 +569,20 @@ class Store:
         the model that are paid already are kept. ``False`` if there is nothing to go on with.
         """
         return self._db.execute(
-            "UPDATE jobs SET requested = 1, ready_at = ?, comment = ?, token = ? "
-            "WHERE id = ? AND (batch_since IS NOT NULL AND state IN ('batch', 'running') "
-            "OR state = 'waiting' AND EXISTS (SELECT 1 FROM answers WHERE job = jobs.id))", (now, comment, token, job.id)).rowcount > 0
+            "UPDATE jobs SET requested = 1, ready_at = ?, comment = ?, token = ? "  # noqa: S608 (fixed texts only)
+            f"WHERE id = ? AND {_HAS_BEGUN}", (now, comment, token, job.id)).rowcount > 0
+
+    def can_hurry(self, job: Job) -> bool:
+        return self._db.execute(f"SELECT 1 FROM jobs WHERE id = ? AND {_HAS_BEGUN}", (job.id,)).fetchone() is not None  # noqa: S608 (fixed texts only)
+
+    def bring_back(self, job: Job) -> None:
+        """The order of an access token is refused. What it has replaced waits again, if nothing else has come since."""
+        self._db.execute(
+            "UPDATE jobs SET state = 'waiting', reason = '' WHERE state = 'superseded' AND id = (SELECT MAX(id) FROM jobs "
+            "WHERE repository = :repository AND number = :number AND head = :head AND id < :id AND token = '') "
+            "AND NOT EXISTS (SELECT 1 FROM jobs AS later WHERE later.repository = :repository AND later.number = :number "
+            "AND later.id > jobs.id AND later.id != :id AND later.state NOT IN ('superseded', 'refused'))",
+            {"repository": job.repository, "number": job.number, "head": job.head, "id": job.id})
 
     def shorten(self, repository: str, number: int, ready_at: float, answered: bool) -> bool:
         """Lets the automatic review of a pull request that only waits for further pushes start at ``ready_at``.
@@ -798,11 +813,16 @@ class Store:
 
     # Actions of access tokens ----------------------------------------------
 
-    def begin_action(self, number: str, token: str, now: float) -> int:
+    def begin_action(self, number: str, token: str, way: str, now: float) -> int:
         """A number for the action, 0 if it has begun before."""
-        row = self._db.execute("INSERT OR IGNORE INTO actions (id, token, at) VALUES (?, ?, ?) RETURNING number",
-                               (number, token, now)).fetchone()
+        row = self._db.execute("INSERT OR IGNORE INTO actions (id, token, way, at) VALUES (?, ?, ?, ?) RETURNING number",
+                               (number, token, way, now)).fetchone()
         return row["number"] if row else 0
+
+    def way_of_action(self, number: int) -> str:
+        """API or MCP server, by the number of ``begin_action``."""
+        row = self._db.execute("SELECT way FROM actions WHERE number = ?", (number,)).fetchone()
+        return row["way"] if row else ""
 
     def finish_action(self, number: str, state: str, answer: str, job: int | None = None) -> None:
         """What has a result keeps it."""

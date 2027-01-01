@@ -116,6 +116,7 @@ erDiagram
         INTEGER number PK
         TEXT id
         TEXT token
+        TEXT way
         REAL at
         TEXT state
         TEXT answer
@@ -141,7 +142,7 @@ erDiagram
   older than these columns.
 - **`notes`**: short answers that wait to be written into a pull request. They are deleted afterwards.
 - **`actions`**: what programs have asked for over the API or the MCP server, and what has become of it. The program knows
-  `id`. `token` is the number of its access token, and `job` the job it is about. A review that starts this way has a negative
+  `id`. `token` is the number of its access token, `way` is `api` or `mcp`, and `job` the job it is about. A review that starts this way has a negative
   number made of `number` in `commands`, below all those from the web page.
 - **`told`**: which notes about a limit a pull request has had since its last review, so that
   none is repeated.

@@ -17,13 +17,15 @@ import pytest
 from starlette.testclient import TestClient
 from test_review import commit, decision, finding
 from test_service import NONE as NOTHING
+from test_service import OUTSIDE, answer
 from test_signin import HASH
-from test_whole import Whole
+from test_whole import Whole, end_batches
 
 from clawdigger import actions, api, whole
 from clawdigger.access import NONE, READ, WRITE, Creator, Rights, Token, Tokens
 from clawdigger.actions import Action, Actions
 from clawdigger.platform import PlatformError
+from clawdigger.provider import BATCH_SHARE
 from clawdigger.service import Service
 from clawdigger.store import Store
 
@@ -35,11 +37,11 @@ FOUND = [{"findings": [finding()]}, NOTHING, NOTHING, {"decisions": [decision(1,
 class Desk(Whole):
     """A service with its API, one token, and a program that uses it."""
 
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, folder: Path, config: str = "") -> None:
         for name in ("tokens", "actions"):
             (folder / name).mkdir()
         super().__init__(folder, f"tokens: {folder / 'tokens'}\nactions: {folder / 'actions'}\n"
-                                 f"web: {{sign_in: {{password: {{name: mole, hash: '{HASH}'}}}}}}\n")
+                                 f"web: {{sign_in: {{password: {{name: mole, hash: '{HASH}'}}}}}}\n{config}")
         self.tokens, self.given = Tokens(folder / "tokens"), Actions(folder / "actions")
         self.token, self.secret = self.new_token(5.0)
 
@@ -200,21 +202,94 @@ def test_whole_repository_above_the_budget(desk: Desk) -> None:
     assert desk.job().state == "offered"
 
 
-@pytest.mark.parametrize("batch", [False, True])
-def test_budget_ends_between_two_parts(desk: Desk, batch: bool) -> None:
+def test_budget_ends_between_two_parts(desk: Desk) -> None:
     """What is finished stays."""
     _, _, job = desk.ask("POST", "repositories/a/b/full-reviews")
-    assert desk.ask("POST", f"reviews/{job}/start", max_dollars=9, batch=batch)[0] == "done"
-    if not batch:
-        desk.answers = [NOTHING] * 3
-        assert desk.service.work()
+    assert desk.ask("POST", f"reviews/{job}/start", max_dollars=9)[0] == "done"
+    desk.answers = [NOTHING] * 3
+    assert desk.service.work()
     desk.tokens.change(desk.token, "robot", replace(desk.token.rights, budget=0.0))
     desk.work()
     data = desk.store.review(job or 0)
-    if batch:
-        assert data is None and desk.job().state == "refused"
-    else:
-        assert data and json.loads(data["data"])["parts"] == {"done": 1, "total": 2}
+    assert data and json.loads(data["data"])["parts"] == {"done": 1, "total": 2}
+
+
+def test_budget_is_only_enough_for_one_part_in_batches(desk: Desk) -> None:
+    """A part costs about 0.26 $ in batches, and 0.53 $ without them."""
+    _, _, job = desk.ask("POST", "repositories/a/b/full-reviews")
+    until = datetime.fromtimestamp(desk.now + 7200, UTC).isoformat()
+    assert desk.ask("POST", f"reviews/{job}/start", max_dollars=9, batch=True, finish_by=until)[0] == "done"
+    desk.tokens.change(desk.token, "robot", replace(desk.token.rights, budget=0.42))
+    desk.work()
+    assert (desk.job().state, len(desk.batches.sent)) == ("batch", 1)
+    desk.now += 7000  # the time is short, but the full price does not fit
+    desk.work()
+    assert (desk.batches.states, desk.batches.direct) == (["in_progress"], [])
+    desk.batches.answers = [answer(NOTHING)] * 3
+    desk.tokens.change(desk.token, "robot", replace(desk.token.rights, budget=0.0))
+    for number in range(3):
+        end_batches(desk, number)
+    assert len(desk.batches.sent) == 3
+    assert desk.data()["parts"] == {"done": 1, "total": 2}
+
+
+@pytest.mark.parametrize("rights", [{"api": READ, "mcp": WRITE}, {"repositories": ("x/y",)}])
+def test_rights_that_are_taken_away_after_the_order(desk: Desk, rights: dict[str, Any]) -> None:
+    _, _, whole_job = desk.ask("POST", "repositories/a/b/full-reviews")
+    assert desk.ask("POST", f"reviews/{whole_job}/start", max_dollars=9)[0] == "done"
+    desk.push(1, {"c.py": "c = 1\n"})
+    _, _, job = desk.ask("POST", "repositories/a/b/pulls/1/reviews")
+    desk.tokens.change(desk.token, "robot", replace(desk.token.rights, **rights))
+    desk.work()
+    for number in (whole_job, job):
+        found = desk.store.job(number or 0)
+        assert found and (found.state, found.reason) == ("refused", "the access token that asked for it may not do that any more")
+
+
+@pytest.mark.parametrize("orders", [1, 2])
+def test_refused_order_brings_the_automatic_review_back(desk: Desk, orders: int) -> None:
+    desk.push(1, {"c.py": "c = 1\n"})
+    desk.service.poll()
+    automatic = desk.store.jobs()[0].id
+    desk.tokens.change(desk.token, "robot", replace(desk.token.rights, budget=0.01))
+    for deep in (False, True)[:orders]:
+        assert desk.ask("POST", "repositories/a/b/pulls/1/reviews", deep=deep)[0] == "done"
+    assert desk.store.job(automatic).state == "superseded"  # type: ignore[union-attr]
+    desk.answers = list(FOUND)
+    desk.now += 3600
+    desk.work()
+    assert desk.store.job(automatic).state == "done"  # type: ignore[union-attr]
+    assert desk.spent() == 0
+    # Now there is nothing to bring back.
+    desk.ask("POST", "repositories/a/b/pulls/1/reviews")
+    desk.work()
+    assert desk.store.jobs()[0].state == "refused"
+    assert desk.store.job(automatic).state == "done"  # type: ignore[union-attr]
+
+
+def test_estimate_as_it_was_shown_is_enough(desk: Desk) -> None:
+    _, answer, job = desk.ask("POST", "repositories/a/b/full-reviews")
+    shown = float(re.findall(r"cost ([0-9.]+) \$", answer)[0])
+    desk.store._db.execute("UPDATE jobs SET estimate = ? WHERE id = ?", (shown + 0.004, job))
+    assert desk.ask("POST", f"reviews/{job}/start", max_dollars=round(shown - 0.01, 2))[0] == "refused"
+    assert desk.ask("POST", f"reviews/{job}/start", max_dollars=shown)[0] == "done"
+
+
+def test_budget_must_be_enough_to_take_a_review_out_of_its_batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(api, "PATIENCE", 0)
+    desk = Desk(tmp_path, OUTSIDE)
+    desk.push(1, {"b.py": "a = 1\n"}, author=9)
+    desk.round()
+    job = desk.store.jobs()[0]
+    assert job.state == "batch"
+    price = job.estimate / BATCH_SHARE
+    desk.tokens.change(desk.token, "robot", replace(desk.token.rights, budget=price - 0.01))
+    state, text, _ = desk.ask("POST", "repositories/a/b/pulls/1/reviews")
+    assert state == "refused" and "left in the budget" in text
+    assert desk.store.job(job.id) == job
+    desk.tokens.change(desk.token, "robot", replace(desk.token.rights, budget=price + 0.01))
+    assert desk.ask("POST", "repositories/a/b/pulls/1/reviews") == (
+        "done", f"The review of commit {job.head[:12]} is ordered.", job.id)
 
 
 def test_stop(desk: Desk) -> None:
@@ -257,7 +332,7 @@ def test_the_service_checks_everything_again(desk: Desk) -> None:
               desk.new_token(5, repositories=("x/y",))[0].id, "0" * 16, "../control/x")
     given = []
     for token in tokens:
-        for name, number in ((actions.RESUME, 0), (actions.REVIEW, 1), (actions.START, 1), (actions.ACTIVATE, 0)):
+        for name, number in ((actions.Name.RESUME, 0), (actions.Name.REVIEW, 1), (actions.Name.START, 1), (actions.Name.ACTIVATE, 0)):
             for way in (actions.API, "other"):
                 given.append(Action(name, token, way, "a/b", number, max_dollars=99.0))
     desk.control.pause("a/b")
@@ -270,7 +345,7 @@ def test_the_service_checks_everything_again(desk: Desk) -> None:
 
 
 def test_broken_files_are_no_actions(desk: Desk) -> None:
-    folder, good = desk.settings.actions, Action(actions.PAUSE, desk.token.id, actions.API, "a/b")
+    folder, good = desk.settings.actions, Action(actions.Name.PAUSE, desk.token.id, actions.API, "a/b")
     for number, text in enumerate(("", "[]", "{}", json.dumps(vars(good)), json.dumps(vars(good) | {"id": f"{4:032x}", "name": "rm"}),
                                    json.dumps(vars(good) | {"id": f"{5:032x}", "deep": "no"}),
                                    json.dumps(vars(good) | {"id": f"{6:032x}", "number": True}))):
@@ -282,8 +357,8 @@ def test_broken_files_are_no_actions(desk: Desk) -> None:
 
 
 def test_an_action_is_never_carried_out_twice(desk: Desk) -> None:
-    action = Action(actions.PAUSE, desk.token.id, actions.API, "a/b")
-    desk.store.begin_action(action.id, action.token, desk.now)  # and then the service ended
+    action = Action(actions.Name.PAUSE, desk.token.id, actions.API, "a/b")
+    desk.store.begin_action(action.id, action.token, action.way, desk.now)  # and then the service ended
     desk.given.give(action)
     desk.service.actions()
     assert desk.control.paused_since("a/b") is None

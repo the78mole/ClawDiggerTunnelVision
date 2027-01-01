@@ -20,7 +20,9 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from clawdigger.control import Control
+from clawdigger.limits import month_began
 from clawdigger.settings import Settings
+from clawdigger.store import Store
 
 log = logging.getLogger("clawdigger")
 
@@ -154,6 +156,11 @@ def is_valid(token: Token, settings: Settings, control: Control, now: float) -> 
         ways = settings.github_sign_in
         return ways is not None and control.is_still_listed(ways.accounts, creator.number, creator.name)
     return settings.password is not None and settings.password.name == creator.name
+
+
+def spent_this_month(token: Token, settings: Settings, store: Store, now: float) -> float:
+    """Dollars. The month is the one of the limits."""
+    return store.token_spent(token.id, month_began(settings.limits, now).timestamp())
 
 
 def _hash(secret: str) -> str:

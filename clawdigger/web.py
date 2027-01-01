@@ -37,6 +37,7 @@ from clawdigger.access import (
     Token,
     Tokens,
     is_valid,
+    spent_this_month,
 )
 from clawdigger.control import Control, Repositories
 from clawdigger.limits import DAYS
@@ -866,8 +867,7 @@ class Page(Frame):
 
     def _budget(self, token: Token) -> str:
         """Also what a token has cost whose budget somebody has taken away. @relation(REV-100, scope=function)"""
-        since = limits.month_began(self._settings.limits, self._now).timestamp()
-        used = self._store.token_spent(token.id, since)
+        used = spent_this_month(token, self._settings, self._store, self._now)
         if not token.rights.budget and not used:
             return self._t("none")
         return self._t("{} of {} this month", *(self._dollars(value).replace(" ", "\N{NO-BREAK SPACE}")

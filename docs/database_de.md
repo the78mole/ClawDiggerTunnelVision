@@ -116,6 +116,7 @@ erDiagram
         INTEGER number PK
         TEXT id
         TEXT token
+        TEXT way
         REAL at
         TEXT state
         TEXT answer
@@ -143,7 +144,7 @@ erDiagram
   älter als diese Spalten ist.
 - **`notes`**: kurze Antworten, die noch in einen Pull Request geschrieben werden. Danach werden sie gelöscht.
 - **`actions`**: was Programme über die API oder den MCP-Server verlangt haben, und was daraus geworden ist. `id` kennt
-  das Programm, `token` ist die Nummer seines Tokens, `job` der Auftrag, um den es geht. Für ein Review, das so startet, steht
+  das Programm, `token` ist die Nummer seines Tokens, `way` ist `api` oder `mcp`, `job` der Auftrag, um den es geht. Für ein Review, das so startet, steht
   in `commands` eine negative Zahl aus `number`, kleiner als alle von der Webseite.
 - **`told`**: welche Hinweise auf ein Limit ein Pull Request seit seinem letzten Review schon bekommen
   hat, damit sich keiner wiederholt.

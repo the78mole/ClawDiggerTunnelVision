@@ -15,7 +15,7 @@ from importlib.metadata import version
 from typing import Any
 
 from clawdigger import actions, limits
-from clawdigger.access import Token
+from clawdigger.access import Token, spent_this_month
 from clawdigger.actions import Action, Actions
 from clawdigger.control import Control, Repositories
 from clawdigger.publish import confidential
@@ -255,9 +255,8 @@ class Views:
             self._token_state())
 
     def _token_state(self) -> TokenState:
-        since = limits.month_began(self._settings.limits, self._now).timestamp()
         return TokenState(self._token.name, self._rights.api, self._rights.mcp, _at(self._token.until), self._rights.budget,
-                          round(self._store.token_spent(self._token.id, since), 4))
+                          round(spent_this_month(self._token, self._settings, self._store, self._now), 4))
 
     def check(self, action: Action) -> None:
         """Whether the service will probably do that, so that the answer comes at once. It checks all of it again.

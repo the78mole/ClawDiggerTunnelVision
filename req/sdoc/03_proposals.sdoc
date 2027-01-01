@@ -627,7 +627,7 @@ STATUS: Proposed
 STAGE: Base
 TITLE: Tokens as hashes, and bound to their creator
 STATEMENT: >>>
-The API should run in a container of its own that can only read and has no keys of the service. Of an access token, only a hash should be kept. A token should end after 90 days by default and after 366 days at most, and as soon as its creator may no longer sign in to the web page.
+The API should run in a container of its own that has no keys of the service, and that can only read, except for putting its orders into a volume of their own. Of an access token, only a hash should be kept. A token should end after 90 days by default and after 366 days at most, and as soon as its creator may no longer sign in to the web page.
 <<<
 COMMENT: >>>
 [Claude] Proposal by Claude, not confirmed in every detail.
@@ -635,7 +635,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Token als Hash und an ihren Ersteller gebunden
 
-Aussage: Die API soll in einem eigenen Container laufen, der nur lesen kann und keine Schlüssel des Dienstes hat. Von einem Token soll nur ein Hash bleiben. Ein Token soll in der Vorgabe nach 90 und spätestens nach 366 Tagen enden, und sobald sein Ersteller sich nicht mehr auf der Webseite anmelden darf.
+Aussage: Die API soll in einem eigenen Container laufen, der keine Schlüssel des Dienstes hat und nur lesen kann, außer dass er seine Aufträge in ein eigenes Volume legt. Von einem Token soll nur ein Hash bleiben. Ein Token soll in der Vorgabe nach 90 und spätestens nach 366 Tagen enden, und sobald sein Ersteller sich nicht mehr auf der Webseite anmelden darf.
 
 Kommentar: [Claude] Vorschlag von Claude, nicht in jeder Einzelheit bestätigt.
 <<<

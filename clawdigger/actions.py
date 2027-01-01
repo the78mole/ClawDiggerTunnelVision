@@ -14,19 +14,33 @@ import os
 import re
 import secrets
 from dataclasses import asdict, dataclass, field, fields
+from enum import StrEnum
 from pathlib import Path
 
 from clawdigger.access import WRITE, Token
 
 API, MCP = "api", "mcp"
 
-PAUSE, RESUME, ACTIVATE, DEACTIVATE, SEARCH = "pause", "resume", "activate", "deactivate", "search"
-REVIEW, ESTIMATE, START, STOP = "review", "estimate", "start", "stop"
+#: Also the answer if it exists, so that nobody can find out what a token must not see.
+MISSING = "This does not exist, or this access token may not see it."
+
+
+class Name(StrEnum):
+    PAUSE = "pause"
+    RESUME = "resume"
+    ACTIVATE = "activate"
+    DEACTIVATE = "deactivate"
+    SEARCH = "search"
+    REVIEW = "review"
+    ESTIMATE = "estimate"
+    START = "start"
+    STOP = "stop"
+
+
 #: These cost money, or let automatic reviews begin that do. They need a budget.
-SPENDING = (RESUME, ACTIVATE, REVIEW, START)
+SPENDING = (Name.RESUME, Name.ACTIVATE, Name.REVIEW, Name.START)
 #: These name a job, and not a repository.
-ABOUT_A_JOB = (START, STOP)
-_NAMES = (PAUSE, RESUME, ACTIVATE, DEACTIVATE, SEARCH, REVIEW, ESTIMATE, START, STOP)
+ABOUT_A_JOB = (Name.START, Name.STOP)
 
 MAX_WAITING = 100  # actions, in case the service does not run
 
@@ -105,7 +119,11 @@ def _read(path: Path) -> Action | None:
     kinds = {"str": str, "int": int, "bool": bool, "float": (int, float)}
     fits = all(isinstance(value := getattr(action, one.name), kinds[str(one.type)])
                and (one.type == "bool" or not isinstance(value, bool)) for one in fields(Action))
-    return action if fits and action.id == path.stem and action.name in _NAMES else None
+    return action if fits and action.id == path.stem and action.name in list(Name) else None
+
+
+def may_write(token: Token, way: str) -> bool:
+    return (token.rights.api if way == API else token.rights.mcp) == WRITE
 
 
 def refusal(token: Token, action: Action) -> str:
@@ -113,7 +131,7 @@ def refusal(token: Token, action: Action) -> str:
 
     @relation(REV-098, REV-100, scope=function)
     """
-    if (token.rights.api if action.way == API else token.rights.mcp) != WRITE:
+    if not may_write(token, action.way):
         return "This access token may only read here. Its owner can change that on the web page."
     if action.name in SPENDING and token.rights.budget <= 0:
         return ("This costs money, or lets reviews begin that do, and this access token has no budget. Its owner can give "

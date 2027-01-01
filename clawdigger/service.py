@@ -35,7 +35,7 @@ from clawdigger import (
     vulnerabilities,
     whole,
 )
-from clawdigger.access import Token, Tokens, is_valid
+from clawdigger.access import Token, Tokens, is_valid, spent_this_month
 from clawdigger.actions import Action, Actions
 from clawdigger.control import PUBLISH, QUIET, Control, Found, Repositories, Setup
 from clawdigger.lists import Lists
@@ -791,9 +791,8 @@ class Service:
         @relation(REV-099, scope=function)
         """
         for action in self._actions.waiting():
-            comment = ACTION_COMMENTS - self._store.begin_action(action.id, action.token, self._clock())
-            if comment != ACTION_COMMENTS:
-                state, answer, job = self._act_safely(action, comment)
+            if number := self._store.begin_action(action.id, action.token, action.way, self._clock()):
+                state, answer, job = self._act_safely(action, ACTION_COMMENTS - number)
                 self._store.finish_action(action.id, state, answer, job)
             else:  # the service ended in between, or cannot remove the file
                 self._store.finish_action(action.id, "failed", "The service was interrupted. Look whether it has happened.")
@@ -833,7 +832,7 @@ class Service:
 
         if reason := actions.refusal(token, action):
             raise refuse(reason)
-        if action.name == actions.SEARCH:
+        if action.name == actions.Name.SEARCH:
             self._control.search()
             return "The list of repositories is fetched from GitHub.", None
         job = self._store.job(action.number) if action.name in actions.ABOUT_A_JOB else None
@@ -841,28 +840,28 @@ class Service:
         active = self._repositories.active()
         repository = next((name for name in (*active, *self._repositories.inactive()) if name.lower() == wanted.lower()), "")
         if not repository or not token.rights.may_see(repository):
-            raise refuse("This does not exist, or this access token may not see it.")
-        if action.name == actions.ACTIVATE:
+            raise refuse(actions.MISSING)
+        if action.name == actions.Name.ACTIVATE:
             if repository in active:
                 raise refuse("The repository is active already.")
             self._control.activate(repository, QUIET if action.quiet else PUBLISH)
             return "The repository is active.", None
         if repository not in active:
             raise refuse("The repository is not active.")
-        if action.name == actions.DEACTIVATE:
+        if action.name == actions.Name.DEACTIVATE:
             if self._repositories.is_fixed(repository):
                 raise refuse("The repository stands in the settings of the service, so it can only be paused.")
             self._control.deactivate(repository)
             return "The repository is not active any more.", None
-        if action.name == actions.PAUSE:
+        if action.name == actions.Name.PAUSE:
             self._control.pause(repository)
             return "The repository is paused.", None
-        if action.name == actions.RESUME:
+        if action.name == actions.Name.RESUME:
             self._control.end_pause(repository)
             return "The repository is not paused.", None
-        if action.name == actions.ESTIMATE:
+        if action.name == actions.Name.ESTIMATE:
             return self._act_estimate(repository, action)
-        if action.name == actions.STOP:
+        if action.name == actions.Name.STOP:
             assert job is not None
             return self._act_stop(job, action)
         if self._control.paused_since(repository) is not None:
@@ -907,7 +906,8 @@ class Service:
         if action.finish_by and not action.batch:
             raise refuse("finish_by is only for the Batch API.")
         dollars = job.estimate * (BATCH_SHARE if action.batch else 1)
-        if dollars > action.max_dollars:
+        # As it was shown, so that nobody is refused for a fraction of a cent.
+        if max(round(dollars, 2), 0.01) > action.max_dollars:
             raise refuse(f"The estimate of {dollars:.2f} $ is above max_dollars.")
         if dollars > (left := self._budget_left(token)):
             raise refuse(_over_budget(dollars, left))
@@ -926,8 +926,8 @@ class Service:
 
     def _budget_left(self, token: Token, besides: int = 0) -> float:
         """Without what the other open jobs of the token will probably still cost."""
-        since = limits.month_began(self._settings.limits, self._clock()).timestamp()
-        return token.rights.budget - self._store.token_spent(token.id, since) - self._store.token_reserved(token.id, besides)
+        return (token.rights.budget - spent_this_month(token, self._settings, self._store, self._clock())
+                - self._store.token_reserved(token.id, besides))
 
     def _check_budget(self, job: Job, dollars: float) -> None:
         """Before anything that costs money begins for an access token. What has begun is finished, as for the limits.
@@ -939,8 +939,18 @@ class Service:
         token = self._tokens.by_id(job.token)
         if token is None or not is_valid(token, self._settings, self._control, self._clock()):
             raise NotReviewed("refused", "the access token that asked for it does not hold any more")
+        way = self._store.way_of_action(ACTION_COMMENTS - (job.comment or 0))
+        if not token.rights.may_see(job.repository) or not actions.may_write(token, way):
+            raise NotReviewed("refused", "the access token that asked for it may not do that any more")
         if dollars > (left := self._budget_left(token, job.id) - self._store.reserved(job.id)):
             raise NotReviewed("refused", _over_budget(dollars, left))
+
+    def _check_hurry(self, job: Job, number: str) -> None:
+        """Whether the budget of the token is enough for the rest of a review that it takes over, without batches."""
+        token = self._tokens.by_id(number)
+        rest = max(0.0, job.estimate - self._store.cost(job)) / (1 if job.batch_since is None else BATCH_SHARE)
+        if token and rest > (left := self._budget_left(token, job.id)):
+            raise NotReviewed("refused", _over_budget(rest, left))
 
     def _carry_out(self, repository: str, order: str) -> None:
         now = self._clock()
@@ -1058,9 +1068,9 @@ class Service:
         finish_by = self._store.whole_result(job)["finish_by"]
         hurry = finish_by is not None and now + len(parts) * PART_SECONDS >= finish_by
         for part in begun:
-            # The limits have only been checked for the price of batches. If the rest does not fit, it stays there.
+            # The limits and the budget have only been checked for the price of batches. If the rest does not fit, it stays there.
             # A pause does not matter here, because what has begun is finished.
-            direct = hurry and self._within_limits(self._estimate_part(model, part["lines"]) * (1 - BATCH_SHARE)).start
+            direct = hurry and self._may_cost(job, self._estimate_part(model, part["lines"]) * (1 - BATCH_SHARE)).start
             if part["ready_at"] <= now and self._has_next_step(job, name, part, settings, direct):
                 self._step_in_batches(job, name, part, settings, folder, direct)
                 return
@@ -1088,6 +1098,10 @@ class Service:
     def _may_begin(self, job: Job, dollars: float) -> limits.Decision:
         if self._control.paused_since(job.repository) is not None:
             return limits.Decision(False, self._clock() + RESERVED_POLL, PAUSED)
+        return self._may_cost(job, dollars)
+
+    def _may_cost(self, job: Job, dollars: float) -> limits.Decision:
+        """Whether that much fits into the budget of the access token, if there is one, and into the limits."""
         try:
             self._check_budget(job, dollars)
         except NotReviewed as decision:
@@ -1281,6 +1295,8 @@ class Service:
         pull = self._platform.pull(repository, number)
         latest = self._store.latest_job(repository, number)
         if latest and latest.head == pull.head and latest.deep == deep:
+            if token and self._store.can_hurry(latest):
+                self._check_hurry(latest, token)
             if self._store.hurry(latest, self._clock(), comment, token):
                 return latest.id  # goes on at once with what it has found so far
             if latest.state == "running" or (latest.state == "waiting" and latest.requested and latest.force >= force):
@@ -1640,7 +1656,11 @@ class Service:
         if batch:
             dollars *= BATCH_SHARE
         if not begun:
-            self._check_budget(job, dollars)
+            try:
+                self._check_budget(job, dollars)
+            except NotReviewed:
+                self._store.bring_back(job)
+                raise
         now = self._clock()
         spent = self._store.spent()
         decision = limits.decide(limits.windows(self._settings.limits, spent, now), dollars, job.force or begun)
