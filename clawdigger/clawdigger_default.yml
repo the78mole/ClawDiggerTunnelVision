@@ -40,10 +40,11 @@ ignore:
 # Additional rules. Possible: kicad, vhdl, embedded, freertos, arduino, automotive
 # For written requirements: ears, sophist, incose, iso29148
 # For the criteria of the OpenSSF: openssf
+# Your list replaces this one, so keep what should stay. An empty list switches all of them off.
 # You can add files with your own rules, for all changes or only for some files:
 #   - file: .clawdigger/rules/api.md
 #     paths: ["api/**"]
-rules: []
+rules: [openssf]
 
 # Whose automatic reviews use the Batch API, at half the price but hours later.
 # Possible: maintainers, collaborators, outside

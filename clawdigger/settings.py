@@ -181,7 +181,7 @@ class ReviewSettings:
     status_names: StatusNames = StatusNames()
     batch: tuple[str, ...] = ("outside",)  # whose automatic reviews use the Batch API
     after_push: bool = True  # whether a push after a review starts another one
-    rules: tuple[str, ...] = ()  # names of PACKS
+    rules: tuple[str, ...] = ("openssf",)  # names of PACKS
     own_rules: tuple[OwnRules, ...] = ()  # only the repository can have them
     approve: bool = False  # whether the service approves pull requests, only where it writes comments
     not_approved: tuple[str, ...] = NOT_APPROVED

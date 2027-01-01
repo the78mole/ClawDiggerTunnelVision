@@ -112,8 +112,8 @@ requirements:
   need_parent: [SYS-*]      # StrictDoc: requirements with these UIDs need a parent
   status: {enabled: true}   # default: false, see "Status of requirements"
 batch: [outside]            # whose automatic reviews use the Batch API
-rules: []                   # additional rules: kicad, vhdl, embedded, freertos, arduino, automotive,
-                            # ears, sophist, incose, iso29148, openssf, or your own
+rules: [openssf, kicad]     # default: [openssf]. Also vhdl, embedded, freertos, arduino, automotive,
+                            # ears, sophist, incose, iso29148, or your own
 after_push: true            # review the new part after every push
 approve:
   enabled: true             # default: false, see "Approve pull requests"
@@ -726,8 +726,10 @@ date. The number of the job is in the address of its page.
 These rules are switched off by default. Choose those that fit the repository:
 
 ```yaml
-rules: [kicad, vhdl]
+rules: [openssf, kicad, vhdl]
 ```
+
+Your list replaces the default, which is `[openssf]`, see [Criteria of the OpenSSF](#criteria-of-the-openssf).
 
 | Name | Rules for | In addition |
 | --- | --- | --- |
@@ -758,7 +760,7 @@ Four more names of `rules` check how requirements are written. Each has its own 
 are switched off by default. To switch one off again, delete its name from the list:
 
 ```yaml
-rules: [ears, incose]
+rules: [openssf, ears, incose]
 ```
 
 | Name | Rules for |
@@ -783,10 +785,13 @@ rules: [ears, incose]
 
 The name `openssf` in `rules` watches over a part of the criteria of the
 [OpenSSF Scorecard](https://github.com/ossf/scorecard/blob/main/docs/checks.md) and the
-[Security Baseline](https://github.com/ossf/security-baseline). It is switched off by default:
+[Security Baseline](https://github.com/ossf/security-baseline). It is the only set that is switched on
+by default. A list in `.clawdigger.yml` replaces the one of the installation. So name `openssf` in it, too, if you
+switch on other rules, or leave it out to switch it off:
 
 ```yaml
-rules: [openssf]
+rules: [openssf, kicad]     # both
+# rules: []                 # no additional rules
 ```
 
 **In a pull request**, only what gets worse counts. What was missing before is no finding. These

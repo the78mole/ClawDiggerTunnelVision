@@ -256,7 +256,7 @@ def test_only_selected_principles_are_reported(repo: Path) -> None:  # noqa: F81
 def test_additional_rules_have_to_be_switched_on(repo: Path) -> None:  # noqa: F811
     """@relation(REV-060, scope=function)"""
     settings = installation(SMALL)
-    assert settings.review.rules == ()
+    assert settings.review.rules == ("openssf",)  # needs no setting, see REV-134
     chosen = for_repository(settings, "rules: [vhdl, embedded]\n")
     assert chosen.rules == ("vhdl", "embedded")
     assert for_repository(installation(SMALL + "review: {rules: [kicad]}\n"), "rules: []\n").rules == ()

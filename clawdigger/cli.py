@@ -77,8 +77,8 @@ def main(argv: list[str] | None = None) -> int:
     dry.add_argument("--language", default="English", help="language of the findings")
     dry.add_argument("--principles", nargs="*", choices=PRINCIPLES, default=list(PRINCIPLES), metavar="CODE",
                      help="clean code principles to check, such as DRY KISS (default: all). Without a code: none")
-    dry.add_argument("--rules", nargs="*", choices=PACKS, default=[], metavar="NAME",
-                     help=f"additional rules: {', '.join(PACKS)} (default: none)")
+    dry.add_argument("--rules", nargs="*", choices=PACKS, default=ReviewSettings.rules, metavar="NAME",
+                     help=f"additional rules: {', '.join(PACKS)} (default: {', '.join(ReviewSettings.rules)})")
     dry.add_argument("--output", type=Path, default=Path("clawdigger-review"), help="folder for the result")
     _add_service_commands(commands)
     args = parser.parse_args(argv)

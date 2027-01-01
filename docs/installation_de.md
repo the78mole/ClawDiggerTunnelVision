@@ -115,8 +115,8 @@ requirements:
   need_parent: [SYS-*]      # StrictDoc: Anforderungen mit diesen UIDs brauchen einen Parent
   status: {enabled: true}   # Vorgabe: false, siehe „Status von Anforderungen“
 batch: [outside]            # wessen automatische Reviews über die Batch API laufen
-rules: []                   # zusätzliche Regeln: kicad, vhdl, embedded, freertos, arduino, automotive,
-                            # ears, sophist, incose, iso29148, openssf oder eigene
+rules: [openssf, kicad]     # Vorgabe: [openssf]. Auch vhdl, embedded, freertos, arduino, automotive,
+                            # ears, sophist, incose, iso29148 oder eigene
 after_push: true            # nach jedem Push den neuen Teil prüfen
 approve:
   enabled: true             # Vorgabe: false, siehe „Pull Requests freigeben“
@@ -754,8 +754,10 @@ neuen Stand. Die Nummer des Auftrags steht in der Adresse seiner Seite.
 Diese Regeln sind als Vorgabe ausgeschaltet. Wähle die aus, die zum Repository passen:
 
 ```yaml
-rules: [kicad, vhdl]
+rules: [openssf, kicad, vhdl]
 ```
+
+Deine Liste ersetzt die Vorgabe `[openssf]`, siehe [Kriterien der OpenSSF](#kriterien-der-openssf).
 
 | Name | Regeln für | Zusätzlich |
 | --- | --- | --- |
@@ -787,7 +789,7 @@ Vier weitere Namen in `rules` prüfen, wie Anforderungen formuliert sind. Jeder 
 Schalter, alle sind als Vorgabe ausgeschaltet. Zum Ausschalten löschst du den Namen aus der Liste:
 
 ```yaml
-rules: [ears, incose]
+rules: [openssf, ears, incose]
 ```
 
 | Name | Regeln für |
@@ -813,10 +815,13 @@ rules: [ears, incose]
 
 Der Name `openssf` in `rules` achtet auf einen Teil der Kriterien aus dem
 [OpenSSF Scorecard](https://github.com/ossf/scorecard/blob/main/docs/checks.md) und der
-[Security Baseline](https://github.com/ossf/security-baseline). Als Vorgabe ist er ausgeschaltet:
+[Security Baseline](https://github.com/ossf/security-baseline). Als einziges Regelwerk ist
+er ab Werk eingeschaltet. Eine Liste in der `.clawdigger.yml` ersetzt die der Installation. Nenne `openssf` dort also
+mit, wenn du andere Regeln einschaltest, oder lass es weg, um es auszuschalten:
 
 ```yaml
-rules: [openssf]
+rules: [openssf, kicad]     # beide
+# rules: []                 # keine zusätzlichen Regeln
 ```
 
 **Im Pull Request** zählt nur, was schlechter wird. Was vorher schon fehlte, ist kein Befund. Diese

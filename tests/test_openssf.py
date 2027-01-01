@@ -173,7 +173,7 @@ def test_review_reports_until_it_is_back(repo: Path) -> None:  # noqa: F811
     """Once, without the model, also after a push, and only if it is switched on. @relation(REV-134, scope=function)"""
     commit(repo, GOOD)
     shown = removed(repo, ".github/workflows/codeql.yml")
-    assert review(shown, FakeProvider(*[NONE] * 3), run_analysers=lambda _: []).findings == []
+    assert review(shown, FakeProvider(*[NONE] * 3), settings=ReviewSettings(rules=()), run_analysers=lambda _: []).findings == []
     first = review(shown, FakeProvider(*[NONE] * 3), settings=ON, run_analysers=lambda _: [])
     (found,) = first.findings
     assert (found.rule, found.severity, found.line, found.search, first.verdict) == ("sast", "medium", 0, 0, "open")
@@ -190,7 +190,7 @@ def test_review_reports_until_it_is_back(repo: Path) -> None:  # noqa: F811
     assert (third.findings, [fixed.finding.rule for fixed in third.fixed]) == ([], ["sast"])
 
 
-def test_rules_for_the_model_are_switched_on_by_name(repo: Path) -> None:  # noqa: F811
+def test_rules_for_the_model_are_on_by_default(repo: Path) -> None:  # noqa: F811
     """@relation(REV-134, scope=function)"""
     def prompt(name: str, text: str) -> str:
         provider = FakeProvider(*[NONE] * 3)
@@ -199,8 +199,8 @@ def test_rules_for_the_model_are_switched_on_by_name(repo: Path) -> None:  # noq
         return provider.prompts[0][0]
 
     assert "OSSF-01" in prompt("a.yml", "rules: [openssf]\n")
-    assert "OSSF-01" in prompt("LICENSE", "rules: [openssf]\n")
-    assert "OSSF-01" not in prompt("a.c", "rules: [openssf]\n") + prompt("b.yml", "")
+    assert "OSSF-01" in prompt("LICENSE", "")
+    assert "OSSF-01" not in prompt("a.c", "") + prompt("b.yml", "rules: []\n") + prompt("c.yml", "rules: [embedded]\n")
 
 
 def test_deleted_file_gets_a_comment_without_a_broken_link() -> None:

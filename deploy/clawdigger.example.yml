@@ -89,12 +89,12 @@ repositories:
 #   #   # Check whether the status of a requirement fits the change. The names of the stages
 #   #   # stand in clawdigger_default.yml.
 #   #   status: {enabled: false}
-#   # Additional rules, all switched off by default. Better switch them on in the
-#   # .clawdigger.yml of the repositories that need them.
+#   # Additional rules. By default, only those for the criteria of the OpenSSF are switched on. Better switch
+#   # on others in the .clawdigger.yml of the repositories that need them. A list there replaces this one.
 #   # Possible: kicad, vhdl, embedded, freertos, arduino, automotive,
 #   # for written requirements: ears, sophist, incose, iso29148,
 #   # and for the criteria of the OpenSSF: openssf
-#   rules: []
+#   rules: [openssf]
 #   # Whose automatic reviews use the Batch API: half the price, but the result
 #   # comes after hours. "batch: []" switches it off. Requested reviews never wait.
 #   batch: [outside]

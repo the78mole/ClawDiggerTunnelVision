@@ -2908,17 +2908,17 @@ STATUS: Verified
 STAGE: Base
 TITLE: Criteria of the OpenSSF in a pull request
 STATEMENT: >>>
-If a setting switches it on, the service must report without the model when a pull request removes the security policy, the license, the guide for contributors, the settings for automatic updates of dependencies, the fuzzing, the security analysis of the code or the signing of releases, or adds a compiled program. It must not report what was missing before the pull request. It must be switched off until a setting names it.
+The service must report without the model when a pull request removes the security policy, the license, the guide for contributors, the settings for automatic updates of dependencies, the fuzzing, the security analysis of the code or the signing of releases, or adds a compiled program. It must not report what was missing before the pull request. It must be switched on by default, and the setting `rules` of the installation or the repository must be able to switch it off.
 <<<
 COMMENT: >>>
-[Claude] Derived from a proposal by Claude that the78mole confirmed on 01.01.2027. The choice of the criteria and the severities are additions by Claude. The model also gets rules for protections that only become weaker.
+[Claude] Derived from a proposal by Claude that the78mole confirmed on 01.01.2027. On the same day the78mole decided that it is switched on by default. The choice of the criteria and the severities are additions by Claude. The model also gets rules for protections that only become weaker.
 <<<
 COMMENT: >>>
 [DE] Kriterien der OpenSSF im Pull Request
 
-Aussage: Wenn eine Einstellung es einschaltet, muss der Dienst ohne das Modell melden, wenn ein Pull Request die Sicherheitsrichtlinie, die Lizenz, die Anleitung für Beiträge, die Einstellungen für automatische Updates von Abhängigkeiten, das Fuzzing, die Sicherheitsanalyse des Codes oder das Signieren der Releases entfernt oder ein kompiliertes Programm hinzufügt. Was schon vor dem Pull Request fehlte, darf er nicht melden. Die Prüfung muss ausgeschaltet sein, bis eine Einstellung sie nennt.
+Aussage: Der Dienst muss ohne das Modell melden, wenn ein Pull Request die Sicherheitsrichtlinie, die Lizenz, die Anleitung für Beiträge, die Einstellungen für automatische Updates von Abhängigkeiten, das Fuzzing, die Sicherheitsanalyse des Codes oder das Signieren der Releases entfernt oder ein kompiliertes Programm hinzufügt. Was schon vor dem Pull Request fehlte, darf er nicht melden. Die Prüfung muss ab Werk eingeschaltet sein, und die Einstellung `rules` der Installation oder des Repositorys muss sie ausschalten können.
 
-Kommentar: [Claude] Aus einem Vorschlag von Claude abgeleitet, den the78mole am 01.01.2027 bestätigt hat. Die Auswahl der Kriterien und die Schweregrade sind Ergänzungen von Claude. Das Modell bekommt außerdem Regeln für Schutz, der nur schwächer wird.
+Kommentar: [Claude] Aus einem Vorschlag von Claude abgeleitet, den the78mole am 01.01.2027 bestätigt hat. Am selben Tag hat the78mole entschieden, dass sie ab Werk eingeschaltet ist. Die Auswahl der Kriterien und die Schweregrade sind Ergänzungen von Claude. Das Modell bekommt außerdem Regeln für Schutz, der nur schwächer wird.
 <<<
 RELATIONS:
 - TYPE: Parent
