@@ -89,6 +89,8 @@ repositories:
 #   #   # Check whether the status of a requirement fits the change. The names of the stages
 #   #   # stand in clawdigger_default.yml.
 #   #   status: {enabled: false}
+#   #   # Check whether @relation markers cover a sensible amount of code.
+#   #   scope: {enabled: false}
 #   # Additional rules. By default, only those for the criteria of the OpenSSF are switched on. Better switch
 #   # on others in the .clawdigger.yml of the repositories that need them. A list there replaces this one.
 #   # Possible: kicad, vhdl, embedded, freertos, arduino, automotive,

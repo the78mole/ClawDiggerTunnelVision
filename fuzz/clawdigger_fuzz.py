@@ -27,6 +27,7 @@ with atheris.instrument_imports(include=["clawdigger"]):
         openssf,
         publish,
         requirements,
+        scopes,
         settings,
         syntax,
         usages,
@@ -89,6 +90,10 @@ def fuzz_code(data: bytes) -> None:
     for problem in tree.problems():
         if problem.line < 1:
             raise AssertionError(f"line {problem.line}")
+    scopes.measure("a.py", code)
+    for place in scopes.places(tree.markers):
+        if place.lines < 0:
+            raise AssertionError(f"block of {place.lines} lines")
     tree.elsewhere  # noqa: B018, only computed when it is read
 
 

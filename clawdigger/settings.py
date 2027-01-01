@@ -163,6 +163,20 @@ class StatusNames:
             name for name in getattr(self, stage) if name.casefold() not in given) for stage in STAGES})
 
 
+@dataclass(frozen=True)
+class ScopeLimits:
+    """From when on a ``@relation`` marker covers too much or too little. Experience of this project, no standard.
+
+    @relation(REV-140, scope=class)
+    """
+
+    max_uids: int = 3  # at one function, or for a whole file
+    max_places: int = 5  # in the code for one requirement, without tests
+    long_function: int = 40  # lines up to which a block in a function makes no sense
+    min_block: int = 5  # lines
+    min_share: int = 80  # percent of the functions of a class or file that serve the requirement
+
+
 #: In the order in which a requirement passes them.
 STAGES = tuple(f.name for f in fields(StatusNames))
 
@@ -181,6 +195,8 @@ class ReviewSettings:
     need_parent: tuple[str, ...] | None = None  # patterns of UIDs, None: judged by the other requirements
     check_status: bool = False  # whether the status of requirements has to fit the change
     status_names: StatusNames = StatusNames()
+    check_scope: bool = False  # whether @relation markers have to cover a sensible amount of code
+    scope_limits: ScopeLimits = ScopeLimits()
     batch: tuple[str, ...] = ("outside",)  # whose automatic reviews use the Batch API
     after_push: bool = True  # whether a push after a review starts another one
     rules: tuple[str, ...] = ("openssf",)  # names of PACKS
@@ -383,6 +399,8 @@ def _status(node: yaml.Node) -> dict[str, Any]:
     return found
 
 
+_SCOPE = _mapping({"enabled": _bool, "max_uids": _integer(1, 100), "max_places": _integer(1, 1000),
+                   "long_function": _integer(1, 10_000), "min_block": _integer(1, 1000), "min_share": _integer(1, 100)})
 _CLEAN_CODE = _mapping({"enabled": _bool, "principles": _list(_choice(*PRINCIPLES), minimum=1)})
 _REVIEW: dict[str, Check] = {
     "language": _pattern(re.compile(r"[A-Za-z][A-Za-z ()-]{1,39}"), "the English name of a language"),
@@ -390,7 +408,7 @@ _REVIEW: dict[str, Check] = {
     "clean_code": _CLEAN_CODE,
     "ignore": _list(_GLOB),
     "requirements": _mapping({"need_parent": _list(_pattern(re.compile(r"\S+"), "a pattern of UIDs, such as SYS-*")),
-                              "status": _status}),
+                              "status": _status, "scope": _SCOPE}),
     "batch": _list(_choice(*GROUPS)),
     "after_push": _bool,
     "rules": _list(_choice(*PACKS)),
@@ -547,6 +565,9 @@ def _review(base: ReviewSettings, found: dict[str, Any]) -> ReviewSettings:
     if status := found.get("requirements", {}).get("status"):
         values["check_status"] = status.pop("enabled", base.check_status)
         values["status_names"] = base.status_names.changed(status)
+    if scope := found.get("requirements", {}).get("scope"):
+        values["check_scope"] = scope.pop("enabled", base.check_scope)
+        values["scope_limits"] = replace(base.scope_limits, **scope)
     approve = values.pop("approve", {})
     values |= {name: approve[key] for name, key in (("approve", "enabled"), ("not_approved", "not_files")) if key in approve}
     if "rules" in found:

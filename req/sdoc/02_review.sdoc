@@ -966,6 +966,29 @@ RELATIONS:
   VALUE: REV-039
 
 [REQUIREMENT]
+MID: dc4cecb6fdb2d0de8e8493f1d6262db7
+UID: REV-140
+STATUS: Verified
+STAGE: Base
+TITLE: Scope of links between code and requirements
+STATEMENT: >>>
+If a setting asks for it, the service must check whether the markers that link code to requirements cover the smallest unit that makes sense: mostly a function, a block only in much longer functions, and a whole file only if most of it serves the requirement. The setting must be able to change the limits. It must be switched off until a setting asks for it.
+<<<
+COMMENT: >>>
+[Claude] Requested by the78mole on 01.01.2027. A fixed check counts requirements, places and lines, the model judges which part of a function or file serves a requirement. The78mole confirmed the limits that Claude proposed. That the limits can be changed is an addition by Claude.
+<<<
+COMMENT: >>>
+[DE] Scope der Verweise zwischen Code und Anforderungen
+
+Aussage: Wenn eine Einstellung es verlangt, muss der Dienst prüfen, ob die Marker, die Code mit Anforderungen verbinden, die kleinste sinnvolle Einheit abdecken: meist eine Funktion, einen Block nur in deutlich längeren Funktionen und eine ganze Datei nur, wenn das meiste darin der Anforderung dient. Die Einstellung muss die Grenzwerte ändern können. Die Prüfung muss ausgeschaltet sein, bis eine Einstellung sie verlangt.
+
+Kommentar: [Claude] Von the78mole am 01.01.2027 gewünscht. Eine feste Prüfung zählt Anforderungen, Stellen und Zeilen, das Modell beurteilt, welcher Teil einer Funktion oder Datei einer Anforderung dient. The78mole hat die von Claude vorgeschlagenen Grenzwerte bestätigt. Dass sie sich ändern lassen, ist eine Ergänzung von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-039
+
+[REQUIREMENT]
 MID: eb08fb017e0043fc97fafbffd07c6a4f
 UID: REV-040
 STATUS: Verified

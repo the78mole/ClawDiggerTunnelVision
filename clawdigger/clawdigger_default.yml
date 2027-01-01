@@ -84,3 +84,11 @@ requirements:
     agreed: [Agreed, Approved, Accepted]
     implemented: [Implemented]
     verified: [Verified]
+  # Whether @relation markers in the code cover a sensible amount of it, mostly one function.
+  scope:
+    enabled: false
+    max_uids: 3        # at one function, or for a whole file
+    max_places: 5      # in the code for one requirement, without tests
+    long_function: 40  # lines, only in longer functions a marker for a block makes sense
+    min_block: 5       # lines
+    min_share: 80      # percent of the functions of a class or file that serve the requirement

@@ -7,6 +7,7 @@ from clawdigger.settings import FOR_REQUIREMENTS, PACKS
 
 RULES = Path(__file__).resolve().parent.parent / "clawdigger" / "rules"
 FILES = ["search.md", "sequence.md", "verify.md", "severity.md", "clean-code.md", "requirements.md", "status.md",
+         "scope.md",
          *(f"packs/{name}.md" for name in PACKS)]
 KEY = re.compile(r"\[([A-Z][A-Z0-9-]*)\](?!\()")
 RULE = re.compile(r"^- \*\*([A-Z]+(?:-[A-Z]+)?-\d\d)\b.*$", re.MULTILINE)

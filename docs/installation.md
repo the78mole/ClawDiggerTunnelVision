@@ -111,6 +111,7 @@ effort: medium
 requirements:
   need_parent: [SYS-*]      # StrictDoc: requirements with these UIDs need a parent
   status: {enabled: true}   # default: false, see "Status of requirements"
+  scope: {enabled: true}    # default: false, see "Scope of @relation markers"
 batch: [outside]            # whose automatic reviews use the Batch API
 rules: [openssf, kicad]     # default: [openssf]. Also vhdl, embedded, freertos, arduino, automotive,
                             # ears, sophist, incose, iso29148, or your own
@@ -881,6 +882,41 @@ such status. A requirement with a status that is not listed is not judged.
 - The service never changes a status itself.
 - The model gets the status of the touched requirements and a list of up to 100 that are proposed or agreed. This
   makes every review a little more expensive, also those that touch no requirement.
+
+#### Scope of @relation markers
+
+If you switch it on, the review also checks whether the markers that link code to requirements
+cover the smallest unit that makes sense, mostly one function:
+
+```yaml
+requirements:
+  scope:
+    enabled: true
+    max_uids: 3        # at one function, or for a whole file
+    max_places: 5      # in the code for one requirement, without tests
+    long_function: 40  # lines
+    min_block: 5       # lines
+    min_share: 80      # percent
+```
+
+The numbers are the defaults. They are experience and no standard. A number that you leave out keeps its default.
+
+| What | Found by |
+| --- | --- |
+| A file names more than `max_uids` requirements with `scope=file` (`scope-file`) | fixed check |
+| One function, class or block names more than `max_uids` requirements (`scope-many`) | fixed check |
+| A requirement has more than `max_places` places in the code (`scope-places`) | fixed check |
+| A marker covers a single line in a function (`scope-line`) | fixed check, only Python |
+| A marker covers a block in a function that is not longer than `long_function` (`scope-block`) | fixed check, only Python |
+| A marker covers a block with fewer than `min_block` lines in a longer function (`scope-small-block`) | fixed check, only Python |
+| Less than half of a function longer than `long_function` serves the requirement | model |
+| Less than `min_share` of the functions of a class or file serve the requirement | model |
+
+- Every finding has the severity low and does not block the verdict.
+- Only what the pull request makes worse counts. A review of the whole repository reports everything.
+- Outside of functions, lines and blocks are always fine, for example for constants or in workflows.
+- In other languages than Python, and in files over 400 kB, the model gets no sizes and only judges what is obvious.
+- It only costs something if the change adds or changes a marker.
 
 ## Good to know
 
