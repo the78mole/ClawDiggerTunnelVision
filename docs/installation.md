@@ -716,7 +716,8 @@ rules: [ears, incose]
 - Only requirements that the pull request adds or rewrites count. The template, obligation words
   and glossary of the project win over the sets.
 - A weak wording has the severity low and does not block. Two readings that lead to noticeably
-  different behaviour, contradictions and requirements that nobody can verify are medium.
+  different behaviour, contradictions and requirements that nobody can verify are medium. High is only for a wording
+  that endangers people, devices or data.
 - The sets overlap. One or two are enough for most projects, and each one costs a little more.
 - The rules are a selection in our own words. They are no proof of conformity with the standard or
   the guide.

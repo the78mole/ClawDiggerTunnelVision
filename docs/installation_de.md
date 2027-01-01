@@ -743,7 +743,8 @@ rules: [ears, incose]
 - Nur Anforderungen zählen, die der Pull Request ergänzt oder umschreibt. Satzschablone,
   Verbindlichkeitswörter und Glossar des Projekts gehen den Regelwerken vor.
 - Eine schwache Formulierung hat die Schwere low und blockiert nicht. Zwei Lesarten mit spürbar
-  anderem Verhalten, Widersprüche und nicht prüfbare Anforderungen sind medium.
+  anderem Verhalten, Widersprüche und nicht prüfbare Anforderungen sind medium. High ist nur eine
+  Formulierung, die Menschen, Geräte oder Daten gefährdet.
 - Die Regelwerke überschneiden sich. Für die meisten Projekte reichen ein oder zwei, und jedes
   kostet etwas mehr.
 - Die Regeln sind eine Auswahl in eigenen Worten. Sie sind kein Nachweis, dass die Norm oder der
