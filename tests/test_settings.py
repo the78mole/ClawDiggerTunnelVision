@@ -20,6 +20,7 @@ from clawdigger.settings import (
     PRINCIPLES,
     ReviewSettings,
     SettingsError,
+    StatusNames,
     for_repository,
     installation,
     principle,
@@ -57,12 +58,26 @@ def test_repository_changes_the_review_only() -> None:
     own = for_repository(settings, "clean_code: {enabled: false}\nignore: [docs/**]\nbatch: []\n"
                                    "requirements: {need_parent: [SYS-*]}\nlanguage: German\n")
     assert (settings.review.need_parent, own.need_parent) == (None, ("SYS-*",))
+    assert (settings.review.check_status, own.check_status) == (False, False)
     assert (settings.review.batch, own.batch) == (("outside",), ())
     assert (own.language, own.clean_code) == ("German", False)
     assert own.ignore == (*settings.review.ignore, "docs/**")
     for text in ("limits: {week: 1000}", "people: {allow: [1]}", "model: claude-opus-5-6", "repositories: [a/b]"):
         with pytest.raises(SettingsError, match=r"^\.clawdigger\.yml, line 1: unknown"):
             for_repository(settings, text)
+
+
+def test_names_of_the_status() -> None:
+    """The service of a repository goes on from the lists of the installation. @relation(REV-133, scope=function)"""
+    settings = installation(SMALL + "review: {requirements: {status: {enabled: true, verified: [Tested]}}}\n")
+    own = for_repository(settings, "requirements: {status: {agreed: [draft, Open], implemented: []}}\n")
+    assert own.check_status
+    assert own.status_names == StatusNames(("Proposed",), ("draft", "Open"), (), ("Tested",))
+    assert [own.status_names.stage(name) for name in ("PROPOSED", "Draft", "tested", "Implemented", "")] == [
+        "proposed", "agreed", "verified", "", ""]
+    assert not for_repository(settings, "requirements: {status: {enabled: false}}\n").check_status
+    with pytest.raises(SettingsError, match="line 2: the status 'open' is listed twice"):
+        for_repository(settings, "requirements:\n  status: {proposed: [Open], agreed: [open]}\n")
 
 
 def test_only_a_repository_chooses_the_language(caplog: pytest.LogCaptureFixture) -> None:
@@ -93,10 +108,10 @@ def test_default_file_has_every_setting_with_its_default() -> None:
     active = yaml.safe_load(starter.TEXT)
     assert active["ignore"] == list(GENERATED)  # the service adds them anyway, so the line above cannot show it
     # Examples start with "#" without a space. They have no default that always works.
-    text = re.sub(r"^#(?! )", "", starter.TEXT, flags=re.MULTILINE)
+    text = re.sub(r"^( *)#(?! )", r"\1", starter.TEXT, flags=re.MULTILINE)
     assert for_repository(installation(SMALL), text).need_parent == ("SYS-*",)
     complete = yaml.safe_load(text)
-    assert complete.keys() - active.keys() == {"model", "requirements"}
+    assert complete.keys() - active.keys() == {"model"}
     assert complete["model"] == ReviewSettings().model
     assert complete.keys() == _possible()
     for name, value in complete.items():

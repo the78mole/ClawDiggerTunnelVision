@@ -119,6 +119,38 @@ class OwnRules:
 
 
 @dataclass(frozen=True)
+class StatusNames:
+    """What the requirements of a repository call the stages that the service knows. Upper and lower case are the same.
+
+    A requirement whose status is not listed is not judged.
+
+    @relation(REV-133, scope=class)
+    """
+
+    proposed: tuple[str, ...] = ("Proposed", "Draft")
+    agreed: tuple[str, ...] = ("Agreed", "Approved", "Accepted")
+    implemented: tuple[str, ...] = ("Implemented",)
+    verified: tuple[str, ...] = ("Verified",)
+
+    def stage(self, status: str) -> str:
+        """Name of the field that lists a status, or an empty string."""
+        return next((stage for stage in STAGES if status.casefold() in map(str.casefold, getattr(self, stage))), "")
+
+    def lines(self) -> list[str]:
+        return [f"{stage}: {', '.join(getattr(self, stage)) or 'this project has no such status'}" for stage in STAGES]
+
+    def changed(self, found: dict[str, tuple[str, ...]]) -> StatusNames:
+        """With the lists of a file. A name in them leaves the lists that the file does not have."""
+        given = {name.casefold() for names in found.values() for name in names}
+        return StatusNames(**{stage: found[stage] if stage in found else tuple(
+            name for name in getattr(self, stage) if name.casefold() not in given) for stage in STAGES})
+
+
+#: In the order in which a requirement passes them.
+STAGES = tuple(f.name for f in fields(StatusNames))
+
+
+@dataclass(frozen=True)
 class ReviewSettings:
     """What a repository can change."""
 
@@ -130,6 +162,8 @@ class ReviewSettings:
     principles: tuple[str, ...] = tuple(PRINCIPLES)
     ignore: tuple[str, ...] = GENERATED
     need_parent: tuple[str, ...] | None = None  # patterns of UIDs, None: judged by the other requirements
+    check_status: bool = False  # whether the status of requirements has to fit the change
+    status_names: StatusNames = StatusNames()
     batch: tuple[str, ...] = ("outside",)  # whose automatic reviews use the Batch API
     after_push: bool = True  # whether a push after a review starts another one
     rules: tuple[str, ...] = ()  # names of PACKS
@@ -314,13 +348,25 @@ def _mapping(checks: dict[str, Check], required: tuple[str, ...] = ()) -> Check:
 
 # git reads these as patterns of a pathspec, where a colon at the start has a meaning.
 _GLOB = _pattern(re.compile(r"[^:/].*"), "a pattern relative to the repository, such as docs/**")
+_STATUS = _mapping({"enabled": _bool, **dict.fromkeys(STAGES, _list(_text))})
+
+
+def _status(node: yaml.Node) -> dict[str, Any]:
+    found = _STATUS(node)
+    names = [name.casefold() for stage in STAGES for name in found.get(stage, ())]
+    if double := [name for name in names if names.count(name) > 1]:
+        raise _fail(node, f"the status {double[0]!r} is listed twice")
+    return found
+
+
 _CLEAN_CODE = _mapping({"enabled": _bool, "principles": _list(_choice(*PRINCIPLES), minimum=1)})
 _REVIEW: dict[str, Check] = {
     "language": _pattern(re.compile(r"[A-Za-z][A-Za-z ()-]{1,39}"), "the English name of a language"),
     "effort": _choice(*EFFORTS),
     "clean_code": _CLEAN_CODE,
     "ignore": _list(_GLOB),
-    "requirements": _mapping({"need_parent": _list(_pattern(re.compile(r"\S+"), "a pattern of UIDs, such as SYS-*"))}),
+    "requirements": _mapping({"need_parent": _list(_pattern(re.compile(r"\S+"), "a pattern of UIDs, such as SYS-*")),
+                              "status": _status}),
     "batch": _list(_choice(*GROUPS)),
     "after_push": _bool,
     "rules": _list(_choice(*PACKS)),
@@ -423,6 +469,9 @@ def _review(base: ReviewSettings, found: dict[str, Any]) -> ReviewSettings:
         values["principles"] = clean["principles"]
     if "need_parent" in found.get("requirements", {}):
         values["need_parent"] = found["requirements"]["need_parent"]
+    if status := found.get("requirements", {}).get("status"):
+        values["check_status"] = status.pop("enabled", base.check_status)
+        values["status_names"] = base.status_names.changed(status)
     approve = values.pop("approve", {})
     values |= {name: approve[key] for name, key in (("approve", "enabled"), ("not_approved", "not_files")) if key in approve}
     if "rules" in found:

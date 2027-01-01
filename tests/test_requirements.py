@@ -12,8 +12,9 @@ from test_review import FakeProvider, change, commit, git
 
 from clawdigger import requirements
 from clawdigger.output import markdown
-from clawdigger.review import MAX_FACTS, review
-from clawdigger.settings import ReviewSettings
+from clawdigger.review import MAX_FACTS, Review, review
+from clawdigger.settings import ReviewSettings, StatusNames
+from clawdigger.snapshot import Snapshot
 from clawdigger.texts import Texts
 
 CONFIG = "raise SystemExit('never run')\n"
@@ -155,3 +156,128 @@ def test_repository_without_requirements(tmp_path: Path) -> None:
     git(tmp_path, "init", "-q")
     commit(tmp_path, {"a.py": "a = 1\n"})
     assert requirements.check(change(tmp_path, {"a.py": "# @relation(A-1, scope=file)\n"})) == requirements.Result()
+
+
+def with_status(uid: str, status: str, mid: str = "") -> str:
+    return node(uid).replace("TITLE", f"{f'MID: {mid}{chr(10)}' if mid else ''}STATUS: {status}\nTITLE", 1)
+
+
+def status(repo: Path, files: dict[str, str]) -> requirements.Result:
+    return requirements.check(change(repo, files), (), StatusNames())
+
+
+def places(result: requirements.Result) -> list[tuple[str, str, int]]:
+    return [(problem.rule, problem.path, problem.line) for problem in result.problems]
+
+
+MARKED = CODE.replace("SYS-1", "A-1")
+
+
+@pytest.mark.parametrize(("old", "files", "expected"), [
+    (with_status("A-1", "Proposed"), {"b.py": MARKED}, [("unapproved", "b.py", 1)]),
+    ("", {"a.sdoc": doc(with_status("A-1", "draft")), "b.py": MARKED}, [("unapproved", "b.py", 1)]),
+    (with_status("A-1", "Agreed"), {"b.py": MARKED}, []),
+    (with_status("A-1", "On hold"), {"b.py": MARKED}, []),
+    (node("A-1"), {"b.py": MARKED}, []),
+    (with_status("A-1", "Proposed"), {"b.py": MARKED, "a.sdoc": doc(with_status("A-1", "Agreed"))}, []),
+    (with_status("A-1", "Proposed"), {"b.py": "def f():\n    return 1\n"}, []),
+])
+def test_code_for_a_proposed_requirement(
+        repo: Path, old: str, files: dict[str, str], expected: list[tuple[str, str, int]]) -> None:
+    """@relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(old)})
+    assert places(status(repo, files)) == expected
+    assert requirements.check(change(repo, {"c.py": MARKED}), ()).problems == []  # switched off
+
+
+def test_code_from_before_is_not_reported(repo: Path) -> None:
+    """Also if the requirement gets another UID. Back to proposed counts as new. @relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(with_status("A-1", "Proposed", "m1")), "b.py": MARKED})
+    assert places(status(repo, {"c.py": MARKED})) == []
+    assert places(status(repo, {"a.sdoc": doc(with_status("B-1", "Proposed", "m1")),
+                                "b.py": CODE.replace("SYS-1", "B-1"), "c.py": ""})) == []
+    commit(repo, {"a.sdoc": doc(with_status("B-1", "Agreed", "m1"))})
+    assert places(status(repo, {"a.sdoc": doc(with_status("B-1", "Proposed", "m1"))})) == [("unapproved", "b.py", 1)]
+
+
+def test_model_gets_the_status(repo: Path) -> None:
+    """Also if the change names no requirement. @relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(with_status("A-1", "Agreed"), with_status("A-2", "Proposed"), with_status("A-3", "Verified")),
+                  "b.py": MARKED})
+    lines = status(repo, {"b.py": MARKED.replace("return 1", "return 2")}).status
+    assert lines[:2] == ["proposed: Proposed, Draft", "agreed: Agreed, Approved, Accepted"]
+    assert lines[4:] == ['A-1 "Title of A-1" (a.sdoc:4): Agreed, code: b.py:1',
+                         "Not finished yet, and not named by the changed code:",
+                         'A-2 "Title of A-2" (a.sdoc:12): Proposed']
+    raised = status(repo, {"a.sdoc": doc(with_status("A-1", "Implemented"))}).status
+    assert raised[4:] == ['A-1 "Title of A-1" (a.sdoc:4): Implemented (before the change: Agreed), code: b.py:1']
+    assert status(repo, {"d.py": "a = 1\n"}).status == []  # nothing is open any more
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_status_in_the_review(repo: Path, on: bool) -> None:
+    """@relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(with_status("A-1", "Proposed"))})
+    provider = FakeProvider({"findings": []}, {"findings": []}, {"decisions": []})
+    result = review(change(repo, {"b.py": MARKED}), provider, "", run_analysers=lambda _s: [],
+                    settings=ReviewSettings(clean_code=False, check_status=on, language="German"))
+    (system, material, _task) = provider.prompts[0]
+    assert ("# Status of requirements" in system, "status of requirements\nproposed: Proposed" in material) == (on, on)
+    assert [(error.rule, error.severity, error.path, error.line, error.text) for error in result.findings] == ([(
+        "unapproved", "medium", "b.py", 1,
+        "A-1 hat noch den Status Proposed, ist also nicht freigegeben, aber es gibt schon Code dafür.",
+    )] if on else [])
+
+
+@pytest.mark.parametrize("files", [{"test_b.py": "a = 1\n"}, {"b.py": MARKED.replace("    return 1\n", "    pass\n")}])
+def test_removed_lines_show_the_status(repo: Path, files: dict[str, str]) -> None:
+    """A deleted test or line can make a status wrong. @relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(with_status("A-1", "Verified")), "b.py": MARKED + "    # more\n",
+                  "test_b.py": "a = 1\n" + MARKED})
+    (line,) = status(repo, files).status[4:]
+    assert line.startswith('A-1 "Title of A-1" (a.sdoc:4): Verified, code: b.py:1')
+
+
+def test_status_with_the_same_uid_in_two_projects(repo: Path) -> None:
+    """@relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(with_status("A-1", "Agreed")), "two/strictdoc.toml": "[project]\n",
+                  "two/a.sdoc": doc(with_status("A-1", "Verified")), "b.py": MARKED, "two/b.py": MARKED})
+    lines = status(repo, {"b.py": MARKED + "# more\n", "two/c.py": "a = 1\n"}).status
+    assert lines[4:] == ['A-1 "Title of A-1" (a.sdoc:4): Agreed, code: b.py:1']
+
+
+def test_new_uid_without_mid(repo: Path) -> None:
+    """@relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(with_status("A-1", "Proposed")), "b.py": MARKED})
+    renamed = doc(with_status("A-1", "Proposed")).replace("UID: A-1", "UID: B-1")
+    assert places(status(repo, {"a.sdoc": renamed, "b.py": CODE.replace("SYS-1", "B-1")})) == []
+
+
+def test_unapproved_stays_the_same_finding_in_another_file(repo: Path) -> None:
+    """Also marks it for the model. @relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(with_status("A-1", "Proposed"))})
+    base = git(repo, "rev-parse", "HEAD")
+    settings = ReviewSettings(clean_code=False, check_status=True)
+
+    def look(files: dict[str, str], **more: object) -> Review:
+        provider = FakeProvider({"findings": []}, {"findings": []}, {"decisions": []})
+        result = review(Snapshot.open(repo, base, commit(repo, files)), provider, "", run_analysers=lambda _s: [],
+                        settings=settings, **more)
+        assert "[reported by the fixed check]" in provider.prompts[0][1]
+        return result
+
+    first = look({"b.py": MARKED})
+    second = look({"a.py": MARKED}, earlier=first.findings)
+    assert ([finding.path for finding in second.findings], second.fixed) == (["a.py"], [])
+
+
+def test_status_after_another_push(repo: Path) -> None:
+    """A push can remove what an earlier one added. Old reports stay marked. @relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(with_status("A-1", "Implemented"), with_status("A-2", "Proposed"))})
+    base = git(repo, "rev-parse", "HEAD")
+    first = commit(repo, {"test_b.py": "a = 1\n" + MARKED, "c.py": CODE.replace("SYS-1", "A-2")})
+    second = commit(repo, {"test_b.py": "a = 1\n"})
+    lines = requirements.check(Snapshot.open(repo, base, second, since=first), (), StatusNames()).status
+    assert lines[4:] == ['A-1 "Title of A-1" (a.sdoc:4): Implemented, code: none',
+                         "Not finished yet, and not named by the changed code:",
+                         'A-2 "Title of A-2" (a.sdoc:12): Proposed [reported by the fixed check]']

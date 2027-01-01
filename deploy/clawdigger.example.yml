@@ -86,6 +86,9 @@ repositories:
 #   # line, the other requirements of the same document decide.
 #   # requirements:
 #   #   need_parent: [SYS-*]
+#   #   # Check whether the status of a requirement fits the change. The names of the stages
+#   #   # stand in clawdigger_default.yml.
+#   #   status: {enabled: false}
 #   # Additional rules, all switched off by default. Better switch them on in the
 #   # .clawdigger.yml of the repositories that need them.
 #   # Possible: kicad, vhdl, embedded, freertos, arduino, automotive,

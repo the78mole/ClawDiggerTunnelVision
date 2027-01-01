@@ -110,6 +110,7 @@ ignore: [docs/generated/**] # added to lock files and other generated files
 effort: medium
 requirements:
   need_parent: [SYS-*]      # StrictDoc: requirements with these UIDs need a parent
+  status: {enabled: true}   # default: false, see "Status of requirements"
 batch: [outside]            # whose automatic reviews use the Batch API
 rules: []                   # additional rules: kicad, vhdl, embedded, freertos, arduino, automotive,
                             # ears, sophist, incose, iso29148, openssf, or your own
@@ -824,6 +825,40 @@ needs one as well. `need_parent: []` switches off the check for parents. The mod
 gets the parents, children and places in the code of every changed requirement and checks
 whether they fit together. `strictdoc_config.py` is never run. The service only reads from
 it which documents belong to the project, in the state before the change.
+
+#### Status of requirements
+
+If you switch it on, the review also checks whether the status of a requirement fits the change:
+
+```yaml
+requirements:
+  status:
+    enabled: true
+    proposed: [Proposed, Draft]           # not approved yet
+    agreed: [Agreed, Approved, Accepted]  # approved, but not finished
+    implemented: [Implemented]
+    verified: [Verified]
+```
+
+The lists are the defaults. They say what your project calls the four stages. Upper and lower case
+are the same, and a list that you leave out keeps its default. `verified: []` means that you have no
+such status. A requirement with a status that is not listed is not judged.
+
+| What | Found by | Severity |
+| --- | --- | --- |
+| The change adds code with `@relation` for a requirement that is still proposed (`unapproved`) | fixed check | medium |
+| The change implements a proposed requirement without naming it | model | low |
+| A requirement is now implemented or verified, but its status does not say so | model | low |
+| The change raises a status too far, or a requirement no longer holds | model | low |
+
+- `medium` keeps the verdict open until somebody approves the requirement or answers the finding. If the
+  pull request itself raises the status to agreed or higher, there is no message, because whoever merges it decides.
+- Only what the pull request causes counts. Code that already named a proposed requirement before is not reported.
+  After a new UID, the service recognises a requirement by its `MID`, otherwise by its title. A review of the whole
+  repository reports all code for proposed requirements.
+- The service never changes a status itself.
+- The model gets the status of the touched requirements and a list of up to 100 that are proposed or agreed. This
+  makes every review a little more expensive, also those that touch no requirement.
 
 ## Good to know
 

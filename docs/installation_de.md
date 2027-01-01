@@ -113,6 +113,7 @@ ignore: [docs/generated/**] # zusätzlich zu Lock- und anderen erzeugten Dateien
 effort: medium
 requirements:
   need_parent: [SYS-*]      # StrictDoc: Anforderungen mit diesen UIDs brauchen einen Parent
+  status: {enabled: true}   # Vorgabe: false, siehe „Status von Anforderungen“
 batch: [outside]            # wessen automatische Reviews über die Batch API laufen
 rules: []                   # zusätzliche Regeln: kicad, vhdl, embedded, freertos, arduino, automotive,
                             # ears, sophist, incose, iso29148, openssf oder eigene
@@ -855,6 +856,41 @@ Das Modell bekommt außerdem zu jeder geänderten Anforderung Parents, Kinder un
 im Code und prüft, ob sie inhaltlich zusammenpassen. `strictdoc_config.py` wird nie
 ausgeführt. Der Dienst liest daraus nur, welche Dokumente zum Projekt gehören, und zwar
 im Stand vor der Änderung.
+
+#### Status von Anforderungen
+
+Eingeschaltet prüft das Review auch, ob der Status einer Anforderung zur Änderung passt:
+
+```yaml
+requirements:
+  status:
+    enabled: true
+    proposed: [Proposed, Draft]           # noch nicht freigegeben
+    agreed: [Agreed, Approved, Accepted]  # freigegeben, aber nicht fertig
+    implemented: [Implemented]
+    verified: [Verified]
+```
+
+Die Listen sind die Vorgaben. Sie sagen, wie dein Projekt die vier Stufen nennt. Groß- und
+Kleinschreibung ist egal, und eine weggelassene Liste behält ihre Vorgabe. `verified: []` heißt, dass es
+diesen Status bei dir nicht gibt. Eine Anforderung mit einem Status, der in keiner Liste steht, wird nicht
+beurteilt.
+
+| Was | Gefunden von | Schwere |
+| --- | --- | --- |
+| Die Änderung ergänzt Code mit `@relation` für eine Anforderung, die noch vorgeschlagen ist (`unapproved`) | feste Prüfung | medium |
+| Die Änderung setzt eine vorgeschlagene Anforderung um, ohne sie zu nennen | Modell | low |
+| Eine Anforderung ist jetzt umgesetzt oder nachgewiesen, aber ihr Status sagt das nicht | Modell | low |
+| Die Änderung hebt einen Status zu weit an, oder eine Anforderung ist nicht mehr erfüllt | Modell | low |
+
+- `medium` hält das Urteil offen, bis jemand die Anforderung freigibt oder den Befund beantwortet. Hebt der
+  Pull Request den Status selbst auf freigegeben oder höher, kommt keine Meldung, denn wer ihn mergt, entscheidet darüber.
+- Nur was der Pull Request verursacht, zählt. Hat Code eine vorgeschlagene Anforderung schon vorher genannt,
+  wird das nicht gemeldet. Nach einer neuen UID erkennt der Dienst eine Anforderung an ihrer `MID`, sonst am
+  Titel. Ein Review des ganzen Repositorys meldet allen Code für vorgeschlagene Anforderungen.
+- Der Dienst ändert nie selbst einen Status.
+- Das Modell bekommt den Status der berührten Anforderungen und eine Liste von bis zu 100, die vorgeschlagen
+  oder freigegeben sind. Dadurch wird jedes Review etwas teurer, auch wenn es keine Anforderung berührt.
 
 ## Gut zu wissen
 

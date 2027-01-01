@@ -145,6 +145,10 @@ class Snapshot:
             return self.since
         return made.split(b"\n", 1)[0].decode()
 
+    def reversed(self) -> Snapshot:
+        """The same change backwards: what ``head`` no longer has counts as added. After a push, only what it removed."""
+        return Snapshot(self.repo, self.head, self._start, self.ignore, only=self.only)
+
     @cached_property
     def _range(self) -> tuple[str, ...]:
         """Arguments for "git diff": both commits and the files that count."""
