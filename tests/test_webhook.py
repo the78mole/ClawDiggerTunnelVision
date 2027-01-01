@@ -18,6 +18,7 @@ from test_review import finding
 from test_service import NONE, World, decision
 
 from clawdigger import webhook
+from clawdigger.logs import in_one_line
 from clawdigger.platform import PlatformError, Pull
 from clawdigger.service import WEBHOOKS_TRUSTED
 from clawdigger.settings import SettingsError, installation
@@ -120,6 +121,16 @@ def test_other_repositories_are_left_to_the_service(receiver: Receiver) -> None:
     """They may be active because of the web page, which the receiver cannot know. @relation(REV-086, scope=function)"""
     assert receiver.send(event(name="other/repo")) == 202
     assert Wake(receiver.folder).take("other/repo")
+
+
+@pytest.mark.parametrize("line_break", ["\n", "\r", "\r\n"])
+def test_name_cannot_forge_a_line_of_the_log(receiver: Receiver, caplog: pytest.LogCaptureFixture,
+                                             line_break: str) -> None:
+    with caplog.at_level("INFO"):
+        assert receiver.send(event(name=f"a/b{line_break}INFO forged")) == 200
+        assert receiver.send(event(name=f"a/b{line_break}")) == 200
+    assert not caplog.records
+    assert len(in_one_line(f"a/b{line_break}INFO forged").splitlines()) == 1
 
 
 def test_github_hears_that_nothing_was_noted(receiver: Receiver) -> None:

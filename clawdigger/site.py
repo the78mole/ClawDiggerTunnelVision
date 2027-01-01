@@ -45,8 +45,9 @@ from clawdigger.access import (
 from clawdigger.control import PUBLISH, QUIET, Control, Repositories
 from clawdigger.github import Send as Ask
 from clawdigger.github import send
+from clawdigger.logs import in_one_line
 from clawdigger.settings import Settings
-from clawdigger.signin import SignIn, SignInError, in_one_line
+from clawdigger.signin import SignIn, SignInError
 from clawdigger.store import UNUSABLE, Store, StoreError
 from clawdigger.web import TOKENS, Frame, Page, known_host
 

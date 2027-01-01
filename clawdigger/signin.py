@@ -25,6 +25,7 @@ from urllib.parse import urlencode
 from clawdigger.access import Creator
 from clawdigger.control import Control
 from clawdigger.github import API_VERSION, Send, api_of, send
+from clawdigger.logs import in_one_line
 from clawdigger.platform import PlatformError
 from clawdigger.settings import GitHubSignIn, PasswordSignIn, Settings, SettingsError
 
@@ -51,11 +52,6 @@ class SignInError(Exception):
     def __init__(self, text: str, *values: object) -> None:
         super().__init__(text)
         self.text, self.values = text, values
-
-
-def in_one_line(text: str) -> str:
-    """For the log, so that no text from outside can look like a line of its own."""
-    return text.replace("\r", " ").replace("\n", " ")
 
 
 # Passwords -------------------------------------------------------------------

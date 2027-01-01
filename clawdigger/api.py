@@ -36,8 +36,8 @@ from clawdigger import actions, serving, swagger
 from clawdigger.access import NONE, Token, Tokens, is_valid
 from clawdigger.actions import Action, Actions, FullError
 from clawdigger.control import Control
+from clawdigger.logs import in_one_line
 from clawdigger.settings import Settings
-from clawdigger.signin import in_one_line
 from clawdigger.store import UNUSABLE, Store, StoreError
 from clawdigger.views import (
     ActionState,

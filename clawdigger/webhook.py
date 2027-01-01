@@ -17,6 +17,7 @@ import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from clawdigger.logs import in_one_line
 from clawdigger.settings import REPOSITORY, Settings, SettingsError
 from clawdigger.wake import Wake
 
@@ -113,9 +114,9 @@ def server(settings: Settings, secret: str, address: tuple[str, int]) -> Threadi
             try:
                 wake.name(name)
             except OSError as error:
-                log.error("%s: %s", name, error)
+                log.error("%s: %s", in_one_line(name), error)
                 return self._send(HTTPStatus.INTERNAL_SERVER_ERROR)
-            log.info("%s: named by a webhook", name)
+            log.info("%s: named by a webhook", in_one_line(name))
             return self._send(HTTPStatus.ACCEPTED, "the service looks at it")
 
         def _send(self, status: HTTPStatus, text: str = "") -> None:
