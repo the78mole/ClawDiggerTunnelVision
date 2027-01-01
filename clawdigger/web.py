@@ -6,7 +6,7 @@ activate or pause a repository, order a review of all of it and start a waiting 
 which the service then carries out, and create access tokens for the API. Titles and findings contain text of strangers, so
 everything goes through ``_e`` and the page allows no scripts but the files web.js and copy.js.
 
-@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, REV-091, REV-092, REV-093, REV-095, REV-098, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, REV-091, REV-092, REV-093, REV-095, REV-098, REV-104, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
@@ -287,10 +287,10 @@ class Frame:
     def _project(self) -> str:
         """Links to the project itself. @relation(REV-059, scope=function)"""
         stars = "" if self._stars is None else (
-            f'<a href="{project.REPOSITORY}/stargazers" aria-label="{self._t("{} stars", self._stars)}">'
+            f'<a {_out(project.REPOSITORY + "/stargazers")} aria-label="{self._t("{} stars", self._stars)}">'
             f'★ {self._number(self._stars)}</a>')
-        links = (f'<a href="{project.REPOSITORY}" aria-label="{self._t("ClawDigger on GitHub")}">{_GITHUB_LOGO}GitHub</a>'
-                 f'{stars}<a href="{project.PAGES}">Pages</a><a href="{project.SPONSOR}">♥ {self._t("Sponsor")}</a>')
+        links = (f'<a {_out(project.REPOSITORY)} aria-label="{self._t("ClawDigger on GitHub")}">{_GITHUB_LOGO}GitHub</a>'
+                 f'{stars}<a {_out(project.PAGES)}>Pages</a><a {_out(project.SPONSOR)}>♥ {self._t("Sponsor")}</a>')
         return f'<div class="project">{links}</div>'
 
     def _number(self, value: float, digits: int = 0) -> str:
@@ -341,7 +341,7 @@ class Page(Frame):
         newer = project.is_newer(self._newest, own)
         shown = f'<span class="quiet">{self._t("Version {}", own)}{"" if newer is not False else " · " + self._t("up to date")}</span>'
         if newer:
-            shown += (f'<a class="update" href="{project.REPOSITORY}/releases/tag/v{self._newest}">'
+            shown += (f'<a class="update" {_out(f"{project.REPOSITORY}/releases/tag/v{self._newest}")}>'
                       f'{self._t("Update to {} available", self._newest)}</a>')
         return f'<div class="version">{shown}</div>'
 
@@ -528,7 +528,7 @@ class Page(Frame):
     def repository(self, name: str, before: int | None) -> str:
         """@relation(REV-048, REV-049, REV-086, scope=function)"""
         active = name in self._repositories.active()
-        parts = [f'<h1>{_e(name)}</h1><p><a href="{_e(self._settings.url)}/{quote(name)}">GitHub</a></p>']
+        parts = [f'<h1>{_e(name)}</h1><p><a {_out(f"{self._settings.url}/{quote(name)}")}>GitHub</a></p>']
         if before is None:
             figures = self._figures(self._store.totals(limits.first_day(self._now)).get(name))
             parts += [self._switch(name) if active else self._inactive(name), self._facts(figures)]
@@ -563,16 +563,16 @@ class Page(Frame):
         if setup is None:
             return f'<p class="quiet">{self._t("The service looks for {} in a moment.", REPO_FILE)}</p>'
         if setup.exists:
-            address = _e(f"{self._settings.url}/{quote(name)}/blob/HEAD/{REPO_FILE}")
-            return f'<p><a href="{address}">{self._t("{} exists.", REPO_FILE)}</a></p>'
+            address = f"{self._settings.url}/{quote(name)}/blob/HEAD/{REPO_FILE}"
+            return f'<p><a {_out(address)}>{self._t("{} exists.", REPO_FILE)}</a></p>'
         if setup.pull.startswith("https://"):
             return (f'<p>{self._t("The service has opened a pull request that adds {}:", REPO_FILE)} '
-                    f'<a href="{_e(setup.pull)}">{_e(setup.pull)}</a></p>')
+                    f'<a {_out(setup.pull)}>{_e(setup.pull)}</a></p>')
         refused = (f'<p class="quiet">{self._t("The service could not open a pull request for it: {}", setup.refused)}</p>'
                    if setup.refused else "")
         branch = (self._control.found().branches or {}).get(name, "HEAD")
         return (f'<p>{self._t("There is no {}, so the defaults hold.", REPO_FILE)}</p>{refused}'
-                f'<p><a class="button" href="{_e(starter.link(self._settings.url, name, branch))}">'
+                f'<p><a class="button" {_out(starter.link(self._settings.url, name, branch))}>'
                 f'{self._t("Create the file on GitHub")}</a></p><details><summary>{self._t("Content to copy")}</summary>'
                 f'<div class="wide"><pre>{_e(starter.TEXT)}</pre></div></details>')
 
@@ -726,7 +726,7 @@ class Page(Frame):
         where = f"{self._settings.url}/{quote(job.repository)}"
         if job.number:
             name = f"{_e(job.repository)}#{job.number}"
-            parts = [f'<h1>{_e(job.title)}</h1><p><a href="{_e(where)}/pull/{job.number}">{name}</a></p>']
+            parts = [f'<h1>{_e(job.title)}</h1><p><a {_out(f"{where}/pull/{job.number}")}>{name}</a></p>']
         else:
             name = self._t("{}, whole repository", job.repository)
             parts = [f'<h1>{name}</h1><p><a href="{address_of(job.repository)}">{_e(job.repository)}</a></p>']
@@ -782,10 +782,10 @@ class Page(Frame):
         stands = self._store.whole_result(job)
         links = []
         if stands["issue"]:
-            links.append(f'<a href="{_e(where)}/issues/{stands["issue"]}">{self._t("Issue {}", stands["issue"])}</a>')
+            links.append(f'<a {_out(f"{where}/issues/{stands["issue"]}")}>{self._t("Issue {}", stands["issue"])}</a>')
         for one in (*self._store.continued(job), job):
             if (draft := self._store.whole_result(one)["advisory"]).startswith("https://"):
-                links.append(f'<a href="{_e(draft)}">{self._t("Draft of a security advisory")}</a>')
+                links.append(f'<a {_out(draft)}>{self._t("Draft of a security advisory")}</a>')
         if post["state"] == "waiting":
             links.append(self._t("is being written") + (f": {_e(post['reason'])}" if post["reason"] else ""))
         elif post["state"] != "done":
@@ -800,13 +800,13 @@ class Page(Frame):
 
     def _place(self, found: dict[str, Any], blob: str) -> str:
         path = found["path"].encode("utf-8", "surrogateescape")
-        return (f'<a href="{_e(blob)}/{quote(path)}#L{int(found["line"])}">'
+        return (f'<a {_out(f"{blob}/{quote(path)}#L{int(found["line"])}")}>'
                 f'{_e(found["path"])}:{int(found["line"])}</a>')
 
     def _principle(self, found: dict[str, Any]) -> str:
         """Start of the title of a clean code remark, with a link to the explanation."""
         name = principle(found["kind"], found["rule"])
-        return f'<a href="{_e(principle_page(name, self.language == "de"))}">{name}</a>: ' if name else ""
+        return f'<a {_out(principle_page(name, self.language == "de"))}>{name}</a>: ' if name else ""
 
     def _finding(self, found: dict[str, Any], blob: str, secret: bool = False) -> str:
         level = f"{self._t(found['severity'])}: " if found["kind"] == "defect" else self._principle(found)
@@ -1077,6 +1077,11 @@ def _step(high: float) -> float:
 
 def _e(text: str) -> str:
     return escape(text, quote=True)
+
+
+def _out(address: str) -> str:
+    """Attributes of a link that leaves the web page, for example to GitHub. @relation(REV-104, scope=function)"""
+    return f'href="{_e(address)}" target="_blank" rel="noopener"'
 
 
 def _text(text: str) -> str:

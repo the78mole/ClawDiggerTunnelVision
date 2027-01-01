@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from test_service import NONE, World, key  # noqa: F401 (key is a fixture)
-from test_web import NOW, Site, site  # noqa: F401 (site is a fixture)
+from test_web import NEW_TAB, NOW, Site, site  # noqa: F401 (site is a fixture)
 
 from clawdigger import starter
 from clawdigger.control import PUBLISH, QUIET, Control, Found, Setup
@@ -423,7 +423,7 @@ def test_state_of_the_settings_file(site: Site, control: Control) -> None:  # no
 
     assert "looks for .clawdigger.yml" in site.get("/repositories/c/d")[1]
     assert "/c/d/blob/HEAD/.clawdigger.yml" in shown(Setup(exists=True))
-    assert f'<a href="{PULL}">' in shown(Setup(pull=PULL))
+    assert f'<a href="{PULL}" {NEW_TAB}>' in shown(Setup(pull=PULL))
     page = shown(Setup(refused="<no right>"))
     assert "&lt;no right&gt;" in page
     assert re.search(r'href="https://github\.com/c/d/new/dev\?filename=\.clawdigger\.yml&amp;value=', page)

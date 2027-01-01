@@ -1,6 +1,6 @@
 """The web page: what it shows, and that it changes nothing but pauses and orders.
 
-@relation(REV-040, REV-048, REV-049, REV-052, REV-072, REV-091, REV-092, REV-093, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-052, REV-072, REV-091, REV-092, REV-093, REV-104, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
@@ -8,6 +8,7 @@ from __future__ import annotations
 import contextlib
 import http.client
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -33,7 +34,14 @@ from clawdigger.store import Job, Store, StoreError
 NOW = 1_800_000_000.0
 DAY = 24 * 3600
 EVIL = '<script>alert("x")</script>'
+NEW_TAB = 'target="_blank" rel="noopener"'
 OWN_SCRIPT = '<script src="/web.js" defer></script>'
+
+
+def check_tabs(page: str) -> None:
+    """Exactly the links to other sites open in a new tab. @relation(REV-104, scope=function)"""
+    for link in re.findall(r"<a [^>]*>", page):
+        assert ('href="http' in link) == (NEW_TAB in link), link
 
 
 class Site:
@@ -54,7 +62,9 @@ class Site:
         connection.request(method, path, headers={"Host": host, "Accept-Language": language})
         answer = connection.getresponse()
         self.headers = answer.headers
-        return answer.status, answer.read().decode()
+        page = answer.read().decode()
+        check_tabs(page)
+        return answer.status, page
 
     def send(self, body: str, path: str = "/repositories/a/b", **headers: str) -> int:
         own = f"127.0.0.1:{self.server.port}"
@@ -127,8 +137,8 @@ def test_principle_of_a_clean_code_remark(site: Site) -> None:
     """@relation(REV-101, scope=function)"""
     job = site.review(1, finding(kind="clean_code", rule="CC-RED-01", severity="none", title="Twice"))
     page = "https://github.com/the78mole/ClawDiggerTunnelVision/blob/main/docs/clean-code"
-    assert f'<h3><a href="{page}.md#dry">DRY</a>: Twice</h3>' in site.get(f"/jobs/{job.id}")[1]
-    assert f'<h3><a href="{page}_de.md#dry">DRY</a>: Twice</h3>' in site.get(f"/jobs/{job.id}", language="de")[1]
+    assert f'<h3><a href="{page}.md#dry" {NEW_TAB}>DRY</a>: Twice</h3>' in site.get(f"/jobs/{job.id}")[1]
+    assert f'<h3><a href="{page}_de.md#dry" {NEW_TAB}>DRY</a>: Twice</h3>' in site.get(f"/jobs/{job.id}", language="de")[1]
 
 
 def test_consumption(site: Site) -> None:
@@ -464,11 +474,11 @@ def test_result_of_a_whole_repository(site: Site) -> None:
     site.store.keep_advisory(job, "", EVIL)
     site.store.finish_post(number, "done")
     _, page = site.get(f"/jobs/{number}")
-    assert '<a href="https://github.com/a/b/issues/12">Issue 12</a>' in page
+    assert '<a href="https://github.com/a/b/issues/12" ' + NEW_TAB + '>Issue 12</a>' in page
     assert "Confidential findings only stand here: " in page
     assert page.count("<script") == page.count(OWN_SCRIPT) == 1
     site.store.keep_advisory(job, "https://github.com/a/b/security/advisories/GHSA-1", "")
-    assert '/advisories/GHSA-1">Draft of a security advisory</a>' in site.get(f"/jobs/{number}")[1]
+    assert '/advisories/GHSA-1" ' + NEW_TAB + '>Draft of a security advisory</a>' in site.get(f"/jobs/{number}")[1]
 
 
 @pytest.mark.parametrize("body", ["action=start-", "action=start-x", "action=start 1", "action=pause&x=1", "action=deep\n",
@@ -538,9 +548,9 @@ def test_links_to_the_project(site: Site) -> None:
     for path in ("/", "/repositories", "/repositories/a/b", "/consumption", "/x"):
         _, page = site.get(path)
         assert f'<a href="{project.REPOSITORY}"' in page
-        assert f'<a href="{project.PAGES}">Pages</a>' in page
+        assert f'<a href="{project.PAGES}" {NEW_TAB}>Pages</a>' in page
         assert "stargazers" not in page  # not known
-    assert '<a href="https://github.com/the78mole/ClawDiggerTunnelVision/stargazers" aria-label="1234 stars">★ 1,234</a>' in (
+    assert '<a href="https://github.com/the78mole/ClawDiggerTunnelVision/stargazers" ' + NEW_TAB + ' aria-label="1234 stars">★ 1,234</a>' in (
         web.Frame("en", stars=1234).html("x", ""))
 
 

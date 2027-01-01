@@ -2185,3 +2185,26 @@ RELATIONS:
   VALUE: REV-052
 - TYPE: Parent
   VALUE: REV-053
+
+[REQUIREMENT]
+MID: 2e9361ac0ac84379b57ebfbebc698998
+UID: REV-104
+STATUS: Verified
+STAGE: Base
+TITLE: Open external links in a new tab
+STATEMENT: >>>
+Links of the web interface that lead to another site, for example to a repository or a pull request on GitHub, must open in a new tab. Links between its own pages must open in the same tab.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027. The sentence about its own pages is an addition by Claude.
+<<<
+COMMENT: >>>
+[DE] Externe Links in neuem Tab öffnen
+
+Aussage: Links der Weboberfläche, die zu einer anderen Seite führen, zum Beispiel zu einem Repository oder einem Pull Request auf GitHub, müssen sich in einem neuen Tab öffnen. Links zwischen ihren eigenen Seiten müssen sich im selben Tab öffnen.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Der Satz über die eigenen Seiten ist eine Ergänzung von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040
