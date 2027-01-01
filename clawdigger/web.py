@@ -284,7 +284,7 @@ class Frame:
         title = self._t("Sign in")
         parts = ['<div class="card box"><img src="/logo.png" alt="" width="112" height="112"><h1>ClawDigger</h1>']
         if error:
-            parts.append(f'<p class="alert" role="alert">{self._t(str(error), *error.values)}</p>')
+            parts.append(f'<p class="alert" role="alert">{self._t(error.text, *error.values)}</p>')
         if ways.has_password:
             parts.append(
                 '<form method="post" action="/sign-in">'

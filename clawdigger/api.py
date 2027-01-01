@@ -39,7 +39,7 @@ from clawdigger.access import NONE, Token, Tokens, is_valid
 from clawdigger.control import Control
 from clawdigger.settings import Settings
 from clawdigger.signin import in_one_line
-from clawdigger.store import Store, StoreError
+from clawdigger.store import UNUSABLE, Store, StoreError
 from clawdigger.views import (
     Consumption,
     NotFoundError,
@@ -197,7 +197,8 @@ def app(settings: Settings, clock: Callable[[], float] = time.time) -> ASGIApp:
 
     @found.exception_handler(StoreError)
     def _unreadable(_request: Request, error: StoreError) -> JSONResponse:
-        return _error(503, str(error))
+        log.error("the API cannot read the database: %s", error)
+        return _error(503, UNUSABLE)
 
     found.mount("/", tools)
     return Guard(found, settings, clock, swagger.answers(swagger.FOLDER, DOCS))
@@ -260,7 +261,8 @@ def _mcp(ask: Ask) -> MCPServer:
         except NotFoundError as error:
             raise ToolError(_MISSING) from error
         except StoreError as error:
-            raise ToolError(str(error)) from error
+            log.error("the MCP server cannot read the database: %s", error)
+            raise ToolError(UNUSABLE) from error
 
     @server.tool(annotations=reads)
     def get_status(context: Context) -> Answer[Status]:

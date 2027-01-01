@@ -291,7 +291,11 @@ def plain(reason: str) -> str:
 
 
 class StoreError(Exception):
-    """The database cannot be used."""
+    """The database cannot be used. The text is for the log, it can name files."""
+
+
+#: The same for people who ask from outside.
+UNUSABLE = "The database cannot be used. The service may not have run yet, or has another version. See the log."
 
 
 def _copy_at_rest(path: Path) -> bytes:

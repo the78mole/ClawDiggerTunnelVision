@@ -50,7 +50,7 @@ class SignInError(Exception):
 
     def __init__(self, text: str, *values: object) -> None:
         super().__init__(text)
-        self.values = values
+        self.text, self.values = text, values
 
 
 def in_one_line(text: str) -> str:

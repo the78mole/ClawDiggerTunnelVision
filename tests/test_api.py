@@ -514,3 +514,16 @@ def test_compose_lets_the_api_only_read() -> None:
     assert all(mount.endswith(":ro") for mount in service["volumes"])
     assert not [mount for mount in service["volumes"] if "secrets" in mount]
     assert "tokens:/tokens" in compose["services"]["web"]["volumes"]
+
+
+def test_unusable_database_is_only_explained_in_the_log(place: Place, browser: Browser, caplog: pytest.LogCaptureFixture) -> None:
+    place.store.close()
+    for file in place.settings.data.glob("clawdigger.sqlite3*"):
+        file.unlink()
+    browser.ask("POST", "/sign-in", name="mole", password=PASSWORD)
+    with place.client(place.token()) as client:
+        answers = client.get("/api/v1/status"), browser.ask("GET", "/")
+    assert answers[0].status_code == answers[1][0] == 503
+    for text in (answers[0].text, answers[1][1]):
+        assert "See the log." in text and "sqlite" not in text
+    assert caplog.text.count("cannot read the database") == 2

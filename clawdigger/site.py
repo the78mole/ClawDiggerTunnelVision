@@ -41,7 +41,7 @@ from clawdigger.github import Send as Ask
 from clawdigger.github import send
 from clawdigger.settings import Settings
 from clawdigger.signin import SignIn, SignInError, in_one_line
-from clawdigger.store import Store, StoreError
+from clawdigger.store import UNUSABLE, Store, StoreError
 from clawdigger.web import TOKENS, Frame, Page, known_host
 
 log = logging.getLogger("clawdigger")
@@ -240,7 +240,8 @@ class _Inside:
             finally:
                 store.close()
         except StoreError as error:
-            return _plain(HTTPStatus.SERVICE_UNAVAILABLE, str(error))
+            log.error("the web page cannot read the database: %s", error)
+            return _plain(HTTPStatus.SERVICE_UNAVAILABLE, UNUSABLE)
         except Exception:
             log.exception("the page %r failed", in_one_line(request.url.path))
             return _plain(HTTPStatus.INTERNAL_SERVER_ERROR, "This page failed. See the log.")
