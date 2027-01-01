@@ -175,6 +175,12 @@ def part_of_the_service() -> set[str]:
 
     Includes the ones for other operating systems, even if they are missing here.
     """
+    # One platform after the other, because a package may be needed on only one of them,
+    # and then its own requirements for the others do not count.
+    return set().union(*map(_part_of_the_service_on, PLATFORMS))
+
+
+def _part_of_the_service_on(platform: dict[str, str]) -> set[str]:
     from packaging.requirements import Requirement
 
     # Name and extra of each package, "" for the package itself.
@@ -191,7 +197,7 @@ def part_of_the_service() -> set[str]:
             continue
         for requirement in map(Requirement, requirements):
             marker = requirement.marker
-            if marker is None or any(marker.evaluate({**platform, "extra": extra}) for platform in PLATFORMS):
+            if marker is None or marker.evaluate({**platform, "extra": extra}):
                 name_of_requirement = normalized(requirement.name)
                 waiting += [(name_of_requirement, wanted) for wanted in ("", *requirement.extras)]
     return {name for name, _ in found}

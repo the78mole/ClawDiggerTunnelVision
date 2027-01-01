@@ -79,7 +79,9 @@ def test_name_that_fits_several_licenses_is_not_allowed():
 
 def test_dependencies_of_the_service(monkeypatch):
     requirements = {
-        "clawdigger": ["A[fast]>=1", "windows_only; sys_platform == 'win32'", "docs; extra == 'docs'"],
+        "clawdigger": ["A[fast]>=1", "windows_only; sys_platform == 'win32'", "docs; extra == 'docs'",
+                       "not_windows; sys_platform != 'win32'"],
+        "not-windows": ["never; sys_platform == 'win32'"],
         "a": ["b; extra == 'fast'", "c; extra == 'slow'"],
     }
 
@@ -89,10 +91,10 @@ def test_dependencies_of_the_service(monkeypatch):
         return requirements.get(name)
 
     monkeypatch.setattr(check_licenses.metadata, "requires", requires)
-    assert check_licenses.part_of_the_service() == {"clawdigger", "a", "b", "windows-only"}
+    assert check_licenses.part_of_the_service() == {"clawdigger", "a", "b", "windows-only", "not-windows"}
     monkeypatch.setattr(check_licenses.metadata, "distributions", list)
     missing = {component.name: component.allowed for component in check_licenses.python()}
-    assert missing == {"a": False, "b": False, "windows-only": False}
+    assert missing == {"a": False, "b": False, "windows-only": False, "not-windows": False}
 
 
 def test_several_classifiers_must_all_be_allowed():

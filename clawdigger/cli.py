@@ -181,6 +181,8 @@ def _web(args: argparse.Namespace) -> int:
 
 
 def _api(args: argparse.Namespace) -> int:
+    if sys.platform == "win32":  # see the dependencies in pyproject.toml
+        raise SettingsError("the API does not run directly on Windows, only in its container")
     # Only here, because the other containers do not need these large packages in memory.
     from clawdigger import api
 
