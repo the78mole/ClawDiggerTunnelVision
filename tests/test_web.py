@@ -356,7 +356,7 @@ def test_whole_repository_is_ordered_and_confirmed(site: Site) -> None:
 
 
 def test_review_that_ended_early_can_be_continued(site: Site) -> None:
-    """@relation(REV-102, scope=function)"""
+    """@relation(REV-103, scope=function)"""
     parts = [(5, ("a.py",)), (7, ("b.py",)), (9, ("c.py",))]
     number = site.store.offer("a/b", "c" * 40, "Whole repository", False, parts, [], 12.5, NOW)
     job = site.store.job(number)

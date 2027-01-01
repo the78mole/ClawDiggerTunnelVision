@@ -248,7 +248,7 @@ def stop_after_the_first_part(world: Whole, *findings: dict[str, Any]) -> Any:
 
 
 def test_stopped_review_goes_on_with_the_other_parts(world: Whole) -> None:
-    """@relation(REV-102, scope=function)"""
+    """@relation(REV-103, scope=function)"""
     first = stop_after_the_first_part(world, finding(path="a.py", title="Harmless"), finding(path="a.py", **HOLE))
     assert "Only 1 of 2 parts were reviewed." in world.issues[0][1]
     commit(world.origin, {"b.py": "newer = 1\n"})
@@ -285,7 +285,7 @@ def test_stopped_review_goes_on_with_the_other_parts(world: Whole) -> None:
 
 
 def test_review_can_be_continued_more_than_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """@relation(REV-102, scope=function)"""
+    """@relation(REV-103, scope=function)"""
     monkeypatch.setattr(whole, "PART_LINES", 1)
     world = Whole(tmp_path)
     commit(world.origin, {"b.py": "b = 1\n", "c.py": "c = 1\n"})
@@ -312,7 +312,7 @@ def test_review_can_be_continued_more_than_once(tmp_path: Path, monkeypatch: pyt
 
 
 def test_drafts_that_github_refuses_stay_on_the_web_page(world: Whole) -> None:
-    """@relation(REV-102, REV-053, scope=function)"""
+    """@relation(REV-103, REV-053, scope=function)"""
     world.refuse = [PlatformError("no permission", 403)]
     stop_after_the_first_part(world, finding(path="a.py", **HOLE))
     world.order("continue")
@@ -324,7 +324,7 @@ def test_drafts_that_github_refuses_stay_on_the_web_page(world: Whole) -> None:
 
 
 def test_second_draft_is_refused(world: Whole) -> None:
-    """@relation(REV-102, REV-053, scope=function)"""
+    """@relation(REV-103, REV-053, scope=function)"""
     stop_after_the_first_part(world, finding(path="a.py", **HOLE))
     assert "GHSA-1" in world.issues[0][1]
     world.refuse = [PlatformError("no permission", 403)]
@@ -339,7 +339,7 @@ def test_second_draft_is_refused(world: Whole) -> None:
 def test_finding_that_becomes_confidential_gets_a_draft(world: Whole) -> None:
     """The first draft does not have it, as it was harmless then.
 
-    @relation(REV-102, REV-053, scope=function)
+    @relation(REV-103, REV-053, scope=function)
     """
     first = stop_after_the_first_part(world, finding(path="a.py", title="Harmless"), finding(path="a.py", **HOLE))
     world.order("continue")

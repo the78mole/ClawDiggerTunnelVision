@@ -652,7 +652,7 @@ class Store:
     def unfinished_whole(self, repository: str) -> Job | None:
         """The last review of the whole repository with a result, if parts of it are left.
 
-        @relation(REV-102, scope=function)
+        @relation(REV-103, scope=function)
         """
         job = self._job("WHERE repository = ? AND number = 0 AND EXISTS (SELECT 1 FROM reviews WHERE job = jobs.id) "
                         "ORDER BY id DESC LIMIT 1", repository)

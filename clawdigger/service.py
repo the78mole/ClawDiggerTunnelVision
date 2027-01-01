@@ -998,7 +998,7 @@ class Service:
     def _offer_rest(self, repository: str) -> None:
         """The parts that the last review has left, of the same commit, so that all findings belong to one state.
 
-        @relation(REV-102, scope=function)
+        @relation(REV-103, scope=function)
         """
         before = self._store.unfinished_whole(repository)
         if before is None:
@@ -1200,7 +1200,7 @@ class Service:
         A review that goes on with an earlier one writes the same issue again. People may have changed the draft of the
         earlier one, so what is new gets a draft of its own.
 
-        @relation(REV-053, REV-102, PROP-018, scope=function)
+        @relation(REV-053, REV-103, PROP-018, scope=function)
         """
         data = self._whole_data(job)
         earlier = self._store.continued(job)
