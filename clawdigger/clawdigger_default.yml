@@ -63,6 +63,17 @@ approve:
     - "**/*.sql"
     - "**/*.tf"
 
-# StrictDoc: patterns of the UIDs that need a parent. Without this line, the other
-# requirements of the same document decide. An empty list means that none needs one.
-#requirements: {need_parent: [SYS-*]}
+# Requirements in StrictDoc.
+requirements:
+  # Patterns of the UIDs that need a parent. Without this line, the other requirements
+  # of the same document decide. An empty list means that none needs one.
+  #need_parent: [SYS-*]
+  # Whether the status of a requirement has to fit the change: code without an approval,
+  # or a status that should now be implemented or verified. The lists say what your
+  # project calls these stages. A status that is not listed is not judged.
+  status:
+    enabled: false
+    proposed: [Proposed, Draft]
+    agreed: [Agreed, Approved, Accepted]
+    implemented: [Implemented]
+    verified: [Verified]

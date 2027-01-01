@@ -943,6 +943,29 @@ RELATIONS:
   VALUE: UR-001
 
 [REQUIREMENT]
+MID: 4b08cf283d2a4e6a9d34f9dfe570368c
+UID: REV-133
+STATUS: Verified
+STAGE: Base
+TITLE: Status of requirements
+STATEMENT: >>>
+If a setting asks for it, the service must check whether a change affects the status of a requirement: whether it is now implemented or verified, whether its status claims more than the code fulfils, and whether the change implements a requirement that is only proposed. The setting must be able to name the status values of the project. It must be switched off until a setting asks for it.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027. A fixed check finds code that names a proposed requirement, the model judges the rest. That the check also reports a status that is too high, the names of the status values and the severities are additions by Claude.
+<<<
+COMMENT: >>>
+[DE] Status von Anforderungen
+
+Aussage: Wenn eine Einstellung es verlangt, muss der Dienst prüfen, ob eine Änderung den Status einer Anforderung beeinflusst: ob sie jetzt umgesetzt oder nachgewiesen ist, ob ihr Status mehr behauptet, als der Code erfüllt, und ob die Änderung eine Anforderung umsetzt, die nur vorgeschlagen ist. Die Einstellung muss die Statuswerte des Projekts nennen können. Die Prüfung muss ausgeschaltet sein, bis eine Einstellung sie verlangt.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Eine feste Prüfung findet Code, der eine vorgeschlagene Anforderung nennt, den Rest beurteilt das Modell. Dass auch ein zu hoher Status gemeldet wird, die Namen der Statuswerte und die Schweregrade sind Ergänzungen von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-039
+
+[REQUIREMENT]
 MID: eb08fb017e0043fc97fafbffd07c6a4f
 UID: REV-040
 STATUS: Verified

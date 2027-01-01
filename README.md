@@ -66,7 +66,9 @@ The consumption on the web page, with sample data:
   [setting](docs/installation.md#additional-rules-for-hardware-embedded-systems-and-vehicles) names them.
 - **Requirements in StrictDoc:** a fixed check, without the model, finds
   duplicate UIDs, missing parents, circles and requirements that no code names
-  any more. The model gets the tree around every changed requirement.
+  any more. The model gets the tree around every changed requirement. If you
+  [switch it on](docs/installation.md#status-of-requirements), the review also says when a
+  change makes another status necessary, or implements a requirement that nobody has approved.
 - **Known vulnerabilities in Rust packages:** a fixed check, without the model, compares a changed
   `Cargo.lock` with the current list of [RustSec](https://rustsec.org).
 - **Few false alarms:** a counter-check tries to refute every finding before it

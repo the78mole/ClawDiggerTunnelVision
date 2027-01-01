@@ -10,6 +10,7 @@ The rules that ClawDiggerTunnelVision gives to the model. They are the default o
 | [`severity.md`](severity.md) | Levels, and how to word a finding |
 | [`clean-code.md`](clean-code.md) | Clean code rules by the grades of the Clean Code Developer initiative |
 | [`requirements.md`](requirements.md) | What the sets for written requirements have in common. Goes with each of them |
+| [`status.md`](status.md) | Whether the status of a requirement fits the change. Only with the setting `requirements: status` |
 | [`packs`](packs) | Additional rules for special fields, switched off by default: KiCad, VHDL, embedded systems, FreeRTOS, Arduino, automotive, and for written requirements EARS, SOPHIST, INCOSE and ISO/IEC/IEEE 29148 |
 | [`SOURCES.md`](SOURCES.md) | Source of every rule, with its license |
 
@@ -21,7 +22,7 @@ Every rule has an ID and at least one source key. `[OWN]` marks a rule or a part
 
 SEQ-09 to SEQ-16, COR-08, ERR-08, INP-06 to INP-08, SEC-12 and SEC-13 are newer still and not yet measured. Except for SEQ-09, they come from defects that reviews found in this project itself. Such rules can fit this project better than others, so measure them on other repositories.
 
-The rules in `packs` are not measured on pull requests yet. A new field needs a file there, a line in `PACKS` in [`settings.py`](../settings.py) and its sources. Repositories switch it on with its name.
+The rules in `packs` and `status.md` are not measured on pull requests yet. A new field needs a file there, a line in `PACKS` in [`settings.py`](../settings.py) and its sources. Repositories switch it on with its name.
 
 The rules for vehicles contain no text and no numbers of MISRA, AUTOSAR or ISO 26262, because these documents are protected. They ask for the defects that such standards want to prevent, and never confirm that code conforms to one.
 

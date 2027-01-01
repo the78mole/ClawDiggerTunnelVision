@@ -325,7 +325,7 @@ def tools(snapshot: Snapshot) -> list[Tool]:
 
 
 def _change(change: kicad.Change, description: str, reports: list[analysers.Report], marker: str,
-            tree: list[str], earlier: list[Finding]) -> str:
+            checked: requirements.Result, earlier: list[Finding]) -> str:
     snapshot = change.snapshot
     hints = [
         f"{m.path}:{m.line} {m.tool} {m.rule}: {m.text}" for report in reports for m in report.messages
@@ -335,7 +335,8 @@ def _change(change: kicad.Change, description: str, reports: list[analysers.Repo
         f"--- {marker} messages of static analysers on changed lines, and syntax errors of changed files", *(hints or ["none"]),
         f"--- {marker} places outside the changed lines that use changed names",
         *(usages.text(usages.find(snapshot)) or ["none"]),
-        *([f"--- {marker} requirements", *tree] if tree else []),
+        *([f"--- {marker} requirements", *checked.tree] if checked.tree else []),
+        *([f"--- {marker} status of requirements", *checked.status] if checked.status else []),
         *([f"--- {marker} findings of earlier reviews", _numbered(earlier)] if earlier else []),
         *([f"--- {marker} changed files of KiCad, described by a program and left out in the diff", *change.lines]
           if change.lines else []),
@@ -406,22 +407,23 @@ def review(
     reports = run_analysers(snapshot)
     if change.report:
         reports.append(change.report)
-    checked = requirements.check(snapshot, settings.need_parent)
+    checked = _requirements(snapshot, settings)
     if snapshot.only:  # the errors belong to no part, see add_facts
         checked.problems = []
     # The errors in the requirements cost nothing. So they always cover the whole pull request.
-    problems = (requirements.check(replace(snapshot, since=""), settings.need_parent) if snapshot.since else checked).problems
+    problems = (_requirements(replace(snapshot, since=""), settings) if snapshot.since else checked).problems
     earlier = list(earlier)
     standing = [finding for finding in earlier if finding.search != 0]
     result = Review(
         provider.model, snapshot.base, snapshot.head, lines, reports, since=snapshot.since,
     )
     marker = marker or secrets.token_hex(8)
-    material = _COMMON.format(marker=marker) + "\n" + _change(change, description, reports, marker, checked.tree, standing)
+    material = _COMMON.format(marker=marker) + "\n" + _change(change, description, reports, marker, checked, standing)
     access = tools(snapshot)
 
     clean = [clean_code_rules(settings.principles)] if settings.clean_code else []
     system = _SYSTEM + "\n\n".join([rules("search.md", "severity.md"), *clean, *packs(settings, snapshot),
+                                    *([rules("status.md")] if checked.status else []),
                                     *own_rules(settings, snapshot)])
     left_out = tuple(rule for name, rule in PRINCIPLES.items() if name not in settings.principles)
 
@@ -528,7 +530,7 @@ def add_facts(snapshot: Snapshot, settings: ReviewSettings, texts: Texts, result
     """The known vulnerabilities and the errors in the requirements of a whole repository, for a review in parts."""
     if vulnerabilities:
         _add_vulnerabilities(snapshot, vulnerabilities, texts, result)
-    facts = _facts(requirements.check(snapshot, settings.need_parent).problems, settings, texts)
+    facts = _facts(_requirements(snapshot, settings).problems, settings, texts)
     _add(facts, [], result, "errors in the requirements")
     _sort(result)
 
@@ -542,13 +544,17 @@ def _add(facts: list[Finding], earlier: list[Finding], result: Review, what: str
     return len(fresh[room:])
 
 
+def _requirements(snapshot: Snapshot, settings: ReviewSettings) -> requirements.Result:
+    return requirements.check(snapshot, settings.need_parent, settings.status_names if settings.check_status else None)
+
+
 def _facts(problems: list[requirements.Problem], settings: ReviewSettings, t: Texts) -> list[Finding]:
     """Errors in the tree of requirements. The model has no say in them.
 
-    @relation(REV-039, scope=function)
+    @relation(REV-039, REV-133, scope=function)
     """
     # These break the documents or a rule that the project has set. The others can be intended.
-    serious = {"syntax", "duplicate-uid", "missing-target", "cycle"}
+    serious = {"syntax", "duplicate-uid", "missing-target", "cycle", "unapproved"}
     if settings.need_parent is not None:
         serious.add("without-parent")
     found = []
@@ -567,13 +573,16 @@ def _known_facts(
         """Reviews of earlier versions have no key."""
         return "old", finding.rule, finding.path, re.sub(r":\d+", "", finding.title)  # the lines may have moved
 
+    def new_key(finding: Finding) -> tuple[str, ...]:
+        # A document can break the same rule twice, so the file belongs to it. Code for a requirement can move.
+        return ("" if finding.rule == "unapproved" else finding.path, *finding.key)
+
     known: dict[tuple[str, ...], list[Finding]] = {}
     for finding in earlier:
-        # A document can break the same rule twice, so the file belongs to it.
-        known.setdefault((finding.path, *finding.key) if finding.key else old_key(finding), []).append(finding)
+        known.setdefault(new_key(finding) if finding.key else old_key(finding), []).append(finding)
     kept, fresh = [], []
     for fact in facts:
-        if same := known.get((fact.path, *fact.key)) or known.get(old_key(fact)):
+        if same := known.get(new_key(fact)) or known.get(old_key(fact)):
             kept.append(replace(fact, origin=same.pop(0).origin))
         else:
             fresh.append(fact)

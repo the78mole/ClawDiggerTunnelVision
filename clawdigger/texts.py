@@ -144,6 +144,8 @@ _GERMAN = {
         "{0} hat keinen Parent mehr. Vor der Änderung war es {1}.",
     "No code names {0} any more. Before the change it was {1}.":
         "Kein Code nennt {0} noch. Vor der Änderung war es {1}.",
+    "{0} still has the status {1}, so nobody has approved it yet, but there is already code for it.":
+        "{0} hat noch den Status {1}, ist also nicht freigegeben, aber es gibt schon Code dafür.",
     "The code names the requirement {0}, which does not exist.":
         "Der Code nennt die Anforderung {0}, die es nicht gibt.",
 }
