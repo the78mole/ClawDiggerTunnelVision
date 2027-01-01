@@ -179,8 +179,8 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
   oxlint, cppcheck, ast-grep, biome, zsh and GHDL if they are installed. The result says which
   ones did not run. opengrep and gitleaks are not connected yet.
 - **Clean code:** `--principles DRY KISS` checks only these principles, and
-  `--principles` without a code none. All codes are in
-  [`settings.py`](clawdigger/settings.py).
+  `--principles` without a code none. The
+  [list of principles](docs/clean-code.md) explains all codes.
 - **Additional rules:** `--rules kicad vhdl` switches them on.
 - **Generated files** such as lock files and minified scripts are left out.
 
@@ -190,7 +190,7 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
 | --- | --- |
 | [`clawdigger`](clawdigger) | The service in Python. It writes only into the repositories that you name |
 | [`deploy`](deploy) | Docker Compose file, example of the settings, list of the analysers in the image |
-| [`docs`](docs) | [Installation guide](docs/installation.md), [database](docs/database.md) and logo |
+| [`docs`](docs) | [Installation guide](docs/installation.md), [clean code principles](docs/clean-code.md), [database](docs/database.md) and logo |
 | [`clawdigger/rules`](clawdigger/rules) | The review rules with their sources |
 | [`tools/build_site.py`](tools/build_site.py) | Builds the overview page for GitHub Pages |
 | [`tools/check_licenses.py`](tools/check_licenses.py) | Checks the licenses of all dependencies |

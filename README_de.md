@@ -184,7 +184,7 @@ clawdigger dry-run --language German --repo ../projekt --base "$(git -C ../proje
   hadolint, oxlint, cppcheck, ast-grep, biome, zsh und GHDL, wenn sie installiert sind. Das
   Ergebnis nennt die, die nicht liefen. opengrep und gitleaks sind noch nicht angebunden.
 - **Clean Code:** `--principles DRY KISS` prüft nur diese Prinzipien, `--principles`
-  ohne Kürzel keine. Alle Kürzel stehen in [`settings.py`](clawdigger/settings.py).
+  ohne Kürzel keine. Die [Liste der Prinzipien](docs/clean-code_de.md) erklärt alle Kürzel.
 - **Erzeugte Dateien** wie Lock-Dateien und minifizierte Skripte bleiben außen vor.
 
 ## Aufbau
@@ -193,7 +193,7 @@ clawdigger dry-run --language German --repo ../projekt --base "$(git -C ../proje
 | --- | --- |
 | [`clawdigger`](clawdigger) | Der Dienst in Python. Er schreibt nur in die Repositories, die du nennst |
 | [`deploy`](deploy) | Docker-Compose-Datei, Beispiel der Einstellungen, Liste der Prüfer im Image |
-| [`docs`](docs) | [Installationsanleitung](docs/installation_de.md), [Datenbank](docs/database_de.md) und Logo |
+| [`docs`](docs) | [Installationsanleitung](docs/installation_de.md), [Clean-Code-Prinzipien](docs/clean-code_de.md), [Datenbank](docs/database_de.md) und Logo |
 | [`clawdigger/rules`](clawdigger/rules) | Die Prüfregeln mit ihren Quellen (englisch) |
 | [`tools/build_site.py`](tools/build_site.py) | Baut die Übersichtsseite für GitHub Pages |
 | [`tools/check_licenses.py`](tools/check_licenses.py) | Prüft die Lizenzen aller Abhängigkeiten |

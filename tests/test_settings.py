@@ -22,6 +22,8 @@ from clawdigger.settings import (
     SettingsError,
     for_repository,
     installation,
+    principle,
+    principle_page,
 )
 
 SMALL = "github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\n"
@@ -129,6 +131,23 @@ def test_installation_needs_the_basics() -> None:
                  "models: [claude-sonnet-5-6]\n"):
         with pytest.raises(SettingsError):
             installation(text)
+
+
+def test_every_principle_is_explained() -> None:
+    """@relation(REV-101, scope=function)"""
+    docs = Path(__file__).resolve().parent.parent / "docs"
+    for german in (False, True):
+        names = set()
+        for name, rule in PRINCIPLES.items():
+            page, _, anchor = principle_page(name, german).rpartition("/")[2].partition("#")
+            text = (docs / page).read_text(encoding="utf-8")
+            assert f"| [{name}](#{anchor}) |" in text
+            assert f"| {rule} |" in text
+            names.add(name)
+        assert set(re.findall(r"^## (.+)$", text, re.MULTILINE)) == names
+    assert [principle("clean_code", rule) for rule in ("CC-RED-01", " CC-RED-01 Don't repeat yourself", "COR-01", "")] == [
+        "DRY", "DRY", "", ""]
+    assert principle("defect", "CC-RED-01") == ""
 
 
 def test_every_principle_has_one_rule() -> None:

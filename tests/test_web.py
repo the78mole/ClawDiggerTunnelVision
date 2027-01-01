@@ -123,6 +123,14 @@ def test_review_and_text_of_strangers(site: Site) -> None:
     assert site.get(f"/jobs/{site.job(2).id}")[1].count("waiting") == 1
 
 
+def test_principle_of_a_clean_code_remark(site: Site) -> None:
+    """@relation(REV-101, scope=function)"""
+    job = site.review(1, finding(kind="clean_code", rule="CC-RED-01", severity="none", title="Twice"))
+    page = "https://github.com/the78mole/ClawDiggerTunnelVision/blob/main/docs/clean-code"
+    assert f'<h3><a href="{page}.md#dry">DRY</a>: Twice</h3>' in site.get(f"/jobs/{job.id}")[1]
+    assert f'<h3><a href="{page}_de.md#dry">DRY</a>: Twice</h3>' in site.get(f"/jobs/{job.id}", language="de")[1]
+
+
 def test_consumption(site: Site) -> None:
     site.review(1)
     site.review(2, at=NOW - 3 * 24 * 3600)

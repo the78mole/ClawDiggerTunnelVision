@@ -59,7 +59,19 @@ form:not(:has([name="batch"]:checked)) > .only-batch { display: none; }
 .levels { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .token fieldset { margin: 1rem 0; padding: 0 1rem .5rem; border: 1px solid var(--line); border-radius: 8px; }
 .token:has([name="all"]:checked) .only-some { display: none; }
-.secret { overflow-wrap: anywhere; user-select: all; font-size: 1.125rem; }
+/* The only page that shows a new token. */
+.card.new-token { max-width: 46rem; margin: 1rem 0 1.5rem; padding: 1.5rem; border-radius: 16px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 12px 32px rgb(0 0 0 / .1); }
+.new-token h2 { margin: 0; overflow-wrap: anywhere; }
+.copying { display: flex; flex-wrap: wrap; gap: .75rem; align-items: stretch; margin: 1rem 0 1.25rem; }
+.secret { flex: 1 1 18rem; padding: .625rem .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--page);
+  overflow-wrap: anywhere; user-select: all; font-size: 1rem; }
+.copy { min-width: 8rem; background: var(--action); border-color: var(--action); color: #ffffff; font-weight: 600; }
+.copy:hover { filter: brightness(1.12); color: #ffffff; }
+.copy.done { background: var(--surface); border-color: var(--good); color: var(--good); filter: none; }
+.new-token dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1.5rem; margin: 0; }
+.new-token dt { color: var(--quiet); }
+.new-token dd { margin: 0; }
 /* The explanation next to a button. It belongs to the row, so that it fits on narrow screens. */
 .switch { position: relative; }
 .info { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; font-size: 1.375rem; color: var(--link);

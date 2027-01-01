@@ -62,4 +62,4 @@ Practices of the initiative that concern people and process, such as daily refle
 
 ## Wording
 
-State the place, the consequence and one possible improvement in two or three sentences, marked with the rule: "Clean Code, CC-RED-01". Write it as a suggestion.
+State the place, the consequence and one possible improvement in two or three sentences. Write it as a suggestion. Give the ID of the rule only as the rule of the remark, not in its title or text: the service puts the abbreviation of the principle in front of the title.

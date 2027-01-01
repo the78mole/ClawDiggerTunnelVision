@@ -1573,14 +1573,14 @@ STATEMENT: >>>
 While a page of the web interface is open, it must show changes within a few seconds, without being loaded again and without undoing what a person is typing or choosing. In a browser without scripts, it must stay usable.
 <<<
 COMMENT: >>>
-[Claude] Derived from a request by the78mole on 31.12.2026. Server-Sent Events instead of WebSockets are a proposal by Claude: the page only has to receive, and the web server that comes with Python is enough. The only script allowed is a file of ClawDigger. A test proves what the server sends, not what the script does in the browser.
+[Claude] Derived from a request by the78mole on 31.12.2026. Server-Sent Events instead of WebSockets are a proposal by Claude: the page only has to receive, and the web server that comes with Python is enough. Only script files of ClawDigger are allowed. A test proves what the server sends, not what the script does in the browser.
 <<<
 COMMENT: >>>
 [DE] Webseite, die sich selbst aktualisiert
 
 Aussage: Solange eine Seite der Weboberfläche offen ist, muss sie Änderungen nach wenigen Sekunden zeigen, ohne neu geladen zu werden und ohne rückgängig zu machen, was eine Person gerade eintippt oder auswählt. In einem Browser ohne Skripte muss sie benutzbar bleiben.
 
-Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Server-Sent Events statt WebSockets sind ein Vorschlag von Claude: Die Seite muss nur empfangen, und der Webserver, den Python mitbringt, reicht dafür. Erlaubt ist nur ein Skript, eine Datei von ClawDigger. Ein Test belegt, was der Server sendet, nicht, was das Skript im Browser macht.
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 31.12.2026 abgeleitet. Server-Sent Events statt WebSockets sind ein Vorschlag von Claude: Die Seite muss nur empfangen, und der Webserver, den Python mitbringt, reicht dafür. Erlaubt sind nur Skriptdateien von ClawDigger. Ein Test belegt, was der Server sendet, nicht, was das Skript im Browser macht.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -1775,6 +1775,29 @@ Kommentar: [Claude] Teil des Vorschlags, den the78mole am 01.01.2027 bestätigt 
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-013
+- TYPE: Parent
+  VALUE: REV-098
+
+[REQUIREMENT]
+MID: 68701592bb704fb297b7d8f2df9c70e7
+UID: REV-102
+STATUS: Implemented
+STAGE: Base
+TITLE: Copy a new access token
+STATEMENT: >>>
+The page that shows a new access token must show it in a panel, and have a button that copies it.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027. A test proves what the page contains, not what the script does in the browser.
+<<<
+COMMENT: >>>
+[DE] Neues Token kopieren
+
+Aussage: Die Seite, die ein neues Token zeigt, muss es in einem Panel hervorheben und einen Knopf haben, der das Token kopiert.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Ein Test belegt, was die Seite enthält, nicht, was das Skript im Browser macht.
+<<<
+RELATIONS:
 - TYPE: Parent
   VALUE: REV-098
 
@@ -2114,6 +2137,29 @@ RELATIONS:
   VALUE: REV-030
 - TYPE: Parent
   VALUE: REV-087
+
+[REQUIREMENT]
+MID: a09857862d8f469e8da4a14f9ca781ee
+UID: REV-101
+STATUS: Verified
+STAGE: Base
+TITLE: Name the principle of a clean code remark
+STATEMENT: >>>
+The title of every clean code remark must begin with the abbreviation of the principle that it is about. In a pull request, in an issue and on the web page, the abbreviation must link to an explanation of the principle. The project must contain a document that explains all principles and their abbreviations.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Prinzip eines Clean-Code-Hinweises nennen
+
+Aussage: Der Titel jedes Clean-Code-Hinweises muss mit dem Kürzel des Prinzips beginnen, um das es geht. Im Pull Request, im Issue und auf der Webseite muss das Kürzel auf eine Erklärung des Prinzips verlinken. Das Projekt muss ein Dokument enthalten, das alle Prinzipien und ihre Kürzel erklärt.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-029
 
 [REQUIREMENT]
 MID: b1f9ff79eb72448194ca477ef6ac4248

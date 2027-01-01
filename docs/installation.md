@@ -115,6 +115,8 @@ approve:
 # enabled: false            # no reviews in this repository
 ```
 
+[Clean code principles](clean-code.md) explains the abbreviations for `principles`.
+
 For languages other than English and German, the model of the guide translates the fixed texts
 once at the first review, such as headings and checks. Until then they are English, and the
 pictures of the severities stay so. `review.language` in `clawdigger.yml` has no effect any more.
