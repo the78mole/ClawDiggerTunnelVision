@@ -60,7 +60,7 @@ form:not(:has([name="batch"]:checked)) > .only-batch { display: none; }
 .token fieldset { margin: 1rem 0; padding: 0 1rem .5rem; border: 1px solid var(--line); border-radius: 8px; }
 .token:has([name="all"]:checked) .only-some { display: none; }
 /* The only page that shows a new token. */
-.new-token { max-width: 46rem; margin: 1rem 0 1.5rem; padding: 1.5rem; border-radius: 16px;
+.card.new-token { max-width: 46rem; margin: 1rem 0 1.5rem; padding: 1.5rem; border-radius: 16px;
   box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 12px 32px rgb(0 0 0 / .1); }
 .new-token h2 { margin: 0; overflow-wrap: anywhere; }
 .copying { display: flex; flex-wrap: wrap; gap: .75rem; align-items: stretch; margin: 1rem 0 1.25rem; }

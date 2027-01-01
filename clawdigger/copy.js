@@ -8,6 +8,7 @@ const label = button.textContent;
 let timer = 0;
 
 // Browsers only give pages with HTTPS their new way to the clipboard. The old one works without it.
+// If it fails, too, the token stays selected, and one key is enough.
 function copyTheOldWay() {
   getSelection().selectAllChildren(secret);
   return document.execCommand("copy");
@@ -24,7 +25,6 @@ async function copy() {
 
 button.addEventListener("click", async () => {
   const done = await copy();
-  if (!done) getSelection().selectAllChildren(secret); // one key is then enough
   button.textContent = done ? button.dataset.done : button.dataset.failed;
   button.classList.toggle("done", done);
   clearTimeout(timer);
