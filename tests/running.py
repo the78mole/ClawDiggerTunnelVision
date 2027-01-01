@@ -8,11 +8,12 @@ import time
 import uvicorn
 from starlette.types import ASGIApp
 
+from clawdigger.serving import configuration
+
 
 class Running:
     def __init__(self, app: ASGIApp) -> None:
-        self._server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None, access_log=False,
-                                                     server_header=False, timeout_graceful_shutdown=1))
+        self._server = uvicorn.Server(configuration(app, "127.0.0.1", 0, timeout_graceful_shutdown=1))
         self._thread = threading.Thread(target=self._server.run, daemon=True)
         self._thread.start()
         until = time.monotonic() + 10

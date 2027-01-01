@@ -204,6 +204,7 @@ def test_page_for_trying_out(place: Place, tmp_path: Path, monkeypatch: pytest.M
         for address in addresses:
             assert client.get(f"/api/v1/{address}").status_code == 200
         description = client.get(api.DESCRIPTION).json()
+        assert description["info"]["version"] == "1"  # not that of ClawDigger, which would tell what holes are open
         assert description["paths"].keys() == {
             f"/api/v1/{path}" for path in ("status", "repositories", "reviews", "reviews/{id}", "usage")}
         assert client.get(api.DOCS, headers={"Host": "evil.example.com"}).status_code == 403

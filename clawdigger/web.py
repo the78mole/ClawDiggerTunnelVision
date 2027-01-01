@@ -824,8 +824,8 @@ class Page(Frame):
         if token is None:
             return None
         title, address = _e(token.name), f"{TOKENS}/{token.id}"
-        names = (*self._repositories.active(), *(token.rights.repositories or ()))
-        form = self._token_form(address, token.name, token.rights, "change", "Save", tuple(dict.fromkeys(names)))
+        form = self._token_form(address, token.name, token.rights, "change", "Save",
+                                repositories_for(token, self._repositories))
         facts = self._t("Created: {}. Ends: {}.", self._time(token.created), self._time(token.until))
         return self.html(title, f'<h1>{title}</h1><p class="quiet">{facts}</p>{self._alert(error)}{form}'
                                 f'<h2>{self._t("Revoke")}</h2><form class="switch" method="post" action="{address}">'
@@ -950,6 +950,11 @@ class Page(Frame):
                 parts.append(f'<text x="{x + slot / 2:.1f}" y="{height - 10}" text-anchor="middle">{self._day(day)}</text>')
         return (f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" '
                 f'aria-label="{self._t("Cost per day, last {} days", DAYS)}">{"".join(parts)}</svg>')
+
+
+def repositories_for(token: Token, repositories: Repositories) -> tuple[str, ...]:
+    """Those to choose from when somebody changes a token. It may keep one that is no longer active."""
+    return tuple(dict.fromkeys((*repositories.active(), *(token.rights.repositories or ()))))
 
 
 def address_of(repository: str) -> str:

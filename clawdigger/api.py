@@ -19,7 +19,6 @@ from importlib.metadata import version
 from typing import Annotated, Any
 from urllib.parse import urlsplit
 
-import uvicorn
 from annotated_types import Ge, Le, Lt
 from fastapi import Depends, FastAPI, Path, Query, Request
 from fastapi.responses import JSONResponse
@@ -34,7 +33,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from clawdigger import swagger
+from clawdigger import serving, swagger
 from clawdigger.access import NONE, Token, Tokens, is_valid
 from clawdigger.control import Control
 from clawdigger.settings import Settings
@@ -94,21 +93,23 @@ class Guard:
             return await self._app(scope, receive, send)
         if scope["type"] != "http":
             return None  # there are no WebSockets here
-        refusal = await self._refusal(scope)
-        return await (refusal or self._app)(scope, receive, send)
+        if not self._is_own(Headers(scope=scope)):
+            answer: ASGIApp = _error(403, "Unknown name. Add it to api.names in clawdigger.yml, or use the IP address.")
+        else:
+            answer = self._without_token(scope) or await self._refusal(scope) or self._app
+        return await answer(scope, receive, send)
+
+    def _without_token(self, scope: Scope) -> ASGIApp | None:
+        """What everybody may ask for, because it contains no data."""
+        if scope["method"] not in ("GET", "HEAD"):
+            return None
+        return self._app if scope["path"] == DESCRIPTION else self._open.get(scope["path"])
 
     async def _refusal(self, scope: Scope) -> ASGIApp | None:
-        """What answers instead of the API."""
+        """Why this request gets no answer from the API, otherwise the token goes into its state."""
         headers = Headers(scope=scope)
-        if not self._is_own(headers):
-            return _error(403, "Unknown name. Add it to api.names in clawdigger.yml, or use the IP address.")
         if scope["path"].startswith("/.well-known/"):
             return _error(404, "There is no sign-in here. Use an access token from the web page.")
-        if scope["method"] in ("GET", "HEAD"):
-            if scope["path"] == DESCRIPTION:
-                return self._app
-            if answer := self._open.get(scope["path"]):
-                return answer
         scheme, _, secret = headers.get("authorization", "").partition(" ")
         token = await run_in_threadpool(self._token, secret.strip()) if scheme.lower() == "bearer" else None
         if token is None:
@@ -186,8 +187,9 @@ def app(settings: Settings, clock: Callable[[], float] = time.time) -> ASGIApp:
         async with server.session_manager.run():
             yield
 
-    # The own pages of FastAPI load scripts from foreign servers, see ``swagger.py``.
-    found = FastAPI(title="ClawDigger", version=version("clawdigger"), openapi_url=DESCRIPTION, docs_url=None,
+    # Everybody can read the description, so it only names the version of the API. That of ClawDigger would tell which
+    # holes are still open. The own pages of FastAPI load scripts from foreign servers, see ``swagger.py``.
+    found = FastAPI(title="ClawDigger", version="1", openapi_url=DESCRIPTION, docs_url=None,
                     redoc_url=None, lifespan=lifespan)
     _routes(found, ask)
 
@@ -302,6 +304,4 @@ def serve(settings: Settings, address: str, port: int) -> None:
     if settings.github_sign_in is None and settings.password is None:
         log.warning("without web.sign_in there are no access tokens, so this refuses every request")
     logging.getLogger("mcp").setLevel(logging.WARNING)
-    # The own settings for the log stay. A line for every request would only fill it.
-    uvicorn.run(app(settings), host=address, port=port, log_config=None, access_log=False, server_header=False,
-                proxy_headers=False, limit_concurrency=50, timeout_graceful_shutdown=5)
+    serving.serve(app(settings), address, port, most=50, patience=5)

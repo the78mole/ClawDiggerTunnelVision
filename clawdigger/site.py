@@ -21,7 +21,6 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import parse_qs
 
-import uvicorn
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.responses import (
     HTMLResponse,
@@ -34,7 +33,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from clawdigger import signin, web
+from clawdigger import serving, signin, web
 from clawdigger.access import LEVELS, MAX_DAYS, MAX_NAME, NONE, Creator, Rights, Tokens
 from clawdigger.control import PUBLISH, QUIET, Control, Repositories
 from clawdigger.github import Send as Ask
@@ -146,10 +145,8 @@ def app(settings: Settings, clock: Callable[[], float] = time.time, ask: Ask = s
 
 def serve(settings: Settings, address: str, port: int, stars: Callable[[], int | None],
           newest: Callable[[], str | None]) -> None:
-    # The own settings for the log stay. A line for every request would only fill it. Open pages hold a connection, which
-    # must not delay a restart for long.
-    uvicorn.run(app(settings, stars=stars, newest=newest), host=address, port=port, log_config=None, access_log=False,
-                server_header=False, proxy_headers=False, limit_concurrency=200, timeout_graceful_shutdown=2)
+    # Every open page holds a connection, and must not delay a restart for long.
+    serving.serve(app(settings, stars=stars, newest=newest), address, port, most=200, patience=2)
 
 
 def _files(found: FastAPI) -> None:
@@ -383,8 +380,7 @@ class _Inside:
             return saving.failure or _go(TOKENS)
         if fields.get("action") != ["change"]:
             return _unknown()
-        # It may keep a repository that is no longer active, which the form also shows.
-        wish = _wish(fields, {*self._repositories.active(), *(found.rights.repositories or ())})
+        wish = _wish(fields, web.repositories_for(found, self._repositories))
         if wish is None:
             return self._show(request, lambda page: page.token(token, error=True), HTTPStatus.BAD_REQUEST)
         with _Saving("access tokens") as saving:
