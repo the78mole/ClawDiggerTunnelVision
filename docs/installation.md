@@ -813,6 +813,8 @@ such status. A requirement with a status that is not listed is not judged.
 - `medium` keeps the verdict open until somebody approves the requirement or answers the finding. If the
   pull request itself raises the status to agreed or higher, there is no message, because whoever merges it decides.
 - Only what the pull request causes counts. Code that already named a proposed requirement before is not reported.
+  After a new UID, the service recognises a requirement by its `MID`, otherwise by its title. A review of the whole
+  repository reports all code for proposed requirements.
 - The service never changes a status itself.
 - The model gets the status of the touched requirements and a list of up to 100 that are proposed or agreed. This
   makes every review a little more expensive, also those that touch no requirement.

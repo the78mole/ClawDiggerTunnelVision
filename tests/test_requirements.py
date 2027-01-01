@@ -12,8 +12,9 @@ from test_review import FakeProvider, change, commit, git
 
 from clawdigger import requirements
 from clawdigger.output import markdown
-from clawdigger.review import MAX_FACTS, review
+from clawdigger.review import MAX_FACTS, Review, review
 from clawdigger.settings import ReviewSettings, StatusNames
+from clawdigger.snapshot import Snapshot
 from clawdigger.texts import Texts
 
 CONFIG = "raise SystemExit('never run')\n"
@@ -224,5 +225,47 @@ def test_status_in_the_review(repo: Path, on: bool) -> None:
     assert ("# Status of requirements" in system, "status of requirements\nproposed: Proposed" in material) == (on, on)
     assert [(error.rule, error.severity, error.path, error.line, error.text) for error in result.findings] == ([(
         "unapproved", "medium", "b.py", 1,
-        "A-1 hat noch den Status Proposed, ist also nicht freigegeben, aber diese Änderung enthält schon Code dafür.",
+        "A-1 hat noch den Status Proposed, ist also nicht freigegeben, aber es gibt schon Code dafür.",
     )] if on else [])
+
+
+@pytest.mark.parametrize("files", [{"test_b.py": "a = 1\n"}, {"b.py": MARKED.replace("    return 1\n", "    pass\n")}])
+def test_removed_lines_show_the_status(repo: Path, files: dict[str, str]) -> None:
+    """A deleted test or line can make a status wrong. @relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(with_status("A-1", "Verified")), "b.py": MARKED + "    # more\n",
+                  "test_b.py": "a = 1\n" + MARKED})
+    (line,) = status(repo, files).status[4:]
+    assert line.startswith('A-1 "Title of A-1" (a.sdoc:4): Verified, code: b.py:1')
+
+
+def test_status_with_the_same_uid_in_two_projects(repo: Path) -> None:
+    """@relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(with_status("A-1", "Agreed")), "two/strictdoc.toml": "[project]\n",
+                  "two/a.sdoc": doc(with_status("A-1", "Verified")), "b.py": MARKED, "two/b.py": MARKED})
+    lines = status(repo, {"b.py": MARKED + "# more\n", "two/c.py": "a = 1\n"}).status
+    assert lines[4:] == ['A-1 "Title of A-1" (a.sdoc:4): Agreed, code: b.py:1']
+
+
+def test_new_uid_without_mid(repo: Path) -> None:
+    """@relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(with_status("A-1", "Proposed")), "b.py": MARKED})
+    renamed = doc(with_status("A-1", "Proposed")).replace("UID: A-1", "UID: B-1")
+    assert places(status(repo, {"a.sdoc": renamed, "b.py": CODE.replace("SYS-1", "B-1")})) == []
+
+
+def test_unapproved_stays_the_same_finding_in_another_file(repo: Path) -> None:
+    """Also marks it for the model. @relation(REV-133, scope=function)"""
+    commit(repo, {"a.sdoc": doc(with_status("A-1", "Proposed"))})
+    base = git(repo, "rev-parse", "HEAD")
+    settings = ReviewSettings(clean_code=False, check_status=True)
+
+    def look(files: dict[str, str], **more: object) -> Review:
+        provider = FakeProvider({"findings": []}, {"findings": []}, {"decisions": []})
+        result = review(Snapshot.open(repo, base, commit(repo, files)), provider, "", run_analysers=lambda _s: [],
+                        settings=settings, **more)
+        assert "[reported by the fixed check]" in provider.prompts[0][1]
+        return result
+
+    first = look({"b.py": MARKED})
+    second = look({"a.py": MARKED}, earlier=first.findings)
+    assert ([finding.path for finding in second.findings], second.fixed) == (["a.py"], [])

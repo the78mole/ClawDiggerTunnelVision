@@ -845,7 +845,8 @@ beurteilt.
 - `medium` hält das Urteil offen, bis jemand die Anforderung freigibt oder den Befund beantwortet. Hebt der
   Pull Request den Status selbst auf freigegeben oder höher, kommt keine Meldung, denn wer ihn mergt, entscheidet darüber.
 - Nur was der Pull Request verursacht, zählt. Hat Code eine vorgeschlagene Anforderung schon vorher genannt,
-  wird das nicht gemeldet.
+  wird das nicht gemeldet. Nach einer neuen UID erkennt der Dienst eine Anforderung an ihrer `MID`, sonst am
+  Titel. Ein Review des ganzen Repositorys meldet allen Code für vorgeschlagene Anforderungen.
 - Der Dienst ändert nie selbst einen Status.
 - Das Modell bekommt den Status der berührten Anforderungen und eine Liste von bis zu 100, die vorgeschlagen
   oder freigegeben sind. Dadurch wird jedes Review etwas teurer, auch wenn es keine Anforderung berührt.

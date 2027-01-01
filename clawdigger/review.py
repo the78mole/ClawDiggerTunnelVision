@@ -573,13 +573,16 @@ def _known_facts(
         """Reviews of earlier versions have no key."""
         return "old", finding.rule, finding.path, re.sub(r":\d+", "", finding.title)  # the lines may have moved
 
+    def new_key(finding: Finding) -> tuple[str, ...]:
+        # A document can break the same rule twice, so the file belongs to it. Code for a requirement can move.
+        return ("" if finding.rule == "unapproved" else finding.path, *finding.key)
+
     known: dict[tuple[str, ...], list[Finding]] = {}
     for finding in earlier:
-        # A document can break the same rule twice, so the file belongs to it.
-        known.setdefault((finding.path, *finding.key) if finding.key else old_key(finding), []).append(finding)
+        known.setdefault(new_key(finding) if finding.key else old_key(finding), []).append(finding)
     kept, fresh = [], []
     for fact in facts:
-        if same := known.get((fact.path, *fact.key)) or known.get(old_key(fact)):
+        if same := known.get(new_key(fact)) or known.get(old_key(fact)):
             kept.append(replace(fact, origin=same.pop(0).origin))
         else:
             fresh.append(fact)
