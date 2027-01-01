@@ -5,6 +5,6 @@ window.addEventListener("load", () => {
     dom_id: "#page",
     deepLinking: true,
     validatorUrl: null,           // otherwise Swagger UI can ask a foreign server about the description
-    persistAuthorization: false,  // the browser forgets the access key with the page
+    persistAuthorization: false,  // the browser forgets the access token with the page
   });
 });

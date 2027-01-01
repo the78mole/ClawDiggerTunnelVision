@@ -9,16 +9,17 @@ import base64
 import getpass
 import hashlib
 import http.client
-import threading
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
+from running import Running
 
-from clawdigger import cli, signin, web
-from clawdigger.access import Creator, Keys
+from clawdigger import cli, signin
+from clawdigger import site as web_site
+from clawdigger.access import Creator, Tokens
 from clawdigger.platform import PlatformError
 from clawdigger.settings import SettingsError, installation
 from clawdigger.store import Store
@@ -41,10 +42,9 @@ class Site:
         (folder / "secret").write_text("very-secret\n")
         Store(folder / "clawdigger.sqlite3").close()
         self.control = folder / "control"
-        settings = installation(f"{BASE}data: {folder}\ncontrol: {self.control}\nkeys: {folder}\n"
+        settings = installation(f"{BASE}data: {folder}\ncontrol: {self.control}\ntokens: {folder}\n"
                                 f"web: {{address: '{ADDRESS}', sign_in: {{{ways.replace('%s', str(folder / 'secret'))}}}}}\n")
-        self.server = web.server(settings, ("127.0.0.1", 0), lambda: self.now, self._github)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.server = Running(web_site.app(settings, lambda: self.now, self._github))
 
     def _github(self, method: str, address: str, headers: dict[str, str], body: bytes | None) -> Any:
         self.asked.append((method, address, headers, body))
@@ -54,7 +54,7 @@ class Site:
         return answer
 
     def ask(self, method: str, path: str, body: str = "", cookie: str = "", scheme: str = "https") -> tuple[int, str]:
-        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.port, timeout=10)
         headers = {"Host": "digger.example.com", "Origin": f"{scheme}://digger.example.com", "Cookie": f"x=1; {cookie}"}
         connection.request(method, path, body or None, headers)
         answer = connection.getresponse()
@@ -77,8 +77,7 @@ class Site:
 def site(tmp_path: Path) -> Iterator[Site]:
     site = Site(tmp_path, f"{GITHUB}, {BY_PASSWORD}")
     yield site
-    site.server.shutdown()
-    site.server.server_close()
+    site.server.close()
 
 
 def test_nothing_without_sign_in(site: Site) -> None:
@@ -95,7 +94,7 @@ def test_nothing_without_sign_in(site: Site) -> None:
     assert "/repositories" not in page
     assert page.index('type="password"') < page.index("/sign-in/github") < page.rindex("<svg")
     assert site.ask("GET", "/web.css")[0] == 200
-    connection = http.client.HTTPConnection("127.0.0.1", site.server.server_port, timeout=10)
+    connection = http.client.HTTPConnection("127.0.0.1", site.server.port, timeout=10)
     connection.request("GET", "/logo.png", headers={"Host": "digger.example.com"})
     logo = connection.getresponse()
     assert (logo.headers["Content-Type"], logo.read(4)) == ("image/png", b"\x89PNG")
@@ -157,10 +156,11 @@ def test_github(site: Site) -> None:
     verifier = base64.urlsafe_b64encode(hashlib.sha256(sent["code_verifier"].encode()).digest()).decode().rstrip("=")
     assert (sent["client_secret"], sent["code"], verifier) == ("very-secret", "c0de", question["code_challenge"])
     assert (address, headers["Authorization"]) == ("https://api.github.com/user", "Bearer ghu_x")
-    # An access key remembers the number of the account, because somebody else can take over the name.
-    assert site.ask("POST", "/keys", "action=create&name=x&days=1&all=on", cookie=session)[0] == 200
-    (key,) = Keys(site.control.parent).all()
-    assert key.creator == Creator("the-mole", 77)
+    # An access token remembers the number of the account, because somebody else can take over the name.
+    form = "action=create&name=x&days=1&all=on&api=read&mcp=none"
+    assert site.ask("POST", "/tokens", form, cookie=session)[0] == 200
+    (token,) = Tokens(site.control.parent).of(Creator("new-name", 77))
+    assert token.creator == Creator("the-mole", 77)
 
 
 def test_only_the_accounts_in_the_settings(site: Site, caplog: pytest.LogCaptureFixture) -> None:
@@ -210,8 +210,7 @@ def test_accounts_by_name(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> N
     site.control.rmdir()
     assert status(77, "the-mole") == 403  # better nobody than anybody
     assert "Take over compose.yml once more" in caplog.text
-    site.server.shutdown()
-    site.server.server_close()
+    site.server.close()
 
 
 def test_only_password(tmp_path: Path) -> None:
@@ -219,8 +218,7 @@ def test_only_password(tmp_path: Path) -> None:
     assert "/sign-in/github" not in site.ask("GET", "/sign-in")[1]
     assert site.ask("GET", "/sign-in/github")[0] == 303
     assert site.location == "/sign-in"
-    site.server.shutdown()
-    site.server.server_close()
+    site.server.close()
 
 
 @pytest.mark.parametrize(("block", "text"), [
@@ -250,10 +248,10 @@ def test_hash_is_not_shown_and_command(monkeypatch: pytest.MonkeyPatch, capsys: 
 
 def test_events_end_with_the_session(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
     """@relation(REV-057, REV-092, scope=function)"""
-    monkeypatch.setattr(web, "LOOK", 0.02)
+    monkeypatch.setattr(web_site, "LOOK", 0.02)
     site.by_password()
     session = site.cookie.split(";")[0]
-    connection = http.client.HTTPConnection("127.0.0.1", site.server.server_port, timeout=5)
+    connection = http.client.HTTPConnection("127.0.0.1", site.server.port, timeout=5)
     connection.request("GET", "/events", headers={"Host": "digger.example.com", "Cookie": session})
     answer = connection.getresponse()
     assert answer.readline() == b"data: changed\n"

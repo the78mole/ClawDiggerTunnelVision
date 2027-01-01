@@ -525,7 +525,7 @@ had the sign-in, take over `compose.yml` once more. Then
 
 Programs read reviews, repositories, limits and consumption over an API, and language models such as Claude
 the same over an MCP server (Streamable HTTP). Both are off by default, can change nothing and start no reviews. They need the
-[sign-in on the web page](#sign-in-on-the-web-page), because people create the access keys there.
+[sign-in on the web page](#sign-in-on-the-web-page), because people create the access tokens there.
 
 If you installed ClawDigger before it had the API, take over `compose.yml` once more. Then add to the file `.env`, and keep
 other names in `COMPOSE_PROFILES`, such as `webhook`:
@@ -536,11 +536,11 @@ CLAWDIGGER_API_ADDRESS=192.168.1.20    # without this line only on the computer 
 CLAWDIGGER_API_PORT=8082
 ```
 
-After `docker compose up -d`, create a key on the web page under *Access keys*. It is shown only once:
+After `docker compose up -d`, create a token on the web page under *Access tokens*. It is shown only once:
 
 ```sh
-curl -H "Authorization: Bearer $KEY" http://192.168.1.20:8082/api/v1/status
-claude mcp add --transport http clawdigger http://192.168.1.20:8082/mcp --header "Authorization: Bearer $KEY"
+curl -H "Authorization: Bearer $TOKEN" http://192.168.1.20:8082/api/v1/status
+claude mcp add --transport http clawdigger http://192.168.1.20:8082/mcp --header "Authorization: Bearer $TOKEN"
 ```
 
 | API | MCP tool | Answer |
@@ -552,24 +552,28 @@ claude mcp add --transport http clawdigger http://192.168.1.20:8082/mcp --header
 | `GET /api/v1/usage` | `get_usage` | cost per day, repository and model, with `days` |
 
 Under `http://192.168.1.20:8082/api/v1/docs` you can read about the API and try it out in the browser. *Authorize* takes
-the key, and the browser forgets it with the page. The page loads nothing from the internet. It and the
-description for programs, `GET /api/v1/openapi.json`, need no key, but they contain no data of yours.
+the token, and the browser forgets it with the page. The page loads nothing from the internet. It and the
+description for programs, `GET /api/v1/openapi.json`, need no token, but they contain no data of yours.
 
-- **What a key may do:** it reads the repositories that you choose. Of findings that could be security holes
+- **Everybody manages their own tokens.** You see, change and revoke only those that you have created. A change holds
+  from the next request on.
+- **What a token may do:** for the API and for the MCP server you choose separately between no access, *Read* and *Read and write*.
+  So far nothing can be changed over either of them, so a token that may write can only read, too.
+- **What a token sees:** it reads the repositories that you choose. Of findings that could be security holes
   it only learns that they exist, unless you allow more. Those that the service has written into a pull request are not held back.
   The messages of the analysers need this right, too, because nobody has judged them.
   The limits in `status` count for the whole server.
 - **A language model sends what it reads to its provider.** Titles and findings also contain text of strangers, which
-  could try to steer it. The answers say so, but that is no protection. So give a key only what it needs.
-- **How long:** a key ends on the day that you choose, at once when you revoke it, and when the person who created it
+  could try to steer it. The answers say so, but that is no protection. So give a token only what it needs.
+- **How long:** a token ends on the day that you choose, at once when you revoke it, and when the person who created it
   may no longer sign in to the web page. If you take somebody out of `clawdigger.yml`, restart both:
-  `docker compose up -d --force-recreate web api`. ClawDigger only keeps a hash of it, in the volume `keys`.
-- **HTTPS:** without it, everybody who can listen in your network can read the key. Put the same reverse proxy
+  `docker compose up -d --force-recreate web api`. ClawDigger only keeps a hash of it, in the volume `tokens`.
+- **HTTPS:** without it, everybody who can listen in your network can read the token. Put the same reverse proxy
   in front as for the web page, with the same list of addresses, and add the name to `clawdigger.yml`:
   `api: {names: [clawdigger-api.example.com]}`. The API only answers under this name and its IP address.
 - **Not for the internet:** Claude on the web and on the phone calls MCP servers from the internet, so it cannot reach this one.
   Claude Code on a computer in your network can.
-- **At most 60 requests a minute** for each key, after that the answer is 429.
+- **At most 60 requests a minute** for each token, after that the answer is 429.
 
 ### Review of a whole repository
 

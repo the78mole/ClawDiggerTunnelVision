@@ -52,11 +52,12 @@ button:hover, .button:hover { border-color: var(--link); color: var(--link); }
 .choice input[type="checkbox"] { min-height: 0; width: 1.25rem; height: 1.25rem; margin: 0; flex: none; }
 .only-batch { padding-left: 1.75rem; }
 form:not(:has([name="batch"]:checked)) > .only-batch { display: none; }
-.key .field { display: grid; gap: .25rem; max-width: 24rem; margin: 1rem 0; }
-.key .field input { min-height: 2.75rem; padding: .25rem .75rem; border: 1px solid var(--quiet); border-radius: 8px;
+.token .field { display: grid; gap: .25rem; max-width: 24rem; margin: 1rem 0; }
+.token .field input, .token select { min-height: 2.75rem; padding: .25rem .75rem; border: 1px solid var(--quiet); border-radius: 8px;
   background: var(--surface); color: var(--text); font: inherit; }
-.key fieldset { margin: 1rem 0; padding: 0 1rem .5rem; border: 1px solid var(--line); border-radius: 8px; }
-.key:has([name="all"]:checked) .only-some { display: none; }
+.levels { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.token fieldset { margin: 1rem 0; padding: 0 1rem .5rem; border: 1px solid var(--line); border-radius: 8px; }
+.token:has([name="all"]:checked) .only-some { display: none; }
 .secret { overflow-wrap: anywhere; user-select: all; font-size: 1.125rem; }
 /* The explanation next to a button. It belongs to the row, so that it fits on narrow screens. */
 .switch { position: relative; }

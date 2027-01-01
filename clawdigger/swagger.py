@@ -1,6 +1,6 @@
 """The page for trying out the API in the browser, made with Swagger UI.
 
-Everybody in the network can open it without an access key, because it only shows what the source code shows, too. For
+Everybody in the network can open it without an access token, because it only shows what the source code shows, too. For
 answers it needs one. It loads nothing from foreign servers: the files of Swagger UI are in the image, see ``Dockerfile``.
 
 @relation(REV-097, scope=file)

@@ -1,40 +1,43 @@
-"""Web page that shows reviews, queue, repositories, consumption and limits.
+"""Pages that show reviews, queue, repositories, consumption and limits. ``site.py`` serves them.
 
-It runs in a process of its own that has no keys and no write access to the
+The web page runs in a process of its own that has no keys and no write access to the
 database, only the secret with which people sign in through GitHub. It can only
 activate or pause a repository, order a review of all of it and start a waiting review,
-which the service then carries out, and create access keys for the API. Titles and findings contain text of strangers, so
+which the service then carries out, and create access tokens for the API. Titles and findings contain text of strangers, so
 everything goes through ``_e`` and the page allows no scripts but the file web.js.
 
-@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, REV-091, REV-092, REV-093, REV-095, PROP-014, PROP-017, scope=file)
+@relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, REV-091, REV-092, REV-093, REV-095, REV-098, PROP-014, PROP-017, scope=file)
 """
 
 from __future__ import annotations
 
-import contextlib
 import ipaddress
 import json
 import logging
 import math
 import re
-import time
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from html import escape
-from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.metadata import version
-from importlib.resources import files
-from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, parse_qsl, quote, urlsplit
+from urllib.parse import parse_qsl, quote, urlsplit
 
 from clawdigger import limits, project, signin, starter
-from clawdigger.access import DAYS as KEY_DAYS
-from clawdigger.access import MAX_DAYS, MAX_NAME, SECURITY, Creator, Key, Keys, is_valid
-from clawdigger.control import PUBLISH, QUIET, Control, Repositories
-from clawdigger.github import Send, send
+from clawdigger.access import DAYS as TOKEN_DAYS
+from clawdigger.access import (
+    MAX_DAYS,
+    MAX_NAME,
+    NONE,
+    READ,
+    WRITE,
+    Creator,
+    Rights,
+    Token,
+    Tokens,
+    is_valid,
+)
+from clawdigger.control import Control, Repositories
 from clawdigger.limits import DAYS
 from clawdigger.provider import BATCH_SHARE
 from clawdigger.publish import confidential
@@ -44,7 +47,6 @@ from clawdigger.store import (
     WEB_PAGE,
     Job,
     Store,
-    StoreError,
     can_start_now,
     plain,
 )
@@ -53,20 +55,6 @@ log = logging.getLogger("clawdigger")
 
 PORT = 8080
 PAGE = 30  # jobs on one page
-#: Seconds between two looks for changes while a browser shows a page.
-LOOK = 1.0
-#: After so many seconds, the browser is told to look in any case: some things only change with the time, such as
-#: limits. Reverse proxies also end connections that stay silent for a minute.
-AT_LEAST = 30.0
-
-_HEADERS = {
-    "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; "
-                               "frame-ancestors 'none'",
-    "X-Content-Type-Options": "nosniff",
-    # With "no-referrer", browsers would hide from do_POST that a form is from this page.
-    "Referrer-Policy": "same-origin",
-    "Cache-Control": "no-store",
-}
 #: Logo of GitHub, from its Octicons (MIT license, Copyright GitHub Inc.).
 _GITHUB_LOGO = (
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'
@@ -80,7 +68,8 @@ _GITHUB_LOGO = (
     "1.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"
     '"/></svg>')
 _TABS = {"/": "Overview", "/repositories": "Repositories", "/consumption": "Consumption"}
-_KEYS = "/keys"
+TOKENS = "/tokens"
+_LEVELS = {NONE: "No access", READ: "Read", WRITE: "Read and write"}
 _GERMAN = {
     "Overview": "Übersicht", "Consumption": "Verbrauch", "Limits": "Limits", "Queue": "Warteschlange",
     "Reviews": "Reviews", "Nothing is waiting.": "Nichts wartet.", "No reviews yet.": "Noch keine Reviews.",
@@ -196,25 +185,27 @@ _GERMAN = {
     "Repository": "Repository", "Total": "Summe", "Day": "Tag", "This page does not exist.": "Diese Seite gibt es nicht.",
     "Sign in": "Anmelden", "Sign out": "Abmelden", "Sign in with GitHub": "Mit GitHub anmelden", "Name": "Name",
     "Password": "Passwort", "or": "oder", "Sponsor": "Sponsern", "{} stars": "{} Sterne", "ClawDigger on GitHub": "ClawDigger auf GitHub",
-    "Access keys": "Zugangsschlüssel", "New access key": "Neuer Zugangsschlüssel", "Create": "Anlegen", "Revoke": "Sperren",
-    "May": "Darf", "read": "lesen", "security": "vertrauliche Befunde", "Created": "Angelegt", "Ends": "Endet",
-    "{} by {}": "{} von {}", "all": "alle", "no longer valid": "gilt nicht mehr", "All repositories, also later ones":
+    "Access tokens": "Token", "New access token": "Neues Token", "Create": "Anlegen", "Revoke": "Sperren", "Ends": "Endet",
+    "MCP server": "MCP-Server", "No access": "kein Zugriff", "Read": "nur lesen", "Read and write": "lesen und schreiben",
+    "Change": "Ändern", "Save": "Speichern", "also confidential findings": "auch vertrauliche Befunde",
+    "Created: {}. Ends: {}.": "Angelegt: {}. Endet: {}.", "Back to the access tokens": "Zurück zu den Token",
+    "The token ends at once. This cannot be undone.": "Das Token endet sofort. Das lässt sich nicht rückgängig machen.",
+    "Nothing can be changed over the API and the MCP server yet. Until then, a token that may write can only read, too.":
+        "Über die API und den MCP-Server lässt sich noch nichts ändern. Bis dahin kann auch ein Token, das schreiben darf, nur lesen.",
+    "all": "alle", "no longer valid": "gilt nicht mehr", "All repositories, also later ones":
         "Alle Repositories, auch spätere", "May also read confidential findings":
         "Darf auch vertrauliche Befunde lesen", "Valid for how many days": "Gültig für wie viele Tage",
-    "Programs and language models use them to read reviews, repositories and consumption over the API and the MCP server. "
-    "A key can change nothing.":
-        "Programme und Sprachmodelle lesen damit Reviews, Repositories und Verbrauch über die API und den MCP-Server. Ändern "
-        "kann ein Schlüssel nichts.",
-    "Without this, a key only learns that there are findings that could be security holes. A language model that reads them "
+    "Programs use the API with them, and language models the MCP server. You only see your own ones.":
+        "Programme nutzen damit die API, Sprachmodelle den MCP-Server. Du siehst hier nur deine eigenen.",
+    "Without this, a token only learns that there are findings that could be security holes. A language model that reads them "
     "sends them to its provider.":
-        "Ohne das erfährt ein Schlüssel nur, dass es Befunde gibt, die Sicherheitslücken sein könnten. Liest ein Sprachmodell "
+        "Ohne das erfährt ein Token nur, dass es Befunde gibt, die Sicherheitslücken sein könnten. Liest ein Sprachmodell "
         "sie, gehen sie an dessen Anbieter.",
-    "There are only access keys if the web page has a sign-in. See the installation guide.":
-        "Zugangsschlüssel gibt es nur, wenn die Webseite eine Anmeldung hat. Siehe Installationsanleitung.",
-    "Give a name, a number of days up to {} and at least one repository.":
-        "Gib einen Namen, eine Zahl von Tagen bis {} und mindestens ein Repository an.",
-    "Copy the key now. Nobody can see it again later.": "Kopiere den Schlüssel jetzt. Später kann ihn niemand mehr sehen.",
-    "Back to the access keys": "Zurück zu den Zugangsschlüsseln",
+    "There are only access tokens if the web page has a sign-in. See the installation guide.":
+        "Token gibt es nur, wenn die Webseite eine Anmeldung hat. Siehe Installationsanleitung.",
+    "Give a name, a number of days up to {}, access to the API or the MCP server and at least one repository.":
+        "Gib einen Namen, eine Zahl von Tagen bis {}, Zugriff auf die API oder den MCP-Server und mindestens ein Repository an.",
+    "Copy the token now. Nobody can see it again later.": "Kopiere das Token jetzt. Später kann es niemand mehr sehen.",
     "Version {}": "Version {}", "up to date": "aktuell", "Update to {} available": "Update auf {} verfügbar",
     "The web page does not answer at the moment. What you see may be out of date.":
         "Die Webseite antwortet gerade nicht. Was du siehst, kann veraltet sein.",
@@ -313,17 +304,18 @@ class Frame:
 class Page(Frame):
     """Builds the pages for one request."""
 
-    def __init__(self, settings: Settings, store: Store, language: str, now: float, person: str = "",
+    def __init__(self, settings: Settings, store: Store, language: str, now: float, creator: Creator | None = None,
                  stars: int | None = None, newest: str | None = None) -> None:
-        super().__init__(language, person, stars)
+        super().__init__(language, creator.name if creator else "", stars)
+        self._creator = creator
         self._newest = newest
         self._settings, self._store, self._now = settings, store, now
         self._control = Control(settings.control)
         self._repositories = Repositories(settings, self._control)
-        self._keys = Keys(settings.keys)
+        self._tokens = Tokens(settings.tokens)
 
     def _tabs(self) -> dict[str, str]:
-        return _TABS | ({_KEYS: "Access keys"} if self._keys.possible else {})
+        return _TABS | ({TOKENS: "Access tokens"} if self._tokens.possible else {})
 
     def _version(self) -> str:
         """@relation(REV-091, scope=function)"""
@@ -370,7 +362,7 @@ class Page(Frame):
 
     def _paused(self) -> str:
         names = [name for name in self._repositories.active() if self._control.paused_since(name) is not None]
-        links = ", ".join(f'<a href="{_address(name)}">{_e(name)}</a>' for name in names)
+        links = ", ".join(f'<a href="{address_of(name)}">{_e(name)}</a>' for name in names)
         return f"<p>⏸ {self._t('Paused:')} {links}</p>" if names else ""
 
     def _limits(self) -> str:
@@ -479,7 +471,7 @@ class Page(Frame):
     def repositories(self) -> str:
         """@relation(REV-048, REV-085, scope=function)"""
         totals = self._store.totals(limits.first_day(self._now))
-        rows = [[(f'{_e(name)}<br><a href="{_address(name)}" aria-label="{self._t("Details")}: {_e(name)}">'
+        rows = [[(f'{_e(name)}<br><a href="{address_of(name)}" aria-label="{self._t("Details")}: {_e(name)}">'
                  f'{self._t("Details")}</a>'), self._state(name) + self._activate(name), *(value for _, value in self._figures(totals.get(name)))]
                 for name in (*self._repositories.active(), *self._repositories.inactive())]
         title = self._t("Repositories")
@@ -507,7 +499,7 @@ class Page(Frame):
         """The button for one that is not active. @relation(REV-086, scope=function)"""
         if name in self._repositories.active() or not self._control.possible:
             return ""
-        return f'<form class="switch" method="post" action="{_address(name)}">{self._button("activate", "Activate")}</form>'
+        return f'<form class="switch" method="post" action="{address_of(name)}">{self._button("activate", "Activate")}</form>'
 
     def _figures(self, row: Mapping[str, Any] | None) -> list[tuple[str, str]]:
         """Name and value of what ``Store.totals`` knows about a repository."""
@@ -526,7 +518,7 @@ class Page(Frame):
                 parts += [f"<h2>{self._t('Settings of the repository')}</h2>", self._setup(name),
                           f"<h2>{self._t('Whole repository')}</h2>", self._whole(name)]
             parts += [f"<h2>{self._t('Commands')}</h2>", self._commands(name)]
-        parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before, _address(name), name)]
+        parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before, address_of(name), name)]
         # In a browser without scripts, only loading it again can show what the service has done.
         # An offer changes nothing by itself, and loading it again would undo what somebody is just choosing.
         job = self._store.open_whole(name)
@@ -544,7 +536,7 @@ class Page(Frame):
         if not self._control.possible:
             return f"<p>{self._state(name)}</p>"
         return (f'<p>{self._state(name)}</p><p class="quiet">{text}</p><form class="switch" method="post" '
-                f'action="{_address(name)}">{self._button("activate", "Activate")}'
+                f'action="{address_of(name)}">{self._button("activate", "Activate")}'
                 f'{self._button("quiet", "Activate, but write nothing on GitHub")}</form>')
 
     def _setup(self, name: str) -> str:
@@ -576,7 +568,7 @@ class Page(Frame):
         if order := self._control.order(name):
             return "<p>" + self._t("The service counts the files. The estimate appears here in a moment."
                                    if order in ("standard", "deep") else "The service has not taken the order yet.") + "</p>"
-        form = f'<form class="switch" method="post" action="{_address(name)}">{{}}</form>'
+        form = f'<form class="switch" method="post" action="{address_of(name)}">{{}}</form>'
         job = self._store.open_whole(name)
         if job is None:
             text = self._t("Reviews all files as they are now. First you see what it will probably cost, and it only "
@@ -596,7 +588,7 @@ class Page(Frame):
                            "have to wait for the limits.")
             half = self._t("or {} with the Batch API", self._dollars(job.estimate * BATCH_SHARE))
             return (f'<p><span class="number">{self._t("About {}", self._dollars(job.estimate))}</span> {half}</p>'
-                    f'<p>{facts}</p><form method="post" action="{_address(name)}">{self._start_whole(job)}</form>'
+                    f'<p>{facts}</p><form method="post" action="{address_of(name)}">{self._start_whole(job)}</form>'
                     f'<p class="quiet">{text}</p>{self._limits()}')
         when = f" {self._t('from {}', self._time(job.ready_at))}" if job.state == "waiting" else ""
         result = self._store.whole_result(job)
@@ -663,7 +655,7 @@ class Page(Frame):
         paused = self._control.paused_since(name) is not None
         text = self._t("Nothing new is reviewed here. New pull requests and commands get a comment that says so. When "
                        "the pause ends, the reviews that were left out in open pull requests start by themselves.")
-        return (f'<form class="switch" method="post" action="{_address(name)}"><span>{self._state(name)}</span>'
+        return (f'<form class="switch" method="post" action="{address_of(name)}"><span>{self._state(name)}</span>'
                 f'{self._button("end", "End the pause") if paused else self._button("pause", "Pause")}'
                 + ("" if self._repositories.is_fixed(name) else self._button("deactivate", "Deactivate")) + "</form>"
                 + ("" if self._repositories.publishes(name) else
@@ -705,7 +697,7 @@ class Page(Frame):
             parts = [f'<h1>{_e(job.title)}</h1><p><a href="{_e(where)}/pull/{job.number}">{name}</a></p>']
         else:
             name = self._t("{}, whole repository", job.repository)
-            parts = [f'<h1>{name}</h1><p><a href="{_address(job.repository)}">{_e(job.repository)}</a></p>']
+            parts = [f'<h1>{name}</h1><p><a href="{address_of(job.repository)}">{_e(job.repository)}</a></p>']
         review = self._store.review(number)
         if review is None:
             reason = f": {_e(plain(job.reason))}" if job.reason else ""
@@ -803,59 +795,101 @@ class Page(Frame):
             [self._place(message, blob), f"{_e(message['tool'])}<br>{_e(message['rule'])}", _e(message["text"])]
             for message in messages])
 
-    # Access keys -----------------------------------------------------------
+    # Access tokens ---------------------------------------------------------
 
-    def access_keys(self, error: bool = False) -> str | None:
-        """Without the volume, the installation has no API. With an error the page does not update itself, because the
-        message would vanish then. @relation(REV-095, scope=function)
+    def tokens(self, error: bool = False) -> str | None:
+        """The own ones of the person. Without the volume, the installation has no API. With an error the page does not
+        update itself, because the message would vanish then.
+
+        @relation(REV-095, REV-098, scope=function)
         """
-        if not self._keys.possible:
+        if not self._tokens.possible:
             return None
-        title = self._t("Access keys")
-        text = self._t("Programs and language models use them to read reviews, repositories and consumption over the API and "
-                       "the MCP server. A key can change nothing.")
-        parts = [f'<h1>{title}</h1><p class="quiet">{text}</p>']
-        if not self._person:
-            text = self._t("There are only access keys if the web page has a sign-in. See the installation guide.")
-            return self.html(title, f"{parts[0]}<p>{text}</p>", tab=_KEYS)
-        if error:
-            text = self._t("Give a name, a number of days up to {} and at least one repository.", MAX_DAYS)
-            parts.append(f'<p class="alert" role="alert">{text}</p>')
-        rows = [self._access_key(key) for key in self._keys.all()]
-        parts.append(self._table(("Name", "Repositories", "May", "Created", "Ends", ""), rows) if rows
-                     else f'<p class="quiet">{self._t("None.")}</p>')
-        return self.html(title, "".join(parts) + self._new_key(), tab=_KEYS, live=not error)
+        title = self._t("Access tokens")
+        text = self._t("Programs use the API with them, and language models the MCP server. You only see your own ones.")
+        head = f'<h1>{title}</h1><p class="quiet">{text}</p>'
+        if self._creator is None:
+            text = self._t("There are only access tokens if the web page has a sign-in. See the installation guide.")
+            return self.html(title, f"{head}<p>{text}</p>", tab=TOKENS)
+        rows = [self._token(token) for token in self._tokens.of(self._creator)]
+        table = (self._table(("Name", "API", "MCP server", "Repositories", "Ends", ""), rows) if rows
+                 else f'<p class="quiet">{self._t("None.")}</p>')
+        form = self._token_form(TOKENS, "", Rights(READ, READ, False, None), "create", "Create")
+        return self.html(title, f'{head}{self._alert(error)}{table}<h2>{self._t("New access token")}</h2>{form}', tab=TOKENS,
+                         live=not error)
 
-    def _access_key(self, key: Key) -> list[str]:
-        ends = self._time(key.until)
-        if not is_valid(key, self._settings, self._control, self._now):
+    def token(self, number: str, error: bool = False) -> str | None:
+        """What one token may do, to change it. @relation(REV-098, scope=function)"""
+        token = self._tokens.get(number, self._creator) if self._creator else None
+        if token is None:
+            return None
+        title, address = _e(token.name), f"{TOKENS}/{token.id}"
+        names = (*self._repositories.active(), *(token.rights.repositories or ()))
+        form = self._token_form(address, token.name, token.rights, "change", "Save", tuple(dict.fromkeys(names)))
+        facts = self._t("Created: {}. Ends: {}.", self._time(token.created), self._time(token.until))
+        return self.html(title, f'<h1>{title}</h1><p class="quiet">{facts}</p>{self._alert(error)}{form}'
+                                f'<h2>{self._t("Revoke")}</h2><form class="switch" method="post" action="{address}">'
+                                f'{self._button("revoke", "Revoke")}<span class="quiet">'
+                                f'{self._t("The token ends at once. This cannot be undone.")}</span></form>'
+                                f'<p><a href="{TOKENS}">{self._t("Back to the access tokens")}</a></p>', tab=TOKENS, live=not error)
+
+    def _alert(self, error: bool) -> str:
+        if not error:
+            return ""
+        text = self._t("Give a name, a number of days up to {}, access to the API or the MCP server and at least one "
+                       "repository.", MAX_DAYS)
+        return f'<p class="alert" role="alert">{text}</p>'
+
+    def _token(self, token: Token) -> list[str]:
+        rights, ends = token.rights, self._time(token.until)
+        if not is_valid(token, self._settings, self._control, self._now):
             ends += f'<br><span class="bad">{self._t("no longer valid")}</span>'
-        return [_e(key.name), self._t("all") if key.repositories is None else "<br>".join(map(_e, key.repositories)),
-                ", ".join(self._t(right) for right in key.rights),
-                self._t("{} by {}", self._time(key.created), key.creator.name), ends,
-                f'<form method="post" action="{_KEYS}">{self._button(f"revoke-{key.id}", "Revoke")}</form>']
+        seen = self._t("all") if rights.repositories is None else "<br>".join(map(_e, rights.repositories))
+        if rights.security:
+            seen += f'<br><span class="quiet">{self._t("also confidential findings")}</span>'
+        change = f'{self._t("Change")}: {_e(token.name)}'
+        # The name leads there, too, because on a phone the button only comes after scrolling.
+        return [f'<a href="{TOKENS}/{token.id}">{_e(token.name)}</a>', self._t(_LEVELS[rights.api]),
+                self._t(_LEVELS[rights.mcp]), seen, ends,
+                f'<a class="button" href="{TOKENS}/{token.id}" aria-label="{change}">{self._t("Change")}</a>']
 
-    def _new_key(self) -> str:
-        names = "".join(f'<label class="choice"><input type="checkbox" name="repository" value="{_e(name)}">{_e(name)}</label>'
-                        for name in self._repositories.active())
-        text = self._t("Without this, a key only learns that there are findings that could be security holes. A language "
-                       "model that reads them sends them to its provider.")
-        return (f'<h2>{self._t("New access key")}</h2><form class="key" method="post" action="{_KEYS}">'
-                f'<label class="field">{self._t("Name")}<input name="name" maxlength="{MAX_NAME}" autocomplete="off" required></label>'
-                f'<label class="field">{self._t("Valid for how many days")}<input name="days" type="number" min="1" '
-                f'max="{MAX_DAYS}" value="{KEY_DAYS}" required></label>'
-                f'<fieldset><legend>{self._t("Repositories")}</legend><label class="choice"><input type="checkbox" name="all" '
-                f'value="on" checked>{self._t("All repositories, also later ones")}</label><div class="only-some">{names}</div>'
-                f'</fieldset><label class="choice"><input type="checkbox" name="{SECURITY}" value="on">'
-                f'{self._t("May also read confidential findings")}</label><p class="quiet">{text}</p>'
-                f'{self._button("create", "Create")}</form>')
+    def _token_form(self, address: str, name: str, rights: Rights, action: str, label: str,
+                    repositories: Collection[str] | None = None) -> str:
+        """``repositories``: those to choose from, otherwise the active ones."""
+        def box(field: str, value: str, text: str, on: bool) -> str:
+            return (f'<label class="choice"><input type="checkbox" name="{field}" value="{_e(value)}"{" checked" if on else ""}>'
+                    f'{text}</label>')
 
-    def created_key(self, secret: str) -> str:
-        """The only page that ever shows the key. It does not update itself, because the key would vanish then."""
-        title = self._t("New access key")
-        return self.html(title, f'<h1>{title}</h1><p><strong>{self._t("Copy the key now. Nobody can see it again later.")}'
+        def level(field: str, title: str, chosen: str) -> str:
+            options = "".join(f'<option value="{value}"{" selected" if value == chosen else ""}>{self._t(text)}</option>'
+                              for value, text in _LEVELS.items())
+            return f'<label class="field">{self._t(title)}<select name="{field}">{options}</select></label>'
+
+        names = "".join(box("repository", one, _e(one), rights.repositories is not None and one in rights.repositories)
+                        for one in (self._repositories.active() if repositories is None else repositories))
+        days = "" if action == "change" else (
+            f'<label class="field">{self._t("Valid for how many days")}<input name="days" type="number" min="1" '
+            f'max="{MAX_DAYS}" value="{TOKEN_DAYS}" required></label>')
+        later = self._t("Nothing can be changed over the API and the MCP server yet. Until then, a token that may write can "
+                        "only read, too.")
+        secret = self._t("Without this, a token only learns that there are findings that could be security holes. A language "
+                         "model that reads them sends them to its provider.")
+        return (f'<form class="token" method="post" action="{address}">'
+                f'<label class="field">{self._t("Name")}<input name="name" value="{_e(name)}" maxlength="{MAX_NAME}" '
+                f'autocomplete="off" required></label>{days}'
+                f'<div class="levels">{level("api", "API", rights.api)}{level("mcp", "MCP server", rights.mcp)}</div>'
+                f'<p class="quiet">{later}</p><fieldset><legend>{self._t("Repositories")}</legend>'
+                f'{box("all", "on", self._t("All repositories, also later ones"), rights.repositories is None)}'
+                f'<div class="only-some">{names}</div></fieldset>'
+                f'{box("security", "on", self._t("May also read confidential findings"), rights.security)}'
+                f'<p class="quiet">{secret}</p>{self._button(action, label)}</form>')
+
+    def created_token(self, secret: str) -> str:
+        """The only page that ever shows the token. It does not update itself, because the token would vanish then."""
+        title = self._t("New access token")
+        return self.html(title, f'<h1>{title}</h1><p><strong>{self._t("Copy the token now. Nobody can see it again later.")}'
                                 f'</strong></p><p class="secret"><code>{_e(secret)}</code></p>'
-                                f'<p><a href="{_KEYS}">{self._t("Back to the access keys")}</a></p>', tab=_KEYS, live=False)
+                                f'<p><a href="{TOKENS}">{self._t("Back to the access tokens")}</a></p>', tab=TOKENS, live=False)
 
     # Consumption ---------------------------------------------------------
 
@@ -918,7 +952,7 @@ class Page(Frame):
                 f'aria-label="{self._t("Cost per day, last {} days", DAYS)}">{"".join(parts)}</svg>')
 
 
-def _address(repository: str) -> str:
+def address_of(repository: str) -> str:
     """The page of a repository. The settings only allow names without special characters."""
     return f"/repositories/{quote(repository)}"
 
@@ -931,7 +965,7 @@ def _next(clock_time: str, now: float) -> float:
     return at if at > now else (today + timedelta(days=1)).timestamp()
 
 
-def _order(body: bytes, now: float) -> str:
+def order_of(body: bytes, now: float) -> str:
     """What a form of a repository asks for, as the service reads it, or nothing if it is not one of these forms.
 
     @relation(REV-052, REV-073, REV-074, REV-075, scope=function)
@@ -978,7 +1012,7 @@ def _text(text: str) -> str:
     return re.sub(r"`([^`\n]+)`", r"<code>\1</code>", _e(text))
 
 
-def _is_german(header: str) -> bool:
+def is_german(header: str) -> bool:
     """Whether the browser wants German before English."""
     weights: dict[str, float] = {}
     for part in header.lower().split(","):
@@ -1003,308 +1037,3 @@ def known_host(header: str, names: tuple[str, ...]) -> bool:
     except ValueError:
         return False
     return True
-
-
-@dataclass(frozen=True)
-class _NewKey:
-    """What a person has chosen for an access key."""
-
-    name: str
-    days: int
-    repositories: tuple[str, ...] | None
-    rights: tuple[str, ...]
-
-
-def _new_key(body: bytes, possible: Collection[str]) -> _NewKey | None:
-    """``None`` if something is missing or unknown. ``possible``: the repositories on the form."""
-    fields = parse_qs(body.decode("ascii", "replace"), keep_blank_values=True)
-    name, days = (fields.get(key, [""])[0].strip() for key in ("name", "days"))
-    names = None if "all" in fields else tuple(dict.fromkeys(fields.get("repository", ())))
-    if (not name or len(name) > MAX_NAME or not name.isprintable() or not re.fullmatch(r"[0-9]{1,3}", days)
-            or not 1 <= int(days) <= MAX_DAYS or names == () or not set(names or ()) <= set(possible)):
-        return None
-    return _NewKey(name, int(days), names, (SECURITY,) if SECURITY in fields else ())
-
-
-def _state_of(database: Path, control: Path) -> list[tuple[str, int, int]]:
-    """Differs once the service or a person has changed something. Without a file, it is as if it were empty."""
-    found = [database, database.with_name(f"{database.name}-wal")]
-    with contextlib.suppress(OSError):
-        found += sorted(control.iterdir())
-    state = []
-    for file in found:
-        with contextlib.suppress(OSError):
-            facts = file.stat()
-            state.append((file.name, facts.st_mtime_ns, facts.st_size))
-    return state
-
-
-def server(settings: Settings, address: tuple[str, int], clock: Callable[[], float] = time.time,
-           ask: Send = send, stars: Callable[[], int | None] = lambda: None,
-           newest: Callable[[], str | None] = lambda: None) -> ThreadingHTTPServer:
-    """The server, not started yet. ``ask`` sends the questions to GitHub when somebody signs in."""
-    ways = SignIn(settings, clock, ask)
-    if not ways.needed:
-        log.warning("the web page has no sign-in: everybody who reaches it can use it, see web.sign_in")
-    style, script, logo = (files("clawdigger").joinpath(name).read_bytes() for name in ("web.css", "web.js", "logo.png"))
-    path = settings.data / "clawdigger.sqlite3"
-    control, keys = Control(settings.control), Keys(settings.keys)
-    repositories = Repositories(settings, control)
-
-    def pages() -> dict[str, str]:
-        """The repositories by their address. Which there are can change at any time."""
-        return {_address(name): name for name in (*repositories.active(), *repositories.inactive())}
-
-    class Handler(BaseHTTPRequestHandler):
-        timeout = 20
-        server_version, sys_version = "ClawDigger", ""
-
-        def _is_known(self) -> bool:
-            try:
-                known = known_host(self.headers.get("Host", ""), settings.web_names)
-            except ValueError:
-                known = False
-            if not known:
-                self._send(HTTPStatus.FORBIDDEN, "Unknown name. Add it to web.names in clawdigger.yml, "
-                                                 "or use the IP address.", "text/plain")
-            return known
-
-        def do_POST(self) -> None:
-            """Signs in or out, activates or pauses a repository or ends that, orders something for the review of all of
-            it, starts a review that waits, or asks for a new list of repositories.
-
-            @relation(REV-049, REV-050, REV-052, REV-072, REV-085, REV-086, scope=function)
-            """
-            if not self._is_known():
-                return None
-            # Browsers name the page that a form is from. Without this, any web page could send one.
-            if self.headers.get("Origin", "").partition("://")[2].lower() != self.headers["Host"].lower():
-                return self._send(HTTPStatus.FORBIDDEN, "This form is not from this page.", "text/plain")
-            if self.path == "/sign-in" and ways.has_password:
-                return self._sign_in_by_password()
-            person = self._person()
-            if ways.needed and not person:
-                return self._go("/sign-in")
-            if self.path == "/sign-out":
-                ways.end(self._cookie(signin.SESSION))
-                return self._go("/")
-            if self.path == _KEYS and keys.possible:
-                return self._change_keys()
-            name = pages().get(self.path)
-            job = re.fullmatch(r"/jobs/([0-9]{1,15})", self.path)
-            if name is None and job is None and self.path != "/repositories":
-                return self._send(HTTPStatus.NOT_FOUND, "This page does not exist.", "text/plain")
-            length = self.headers.get("Content-Length", "")
-            body = self.rfile.read(int(length)) if re.fullmatch(r"[0-9]{1,3}", length) else b""
-            if job:
-                return self._start(int(job[1]), body, person)
-            if name is None:
-                return self._search(body, person)
-            order = _order(body, clock())
-            fits = (order in ("activate", "quiet")) != (name in repositories.active())
-            if not order or not fits or (order == "deactivate" and repositories.is_fixed(name)):
-                return self._send(HTTPStatus.BAD_REQUEST, "Unknown action.", "text/plain")
-            try:
-                if order == "pause":
-                    control.pause(name)
-                elif order == "end":
-                    control.end_pause(name)
-                elif order == "deactivate":
-                    control.deactivate(name)
-                elif order in ("activate", "quiet"):
-                    control.activate(name, PUBLISH if order == "activate" else QUIET)
-                else:
-                    control.give_order(name, order)
-            except OSError as error:
-                log.error("%s: %s", name, error)
-                return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "This could not be saved. See the log.",
-                                  "text/plain")
-            log.info("%s: %s%s", name, signin.in_one_line(order), f" by {person}" if person else "")
-            return self._go(self.path)
-
-        def _change_keys(self) -> None:
-            """@relation(REV-095, scope=function)"""
-            creator = ways.creator(self._cookie(signin.SESSION))
-            length = self.headers.get("Content-Length", "")
-            body = self.rfile.read(int(length)) if re.fullmatch(r"[0-9]{1,5}", length) else b""
-            action = parse_qs(body.decode("ascii", "replace")).get("action", [""])[0]
-            if creator is None or not (action == "create" or action.startswith("revoke-")):
-                return self._send(HTTPStatus.BAD_REQUEST, "Unknown action.", "text/plain")
-            try:
-                if action == "create":
-                    return self._create_key(body, creator)
-                if key := keys.revoke(action.removeprefix("revoke-")):
-                    log.info("access key %s (%s) revoked by %s", key.id, key.name, creator.name)
-            except OSError as error:
-                log.error("access keys: %s", error)
-                return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "This could not be saved. See the log.", "text/plain")
-            return self._go(_KEYS)
-
-        def _create_key(self, body: bytes, creator: Creator) -> None:
-            wish = _new_key(body, repositories.active())
-            if wish is None:
-                return self._show(lambda page: page.access_keys(error=True), HTTPStatus.BAD_REQUEST)
-            now = clock()
-            key, secret = keys.create(wish.name, wish.rights, wish.repositories, creator, now,
-                                      now + wish.days * 24 * 3600)
-            log.info("access key %s (%s) created by %s", key.id, key.name, creator.name)
-            return self._show(lambda page: page.created_key(secret))
-
-        def _search(self, body: bytes, person: str) -> None:
-            if body != b"action=search":
-                return self._send(HTTPStatus.BAD_REQUEST, "Unknown action.", "text/plain")
-            try:
-                control.search()
-            except OSError as error:
-                log.error("the list of repositories: %s", error)
-                return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "This could not be saved. See the log.", "text/plain")
-            log.info("a new list of repositories is asked for%s", f" by {person}" if person else "")
-            return self._go("/repositories")
-
-        def _start(self, job: int, body: bytes, person: str) -> None:
-            if body != b"action=start":
-                return self._send(HTTPStatus.BAD_REQUEST, "Unknown action.", "text/plain")
-            try:
-                control.start(job, person)
-            except OSError as error:
-                log.error("job %d: %s", job, error)
-                return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "This could not be saved. See the log.", "text/plain")
-            log.info("job %d: start%s", job, f" by {person}" if person else "")
-            return self._go("/")  # the queue, because a new job may replace this one
-
-        def _cookie(self, name: str) -> str:
-            return signin.from_cookies(self.headers.get("Cookie", ""), name)
-
-        def _person(self) -> str:
-            return ways.person(self._cookie(signin.SESSION))
-
-        def _go(self, where: str, cookie: str = "") -> None:
-            self._send(HTTPStatus.SEE_OTHER, "", "text/plain",
-                       {"Location": where} | ({"Set-Cookie": cookie} if cookie else {}))
-
-        def _language(self) -> str:
-            return "de" if _is_german(self.headers.get("Accept-Language", "")) else "en"
-
-        def _sign_in_by_password(self) -> None:
-            length = self.headers.get("Content-Length", "")
-            body = self.rfile.read(int(length)) if re.fullmatch(r"[0-9]{1,4}", length) else b""
-            fields = parse_qs(body.decode("ascii", "replace"), keep_blank_values=True)
-            name, password = (fields.get(key, [""])[0] for key in ("name", "password"))
-            try:
-                token = ways.by_password(name, password)
-            except SignInError as error:
-                return self._send(HTTPStatus.FORBIDDEN, Frame(self._language(), stars=stars()).sign_in(ways, error))
-            # The browser says itself how it reaches the page, also behind a reverse proxy.
-            encrypted = self.headers["Origin"].lower().startswith("https://")
-            return self._go("/", signin.cookie(signin.SESSION, token, signin.LIFETIME, encrypted))
-
-        def _sign_in_by_github(self) -> None:
-            """@relation(REV-057, scope=function)"""
-            assert ways.github
-            where = urlsplit(self.path)
-            encrypted = ways.address.startswith("https://")
-            if where.path != signin.CALLBACK:
-                address, started = ways.github.start()
-                return self._go(address, signin.cookie(signin.STARTED, started, signin.STARTED_LIFETIME, encrypted))
-            query = parse_qs(where.query)
-            state, code = (query.get(key, [""])[0] for key in ("state", "code"))
-            try:
-                token = ways.begin(*ways.github.finish(self._cookie(signin.STARTED), state, code))
-            except SignInError as error:
-                return self._send(HTTPStatus.FORBIDDEN, Frame(self._language(), stars=stars()).sign_in(ways, error))
-            return self._go("/", signin.cookie(signin.SESSION, token, signin.LIFETIME, encrypted))
-
-        def do_GET(self) -> None:
-            if not self._is_known():
-                return None
-            if self.path == "/web.css":
-                return self._send(HTTPStatus.OK, style, "text/css")
-            if self.path == "/web.js":
-                return self._send(HTTPStatus.OK, script, "text/javascript")
-            if self.path == "/logo.png":
-                return self._send(HTTPStatus.OK, logo, "image/png", {"Cache-Control": "max-age=86400"})
-            where = urlsplit(self.path).path
-            if ways.github and where in (signin.START, signin.CALLBACK):
-                return self._sign_in_by_github()
-            if ways.needed and not self._person():
-                if where != "/sign-in":
-                    return self._go("/sign-in")
-                return self._send(HTTPStatus.OK, Frame(self._language(), stars=stars()).sign_in(ways))
-            if ways.needed and where == "/sign-in":
-                return self._go("/")
-            if where == "/events":
-                return self._events()
-            return self._show(self._content)
-
-        def _show(self, content: Callable[[Page], str | None], status: HTTPStatus = HTTPStatus.OK) -> None:
-            try:
-                self._send(*self._page(content, status))
-            except StoreError as error:
-                self._send(HTTPStatus.SERVICE_UNAVAILABLE, f"{error}", "text/plain")
-            except Exception:
-                log.exception("the page %r failed", self.path.replace("\n", " "))
-                self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "This page failed. See the log.", "text/plain")
-
-        def _events(self) -> None:
-            """Says when something may have changed, and nothing about what. The browser then fetches the page.
-
-            @relation(REV-092, scope=function)
-            """
-            self.send_response(HTTPStatus.OK)
-            # nginx would otherwise keep the messages back.
-            for name, value in (_HEADERS | {"Content-Type": "text/event-stream", "X-Accel-Buffering": "no"}).items():
-                self.send_header(name, value)
-            self.end_headers()
-            told, at = None, 0.0
-            while not ways.needed or self._person():
-                state = _state_of(path, settings.control)
-                if state != told or time.monotonic() - at >= AT_LEAST:
-                    told, at = state, time.monotonic()
-                    try:
-                        self.wfile.write(b"data: changed\n\n")
-                    except OSError:
-                        return  # the browser has left
-                time.sleep(LOOK)
-
-        def _page(self, content: Callable[[Page], str | None], status: HTTPStatus) -> tuple[HTTPStatus, str]:
-            store = Store.reading(path)
-            try:
-                page = Page(settings, store, self._language(), clock(), self._person(), stars(), newest())
-                found = content(page)
-                return (status, found) if found else (HTTPStatus.NOT_FOUND, page.missing())
-            finally:
-                store.close()
-
-        def _content(self, page: Page) -> str | None:
-            where = urlsplit(self.path)
-            number = parse_qs(where.query).get("before", [""])[0]
-            before = int(number) if re.fullmatch(r"[0-9]{1,15}", number) else None
-            if where.path == "/":
-                return page.overview(before)
-            if where.path == "/repositories":
-                return page.repositories()
-            if name := pages().get(where.path):
-                return page.repository(name, before)
-            if where.path == "/consumption":
-                return page.consumption()
-            if where.path == _KEYS:
-                return page.access_keys()
-            if match := re.fullmatch(r"/jobs/([0-9]{1,15})", where.path):
-                return page.job(int(match[1]))
-            return None
-
-        def _send(self, status: HTTPStatus, body: str | bytes, kind: str = "text/html",
-                  more: dict[str, str] | None = None) -> None:
-            data = body if isinstance(body, bytes) else body.encode("utf-8", "backslashreplace")
-            self.send_response(status)
-            for name, value in (_HEADERS | (more or {})).items():
-                self.send_header(name, value)
-            self.send_header("Content-Type", f"{kind}; charset=utf-8" if kind.startswith("text/") else kind)
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-
-        def log_message(self, *_args: object) -> None:
-            """No line for every request."""
-
-    return ThreadingHTTPServer(address, Handler)

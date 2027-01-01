@@ -1,6 +1,6 @@
-"""What the API and the MCP server tell, as plain data, each time for the holder of one access key.
+"""What the API and the MCP server tell, as plain data, each time for the holder of one access token.
 
-This is the only place that decides what a key gets to see. It reads the database only through ``Store``.
+This is the only place that decides what a token gets to see. It reads the database only through ``Store``.
 
 @relation(REV-094, REV-096, scope=file)
 """
@@ -15,7 +15,7 @@ from importlib.metadata import version
 from typing import Any
 
 from clawdigger import limits
-from clawdigger.access import SECURITY, Key
+from clawdigger.access import Token
 from clawdigger.control import Control, Repositories
 from clawdigger.publish import confidential
 from clawdigger.settings import Settings
@@ -23,7 +23,7 @@ from clawdigger.store import Job, Store, plain
 
 
 class NotFoundError(Exception):
-    """It does not exist, or this key may not see it. The answer does not tell which."""
+    """It does not exist, or this token may not see it. The answer does not tell which."""
 
 
 @dataclass(frozen=True)
@@ -50,7 +50,7 @@ class Waiting:
 
 @dataclass(frozen=True)
 class Status:
-    """``limits`` count for the whole server, also for repositories that this key may not see."""
+    """``limits`` count for the whole server, also for repositories that this token may not see."""
 
     version: str
     service_alive: bool
@@ -120,7 +120,7 @@ class Message:
 
 @dataclass(frozen=True)
 class Analyser:
-    """``messages`` is null if this key may not read confidential findings. Nobody has judged the messages, and a harmless
+    """``messages`` is null if this token may not read confidential findings. Nobody has judged the messages, and a harmless
     rule can describe a security hole in plain words.
     """
 
@@ -140,7 +140,7 @@ class Parts:
 class ReviewDetails:
     """``files_left_out`` were not reviewed, because they are too large.
 
-    ``confidential_left_out``: there are findings that could be security holes, and this key may not read them.
+    ``confidential_left_out``: there are findings that could be security holes, and this token may not read them.
     """
 
     id: int
@@ -193,8 +193,8 @@ class Consumption:
 class Views:
     """Answers one request."""
 
-    def __init__(self, settings: Settings, store: Store, key: Key, now: float) -> None:
-        self._settings, self._store, self._key, self._now = settings, store, key, now
+    def __init__(self, settings: Settings, store: Store, token: Token, now: float) -> None:
+        self._settings, self._store, self._rights, self._now = settings, store, token.rights, now
         self._control = Control(settings.control)
         self._repositories = Repositories(settings, self._control)
 
@@ -206,7 +206,7 @@ class Views:
              for window in limits.windows(self._settings.limits, self._store.spent(), self._now)],
             [Waiting(job.id, job.repository, job.number or None, _clean(job.title), job.state, _clean(plain(job.reason)),
                      _at(job.ready_at), bool(job.deep))
-             for job in self._store.queue() if self._key.may_see(job.repository)])
+             for job in self._store.queue() if self._rights.may_see(job.repository)])
 
     def repositories(self) -> list[RepositoryState]:
         active = self._repositories.active()
@@ -217,11 +217,11 @@ class Views:
             name, name in active, _time(self._control.paused_since(name)),
             name in active and self._repositories.publishes(name),
             row["reviews"] if row else 0, round(row["dollars"], 4) if row else 0.0, round(row["recent"], 4) if row else 0.0)
-            for name in names if self._key.may_see(name) for row in [totals.get(name)]]
+            for name in names if self._rights.may_see(name) for row in [totals.get(name)]]
 
     def reviews(self, repository: str | None, pull_request: int | None, before: int | None, limit: int) -> Reviews:
         """Reviews that have ended, also without a result."""
-        among = self._key.repositories if repository is None else (self._name(repository),)
+        among = self._rights.repositories if repository is None else (self._name(repository),)
         rows = self._store.finished(limit + 1, before, among, pull_request)
         found = [ReviewSummary(
             row["id"], row["repository"], row["number"] or None, _clean(row["title"]), row["state"],
@@ -232,11 +232,11 @@ class Views:
 
     def review(self, number: int) -> ReviewDetails:
         job = self._store.job(number)
-        if job is None or not self._key.may_see(job.repository) or job.state == "before":
+        if job is None or not self._rights.may_see(job.repository) or job.state == "before":
             raise NotFoundError
         row = self._store.review(number)
         data = json.loads(row["data"]) if row else {}
-        read_all = self._key.may(SECURITY)
+        read_all = self._rights.security
         # These stand on GitHub anyway. Of what was left out, only titles do, and of the messages only how many there are.
         may_read_findings = self._may_read_findings(job.id, job.number)
         hidden = False
@@ -272,7 +272,7 @@ class Views:
         per_day: dict[date, float] = {}
         per_model: dict[tuple[str, str], list[float]] = {}
         for row in self._store.spending(limits.first_day(self._now, days)):
-            if not self._key.may_see(row["repository"]):
+            if not self._rights.may_see(row["repository"]):
                 continue
             day = datetime.fromtimestamp(row["at"]).date()  # in the time zone of the container, as on the web page
             per_day[day] = per_day.get(day, 0.0) + row["dollars"]
@@ -298,7 +298,7 @@ class Views:
 
         @relation(REV-096, scope=function)
         """
-        return self._key.may(SECURITY) or (number != 0 and self._store.is_written(job))
+        return self._rights.security or (number != 0 and self._store.is_written(job))
 
     def _page(self, job: Job) -> str | None:
         return f"{self._settings.web_address}/jobs/{job.id}" if self._settings.web_address else None

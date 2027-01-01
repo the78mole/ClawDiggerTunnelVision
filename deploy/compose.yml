@@ -59,12 +59,12 @@ services:
     volumes:
       - data:/data:ro
       - control:/control
-      - keys:/keys  # access keys for the API, only their hashes
+      - tokens:/tokens  # access tokens for the API, only their hashes
       - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
       - ./web-secrets:/run/web-secrets:ro
 
   # Answers programs (REST) and language models (MCP) in your network. Every request needs an access
-  # key, which you create on the web page. It can only read, and has no keys of the service.
+  # token, which you create on the web page. It can only read, and has no keys of the service.
   # It starts only with "api" in COMPOSE_PROFILES in the file .env.
   api:
     <<: *common
@@ -77,7 +77,7 @@ services:
     volumes:
       - data:/data:ro
       - control:/control:ro
-      - keys:/keys:ro
+      - tokens:/tokens:ro
       - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
     tmpfs: [/tmp]
     mem_limit: 512m
@@ -112,5 +112,5 @@ volumes:
   control:
   lists:
   wake:
-  keys:
+  tokens:
   socket:

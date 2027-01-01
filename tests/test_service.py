@@ -24,7 +24,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from test_review import FakeProvider, commit, decision, finding, git
 
-from clawdigger import analysers, checkers, cli, limits, mirror, web
+from clawdigger import analysers, checkers, cli, limits, mirror, site
 from clawdigger import service as service_module
 from clawdigger import store as store_module
 from clawdigger.analysers import NotInstalledError, OutputError
@@ -1000,7 +1000,7 @@ def test_service_starts_and_stops(world: World) -> None:
 def test_idle_service_leaves_open_web_pages_alone(world: World) -> None:
     """@relation(REV-092, scope=function)"""
     def state() -> object:
-        return web._state_of(world.settings.data / "clawdigger.sqlite3", world.settings.control)
+        return site._state_of(world.settings.data / "clawdigger.sqlite3", world.settings.control)
 
     assert not world.service.work()
     before = state()

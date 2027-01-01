@@ -549,7 +549,7 @@ installiert, übernimm `compose.yml` noch einmal. Danach
 
 Programme lesen Reviews, Repositories, Limits und Verbrauch über eine API, Sprachmodelle wie Claude dasselbe über
 einen MCP-Server (Streamable HTTP). Beide sind in der Vorgabe aus, können nichts ändern und starten keine Reviews. Sie brauchen die
-[Anmeldung auf der Webseite](#anmeldung-auf-der-webseite), weil man dort die Zugangsschlüssel anlegt.
+[Anmeldung auf der Webseite](#anmeldung-auf-der-webseite), weil man dort die Token anlegt.
 
 Hast du ClawDigger installiert, bevor es die API gab, übernimm `compose.yml` noch einmal. Dann ergänze in der Datei `.env`,
 und lass andere Namen in `COMPOSE_PROFILES` stehen, etwa `webhook`:
@@ -560,11 +560,11 @@ CLAWDIGGER_API_ADDRESS=192.168.1.20    # ohne diese Zeile nur auf dem Rechner se
 CLAWDIGGER_API_PORT=8082
 ```
 
-Nach `docker compose up -d` legst du auf der Webseite unter *Zugangsschlüssel* einen Schlüssel an. Er wird nur einmal angezeigt:
+Nach `docker compose up -d` legst du auf der Webseite unter *Token* ein Token an. Es wird nur einmal angezeigt:
 
 ```sh
-curl -H "Authorization: Bearer $KEY" http://192.168.1.20:8082/api/v1/status
-claude mcp add --transport http clawdigger http://192.168.1.20:8082/mcp --header "Authorization: Bearer $KEY"
+curl -H "Authorization: Bearer $TOKEN" http://192.168.1.20:8082/api/v1/status
+claude mcp add --transport http clawdigger http://192.168.1.20:8082/mcp --header "Authorization: Bearer $TOKEN"
 ```
 
 | API | MCP-Werkzeug | Antwort |
@@ -576,23 +576,27 @@ claude mcp add --transport http clawdigger http://192.168.1.20:8082/mcp --header
 | `GET /api/v1/usage` | `get_usage` | Kosten je Tag, Repository und Modell, mit `days` |
 
 Unter `http://192.168.1.20:8082/api/v1/docs` liest du im Browser, was die API kann, und probierst sie aus. *Authorize* nimmt
-den Schlüssel an, und der Browser vergisst ihn mit der Seite. Die Seite lädt nichts aus dem Internet. Sie und die
-Beschreibung für Programme, `GET /api/v1/openapi.json`, brauchen keinen Schlüssel, enthalten aber keine Daten von dir.
+das Token an, und der Browser vergisst es mit der Seite. Die Seite lädt nichts aus dem Internet. Sie und die
+Beschreibung für Programme, `GET /api/v1/openapi.json`, brauchen kein Token, enthalten aber keine Daten von dir.
 
-- **Was ein Schlüssel darf:** Er liest die Repositories, die du auswählst. Von Befunden, die Sicherheitslücken sein
-  könnten, erfährt er nur, dass es sie gibt, wenn du nicht mehr erlaubst. Was der Dienst in einen Pull Request geschrieben hat, wird nicht
+- **Jeder verwaltet seine eigenen Token.** Du siehst, änderst und sperrst nur die, die du selbst angelegt hast. Eine Änderung
+  gilt ab der nächsten Anfrage.
+- **Was ein Token darf:** Für die API und für den MCP-Server wählst du getrennt zwischen *kein Zugriff*, *nur lesen* und *lesen und
+  schreiben*. Bisher lässt sich über beide nichts ändern, darum kann auch ein Token, das schreiben darf, nur lesen.
+- **Was ein Token sieht:** Es liest die Repositories, die du auswählst. Von Befunden, die Sicherheitslücken sein
+  könnten, erfährt es nur, dass es sie gibt, wenn du nicht mehr erlaubst. Was der Dienst in einen Pull Request geschrieben hat, wird nicht
   zurückgehalten. Auch die Meldungen der Prüfer brauchen dieses Recht, weil sie niemand beurteilt hat. Die Limits in `status` gelten für den ganzen Server.
 - **Ein Sprachmodell schickt das Gelesene an seinen Anbieter.** Titel und Befunde enthalten auch Text von Fremden,
-  der es steuern wollen könnte. Die Antworten sagen das, aber das ist kein Schutz. Gib einem Schlüssel darum nur, was er braucht.
-- **Wie lange:** Ein Schlüssel endet an dem Tag, den du wählst, sofort beim Sperren, und wenn sein Ersteller sich nicht
+  der es steuern wollen könnte. Die Antworten sagen das, aber das ist kein Schutz. Gib einem Token darum nur, was es braucht.
+- **Wie lange:** Ein Token endet an dem Tag, den du wählst, sofort beim Sperren, und wenn sein Ersteller sich nicht
   mehr auf der Webseite anmelden darf. Nimmst du jemanden aus `clawdigger.yml` heraus, starte beide neu:
-  `docker compose up -d --force-recreate web api`. ClawDigger behält nur einen Hash davon, im Volume `keys`.
-- **HTTPS:** Ohne kann jeder den Schlüssel lesen, der in deinem Netz mithören kann. Stelle denselben Reverse Proxy
+  `docker compose up -d --force-recreate web api`. ClawDigger behält nur einen Hash davon, im Volume `tokens`.
+- **HTTPS:** Ohne kann jeder das Token lesen, der in deinem Netz mithören kann. Stelle denselben Reverse Proxy
   davor wie bei der Webseite, mit derselben Liste von Adressen, und ergänze den Namen in `clawdigger.yml`:
   `api: {names: [clawdigger-api.example.com]}`. Die API antwortet nur unter diesem Namen und ihrer IP-Adresse.
 - **Nicht für das Internet:** Claude im Web und auf dem Handy ruft MCP-Server aus dem Internet auf und erreicht diesen
   darum nicht. Claude Code auf einem Rechner in deinem Netz erreicht ihn.
-- **Höchstens 60 Anfragen je Minute** und Schlüssel, danach kommt die Antwort 429.
+- **Höchstens 60 Anfragen je Minute** und Token, danach kommt die Antwort 429.
 
 ### Review eines ganzen Repositorys
 

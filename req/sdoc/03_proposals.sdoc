@@ -625,17 +625,17 @@ MID: e44ccc35bb8546c9a2d9c856bff9a91b
 UID: PROP-047
 STATUS: Proposed
 STAGE: Base
-TITLE: Keys as hashes, and bound to their creator
+TITLE: Tokens as hashes, and bound to their creator
 STATEMENT: >>>
-The API should run in a container of its own that can only read and has no keys of the service. Of an access key, only a hash should be kept. A key should end after 90 days by default and after 366 days at most, and as soon as its creator may no longer sign in to the web page.
+The API should run in a container of its own that can only read and has no keys of the service. Of an access token, only a hash should be kept. A token should end after 90 days by default and after 366 days at most, and as soon as its creator may no longer sign in to the web page.
 <<<
 COMMENT: >>>
 [Claude] Proposal by Claude, not confirmed in every detail.
 <<<
 COMMENT: >>>
-[DE] Schlüssel als Hash und an ihren Ersteller gebunden
+[DE] Token als Hash und an ihren Ersteller gebunden
 
-Aussage: Die API soll in einem eigenen Container laufen, der nur lesen kann und keine Schlüssel des Dienstes hat. Von einem Zugangsschlüssel soll nur ein Hash bleiben. Ein Schlüssel soll in der Vorgabe nach 90 und spätestens nach 366 Tagen enden, und sobald sein Ersteller sich nicht mehr auf der Webseite anmelden darf.
+Aussage: Die API soll in einem eigenen Container laufen, der nur lesen kann und keine Schlüssel des Dienstes hat. Von einem Token soll nur ein Hash bleiben. Ein Token soll in der Vorgabe nach 90 und spätestens nach 366 Tagen enden, und sobald sein Ersteller sich nicht mehr auf der Webseite anmelden darf.
 
 Kommentar: [Claude] Vorschlag von Claude, nicht in jeder Einzelheit bestätigt.
 <<<
@@ -650,7 +650,7 @@ STATUS: Proposed
 STAGE: Base
 TITLE: Protection of the API against misuse
 STATEMENT: >>>
-The API should only answer under IP addresses and names from the settings, refuse requests of foreign web pages, and accept at most 60 requests per minute and key. Every result for a language model should say that titles and findings contain text of strangers.
+The API should only answer under IP addresses and names from the settings, refuse requests of foreign web pages, and accept at most 60 requests per minute and token. Every result for a language model should say that titles and findings contain text of strangers.
 <<<
 COMMENT: >>>
 [Claude] Proposal by Claude, not confirmed in every detail.
@@ -658,7 +658,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Schutz der API vor Missbrauch
 
-Aussage: Die API soll nur unter IP-Adressen und Namen aus den Einstellungen antworten, Anfragen fremder Webseiten ablehnen und höchstens 60 Anfragen je Minute und Schlüssel annehmen. Jedes Ergebnis für ein Sprachmodell soll sagen, dass Titel und Befunde Text von Fremden enthalten.
+Aussage: Die API soll nur unter IP-Adressen und Namen aus den Einstellungen antworten, Anfragen fremder Webseiten ablehnen und höchstens 60 Anfragen je Minute und Token annehmen. Jedes Ergebnis für ein Sprachmodell soll sagen, dass Titel und Befunde Text von Fremden enthalten.
 
 Kommentar: [Claude] Vorschlag von Claude, nicht in jeder Einzelheit bestätigt.
 <<<

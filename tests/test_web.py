@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import os
 import sqlite3
@@ -17,9 +18,11 @@ from typing import Any
 
 import pytest
 import yaml
+from running import Running
 from test_review import finding
 
 from clawdigger import project, web
+from clawdigger import site as web_site
 from clawdigger import store as store_module
 from clawdigger.limits import Window
 from clawdigger.platform import PlatformError
@@ -41,23 +44,21 @@ class Site:
         self.store = Store(self.path)
         settings = installation("github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\n"
                                 f"data: {folder}\ncontrol: {folder / 'control'}\nweb: {{names: [digger.lan]}}\n")
-        self.server = web.server(settings, ("127.0.0.1", 0), lambda: NOW, newest=newest)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.server = Running(web_site.app(settings, lambda: NOW, newest=newest))
 
     def close(self) -> None:
-        self.server.shutdown()
-        self.server.server_close()
+        self.server.close()
 
     def get(self, path: str = "/", language: str = "en", host: str = "127.0.0.1", method: str = "GET") -> tuple[int, str]:
-        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.port, timeout=10)
         connection.request(method, path, headers={"Host": host, "Accept-Language": language})
         answer = connection.getresponse()
         self.headers = answer.headers
         return answer.status, answer.read().decode()
 
     def send(self, body: str, path: str = "/repositories/a/b", **headers: str) -> int:
-        own = f"127.0.0.1:{self.server.server_port}"
-        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)
+        own = f"127.0.0.1:{self.server.port}"
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.port, timeout=10)
         connection.request("POST", path, body, {"Host": own, "Origin": f"http://{own}"} | headers)
         answer = connection.getresponse()
         self.headers = answer.headers
@@ -166,7 +167,7 @@ def test_only_known_names(site: Site, host: str, status: int) -> None:
 
 
 def test_nothing_can_be_changed(site: Site) -> None:
-    assert site.get(method="PUT")[0] == 501
+    assert site.get(method="PUT")[0] == 405
     store = Store.reading(site.path)
     with pytest.raises(sqlite3.OperationalError, match="readonly"):
         store.add_repository("x/y", 1)
@@ -194,7 +195,7 @@ def test_compose_gives_the_page_no_keys() -> None:
     page = compose["services"]["web"]
     assert page["profiles"] == ["web"]
     assert page["ports"][0].startswith("${CLAWDIGGER_WEB_ADDRESS:-127.0.0.1}:")
-    assert [mount for mount in page["volumes"] if not mount.endswith(":ro")] == ["control:/control", "keys:/keys"]
+    assert [mount for mount in page["volumes"] if not mount.endswith(":ro")] == ["control:/control", "tokens:/tokens"]
     # Not ./secrets, which holds the keys of the service.
     assert [mount for mount in page["volumes"] if "secrets" in mount] == ["./web-secrets:/run/web-secrets:ro"]
     assert "control:/control" in compose["services"]["service"]["volumes"]  # it removes finished orders
@@ -212,7 +213,7 @@ def test_compose_gives_the_page_no_keys() -> None:
     ("", False),
 ])
 def test_language_of_the_browser(header: str, german: bool) -> None:
-    assert web._is_german(header) is german
+    assert web.is_german(header) is german
 
 
 def test_service_starts_while_the_page_reads(site: Site) -> None:
@@ -483,7 +484,7 @@ def test_reviews_without_the_button(site: Site) -> None:
 
 @pytest.mark.parametrize(("change", "status"), [
     ({"Origin": "http://evil.example"}, 403), ({"body": "action=pause"}, 400), ({"path": "/jobs/x"}, 404),
-    ({"path": "/jobs/1?x"}, 404), ({"path": "/jobs/../1"}, 404)])
+    ({"path": "/jobs/1/x"}, 404), ({"path": "/jobs/../1"}, 404)])
 def test_starts_that_are_refused(site: Site, change: dict[str, str], status: int) -> None:
     assert site.send(**{"body": "action=start", "path": "/jobs/1"} | change) == status
     assert os.listdir(site.control) == []
@@ -586,17 +587,18 @@ def test_newest_release() -> None:
 
 def test_events_tell_about_changes(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
     """@relation(REV-092, scope=function)"""
-    monkeypatch.setattr(web, "LOOK", 0.02)
-    connection = http.client.HTTPConnection("127.0.0.1", site.server.server_port, timeout=10)
+    monkeypatch.setattr(web_site, "LOOK", 0.02)
+    connection = http.client.HTTPConnection("127.0.0.1", site.server.port, timeout=10)
     connection.request("GET", "/events", headers={"Host": "127.0.0.1"})
     answer = connection.getresponse()
     assert (answer.status, answer.headers["Content-Type"]) == (200, "text/event-stream")
     came = threading.Semaphore(0)
 
     def read() -> None:
-        while line := answer.readline():
-            if line == b"data: changed\n":
-                came.release()
+        with contextlib.suppress(OSError, ValueError, AttributeError):  # the end of the test closes the connection
+            while line := answer.readline():
+                if line == b"data: changed\n":
+                    came.release()
 
     threading.Thread(target=read, daemon=True).start()
     assert came.acquire(timeout=5)  # at once, because something may have changed before
@@ -608,7 +610,7 @@ def test_events_tell_about_changes(site: Site, monkeypatch: pytest.MonkeyPatch) 
         assert came.acquire(timeout=5)
         while came.acquire(timeout=0.2):  # one change can be several writes
             pass
-    monkeypatch.setattr(web, "AT_LEAST", 0.1)  # some things only change with the time
+    monkeypatch.setattr(web_site, "AT_LEAST", 0.1)  # some things only change with the time
     assert came.acquire(timeout=5)
     connection.close()
 

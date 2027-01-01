@@ -137,7 +137,7 @@ class Settings:
     control: Path = Path("/control")  # what a person has set on the web page
     lists: Path = LISTS  # what analysers compare with, a folder for every tool
     wake: Path = Path("/wake")  # which repositories a webhook has named
-    keys: Path = Path("/keys")  # access keys for the API, which people create on the web page
+    tokens: Path = Path("/tokens")  # access tokens for the API, which people create on the web page
     checkers: Path | None = None
     poll_seconds: int = 60
     quiet_minutes: int = 5
@@ -295,7 +295,7 @@ _INSTALLATION = _mapping({
     "control": _text,
     "lists": _text,
     "wake": _text,
-    "keys": _text,
+    "tokens": _text,
     "checkers": _text,
     "poll_seconds": _integer(20, 3600),
     "quiet_minutes": _integer(0, 1440),
@@ -414,7 +414,7 @@ def installation(text: str) -> Settings:
         values["url"] = github["url"]
     if "start_at" in found.get("whole_repository", {}):
         values["whole_start"] = found["whole_repository"]["start_at"]
-    values |= {key: Path(found[key]) for key in ("data", "control", "lists", "wake", "keys", "checkers") if key in found}
+    values |= {key: Path(found[key]) for key in ("data", "control", "lists", "wake", "tokens", "checkers") if key in found}
     values |= {key: found[key] for key in ("poll_seconds", "quiet_minutes", "quiet_minutes_answered") if key in found}
     return Settings(**values)
 

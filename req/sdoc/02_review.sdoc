@@ -1637,17 +1637,17 @@ MID: 6c189d345cb446748d29dcfe7873d261
 UID: REV-095
 STATUS: Verified
 STAGE: Base
-TITLE: Access keys for the API
+TITLE: Access tokens for the API
 STATEMENT: >>>
-Every request for data to the API and the MCP server must need an access key. People must be able to create a key on the web page after signing in, choose its repositories, its rights and its end there, and revoke it with immediate effect. Without a sign-in for the web page there must be no keys.
+Every request for data to the API and the MCP server must need an access token. People must be able to create a token on the web page after signing in, choose its repositories, its rights and its end there, and revoke it with immediate effect. Without a sign-in for the web page there must be no tokens.
 <<<
 COMMENT: >>>
 [Claude] Derived from a request by the78mole on 01.01.2027 not to forget the authentication. He confirmed this proposal on the same day.
 <<<
 COMMENT: >>>
-[DE] Zugangsschlüssel für die API
+[DE] Token für die API
 
-Aussage: Jede Anfrage nach Daten an die API und den MCP-Server muss einen Zugangsschlüssel brauchen. Nach der Anmeldung auf der Webseite muss man einen Schlüssel anlegen, dabei seine Repositories, seine Rechte und sein Ende wählen und ihn mit sofortiger Wirkung sperren können. Ohne Anmeldung auf der Webseite darf es keine Schlüssel geben.
+Aussage: Jede Anfrage nach Daten an die API und den MCP-Server muss ein Token brauchen. Nach der Anmeldung auf der Webseite muss man ein Token anlegen, dabei seine Repositories, seine Rechte und sein Ende wählen und es mit sofortiger Wirkung sperren können. Ohne Anmeldung auf der Webseite darf es keine Token geben.
 
 Kommentar: [Claude] Aus dem Wunsch von the78mole vom 01.01.2027 abgeleitet, die Authentifizierung nicht zu vergessen. Diesen Vorschlag hat er am selben Tag bestätigt.
 <<<
@@ -1664,7 +1664,7 @@ STATUS: Verified
 STAGE: Base
 TITLE: Confidential findings need a right of their own
 STATEMENT: >>>
-Without a right of its own, an access key must not read findings that could be security holes, and not even learn how many there are, only that they exist. This must also hold for findings that were left out and for messages of the analysers. Findings that the service has written into a pull request are not held back.
+Without a right of its own, an access token must not read findings that could be security holes, and not even learn how many there are, only that they exist. This must also hold for findings that were left out and for messages of the analysers. Findings that the service has written into a pull request are not held back.
 <<<
 COMMENT: >>>
 [Claude] Part of the proposal that the78mole confirmed on 01.01.2027. That findings in pull requests are not held back was added when it was built.
@@ -1672,7 +1672,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Vertrauliche Befunde brauchen ein eigenes Recht
 
-Aussage: Ohne ein eigenes Recht darf ein Zugangsschlüssel Befunde, die Sicherheitslücken sein könnten, nicht lesen und auch nicht erfahren, wie viele es sind, nur dass es sie gibt. Das muss auch für weggelassene Befunde und für Meldungen der Prüfer gelten. Befunde, die der Dienst in einen Pull Request geschrieben hat, werden nicht zurückgehalten.
+Aussage: Ohne ein eigenes Recht darf ein Token Befunde, die Sicherheitslücken sein könnten, nicht lesen und auch nicht erfahren, wie viele es sind, nur dass es sie gibt. Das muss auch für weggelassene Befunde und für Meldungen der Prüfer gelten. Befunde, die der Dienst in einen Pull Request geschrieben hat, werden nicht zurückgehalten.
 
 Kommentar: [Claude] Teil des Vorschlags, den the78mole am 01.01.2027 bestätigt hat. Dass Befunde in Pull Requests nicht zurückgehalten werden, kam beim Bauen dazu.
 <<<
@@ -1689,21 +1689,44 @@ STATUS: Verified
 STAGE: Base
 TITLE: Page for trying out the API
 STATEMENT: >>>
-People must be able to read the description of the API in the browser and try it out there with their access key. The page must load nothing from foreign servers.
+People must be able to read the description of the API in the browser and try it out there with their access token. The page must load nothing from foreign servers.
 <<<
 COMMENT: >>>
-[Claude] Derived from a request by the78mole on 01.01.2027. He was told before that the page opens without a key and only shows data with one.
+[Claude] Derived from a request by the78mole on 01.01.2027. He was told before that the page opens without a token and only shows data with one.
 <<<
 COMMENT: >>>
 [DE] Seite zum Ausprobieren der API
 
-Aussage: Man muss die Beschreibung der API im Browser lesen und sie dort mit seinem Zugangsschlüssel ausprobieren können. Die Seite darf nichts von fremden Servern laden.
+Aussage: Man muss die Beschreibung der API im Browser lesen und sie dort mit seinem Token ausprobieren können. Die Seite darf nichts von fremden Servern laden.
 
-Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Er wusste dabei, dass sich die Seite ohne Schlüssel öffnet und erst mit Schlüssel Daten zeigt.
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Er wusste dabei, dass sich die Seite ohne Token öffnet und erst mit Token Daten zeigt.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-094
+
+[REQUIREMENT]
+MID: 10a51a33a45d48eaba38df220e744807
+UID: REV-098
+STATUS: Verified
+STAGE: Base
+TITLE: Everybody manages their own tokens and their rights
+STATEMENT: >>>
+On the web page, everybody must be able to see, change and revoke their own access tokens, and only these. For every token, they must be able to choose separately for the API and for the MCP server whether it has no access, may read, or may read and write. A change must hold from the next request on.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027. Until the API and the MCP server can change something, a token that may write can only read, too.
+<<<
+COMMENT: >>>
+[DE] Jeder verwaltet seine eigenen Token und deren Rechte
+
+Aussage: Auf der Webseite muss jeder seine eigenen Token sehen, ändern und sperren können, und nur diese. Für jedes Token muss man getrennt für die API und für den MCP-Server wählen können, ob es keinen Zugriff hat, lesen oder lesen und schreiben darf. Eine Änderung muss ab der nächsten Anfrage gelten.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Solange API und MCP-Server nichts ändern können, kann auch ein Token, das schreiben darf, nur lesen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-095
 
 [REQUIREMENT]
 MID: 0644398cdf7440a1ad71c34dae9ab2c4

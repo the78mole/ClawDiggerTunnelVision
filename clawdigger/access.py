@@ -1,9 +1,9 @@
-"""Access keys with which programs use the API and the MCP server.
+"""Access tokens with which programs use the API and the MCP server.
 
-People create them on the web page, which writes one small file per key into a folder of its own. The container of the
-API can only read that folder. The files contain no key, only its hash.
+Everybody who may sign in to the web page creates and manages their own there. The page writes one small file per token into
+a folder of its own, which the container of the API can only read. The files contain no token, only its hash.
 
-@relation(REV-095, PROP-047, scope=file)
+@relation(REV-095, REV-098, PROP-047, scope=file)
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ import logging
 import os
 import re
 import secrets
-from collections.abc import Collection
-from dataclasses import asdict, dataclass
+import threading
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from clawdigger.control import Control
@@ -24,108 +24,130 @@ from clawdigger.settings import Settings
 
 log = logging.getLogger("clawdigger")
 
-#: Every key may read. ``SECURITY``: also findings that could be security holes.
-READ, SECURITY = "read", "security"
-RIGHTS = (READ, SECURITY)
-DAYS = 90  # until a key ends, as the web page suggests
+#: What a token may do with the API, and separately with the MCP server. ``WRITE`` includes ``READ``.
+NONE, READ, WRITE = LEVELS = ("none", "read", "write")
+DAYS = 90  # until a token ends, as the web page suggests
 MAX_DAYS = 366
 MAX_NAME = 60
 
 _ID = re.compile(r"[0-9a-f]{16}")
-# The beginning tells people and programs that search for leaked keys what this is.
+# The beginning tells people and programs that search for leaked tokens what this is.
 _SECRET = re.compile(r"clawdigger_[0-9a-f]{16}_[A-Za-z0-9_-]{43}")
 
 
 @dataclass(frozen=True)
 class Creator:
-    """Who has created a key. ``number`` is that of the GitHub account, 0: signed in with the password."""
+    """A person who has signed in. ``number`` is that of the GitHub account, 0: signed in with the password."""
 
     name: str
     number: int = 0
 
+    def is_same(self, other: Creator) -> bool:
+        """An account of GitHub can change its name, and somebody else can then take the old one."""
+        return self.number == other.number and (self.number != 0 or self.name == other.name)
+
 
 @dataclass(frozen=True)
-class Key:
-    id: str
-    name: str
-    rights: tuple[str, ...]
+class Rights:
+    api: str
+    mcp: str
+    security: bool  # also findings that could be security holes
     repositories: tuple[str, ...] | None  # None: all, also those that come later
-    created: float
-    until: float
-    creator: Creator
-    hash: str
-
-    def may(self, right: str) -> bool:
-        return right in self.rights
 
     def may_see(self, repository: str) -> bool:
         return self.repositories is None or repository.lower() in {name.lower() for name in self.repositories}
 
 
-class Keys:
+@dataclass(frozen=True)
+class Token:
+    id: str
+    name: str
+    rights: Rights
+    created: float
+    until: float
+    creator: Creator
+    hash: str
+
+
+class Tokens:
     def __init__(self, folder: Path) -> None:
         self._folder = folder
+        self._lock = threading.Lock()  # so that a change does not bring back a token that somebody revokes
 
     @property
     def possible(self) -> bool:
         """Whether this process can write here, as in ``Control``."""
         return self._folder.is_dir() and os.access(self._folder, os.W_OK)
 
-    def create(self, name: str, rights: Collection[str], repositories: Collection[str] | None, creator: Creator,
-               now: float, until: float) -> tuple[Key, str]:
+    def create(self, name: str, rights: Rights, creator: Creator, now: float, until: float) -> tuple[Token, str]:
         """Also the secret, which nobody can see again later."""
         number = secrets.token_hex(8)
         secret = f"clawdigger_{number}_{secrets.token_urlsafe(32)}"
-        key = Key(number, name, tuple(right for right in RIGHTS if right == READ or right in rights),
-                  None if repositories is None else tuple(repositories), now, until, creator, _hash(secret))
-        new = self._folder / f"new-{number}"
-        new.write_text(json.dumps(asdict(key)), encoding="utf-8")
-        os.replace(new, self._file(number))  # the API never sees half of it
-        return key, secret
+        token = Token(number, name, rights, now, until, creator, _hash(secret))
+        self._write(token)
+        return token, secret
 
-    def revoke(self, number: str) -> Key | None:
-        """The key that no longer holds."""
-        key = self._read(number) if _ID.fullmatch(number) else None
-        if key:
-            self._file(number).unlink(missing_ok=True)
-        return key
+    def change(self, token: Token, name: str, rights: Rights) -> None:
+        """Holds from the next request on. The end stays."""
+        with self._lock:
+            if self._file(token.id).exists():
+                self._write(replace(token, name=name, rights=rights))
 
-    def all(self) -> list[Key]:
+    def revoke(self, token: Token) -> None:
+        with self._lock:
+            self._file(token.id).unlink(missing_ok=True)
+
+    def of(self, creator: Creator) -> list[Token]:
         """The newest first."""
-        found = [self._read(path.stem) for path in self._folder.glob("*.json") if _ID.fullmatch(path.stem)]
-        return sorted((key for key in found if key), key=lambda key: key.created, reverse=True)
+        return sorted((token for token in self._all() if token.creator.is_same(creator)),
+                      key=lambda token: token.created, reverse=True)
 
-    def find(self, secret: str) -> Key | None:
-        """Only says whose key it is. Whether it still holds: ``is_valid``."""
+    def get(self, number: str, creator: Creator) -> Token | None:
+        """Nothing for a token of somebody else."""
+        token = self._read(number) if _ID.fullmatch(number) else None
+        return token if token and token.creator.is_same(creator) else None
+
+    def find(self, secret: str) -> Token | None:
+        """Only says which token it is. Whether it still holds: ``is_valid``."""
         if not _SECRET.fullmatch(secret):
             return None
         wanted = _hash(secret)
-        return next((key for key in self.all() if hmac.compare_digest(key.hash, wanted)), None)
+        return next((token for token in self._all() if hmac.compare_digest(token.hash, wanted)), None)
+
+    def _all(self) -> list[Token]:
+        found = [self._read(path.stem) for path in self._folder.glob("*.json") if _ID.fullmatch(path.stem)]
+        return [token for token in found if token]
 
     def _file(self, number: str) -> Path:
         return self._folder / f"{number}.json"
 
-    def _read(self, number: str) -> Key | None:
+    def _write(self, token: Token) -> None:
+        new = self._folder / f"new-{token.id}"
+        new.write_text(json.dumps(asdict(token)), encoding="utf-8")
+        os.replace(new, self._file(token.id))  # the API never sees half of it
+
+    def _read(self, number: str) -> Token | None:
         try:
             data = json.loads(self._file(number).read_text(encoding="utf-8"))
-            repositories = data.pop("repositories")
-            return Key(**data | {"rights": tuple(data["rights"]), "creator": Creator(**data["creator"]),
-                                 "repositories": None if repositories is None else tuple(repositories)})
+            names = data["rights"].pop("repositories")
+            rights = Rights(**data["rights"], repositories=None if names is None else tuple(names))
+            return Token(**data | {"rights": rights, "creator": Creator(**data["creator"])})
         except FileNotFoundError:
             return None
-        except (OSError, ValueError, TypeError, KeyError) as error:
-            log.error("the access key %s is not readable and does not hold: %s", number, error)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+            log.error("the access token %s is not readable and does not hold: %s", number, error)
             return None
 
 
-def is_valid(key: Key, settings: Settings, control: Control, now: float) -> bool:
-    """Whether the key has not ended and its creator could still sign in to the web page."""
-    if now >= key.until:
+def is_valid(token: Token, settings: Settings, control: Control, now: float) -> bool:
+    """Whether the token has not ended and its creator could still sign in to the web page."""
+    if now >= token.until:
         return False
-    if key.creator.number:
+    creator = token.creator
+    if creator.number:
         ways = settings.github_sign_in
-        return ways is not None and control.is_still_listed(ways.accounts, key.creator.number, key.creator.name)
-    return settings.password is not None and settings.password.name == key.creator.name
+        return ways is not None and control.is_still_listed(ways.accounts, creator.number, creator.name)
+    return settings.password is not None and settings.password.name == creator.name
 
 
 def _hash(secret: str) -> str:

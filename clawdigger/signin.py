@@ -187,7 +187,7 @@ class SignIn:
         return creator.name if creator else ""
 
     def creator(self, token: str) -> Creator | None:
-        """The same person with the number of the account, as access keys remember them."""
+        """The same person with the number of the account, as access tokens remember them."""
         person, until = self._sessions.get(token, (None, 0.0))
         return person if self._clock() < until else None
 
