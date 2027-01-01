@@ -110,7 +110,8 @@ effort: medium
 requirements:
   need_parent: [SYS-*]      # StrictDoc: Anforderungen mit diesen UIDs brauchen einen Parent
 batch: [outside]            # wessen automatische Reviews über die Batch API laufen
-rules: []                   # zusätzliche Regeln: kicad, vhdl, embedded, freertos, arduino, automotive
+rules: []                   # zusätzliche Regeln: kicad, vhdl, embedded, freertos, arduino, automotive,
+                            # ears, sophist, incose, iso29148
 after_push: true            # nach jedem Push den neuen Teil prüfen
 approve:
   enabled: true             # Vorgabe: false, siehe „Pull Requests freigeben“
@@ -720,6 +721,33 @@ teurer, `kicad` und `vhdl` nur, wenn der Pull Request solche Dateien ändert.
   Packages, die es nicht kennt.
 - **Automotive:** Die Regeln sind kein Nachweis für ISO 26262, MISRA oder eine
   UN-Regelung.
+
+### Zusätzliche Regeln für geschriebene Anforderungen
+
+Vier weitere Namen in `rules` prüfen, wie Anforderungen formuliert sind. Jeder hat seinen eigenen
+Schalter, alle sind als Vorgabe ausgeschaltet. Zum Ausschalten löschst du den Namen aus der Liste:
+
+```yaml
+rules: [ears, incose]
+```
+
+| Name | Regeln für |
+| --- | --- |
+| `ears` | Satzmuster mit While, When, Where, If/then und fehlende Anforderungen für unerwünschte Fälle |
+| `sophist` | was in der Sprache verloren geht: versteckte Akteure und Prozesse, Verallgemeinerungen, offene Bedingungen; Satzschablone |
+| `incose` | Merkmale und Regeln aus dem INCOSE Guide to Writing Requirements, Version 4, mit deren Nummern |
+| `iso29148` | Eigenschaften einer Anforderung und einer Menge, Formulierung, Attribute und Verknüpfungen nach ISO/IEC/IEEE 29148:2018 |
+
+- Sie lesen Anforderungen in jeder Sprache, in StrictDoc, ReqIF, Doorstop, Sphinx-Needs, Markdown,
+  reStructuredText, AsciiDoc, LaTeX, Text- und YAML-Dateien. Andere Änderungen werden nicht teurer.
+- Nur Anforderungen zählen, die der Pull Request ergänzt oder umschreibt. Satzschablone,
+  Verbindlichkeitswörter und Glossar des Projekts gehen den Regelwerken vor.
+- Eine schwache Formulierung hat die Schwere low und blockiert nicht. Zwei Lesarten mit spürbar
+  anderem Verhalten, Widersprüche und nicht prüfbare Anforderungen sind medium.
+- Die Regelwerke überschneiden sich. Für die meisten Projekte reichen ein oder zwei, und jedes
+  kostet etwas mehr.
+- Die Regeln sind eine Auswahl in eigenen Worten. Sie sind kein Nachweis, dass die Norm oder der
+  Leitfaden erfüllt ist.
 
 ### Anforderungen in StrictDoc
 

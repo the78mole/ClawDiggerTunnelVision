@@ -62,7 +62,8 @@ Der Verbrauch auf der Webseite, mit Beispieldaten:
   zweite verfolgt Fehler, unbekannte Werte und Folgen an anderen Stellen, der
   dritte achtet nur auf Clean Code.
 - **Zusätzliche Regeln für Fachgebiete:** KiCad, VHDL, eingebettete Systeme, FreeRTOS,
-  Arduino und Automotive. Sie sind ausgeschaltet, bis eine
+  Arduino und Automotive, dazu EARS, SOPHIST, INCOSE und ISO/IEC/IEEE 29148 für
+  geschriebene Anforderungen. Sie sind ausgeschaltet, bis eine
   [Einstellung](docs/installation_de.md#zusätzliche-regeln-für-hardware-eingebettete-systeme-und-fahrzeuge) sie nennt.
 - **Anforderungen in StrictDoc:** Eine feste Prüfung ohne Modell findet doppelte
   UIDs, fehlende Parents, Kreise und Anforderungen, die kein Code mehr nennt.

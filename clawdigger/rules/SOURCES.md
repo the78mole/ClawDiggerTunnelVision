@@ -4,7 +4,7 @@ The rules are written in our own words. The sources support the rules; no text w
 
 CVSS is owned by FIRST and used by permission; only the level names are used here, no scores.
 
-All sources that only `packs` uses were opened on 2026-12-30.
+All sources that only `packs` uses were opened on 2026-12-30, those of `requirements.md` and the sets for written requirements on 2027-01-01, some of them as stored copies up to four months older.
 
 `[OWN]` marks engineering judgement of this project without an external source. Next to another key it means that the source supports only part of the rule.
 
@@ -39,6 +39,8 @@ All sources that only `packs` uses were opened on 2026-12-30.
 | DOCKER-BP | Building best practices | Docker | https://raw.githubusercontent.com/docker/docs/main/content/manuals/build/building/best-practices.md | Apache-2.0 | search.md |
 | DOCKER-REF | Dockerfile reference | Docker / Moby BuildKit | https://raw.githubusercontent.com/moby/buildkit/master/frontend/dockerfile/docs/reference.md | Apache-2.0 (project licence, file not opened) | search.md |
 | DOCKER-SECRETS | Build secrets | Docker | https://raw.githubusercontent.com/docker/docs/main/content/manuals/build/building/secrets.md | Apache-2.0 | search.md |
+| EARS | EARS: The Easy Approach to Requirements Syntax | Alistair Mavin | https://alistairmavin.com/ears/ | All rights reserved; cited only | packs/ears.md |
+| EARS-WIKI | Easy Approach to Requirements Syntax | Wikipedia | https://en.wikipedia.org/wiki/Easy_Approach_to_Requirements_Syntax | CC BY-SA 4.0 | packs/ears.md |
 | ESP-HW | ESP32-C3 Hardware Design Guidelines | Espressif | https://documentation.espressif.com/esp-hardware-design-guidelines/en/latest/esp32c3/esp-hardware-design-guidelines-en-master-esp32c3.pdf | No licence checked; cited only | packs/kicad.md |
 | ESP-ISR | ESP-IDF: Interrupt Allocation | Espressif | https://raw.githubusercontent.com/espressif/esp-idf/master/docs/en/api-reference/system/intr_alloc.rst | Apache-2.0 (project licence, file not opened) | packs/embedded.md |
 | ESP-NVS | ESP-IDF: Non-Volatile Storage Library | Espressif | https://raw.githubusercontent.com/espressif/esp-idf/master/docs/en/api-reference/storage/nvs_flash.rst | Apache-2.0 (project licence, file not opened) | packs/embedded.md |
@@ -76,8 +78,10 @@ All sources that only `packs` uses were opened on 2026-12-30.
 | GTEST-FLAKY | Flaky Tests at Google and How We Mitigate Them (2016) | Google Testing Blog | https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html | No licence stated; copyright of the publisher | search.md |
 | HALLU | Tantithamthavorn et al.: HalluJudge: A Reference-Free Hallucination Detection for Context Misalignment in Code Review Automation (2026) | arXiv 2601.19072 | https://arxiv.org/html/2601.19072v2 | CC BY 4.0 | verify.md |
 | ICSE13 | Johnson et al.: Why Don't Software Developers Use Static Analysis Tools to Find Bugs? (ICSE 2013; abstract page only) | Google Research | https://research.google/pubs/why-dont-software-developers-use-static-analysis-tools-to-find-bugs/ | No licence stated; copyright of the publisher; cited only | verify.md, severity.md |
+| INCOSE-GTWR | Summary Sheet for the Guide to Writing Requirements, version 4, INCOSE-TP-2010-006-04 (2023; the guide itself was not read) | INCOSE Requirements Working Group | https://www.incose.org/docs/default-source/working-groups/requirements-wg/guidetowritingrequirements/incose_rwg_gtwr_v4_summary_sheet.pdf | © 2023 INCOSE. Use with attribution and this notice allowed | packs/incose.md, packs/iso29148.md |
 | INTEL-LATCH | Quartus Prime Standard Edition User Guide: Avoid Unintentional Latch Generation | Intel | https://www.intel.com/content/www/us/en/docs/programmable/683323/18-1/avoid-unintentional-latch-generation.html | All rights reserved; cited only | packs/vhdl.md |
 | INTEL-SYNC | Quartus Prime Standard Edition User Guide: Following Synchronous FPGA Design Practices | Intel | https://www.intel.com/content/www/us/en/docs/programmable/683323/18-1/following-synchronous-fpga-design-practices.html | All rights reserved; cited only | packs/vhdl.md |
+| ISO-29148 | ISO/IEC/IEEE 29148:2018, Requirements engineering (free sample: table of contents and definitions; clause 5 was not read) | ISO, IEC, IEEE | https://cdn.standards.iteh.ai/samples/72089/62bb2ea1ef8b4f33a80d984f826267c1/ISO-IEC-IEEE-29148-2018.pdf | All rights reserved; cited only | packs/iso29148.md |
 | KICAD-PCB | KiCad 7.0: PCB Editor (first part read) | KiCad | https://docs.kicad.org/7.0/en/pcbnew/pcbnew.html | GPL-3.0 or later, or CC BY 3.0 or later | packs/kicad.md |
 | KICAD-SCH | KiCad 6.0: Schematic Editor (first part read); attributes of symbols from the manual of 9.0 | KiCad | https://docs.kicad.org/6.0/en/eeschema/eeschema.html and https://docs.kicad.org/9.0/en/eeschema/eeschema.pdf | GPL-3.0 or later, or CC BY 3.0 or later | packs/kicad.md |
 | LINUX-CAN | SocketCAN | Linux kernel documentation | https://raw.githubusercontent.com/torvalds/linux/master/Documentation/networking/can.rst | GPL-2.0 (project licence, file not opened) | packs/automotive.md |
@@ -108,7 +112,10 @@ All sources that only `packs` uses were opened on 2026-12-30.
 | PY-TASK | Python documentation: Coroutines and tasks | Python Software Foundation | https://raw.githubusercontent.com/python/cpython/main/Doc/library/asyncio-task.rst | PSF License 2.0 | search.md |
 | PY-TIME | Python documentation: time | Python Software Foundation | https://raw.githubusercontent.com/python/cpython/main/Doc/library/time.rst | PSF License 2.0 | search.md |
 | REACT-EFFECT | Synchronizing with Effects | React | https://raw.githubusercontent.com/reactjs/react.dev/main/src/content/learn/synchronizing-with-effects.md | CC BY 4.0 | search.md |
+| REQ-LLM | Leveraging LLMs for the Quality Assurance of Software Requirements (2024; names the characteristics of ISO 29148) | arXiv 2408.10886 | https://arxiv.org/pdf/2408.10886 | No licence checked; cited only | packs/iso29148.md |
+| REQ-SMELLS | Rapid quality assurance with Requirements Smells (2016; derived from the language criteria of ISO 29148) | arXiv 1611.08847 | https://arxiv.org/pdf/1611.08847 | No licence checked; cited only | requirements.md, packs/sophist.md, packs/iso29148.md |
 | ROVO | RovoDev Code Reviewer: A Large-Scale Online Evaluation of LLM-based Code Review Automation at Atlassian (2026) | arXiv 2601.01129 | https://arxiv.org/html/2601.01129v2 | CC BY-NC-ND 4.0; cited only | verify.md |
+| RUPP-TEMPLATE | Formulierungsregel: template for requirements after Rupp | LMU Munich, course material of 2009 | https://www.pst.ifi.lmu.de/Lehre/fruhere-semester/sose-2009/seprakt/Formulierungsregel_DE_Rupp_Schablone.pdf | No licence stated; cited only | packs/sophist.md |
 | RUST-CAST | The Rust Reference: Operator expressions | Rust Project | https://raw.githubusercontent.com/rust-lang/reference/master/src/expressions/operator-expr.md | MIT or Apache-2.0 (licence file not opened) | search.md |
 | RUST-PANIC | The Rust Programming Language: To panic! or Not to panic! | Rust Project | https://raw.githubusercontent.com/rust-lang/book/main/src/ch09-03-to-panic-or-not-to-panic.md | MIT or Apache-2.0 | search.md |
 | RUST-UNSAFE | The Rustonomicon: Working with Unsafe | Rust Project | https://raw.githubusercontent.com/rust-lang/nomicon/master/src/working-with-unsafe.md | MIT or Apache-2.0 (licence file not opened) | search.md |
@@ -117,6 +124,7 @@ All sources that only `packs` uses were opened on 2026-12-30.
 | SCORECARD | Scorecard: Check Documentation | OpenSSF | https://raw.githubusercontent.com/ossf/scorecard/main/docs/checks.md | Apache-2.0 | search.md |
 | SEMGREP-FP | Reduce false positives | Semgrep | https://docs.semgrep.dev/kb/semgrep-code/reduce-false-positives | No licence checked; cited only | verify.md |
 | SEMVER | Semantic Versioning 2.0.0 | semver.org | https://raw.githubusercontent.com/semver/semver/master/semver.md | CC BY 3.0 | search.md |
+| SOPHIST-RULES | Das SOPHIST-REgelwerk (study of 2008 about the set of rules; the books of SOPHIST were not read) | GRIN / Diplomarbeiten24 | https://www.diplomarbeiten24.de/document/159805 | No licence stated; cited only | packs/sophist.md |
 | SRE-CASCADE | Site Reliability Engineering: Addressing Cascading Failures | Google / O'Reilly | https://sre.google/sre-book/addressing-cascading-failures/ | CC BY-NC-ND 4.0; cited only | search.md |
 | SWE-SA | Software Engineering at Google, chapter 20: Static Analysis | Google / O'Reilly | https://abseil.io/resources/swe-book/html/ch20.html | CC BY-NC-ND 4.0; cited only | verify.md, severity.md |
 | TOKIO-SELECT | tokio::select! documentation | Tokio project | https://raw.githubusercontent.com/tokio-rs/tokio/master/tokio/src/macros/select.rs | MIT | search.md |
@@ -179,4 +187,4 @@ All sources that only `packs` uses were opened on 2026-12-30.
 | CWE-1088 | CWE-1088: Synchronous Access of Remote Resource without Timeout | MITRE | https://cwe.mitre.org/data/definitions/1088.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-1188 | CWE-1188: Initialization of a Resource with an Insecure Default | MITRE | https://cwe.mitre.org/data/definitions/1188.html | CWE Terms of Use (free use, keep notice) | search.md |
 | CWE-1333 | CWE-1333: Inefficient Regular Expression Complexity | MITRE | https://cwe.mitre.org/data/definitions/1333.html | CWE Terms of Use (free use, keep notice) | search.md |
-| OWN | Engineering judgement of this project, no external source | this project | - | Licence of this project | search.md, sequence.md, verify.md, severity.md, clean-code.md, packs/kicad.md, packs/vhdl.md, packs/embedded.md, packs/freertos.md, packs/arduino.md, packs/automotive.md |
+| OWN | Engineering judgement of this project, no external source | this project | - | Licence of this project | search.md, sequence.md, verify.md, severity.md, clean-code.md, packs/kicad.md, packs/vhdl.md, packs/embedded.md, packs/freertos.md, packs/arduino.md, packs/automotive.md, requirements.md, packs/ears.md, packs/incose.md, packs/iso29148.md |

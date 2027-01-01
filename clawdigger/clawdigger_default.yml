@@ -37,6 +37,7 @@ ignore:
   - "**/*.map"
 
 # Additional rules. Possible: kicad, vhdl, embedded, freertos, arduino, automotive
+# For written requirements: ears, sophist, incose, iso29148
 rules: []
 
 # Whose automatic reviews use the Batch API, at half the price but hours later.

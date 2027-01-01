@@ -61,7 +61,8 @@ The consumption on the web page, with sample data:
   follows failures, unknown values and effects on other places, the third looks
   for clean code only.
 - **Additional rules for special fields:** KiCad, VHDL, embedded systems, FreeRTOS,
-  Arduino and automotive. They are switched off until a
+  Arduino and automotive, and for written requirements EARS, SOPHIST, INCOSE and
+  ISO/IEC/IEEE 29148. They are switched off until a
   [setting](docs/installation.md#additional-rules-for-hardware-embedded-systems-and-vehicles) names them.
 - **Requirements in StrictDoc:** a fixed check, without the model, finds
   duplicate UIDs, missing parents, circles and requirements that no code names

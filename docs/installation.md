@@ -107,7 +107,8 @@ effort: medium
 requirements:
   need_parent: [SYS-*]      # StrictDoc: requirements with these UIDs need a parent
 batch: [outside]            # whose automatic reviews use the Batch API
-rules: []                   # additional rules: kicad, vhdl, embedded, freertos, arduino, automotive
+rules: []                   # additional rules: kicad, vhdl, embedded, freertos, arduino, automotive,
+                            # ears, sophist, incose, iso29148
 after_push: true            # review the new part after every push
 approve:
   enabled: true             # default: false, see "Approve pull requests"
@@ -693,6 +694,32 @@ expensive, `kicad` and `vhdl` only if the pull request changes such files.
   packages that it does not know.
 - **Automotive:** the rules are no proof of conformity with ISO 26262, MISRA or a UN
   regulation.
+
+### Additional rules for written requirements
+
+Four more names of `rules` check how requirements are written. Each has its own switch, and all
+are switched off by default. To switch one off again, delete its name from the list:
+
+```yaml
+rules: [ears, incose]
+```
+
+| Name | Rules for |
+| --- | --- |
+| `ears` | sentence patterns with While, When, Where, If/then, and missing requirements for unwanted cases |
+| `sophist` | what gets lost in language: hidden actors and processes, generalisations, open conditions; sentence template |
+| `incose` | characteristics and rules of the INCOSE Guide to Writing Requirements, version 4, with their numbers |
+| `iso29148` | qualities of a requirement and of a set, wording, attributes and traces by ISO/IEC/IEEE 29148:2018 |
+
+- They read requirements in every language, in StrictDoc, ReqIF, Doorstop, Sphinx-Needs, Markdown,
+  reStructuredText, AsciiDoc, LaTeX, text and YAML files. Other changes do not become more expensive.
+- Only requirements that the pull request adds or rewrites count. The template, obligation words
+  and glossary of the project win over the sets.
+- A weak wording has the severity low and does not block. Two readings that lead to noticeably
+  different behaviour, contradictions and requirements that nobody can verify are medium.
+- The sets overlap. One or two are enough for most projects, and each one costs a little more.
+- The rules are a selection in our own words. They are no proof of conformity with the standard or
+  the guide.
 
 ### Requirements in StrictDoc
 

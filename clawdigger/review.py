@@ -20,7 +20,13 @@ from typing import Any
 
 from clawdigger import analysers, kicad, requirements, usages
 from clawdigger.provider import Provider, ProviderError, Tool, Usage
-from clawdigger.settings import PACKS, PRINCIPLES, ReviewSettings, principle
+from clawdigger.settings import (
+    FOR_REQUIREMENTS,
+    PACKS,
+    PRINCIPLES,
+    ReviewSettings,
+    principle,
+)
 from clawdigger.snapshot import Snapshot, split_lines
 from clawdigger.texts import Texts
 from clawdigger.vulnerabilities import TEXTS, Vulnerabilities
@@ -263,11 +269,12 @@ def clean_code_rules(principles: tuple[str, ...]) -> str:
 def packs(settings: ReviewSettings, snapshot: Snapshot) -> list[str]:
     """The additional rules that are switched on and fit a changed file.
 
-    @relation(REV-060, scope=function)
+    @relation(REV-060, REV-107, scope=function)
     """
     endings = {PurePosixPath(path).suffix.lower() for path in snapshot.touched_files}
     chosen = [name for name, only in PACKS.items() if name in settings.rules and (not only or endings & set(only))]
-    return [_PACKS, *(rules(f"packs/{name}.md") for name in chosen)] if chosen else []
+    shared = [rules("requirements.md")] if set(chosen) & set(FOR_REQUIREMENTS) else []
+    return [_PACKS, *shared, *(rules(f"packs/{name}.md") for name in chosen)] if chosen else []
 
 
 def readable(snapshot: Snapshot, settings: ReviewSettings) -> kicad.Change:

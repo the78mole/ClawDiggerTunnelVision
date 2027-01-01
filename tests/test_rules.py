@@ -3,10 +3,11 @@
 import re
 from pathlib import Path
 
-from clawdigger.settings import PACKS
+from clawdigger.settings import FOR_REQUIREMENTS, PACKS
 
 RULES = Path(__file__).resolve().parent.parent / "clawdigger" / "rules"
-FILES = ["search.md", "sequence.md", "verify.md", "severity.md", "clean-code.md", *(f"packs/{name}.md" for name in PACKS)]
+FILES = ["search.md", "sequence.md", "verify.md", "severity.md", "clean-code.md", "requirements.md",
+         *(f"packs/{name}.md" for name in PACKS)]
 KEY = re.compile(r"\[([A-Z][A-Z0-9-]*)\](?!\()")
 RULE = re.compile(r"^- \*\*([A-Z]+(?:-[A-Z]+)?-\d\d)\b.*$", re.MULTILINE)
 
@@ -30,6 +31,7 @@ def test_ids_are_unique() -> None:
 def test_every_pack_has_a_file_and_the_other_way_round() -> None:
     """@relation(REV-060, scope=function)"""
     assert {path.stem for path in (RULES / "packs").iterdir()} == set(PACKS)
+    assert set(FOR_REQUIREMENTS) < set(PACKS)
 
 
 def test_every_rule_names_a_source() -> None:

@@ -193,6 +193,26 @@ def test_additional_rules_have_to_be_switched_on(repo: Path) -> None:  # noqa: F
     assert "VHDL-01" not in text and "EMB-03" in text
 
 
+def test_every_set_for_requirements_has_its_own_switch(repo: Path) -> None:  # noqa: F811
+    """@relation(REV-107, scope=function)"""
+    first = {"ears": "EARS-01", "sophist": "SOPH-01", "incose": "INC-01", "iso29148": "ISOR-01"}
+
+    def prompt(name: str, *chosen: str) -> str:
+        provider = FakeProvider(*[{"findings": []}] * 3)
+        settings = for_repository(installation(SMALL), f"rules: [{', '.join(chosen)}]\n")
+        review(change(repo, {name: f"{name} {chosen}\n"}), provider, settings=settings)
+        return provider.prompts[0][0]
+
+    for name in first:
+        text = prompt("a.sdoc", name)
+        assert [other for other, rule in first.items() if f"**{rule}" in text] == [name]
+        assert text.count("**REQ-01**") == 1
+    text = prompt("a.md", *first)
+    assert all(f"**{rule}" in text for rule in first.values())
+    assert text.count("**REQ-01**") == 1  # shared, so only once
+    assert "**REQ-01**" not in prompt("a.md") + prompt("a.md", "embedded") + prompt("a.c", *first)
+
+
 def test_ignored_files_are_left_out_of_the_change(repo: Path) -> None:  # noqa: F811
     """@relation(REV-030, scope=function)"""
     full = change(repo, {"b.py": "a = 1\n", "sub/uv.lock": "x\n", "docs/a/b.md": "x\n", "[d]/c.md": "x\n"})
