@@ -22,11 +22,13 @@ from functools import cached_property
 from pathlib import PurePosixPath
 
 from clawdigger.analysers import MAX_FILE
+from clawdigger.settings import StatusNames
 from clawdigger.snapshot import Snapshot, split_lines
 from clawdigger.texts import Texts
 
 MAX_DOCUMENTS = 1000
 MAX_SHOWN = 30  # changed requirements with their tree
+MAX_OPEN = 100  # requirements that are not finished and that no changed code names
 MAX_PLACES = 8
 MAX_DEPTH = 6
 
@@ -46,6 +48,7 @@ TEXTS = {
     "without-parent": "{0} has no parent, although requirements of this level need one.",
     "lost-parent": "{0} has no parent any more. Before the change it was {1}.",
     "without-code": "No code names {0} any more. Before the change it was {1}.",
+    "unapproved": "{0} still has the status {1}, so nobody has approved it yet, but this change already has code for it.",
     "unknown-requirement": "The code names the requirement {0}, which does not exist.",
 }
 #: What looks like a real UID and not like an example in a comment or a test.
@@ -71,6 +74,7 @@ class Node:
     uid: str = ""
     mid: str = ""
     title: str = ""
+    status: str = ""
     last_line: int = 0
     relations: list[Relation] = field(default_factory=list)
 
@@ -165,6 +169,8 @@ def _set(node: Node, name: str, value: str) -> None:
         node.mid = value
     elif name == "TITLE":
         node.title = value
+    elif name == "STATUS":
+        node.status = value
 
 
 def _add_item(node: Node, name: str, value: str, line: int) -> None:
@@ -309,6 +315,19 @@ class Tree:
         return found
 
     @cached_property
+    def _named(self) -> dict[int, list[Marker]]:
+        found: dict[int, list[Marker]] = {}
+        for marker in self.markers:
+            for uid in marker.uids:
+                if node := self.find(marker.path, uid):
+                    found.setdefault(id(node), []).append(marker)
+        return found
+
+    def named_by(self, node: Node) -> list[Marker]:
+        """The places in the code of the same project that name a requirement."""
+        return self._named.get(id(node), [])
+
+    @cached_property
     def elsewhere(self) -> set[str]:
         """UIDs in files that are not read here, such as Markdown, comments or excluded documents."""
         return {uid for _path, _line, text in self._snapshot.word("UID") for uid in _GIVEN.findall(text[:2000])}
@@ -406,25 +425,51 @@ def _without_code(after: Tree, before: Tree) -> Iterable[Problem]:
                           (node.uid, before.places[node.uid][0]))
 
 
+def _earlier(node: Node, before: Tree) -> Node | None:
+    """The same requirement before the change, also if it has a new UID since then."""
+    return (before.find(node.path, node.mid) if node.mid else None) or before.find(node.path, node.uid)
+
+
+def _unapproved(after: Tree, before: Tree, changed: dict[str, set[int]], names: StatusNames) -> Iterable[Problem]:
+    """Requirements without an approval that have code since this change.
+
+    @relation(REV-133, scope=function)
+    """
+    for node in after.requirements:
+        markers = after.named_by(node) if names.stage(node.status) == "proposed" else []
+        if not markers:
+            continue
+        old = _earlier(node, before)
+        if old and names.stage(old.status) == "proposed" and before.named_by(old):
+            continue
+        marker = next((marker for marker in markers if marker.line in changed.get(marker.path, ())), markers[0])
+        yield Problem(("unapproved", node.uid), marker.path, marker.line, (node.uid, node.status))
+
+
 @dataclass
 class Result:
     problems: list[Problem] = field(default_factory=list)
     tree: list[str] = field(default_factory=list)
+    status: list[str] = field(default_factory=list)  # requirements whose status the change could affect
 
 
-def check(snapshot: Snapshot, patterns: tuple[str, ...] | None = None) -> Result:
-    """Compares the requirements before and after the change."""
+def check(snapshot: Snapshot, patterns: tuple[str, ...] | None = None, names: StatusNames | None = None) -> Result:
+    """Compares the requirements before and after the change. With ``names``, also their status."""
     documents = [path for path in snapshot.touched_files if path.endswith(".sdoc")]
     if not any(path.endswith(".sdoc") for path in [*documents, *snapshot.tree]):
         return Result()
     projects = Projects(snapshot)
     after = Tree(snapshot, projects)
     linked = _linked(snapshot, after)
-    if not documents and not linked and not any("@relation" in line for line in snapshot.removed_lines):
+    if not names and not documents and not linked and not any("@relation" in line for line in snapshot.removed_lines):
         return Result()
     before = Tree(Snapshot(snapshot.repo, snapshot.base, snapshot.base), projects)
-    return Result([*_new(after, before, snapshot.changed_lines), *_without_parent(after, before, patterns),
-                   *_without_code(after, before)], _show(snapshot, after, before, linked))
+    problems = [*_new(after, before, snapshot.changed_lines), *_without_parent(after, before, patterns),
+                *_without_code(after, before)]
+    if names:
+        problems += _unapproved(after, before, snapshot.changed_lines, names)
+    return Result(problems, _show(snapshot, after, before, linked),
+                  _status(snapshot, after, before, linked, names) if names else [])
 
 
 def _linked(snapshot: Snapshot, after: Tree) -> list[str]:
@@ -442,10 +487,45 @@ def _linked(snapshot: Snapshot, after: Tree) -> list[str]:
     return list(found)
 
 
+def _changed(snapshot: Snapshot, after: Tree) -> list[Node]:
+    return [node for node in after.requirements
+            if any(node.line <= number <= node.last_line for number in snapshot.changed_lines.get(node.path, ()))]
+
+
+def _status(snapshot: Snapshot, after: Tree, before: Tree, linked: list[str], names: StatusNames) -> list[str]:
+    """The status of every requirement that the change touches, and the open ones that it could implement.
+
+    @relation(REV-133, scope=function)
+    """
+    by_uid = {uid: node for (_project, uid), node in after.nodes.items()}
+    touched = {node.uid: node for node in [*_changed(snapshot, after), *(by_uid[uid] for uid in linked if uid in by_uid)]}
+    waiting = [node for node in after.requirements
+               if node.uid not in touched and names.stage(node.status) in ("proposed", "agreed")]
+    lines = []
+    for node in list(touched.values())[:MAX_SHOWN]:
+        old = _earlier(node, before)
+        was = f" (before the change: {_shown(old)})" if old and old.status != node.status else ""
+        places = [f"{marker.path}:{marker.line}" for marker in after.named_by(node)]
+        more = f" and {len(places) - MAX_PLACES} more" if len(places) > MAX_PLACES else ""
+        lines.append(f"{node.label} ({node.place}): {_shown(node)}{was}, "
+                     f"code: {', '.join(places[:MAX_PLACES]) or 'none'}{more}")
+    if len(touched) > MAX_SHOWN:
+        lines.append(f"{len(touched) - MAX_SHOWN} more requirements that the change touches")
+    if waiting:
+        lines.append("Not finished yet, and not named by the changed code:")
+        lines += [f"{node.label} ({node.place}): {_shown(node)}" for node in waiting[:MAX_OPEN]]
+    if len(waiting) > MAX_OPEN:
+        lines.append(f"{len(waiting) - MAX_OPEN} more")
+    return [*names.lines(), *lines] if lines else []
+
+
+def _shown(node: Node) -> str:
+    return node.status[:40].replace("`", "'") or "no status"
+
+
 def _show(snapshot: Snapshot, after: Tree, before: Tree, linked: list[str]) -> list[str]:
     """The tree around every requirement that the change touches."""
-    changed = [node for node in after.requirements
-               if any(node.line <= number <= node.last_line for number in snapshot.changed_lines.get(node.path, ()))]
+    changed = _changed(snapshot, after)
     lines: list[str] = []
     for node in changed[:MAX_SHOWN]:
         state = "changed" if before.find(node.path, node.uid) else "new"
