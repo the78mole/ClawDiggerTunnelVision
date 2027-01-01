@@ -165,6 +165,7 @@ def _files(found: FastAPI) -> None:
 
     add("web.css", "text/css", {})
     add("web.js", "text/javascript", {})
+    add("copy.js", "text/javascript", {})
     add("logo.png", "image/png", {"Cache-Control": "max-age=86400"})
 
 
@@ -371,11 +372,11 @@ class _Inside:
         wish, days = _wish(fields, self._repositories.active()), fields.get("days", [""])[0]
         if wish is None or not re.fullmatch(r"[0-9]{1,3}", days) or not 1 <= int(days) <= MAX_DAYS:
             return self._show(request, lambda page: page.tokens(error=True), HTTPStatus.BAD_REQUEST)
-        now, secret = self._clock(), ""
+        now, token, secret = self._clock(), None, ""
         with _Saving("access tokens") as saving:
             token, secret = self._tokens.create(wish.name, wish.rights, creator, now, now + int(days) * 24 * 3600)
             log.info("access token %s (%s) created by %s", token.id, token.name, in_one_line(creator.name))
-        return saving.failure or self._show(request, lambda page: page.created_token(secret))
+        return saving.failure or self._show(request, lambda page: page.created_token(token, secret))
 
     def change_token(self, request: Request, token: str, body: Body) -> Response:
         creator, fields = self._creator(request), _fields(body)

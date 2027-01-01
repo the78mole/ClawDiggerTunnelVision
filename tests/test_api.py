@@ -419,6 +419,7 @@ GOOD = {"action": "create", "budget": "0", "name": "x", "days": "1", "all": "on"
 
 
 def test_create_change_and_revoke_on_the_web_page(place: Place, browser: Browser, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-098, REV-101, scope=function)"""
     caplog.set_level("INFO")
     assert browser.ask("POST", "/tokens", **GOOD)[0] == 303  # to the sign-in
     assert place.tokens.of(MOLE) == []
@@ -427,7 +428,10 @@ def test_create_change_and_revoke_on_the_web_page(place: Place, browser: Browser
     status, page = browser.ask("POST", "/tokens", action="create", name="<b>", days=30, repository="a/b", security="on",
                                api="read", mcp="none", budget="0")
     assert status == 200
-    assert "<script" not in page  # it would fetch the page again, and the token would vanish
+    # web.js would fetch the page again, and the token would vanish.
+    assert re.findall(r"<script[^>]*>", page) == ['<script src="/copy.js" defer>']
+    assert '<h2>&lt;b&gt;</h2>' in page and re.search(r'<button type="button" class="copy"[^>]* hidden>Copy</button>', page)
+    assert "clipboard" in browser.ask("GET", "/copy.js")[1]
     match = re.search(r"clawdigger_[0-9a-f]{16}_[\w-]{43}", page)
     assert match
     with place.client(match[0]) as client:

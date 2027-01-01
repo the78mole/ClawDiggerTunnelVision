@@ -4,7 +4,7 @@ The web page runs in a process of its own that has no keys and no write access t
 database, only the secret with which people sign in through GitHub. It can only
 activate or pause a repository, order a review of all of it and start a waiting review,
 which the service then carries out, and create access tokens for the API. Titles and findings contain text of strangers, so
-everything goes through ``_e`` and the page allows no scripts but the file web.js.
+everything goes through ``_e`` and the page allows no scripts but the files web.js and copy.js.
 
 @relation(REV-040, REV-048, REV-049, REV-050, REV-052, REV-057, REV-059, REV-072, REV-074, REV-085, REV-086, REV-087, REV-091, REV-092, REV-093, REV-095, REV-098, PROP-014, PROP-017, scope=file)
 """
@@ -217,6 +217,7 @@ _GERMAN = {
     "repository.":
         "Gib einen Namen, eine Zahl von Tagen bis {}, Zugriff auf die API oder den MCP-Server, ein Budget bis {} Dollar und "
         "mindestens ein Repository an.",
+    "Copy": "Kopieren", "Copied": "Kopiert", "Please copy it by hand": "Bitte von Hand kopieren",
     "Copy the token now. Nobody can see it again later.": "Kopiere das Token jetzt. Später kann es niemand mehr sehen.",
     "Version {}": "Version {}", "up to date": "aktuell", "Update to {} available": "Update auf {} verfügbar",
     "The web page does not answer at the moment. What you see may be out of date.":
@@ -908,12 +909,24 @@ class Page(Frame):
                 f'{box("security", "on", self._t("May also read confidential findings"), rights.security)}'
                 f'<p class="quiet">{secret}</p>{self._button(action, label)}</form>')
 
-    def created_token(self, secret: str) -> str:
-        """The only page that ever shows the token. It does not update itself, because the token would vanish then."""
+    def created_token(self, token: Token, secret: str) -> str:
+        """The only page that ever shows the token. It does not update itself, because the token would vanish then.
+
+        @relation(REV-101, scope=function)
+        """
         title = self._t("New access token")
-        return self.html(title, f'<h1>{title}</h1><p><strong>{self._t("Copy the token now. Nobody can see it again later.")}'
-                                f'</strong></p><p class="secret"><code>{_e(secret)}</code></p>'
-                                f'<p><a href="{TOKENS}">{self._t("Back to the access tokens")}</a></p>', tab=TOKENS, live=False)
+        rights = token.rights
+        facts = "".join(f"<dt>{self._t(name)}</dt><dd>{value}</dd>" for name, value in (
+            ("API", self._t(_LEVELS[rights.api])), ("MCP server", self._t(_LEVELS[rights.mcp])),
+            ("Budget", self._budget(token)), ("Ends", self._time(token.until))))
+        return self.html(title, (
+            f'<h1>{title}</h1><section class="card new-token"><h2>{_e(token.name)}</h2>'
+            f'<p id="once">{self._t("Copy the token now. Nobody can see it again later.")}</p>'
+            f'<div class="copying"><code class="secret" aria-describedby="once">{_e(secret)}</code>'
+            f'<button type="button" class="copy" aria-live="polite" data-done="✓ {self._t("Copied")}" '
+            f'data-failed="{self._t("Please copy it by hand")}" hidden>{self._t("Copy")}</button></div>'
+            f'<dl>{facts}</dl></section><p><a class="button" href="{TOKENS}">{self._t("Back to the access tokens")}</a></p>'
+            '<script src="/copy.js" defer></script>'), tab=TOKENS, live=False)
 
     # Consumption ---------------------------------------------------------
 

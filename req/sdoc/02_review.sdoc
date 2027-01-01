@@ -1779,6 +1779,29 @@ RELATIONS:
   VALUE: REV-098
 
 [REQUIREMENT]
+MID: 68701592bb704fb297b7d8f2df9c70e7
+UID: REV-101
+STATUS: Verified
+STAGE: Base
+TITLE: Copy a new access token
+STATEMENT: >>>
+The page that shows a new access token must show it in a panel, and have a button that copies it.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Neues Token kopieren
+
+Aussage: Die Seite, die ein neues Token zeigt, muss es in einem Panel hervorheben und einen Knopf haben, der das Token kopiert.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-098
+
+[REQUIREMENT]
 MID: 0644398cdf7440a1ad71c34dae9ab2c4
 UID: REV-072
 STATUS: Verified
