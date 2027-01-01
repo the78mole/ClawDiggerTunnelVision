@@ -495,7 +495,7 @@ def review(
     lost = openssf.worsened(snapshot) if "openssf" in settings.rules and not snapshot.is_whole else []
     _add(_openssf_facts(lost, texts), [finding for finding in known if finding.analyser == openssf.NAME], result,
          "findings about the criteria of the OpenSSF")
-    _add(facts, [finding for finding in known if finding.analyser != openssf.NAME], result, "errors in the requirements")
+    _add_requirements(facts, [finding for finding in known if finding.analyser != openssf.NAME], result)
     _sort(result)
     result.cost = result.usage.cost(provider.model)
     return result
@@ -537,7 +537,7 @@ def add_facts(snapshot: Snapshot, settings: ReviewSettings, texts: Texts, result
     if vulnerabilities:
         _add_vulnerabilities(snapshot, vulnerabilities, texts, result)
     facts = _facts(_requirements(snapshot, settings).problems, settings, texts)
-    _add(facts, [], result, "errors in the requirements")
+    _add_requirements(facts, [], result)
     if "openssf" in settings.rules:
         result.criteria = openssf.criteria(snapshot)
     _sort(result)
@@ -552,8 +552,16 @@ def _add(facts: list[Finding], earlier: list[Finding], result: Review, what: str
     return len(fresh[room:])
 
 
+def _add_requirements(facts: list[Finding], earlier: list[Finding], result: Review) -> None:
+    """Scopes have a limit of their own, so that they never take the place of an error that blocks."""
+    for of_scopes, what in ((False, "errors in the requirements"), (True, "scopes of markers")):
+        _add(*([finding for finding in findings if finding.rule.startswith("scope-") == of_scopes] for findings in (facts, earlier)),
+             result, what)
+
+
 def _requirements(snapshot: Snapshot, settings: ReviewSettings) -> requirements.Result:
-    result = requirements.check(snapshot, settings.need_parent, settings.status_names if settings.check_status else None)
+    result = requirements.check(snapshot, settings.need_parent, settings.status_names if settings.check_status else None,
+                                settings.check_scope)
     if settings.check_scope and result.trees:
         problems, result.scopes = scopes.check(snapshot, *result.trees, settings.scope_limits)
         result.problems += problems

@@ -15,7 +15,7 @@ from __future__ import annotations
 import ast
 import re
 import warnings
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cached_property
 
@@ -23,6 +23,9 @@ from clawdigger.requirements import MAX_SHOWN, Marker, Node, Problem, Tree
 from clawdigger.settings import ScopeLimits
 from clawdigger.snapshot import Snapshot
 
+#: The syntax tree takes up to 800 times the size of the file.
+MAX_MEASURED = 400_000
+_MEASURED = (".py", ".pyi")
 _TEST = re.compile(r"(?:^|/)(?:tests?|testing|__tests__|spec)/|(?:^|/)test_[^/]*$|(?:_test|\.test|\.spec|Tests?)\.\w+$")
 
 
@@ -63,7 +66,7 @@ class _Place:
 
 
 def measure(path: str, data: bytes) -> _Code:
-    if not path.endswith((".py", ".pyi")):
+    if not path.endswith(_MEASURED) or len(data) > MAX_MEASURED:
         return _Code()
     try:
         with warnings.catch_warnings():  # about the code of others, which does not belong into the log
@@ -99,11 +102,15 @@ def places(markers: Iterable[Marker]) -> list[_Place]:
     return found
 
 
+#: The requirements that a problem is about.
+_Found = tuple[tuple[str, ...], Problem]
+
+
 class _State:
     """The markers of one commit."""
 
-    def __init__(self, tree: Tree, read: Callable[[list[str]], dict[str, bytes]], limits: ScopeLimits) -> None:
-        self.tree, self._read, self._limits = tree, read, limits
+    def __init__(self, tree: Tree, limits: ScopeLimits) -> None:
+        self.tree, self._limits = tree, limits
 
     @cached_property
     def places(self) -> dict[str, list[_Place]]:
@@ -113,7 +120,14 @@ class _State:
         return {path: places(markers) for path, markers in by_file.items()}
 
     def code(self, paths: Iterable[str]) -> dict[str, _Code]:
-        return {path: measure(path, data) for path, data in self._read([path for path in paths if path in self.places]).items()}
+        wanted = [path for path in paths if path in self.places and path.endswith(_MEASURED)]
+        return {path: measure(path, data) for path, data in self.tree.contents(wanted, MAX_MEASURED).items()}
+
+    def uid_of(self, path: str, uid: str, other: _State) -> str:
+        """The UID that a requirement of the state ``other`` has in this one."""
+        node = other.tree.find(path, uid)
+        same = self.tree.same(node, other.tree) if node else None
+        return same.uid if same else uid
 
     def whole_file(self, path: str) -> list[str]:
         """The UIDs that a file names for all of its code."""
@@ -124,7 +138,25 @@ class _State:
         """The places that fulfil a requirement, without the tests."""
         return [marker for marker in self.tree.named_by(node) if marker.scope != "range_end" and not _TEST.search(marker.path)]
 
-    def small(self, path: str, code: _Code) -> Iterable[tuple[Marker, Problem]]:
+    def crowded(self, path: str, code: _Code, changed: Iterable[int] = ()) -> Iterable[_Found]:
+        """Functions, classes and blocks that name too many requirements, also if several markers share them."""
+        groups: list[tuple[_Unit | None, list[Marker]]] = []
+        for marker in (place.marker for place in self.places.get(path, ()) if not place.marker.whole_file):
+            unit = code.around(marker.line, marker.scope == "class") if marker.scope in ("function", "class") else None
+            last_unit, last = groups[-1] if groups else (None, [])
+            # Where nothing is measured, and above a function, markers in lines next to each other belong together.
+            if last and last[-1].scope == marker.scope in ("function", "class") and unit == last_unit and (
+                    unit or marker.line - last[-1].line <= 1):
+                last.append(marker)
+            else:
+                groups.append((unit, [marker]))
+        for _, markers in groups:
+            uids = tuple(dict.fromkeys(uid for marker in markers for uid in marker.uids))
+            if len(uids) > self._limits.max_uids:
+                line = next((marker.line for marker in markers if marker.line in changed), markers[0].line)
+                yield uids, Problem(("scope-many", *uids), path, line, (str(len(uids)), str(self._limits.max_uids)))
+
+    def small(self, path: str, code: _Code) -> Iterable[_Found]:
         """Blocks and lines in a function for which another scope says more."""
         for place in self.places.get(path, ()):
             marker = place.marker
@@ -140,51 +172,48 @@ class _State:
                 rule, values = "scope-small-block", (uids, unit.name, str(place.lines), str(self._limits.min_block))
             else:
                 continue
-            yield marker, Problem((rule, unit.name, *marker.uids), path, marker.line, values)
+            yield marker.uids, Problem((rule, unit.name, *marker.uids), path, marker.line, values)
 
 
 def check(snapshot: Snapshot, after: Tree, before: Tree, limits: ScopeLimits) -> tuple[list[Problem], list[str]]:
     """What the change makes worse, and the scopes that it sets, with numbers for the model."""
-    new, old = _State(after, snapshot.contents, limits), _State(before, _reader(snapshot), limits)
-    paths = [path for path in snapshot.changed_lines if path in new.places]
+    new, old = _State(after, limits), _State(before, limits)
+    changed = snapshot.changed_lines
+    paths = [path for path in changed if path in new.places]
     names = {path: snapshot.renamed_files.get(path, path) for path in paths} if not snapshot.is_whole else {}
-    code = new.code(paths)
-    problems = [*_many(new, old, paths, names, limits), *_small(new, old, code, names),
-                *_scattered(new, old, snapshot.changed_lines, limits)]
-    # The others say nothing about how much code the marker covers.
-    reported = {(problem.path, problem.line) for problem in problems if problem.rule not in ("scope-many", "scope-places")}
-    lines = [f"{line}{' [reported by the fixed check]' if (place.marker.path, place.marker.line) in reported else ''}"
-             for path in paths for place in new.places[path] if place.marker.line in snapshot.changed_lines[path]
-             if (line := _described(place, code.get(path, _Code()), limits))]
-    more = [f"{len(lines) - MAX_SHOWN} more"] if len(lines) > MAX_SHOWN else []
-    return problems, [*_limits(limits), *lines[:MAX_SHOWN], *more] if lines else []
-
-
-def _reader(snapshot: Snapshot) -> Callable[[list[str]], dict[str, bytes]]:
-    return Snapshot(snapshot.repo, snapshot.base, snapshot.base).contents
-
-
-def _many(new: _State, old: _State, paths: list[str], names: dict[str, str], limits: ScopeLimits) -> Iterable[Problem]:
-    """Files and functions that name too many requirements, and more than before."""
+    code, earlier = new.code(paths), old.code(names.values())
+    problems = []
     for path in paths:
-        was = names.get(path, path)
+        was, lines = names.get(path, path), changed[path]
+        now, then = code.get(path, _Code()), earlier.get(was, _Code())
         uids = new.whole_file(path)
         if len(uids) > max(limits.max_uids, len(old.whole_file(was))):
             line = next(place.marker.line for place in new.places[path] if place.marker.whole_file)
-            yield Problem(("scope-file",), path, line, (str(len(uids)), str(limits.max_uids)))
-        known = [set(place.marker.uids) for place in old.places.get(was, ()) if not place.marker.whole_file]
-        for marker in (place.marker for place in new.places[path]):
-            if not marker.whole_file and len(set(marker.uids)) > limits.max_uids and not any(
-                    set(marker.uids) <= uids for uids in known):
-                yield Problem(("scope-many", *marker.uids), path, marker.line, (str(len(set(marker.uids))), str(limits.max_uids)))
+            problems.append(Problem(("scope-file",), path, line, (str(len(uids)), str(limits.max_uids))))
+        problems += _worse(new.crowded(path, now, lines), old.crowded(was, then), new, old, lines)
+        problems += _worse(new.small(path, now), old.small(was, then), new, old, lines)
+    # The others say nothing about how much code the marker covers.
+    reported = {(problem.path, problem.line) for problem in problems if problem.rule != "scope-many"}
+    problems += _scattered(new, old, changed, limits)
+    shown = [f"{line}{' [reported by the fixed check]' if (path, place.marker.line) in reported else ''}"
+             for path in paths for place in new.places[path] if place.marker.line in changed[path]
+             if (line := _described(place, code.get(path, _Code()), limits))]
+    more = [f"{len(shown) - MAX_SHOWN} more"] if len(shown) > MAX_SHOWN else []
+    return problems, [*_limits(limits), *shown[:MAX_SHOWN], *more] if shown else []
 
 
-def _small(new: _State, old: _State, code: dict[str, _Code], names: dict[str, str]) -> Iterable[Problem]:
-    earlier = old.code({names.get(path, path) for path in code})
-    for path, now in code.items():
-        was = names.get(path, path)
-        known = {problem.key for _, problem in old.small(was, earlier.get(was, _Code()))}
-        yield from (problem for _, problem in new.small(path, now) if problem.key not in known)
+def _worse(found: Iterable[_Found], earlier: Iterable[_Found], new: _State, old: _State, changed: set[int]) -> Iterable[Problem]:
+    """The problems of one file without those that it had before, each of which stands for one of now.
+
+    Another UID for the same requirement, or another name of the function, is no news.
+    """
+    left = sorted((set(uids) for uids, _ in earlier), key=len)
+    for uids, problem in sorted(found, key=lambda entry: entry[1].line in changed):  # a changed line is rather the new one
+        was = {old.uid_of(problem.path, uid, new) for uid in uids}
+        if known := next((known for known in left if was <= known), None):
+            left.remove(known)
+        else:
+            yield problem
 
 
 def _scattered(new: _State, old: _State, changed: dict[str, set[int]], limits: ScopeLimits) -> Iterable[Problem]:

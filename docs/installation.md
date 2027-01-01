@@ -910,7 +910,7 @@ The numbers are the defaults. They are experience and no standard. A number that
 - Every finding has the severity low and does not block the verdict.
 - Only what the pull request makes worse counts. A review of the whole repository reports everything.
 - Outside of functions, lines and blocks are always fine, for example for constants or in workflows.
-- In other languages than Python, the model gets no sizes and only judges what is obvious.
+- In other languages than Python, and in files over 400 kB, the model gets no sizes and only judges what is obvious.
 - It only costs something if the change adds or changes a marker.
 
 ## Good to know

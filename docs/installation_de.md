@@ -942,7 +942,7 @@ Die Zahlen sind die Vorgaben. Sie sind Erfahrungswerte und keine Norm. Eine wegg
 - Jeder Befund hat die Schwere low und hält das Urteil nicht auf.
 - Nur was der Pull Request verschlechtert, zählt. Ein Review des ganzen Repositorys meldet alles.
 - Außerhalb von Funktionen sind Zeilen und Blöcke immer in Ordnung, etwa für Konstanten oder in Workflows.
-- In anderen Sprachen als Python bekommt das Modell keine Größen und beurteilt nur, was offensichtlich ist.
+- In anderen Sprachen als Python und in Dateien über 400 kB bekommt das Modell keine Größen und beurteilt nur, was offensichtlich ist.
 - Es kostet nur etwas, wenn die Änderung einen Marker ergänzt oder ändert.
 
 ## Gut zu wissen

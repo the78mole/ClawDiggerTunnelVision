@@ -277,6 +277,10 @@ class Tree:
         key = self.project(path), name
         return self.nodes.get(key) or self._mids.get(key)
 
+    def contents(self, paths: Iterable[str], largest: int) -> dict[str, bytes]:
+        """Files of this commit, without those that are larger."""
+        return self._snapshot.contents([path for path in paths if self._snapshot.tree[path].size <= largest])
+
     @cached_property
     def requirements(self) -> list[Node]:
         return [node for nodes in self.documents.values() for node in nodes
@@ -476,15 +480,19 @@ class Result:
     trees: tuple[Tree, Tree] | None = field(default=None, compare=False, repr=False)  # after and before the change
 
 
-def check(snapshot: Snapshot, patterns: tuple[str, ...] | None = None, names: StatusNames | None = None) -> Result:
-    """Compares the requirements before and after the change. With ``names``, also their status."""
+def check(snapshot: Snapshot, patterns: tuple[str, ...] | None = None, names: StatusNames | None = None,
+          every: bool = False) -> Result:
+    """Compares the requirements before and after the change. With ``names``, also their status.
+
+    ``every`` asks for the trees of every change, also of one that only takes lines away from the code.
+    """
     documents = [path for path in snapshot.touched_files if path.endswith(".sdoc")]
     if not any(path.endswith(".sdoc") for path in [*documents, *snapshot.tree]):
         return Result()
     projects = Projects(snapshot)
     after = Tree(snapshot, projects)
     linked = _linked(snapshot, after)
-    if not names and not documents and not linked and not any("@relation" in line for line in snapshot.removed_lines):
+    if not every and not names and not documents and not linked and not any("@relation" in line for line in snapshot.removed_lines):
         return Result()
     before = Tree(Snapshot(snapshot.repo, snapshot.base, snapshot.base), projects)
     problems = [*_new(after, before, snapshot.changed_lines), *_without_parent(after, before, patterns),

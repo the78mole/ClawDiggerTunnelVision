@@ -9,7 +9,7 @@ from test_requirements import doc, node, repo  # noqa: F401 (pytest finds fixtur
 from test_review import FakeProvider, change, commit, git
 
 from clawdigger import requirements, scopes
-from clawdigger.review import review
+from clawdigger.review import MAX_FACTS, Finding, Review, _add_requirements, review
 from clawdigger.settings import (
     ReviewSettings,
     ScopeLimits,
@@ -43,7 +43,7 @@ def code(repo: Path) -> Path:  # noqa: F811
 
 
 def look(snapshot: Snapshot, limits: ScopeLimits | None = None) -> tuple[list[tuple[str, str, int]], list[str]]:
-    trees = requirements.check(snapshot, ()).trees
+    trees = requirements.check(snapshot, (), every=True).trees
     if not trees:
         return [], []
     problems, lines = scopes.check(snapshot, *trees, limits or ScopeLimits())
@@ -57,6 +57,10 @@ def look(snapshot: Snapshot, limits: ScopeLimits | None = None) -> tuple[list[tu
     ({"b.py": f'"""{marker("file", *UIDS[:3])}"""\n'}, []),
     ({"b.c": f"// {marker('function', *UIDS[:4])}\nvoid f() {{}}\n"}, [("scope-many", "b.c", 1)]),
     ({"b.py": function(5, mark=marker("function", *UIDS[:3]))}, []),
+    ({"b.py": function(6, mark=f"{marker('function', *UIDS[:2])}\n\n    {marker('function', *UIDS[2:4])}")}, [("scope-many", "b.py", 2)]),
+    ({"b.c": f"// {marker('function', *UIDS[:2])}\n// {marker('function', *UIDS[2:4])}\nvoid f() {{}}\n"}, [("scope-many", "b.c", 1)]),
+    ({"b.c": f"// {marker('function', *UIDS[:2])}\nvoid f() {{}}\n// {marker('function', *UIDS[2:4])}\nvoid g() {{}}\n"}, []),
+    ({"b.py": function(50, *block(6, *UIDS[:2]), *block(6, *UIDS[2:4]))}, []),
     ({"b.py": function(5, f"# {marker('line')}", "b = 2")}, [("scope-line", "b.py", 2)]),
     ({"b.py": f"# {marker('line')}\nB = 2\n"}, []),
     ({"b.py": function(40, *block(9))}, [("scope-block", "b.py", 2)]),
@@ -94,6 +98,50 @@ def test_only_what_the_change_makes_worse(code: Path) -> None:
     worse = old.replace(marker("file", *UIDS[:4]), marker("file", *UIDS[:5])).replace(
         marker("function", *UIDS[:5]), marker("function", *UIDS[:6]))
     assert [rule for rule, _, _ in look(change(code, {"c.py": worse}))[0]] == ["scope-file", "scope-many"]
+
+
+def test_other_names_are_no_news(code: Path) -> None:
+    """Neither of a requirement nor of a function."""
+    old = (function(6, *block(2)) + function(5, f"# {marker('line')}", "b = 2", name="g")
+           + function(4, mark=marker("function", *UIDS[:4]), name="h"))
+    commit(code, {"b.py": old})
+    sdoc = doc(*map(node, UIDS)).replace("UID: A-1\n", "UID: B-1\n")
+    assert look(change(code, {"a.sdoc": sdoc, "b.py": old.replace("A-1,", "B-1,").replace("def ", "def new_")}))[0] == []
+
+
+def test_each_old_marker_stands_for_one(code: Path) -> None:
+    small, many = function(50, *block(2)), function(4, mark=marker("function", *UIDS[:4]), name="g")
+    commit(code, {"b.py": small + many})
+    more = function(50, *block(2), *block(2)) + many + many.replace("def g", "def h")
+    assert [rule for rule, _, _ in look(change(code, {"b.py": more}))[0]] == ["scope-many", "scope-small-block"]
+
+
+def test_change_that_only_deletes(code: Path) -> None:
+    commit(code, {"b.py": function(50, *block(6))})
+    snapshot = change(code, {"b.py": function(46, *block(2))})
+    assert look(snapshot) == ([("scope-small-block", "b.py", 2)], [])
+    result = review(snapshot, FakeProvider({"findings": []}, {"findings": []}, {"decisions": []}), "", run_analysers=lambda _s: [],
+                    settings=ReviewSettings(clean_code=False, check_scope=True))
+    assert [finding.rule for finding in result.findings] == ["scope-small-block"]
+
+
+def test_large_files_are_not_parsed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The syntax tree of a large file could take all the memory."""
+    source = function(5).encode()
+    assert scopes.measure("a.py", source).functions == 1
+    monkeypatch.setattr(scopes, "MAX_MEASURED", len(source) - 1)
+    assert scopes.measure("a.py", source).functions is None
+
+
+def test_scopes_take_no_place_of_an_error(code: Path) -> None:
+    """An error in the requirements blocks, a scope does not."""
+    scope = [Finding("defect", "scope-line", "low", "b.py", line, "", "", "StrictDoc", search=0, key=("scope-line", str(line)))
+             for line in range(MAX_FACTS + 1)]
+    error = Finding("defect", "duplicate-uid", "medium", "a.sdoc", 1, "", "", "StrictDoc", search=0, key=("duplicate-uid", "A-1"))
+    result = Review("", "", "", 0, [])
+    _add_requirements([*scope, error], scope[:MAX_FACTS], result)
+    assert error in result.findings
+    assert (len(result.findings), len(result.dropped)) == (MAX_FACTS + 1, 1)
 
 
 def test_whole_repository_reports_everything(code: Path) -> None:
