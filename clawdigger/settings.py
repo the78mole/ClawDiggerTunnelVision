@@ -1,8 +1,9 @@
 """Settings of the installation and of a reviewed repository.
 
 The file of the installation is trusted. The file ``.clawdigger.yml`` of a
-repository comes from its target branch. It can change how a review works, but
-it cannot extend limits, people or the list of allowed models.
+repository, or ``.clawdigger/config.yml``, comes from its target branch. It can
+change how a review works, but it cannot extend limits, people or the list of
+allowed models.
 
 Every error names the line, because a typing error must not silently switch off
 a restriction.
@@ -30,6 +31,12 @@ log = logging.getLogger("clawdigger")
 #: Address of the public GitHub.
 GITHUB = "https://github.com"
 REPO_FILE = ".clawdigger.yml"
+#: Folder in a repository for its settings and rules.
+REPO_FOLDER = ".clawdigger"
+#: Where the settings of a repository can stand. The first one that exists counts.
+REPO_FILES = (REPO_FILE, f"{REPO_FOLDER}/config.yml")
+#: Characters of all rules of a repository together. Every review that they fit pays for them.
+MAX_OWN_RULES = 20_000
 _MAX_FILE = 100_000
 _DOCS = "https://github.com/the78mole/ClawDiggerTunnelVision/blob/main/docs"
 #: Also bots such as "renovate[bot]", and names that a company manages, which contain "_".
@@ -87,11 +94,20 @@ DATA = ("**/*.csv", "**/*.tsv", "**/*.parquet", "**/*.ndjson", "**/*.geojson")
 
 
 #: Files whose change only a person may approve: what a merge cannot take back, and what decides about checks and reviews.
-NOT_APPROVED = (".github/**", ".clawdigger.yml", "**/migrations/**", "**/*.sql", "**/*.tf")
+NOT_APPROVED = (".github/**", REPO_FILE, f"{REPO_FOLDER}/**", "**/migrations/**", "**/*.sql", "**/*.tf")
 
 
 class SettingsError(Exception):
     """A settings file is wrong. The text names file and line."""
+
+
+@dataclass(frozen=True)
+class OwnRules:
+    """A file with rules that belongs to the reviewed repository."""
+
+    path: str
+    only: tuple[str, ...] = ()  # patterns of files without which it does not matter, empty: it goes with every change
+    text: str = ""  # from the target branch, see ``with_own_rules``
 
 
 @dataclass(frozen=True)
@@ -109,8 +125,10 @@ class ReviewSettings:
     batch: tuple[str, ...] = ("outside",)  # whose automatic reviews use the Batch API
     after_push: bool = True  # whether a push after a review starts another one
     rules: tuple[str, ...] = ()  # names of PACKS
+    own_rules: tuple[OwnRules, ...] = ()  # only the repository can have them
     approve: bool = False  # whether the service approves pull requests, only where it writes comments
     not_approved: tuple[str, ...] = NOT_APPROVED
+    overruled: str = ""  # a second settings file in the repository, which has no effect
 
 
 @dataclass(frozen=True)
@@ -300,6 +318,28 @@ _REVIEW: dict[str, Check] = {
     "rules": _list(_choice(*PACKS)),
     "approve": _mapping({"enabled": _bool, "not_files": _list(_GLOB)}),
 }
+_OWN_RULES = _mapping({
+    "file": _pattern(re.compile(rf"{re.escape(REPO_FOLDER)}/rules/(?!.*(^|/)\.\.?/).*[^/]\.md"),
+                     f"a Markdown file below {REPO_FOLDER}/rules, such as {REPO_FOLDER}/rules/api.md"),
+    "paths": _list(_GLOB, minimum=1),
+}, required=("file",))
+
+
+def _rules(node: yaml.Node) -> tuple[str | OwnRules, ...]:
+    """Names of additional rules, and files with rules of the repository."""
+    files: set[str] = set()
+
+    def check(item: yaml.Node) -> str | OwnRules:
+        if not isinstance(item, yaml.MappingNode):
+            return _choice(*PACKS)(item)
+        found = _OWN_RULES(item)
+        if found["file"] in files:
+            raise _fail(item, f"{found['file']} is listed twice")
+        files.add(found["file"])
+        return OwnRules(found["file"], found.get("paths", ()))
+    return _list(check)(node)
+
+
 _INSTALLATION = _mapping({
     "github": _mapping({
         "app_id": _integer(1, 10**12), "private_key_file": _text,
@@ -377,6 +417,11 @@ def _review(base: ReviewSettings, found: dict[str, Any]) -> ReviewSettings:
         values["need_parent"] = found["requirements"]["need_parent"]
     approve = values.pop("approve", {})
     values |= {name: approve[key] for name, key in (("approve", "enabled"), ("not_approved", "not_files")) if key in approve}
+    if "rules" in found:
+        values["rules"] = tuple(rule for rule in found["rules"] if isinstance(rule, str))
+        values["own_rules"] = tuple(rule for rule in found["rules"] if isinstance(rule, OwnRules))
+    if REPO_FILE in values.get("not_approved", ()):  # Lists from before there was the folder mean it, too.
+        values["not_approved"] = tuple(dict.fromkeys((*values["not_approved"], f"{REPO_FOLDER}/**")))
     if "ignore" in found:  # Adds to the list, so that generated files stay excluded.
         values["ignore"] = tuple(dict.fromkeys((*base.ignore, *found["ignore"])))
     return replace(base, **values)
@@ -440,12 +485,30 @@ def installation(text: str) -> Settings:
     return Settings(**values)
 
 
-def for_repository(settings: Settings, text: str | None) -> ReviewSettings:
-    """The settings for one repository. ``text`` is its file from the target branch."""
+def for_repository(settings: Settings, text: str | None, path: str = REPO_FILE) -> ReviewSettings:
+    """The settings for one repository. ``text`` is its file ``path`` from the target branch."""
     if text is None:
         return settings.review
-    check = _mapping({"enabled": _bool, **_REVIEW, "model": _choice(*settings.models)})
+    check = _mapping({"enabled": _bool, **_REVIEW, "rules": _rules, "model": _choice(*settings.models)})
     try:
         return _review(settings.review, _read(text, check))
     except SettingsError as error:
-        raise SettingsError(f"{REPO_FILE}, {error}") from error
+        raise SettingsError(f"{path}, {error}") from error
+
+
+def with_own_rules(settings: ReviewSettings, read: Callable[[str], str | None]) -> ReviewSettings:
+    """Adds the texts of the rules. ``read`` gives a file of the target branch, or ``None`` if there is none.
+
+    A missing file is an error, because otherwise nobody would notice that its rules do not hold.
+
+    @relation(REV-105, scope=function)
+    """
+    found = []
+    for rules in settings.own_rules:
+        text = read(rules.path)
+        if text is None or not text.strip():
+            raise SettingsError(f"{rules.path}: the file with rules {'does not exist' if text is None else 'is empty'}")
+        found.append(replace(rules, text=text.strip()))
+    if (size := sum(len(rules.text) for rules in found)) > MAX_OWN_RULES:
+        raise SettingsError(f"{REPO_FOLDER}/rules: the rules have {size} characters, at most {MAX_OWN_RULES} are possible")
+    return replace(settings, own_rules=tuple(found))

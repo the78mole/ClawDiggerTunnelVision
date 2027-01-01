@@ -91,7 +91,8 @@ Der Verbrauch auf der Webseite, mit Beispieldaten:
 - **Eigene Regeln für Personen und Repositories:** Du legst fest, wessen Pull
   Requests geprüft werden und wer Befehle geben oder ein tiefes Review starten darf.
   Die Datei [`.clawdigger.yml`](docs/installation_de.md#einstellungen-im-repository)
-  in einem Repository ändert dort die Vorgaben. [Alle Einstellungen mit ihren Vorgaben](clawdigger/clawdigger_default.yml).
+  in einem Repository ändert dort die Vorgaben, und im Verzeichnis `.clawdigger` können
+  [eigene Prüfregeln](docs/installation_de.md#eigene-regeln) liegen. [Alle Einstellungen mit ihren Vorgaben](clawdigger/clawdigger_default.yml).
 - **Jede Sprache:** Reviews sind auf Englisch, außer die `.clawdigger.yml` des
   Repositorys nennt eine andere Sprache.
 - **[Review eines ganzen Repositorys](docs/installation_de.md#review-eines-ganzen-repositorys):**

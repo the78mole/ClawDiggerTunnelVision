@@ -2208,3 +2208,51 @@ Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. De
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-040
+
+[REQUIREMENT]
+MID: 22886e3530004998a7aa61f09f510d76
+UID: REV-105
+STATUS: Verified
+STAGE: Base
+TITLE: Rules of the repository itself
+STATEMENT: >>>
+A repository must be able to add review rules of its own, as Markdown files in the folder `.clawdigger/rules` that its settings name, for all changes or only for some files. The service must read them only from the target branch. They must not change limits, models or the approval. If a named file is missing, empty or too long, the service must not start a review and must name the reason.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027. That the settings have to name the files, the limit of the length and the refusal are proposals by Claude.
+<<<
+COMMENT: >>>
+[DE] Regeln des Repositorys selbst
+
+Aussage: Ein Repository muss eigene Prüfregeln ergänzen können, als Markdown-Dateien im Verzeichnis `.clawdigger/rules`, die seine Einstellungen nennen, für alle Änderungen oder nur für bestimmte Dateien. Der Dienst darf sie nur aus dem Ziel-Branch lesen. Limits, Modelle und die Freigabe dürfen sie nicht ändern. Fehlt eine genannte Datei, ist sie leer oder zu lang, darf der Dienst kein Review starten und muss den Grund nennen.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Dass die Einstellungen die Dateien nennen müssen, die Grenze der Länge und die Ablehnung sind Vorschläge von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-018
+- TYPE: Parent
+  VALUE: REV-030
+
+[REQUIREMENT]
+MID: 7970ceae728b440bb430390ae3b6183c
+UID: REV-106
+STATUS: Verified
+STAGE: Base
+TITLE: Settings in the folder .clawdigger
+STATEMENT: >>>
+The settings of a repository must also be possible as `.clawdigger/config.yml`. If `.clawdigger.yml` exists as well, only that file must count, and the service must say in the pull request and on the web page that there are two.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027. The name `config.yml` and the places of the message are proposals by Claude.
+<<<
+COMMENT: >>>
+[DE] Einstellungen im Verzeichnis .clawdigger
+
+Aussage: Die Einstellungen eines Repositorys müssen auch als `.clawdigger/config.yml` möglich sein. Gibt es zusätzlich eine `.clawdigger.yml`, darf nur diese zählen, und der Dienst muss im Pull Request und auf der Webseite sagen, dass es zwei gibt.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Der Name `config.yml` und die Orte der Meldung sind Vorschläge von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-030

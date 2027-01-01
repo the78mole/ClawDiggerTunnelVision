@@ -101,7 +101,7 @@ repositories:
 #   # .clawdigger.yml of single repositories. Changes to "not_files" are left to a person.
 #   approve:
 #     enabled: false
-#     not_files: [.github/**, .clawdigger.yml, "**/migrations/**", "**/*.sql", "**/*.tf"]
+#     not_files: [.github/**, .clawdigger.yml, .clawdigger/**, "**/migrations/**", "**/*.sql", "**/*.tf"]
 
 # Seconds between two questions to GitHub, and minutes without a push before a review.
 # poll_seconds: 60

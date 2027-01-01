@@ -1,5 +1,6 @@
 # Settings of ClawDigger for this repository, all with their defaults.
-# Save the file as .clawdigger.yml in your repository, and change or extend what you need.
+# Save the file as .clawdigger.yml or .clawdigger/config.yml in your repository, and change or
+# extend what you need. If both exist, only .clawdigger.yml counts.
 # It is only read from the target branch. Its values win over those of the installation.
 # Delete a line to use the value of the installation again.
 # Guide: https://github.com/the78mole/ClawDiggerTunnelVision/blob/main/docs/installation.md#settings-in-a-repository
@@ -37,6 +38,9 @@ ignore:
   - "**/*.map"
 
 # Additional rules. Possible: kicad, vhdl, embedded, freertos, arduino, automotive
+# You can add files with your own rules, for all changes or only for some files:
+#   - file: .clawdigger/rules/api.md
+#     paths: ["api/**"]
 rules: []
 
 # Whose automatic reviews use the Batch API, at half the price but hours later.
@@ -53,6 +57,7 @@ approve:
   not_files:
     - ".github/**"
     - ".clawdigger.yml"
+    - ".clawdigger/**"
     - "**/migrations/**"
     - "**/*.sql"
     - "**/*.tf"

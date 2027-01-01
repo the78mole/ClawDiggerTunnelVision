@@ -166,6 +166,11 @@ class Snapshot:
         """Changed files, also deleted ones."""
         return self._names(*self._range)
 
+    def touches(self, patterns: tuple[str, ...]) -> bool:
+        """Whether the change contains a file that one of the patterns covers."""
+        named = self._names(self._start, self.head, "--", *(f":(glob){pattern}" for pattern in patterns))
+        return not set(self.touched_files).isdisjoint(named)
+
     def unread_files(self, before: list[str]) -> list[str]:
         """Files of the whole change that ``ignore`` leaves out. ``before``: those that the review of ``since`` left out.
 

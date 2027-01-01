@@ -123,6 +123,8 @@ _GERMAN = {
     "Results only stand on this page, nothing is written on GitHub.":
         "Ergebnisse stehen nur auf dieser Seite, auf GitHub wird nichts geschrieben.",
     "Settings of the repository": "Einstellungen des Repositorys", "{} exists.": "{} ist vorhanden.",
+    "This repository has two settings files. Only {} counts, and {} has no effect.":
+        "Dieses Repository hat zwei Dateien mit Einstellungen. Nur {} zählt, {} hat keine Wirkung.",
     "There is no {}, so the defaults hold.": "Es gibt keine {}, darum gelten die Vorgaben.",
     "The service has opened a pull request that adds {}:": "Der Dienst hat einen Pull Request geöffnet, der {} anlegt:",
     "Create the file on GitHub": "Datei auf GitHub anlegen", "Content to copy": "Inhalt zum Kopieren",
@@ -563,8 +565,11 @@ class Page(Frame):
         if setup is None:
             return f'<p class="quiet">{self._t("The service looks for {} in a moment.", REPO_FILE)}</p>'
         if setup.exists:
-            address = f"{self._settings.url}/{quote(name)}/blob/HEAD/{REPO_FILE}"
-            return f'<p><a {_out(address)}>{self._t("{} exists.", REPO_FILE)}</a></p>'
+            file = setup.file or REPO_FILE
+            address = f"{self._settings.url}/{quote(name)}/blob/HEAD/{file}"
+            text = self._t("This repository has two settings files. Only {} counts, and {} has no effect.", file, setup.overruled)
+            return (f'<p><a {_out(address)}>{self._t("{} exists.", file)}</a></p>'
+                    + (f'<p class="bad">⚠ {text}</p>' if setup.overruled else ""))
         if setup.pull.startswith("https://"):
             return (f'<p>{self._t("The service has opened a pull request that adds {}:", REPO_FILE)} '
                     f'<a {_out(setup.pull)}>{_e(setup.pull)}</a></p>')

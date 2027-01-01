@@ -22,7 +22,7 @@ from urllib.parse import quote
 from clawdigger import analysers
 from clawdigger.platform import Check, Conversation, Placed, Remark
 from clawdigger.review import SEVERITIES
-from clawdigger.settings import principle, principle_page
+from clawdigger.settings import REPO_FILE, principle, principle_page
 from clawdigger.store import CONFLICT, plain, waits_for_attempt
 from clawdigger.texts import Texts
 
@@ -111,10 +111,13 @@ def _details(title: str, body: str, unfolded: bool = False) -> str:
 
 
 def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, t: Texts,
-          found: Iterable[Entry] | None = None) -> str:
+          found: Iterable[Entry] | None = None, overruled: str = "") -> str:
     """The comment that every later review of the pull request replaces. ``review`` is from ``output.data``.
 
     Findings that a person has closed do not count. ``found`` tells which ones.
+    ``overruled`` is a second settings file, which has no effect.
+
+    @relation(REV-106, scope=function)
     """
     findings = review["findings"] if found is None else [entry.found for entry in found if entry.pending]
     # The result and the cost always have their place. The rest gets what they leave.
@@ -132,6 +135,9 @@ def guide(review: Mapping[str, Any], described: Mapping[str, Any] | None, t: Tex
     remarks = sum(found["kind"] == "clean_code" for found in findings)
     lines += [(f"**{verdict}.** {t('Findings')}: {counts or t('none')}. {t('Clean code remarks')}: {remarks}. "
               f"{t('This is only a hint, not an approval.')}")]
+    if overruled:
+        lines += ["", "⚠️ " + t("This repository has two settings files. Only {} counts, and {} has no effect.",
+                                _code(REPO_FILE), _code(overruled))]
     if review.get("since"):
         lines += ["", t("Only the part since commit {} was reviewed.", review["since"][:12])]
     blocks = []

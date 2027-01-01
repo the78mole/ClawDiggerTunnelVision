@@ -12,6 +12,8 @@ The rules that ClawDiggerTunnelVision gives to the model. They are the default o
 | [`packs`](packs) | Additional rules for special fields, switched off by default: KiCad, VHDL, embedded systems, FreeRTOS, Arduino, automotive |
 | [`SOURCES.md`](SOURCES.md) | Source of every rule, with its license |
 
+A repository can add [rules of its own](../../docs/installation.md#your-own-rules) without a change here.
+
 Every rule has an ID and at least one source key. `[OWN]` marks a rule or a part of a rule that is our own judgement. The rules are written in our own words. If you add one, do not copy text from a source.
 
 `sequence.md`, the section "How to look" in `clean-code.md` and DEC-06 in `verify.md` are newer than the trial on seven real pull requests of 30.12.2026.

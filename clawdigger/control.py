@@ -49,6 +49,8 @@ class Setup:
     pull: str = ""  # address of the pull request that adds it
     refused: str = ""  # why there is none
     removed: bool = False  # there was a file, so its absence is a decision, and nothing is proposed
+    file: str = ""  # which file counts, empty: the usual one
+    overruled: str = ""  # a second one, which has no effect
 
 
 class Control:
