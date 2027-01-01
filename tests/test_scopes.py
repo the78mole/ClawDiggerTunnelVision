@@ -60,6 +60,8 @@ def look(snapshot: Snapshot, limits: ScopeLimits | None = None) -> tuple[list[tu
     ({"b.py": function(6, mark=f"{marker('function', *UIDS[:2])}\n\n    {marker('function', *UIDS[2:4])}")}, [("scope-many", "b.py", 2)]),
     ({"b.c": f"// {marker('function', *UIDS[:2])}\n// {marker('function', *UIDS[2:4])}\nvoid f() {{}}\n"}, [("scope-many", "b.c", 1)]),
     ({"b.c": f"// {marker('function', *UIDS[:2])}\nvoid f() {{}}\n// {marker('function', *UIDS[2:4])}\nvoid g() {{}}\n"}, []),
+    ({"b.py": function(9, *(line for uid in UIDS[:4] for line in (f"# {marker('function', uid)}", f"def {uid[0]}{uid[2]}(): pass")))}, []),
+    ({"b.py": f"# {marker('function', *UIDS[:2])}\n# {marker('function', *UIDS[2:4])}\n@a\n" + function(3)}, [("scope-many", "b.py", 1)]),
     ({"b.py": function(50, *block(6, *UIDS[:2]), *block(6, *UIDS[2:4]))}, []),
     ({"b.py": function(5, f"# {marker('line')}", "b = 2")}, [("scope-line", "b.py", 2)]),
     ({"b.py": f"# {marker('line')}\nB = 2\n"}, []),

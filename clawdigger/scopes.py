@@ -38,6 +38,7 @@ class _Unit:
     last: int
     is_class: bool
     functions: int  # directly in a class
+    above: int  # first line of the comments and decorators that stand right above it
 
     @property
     def lines(self) -> int:
@@ -50,6 +51,12 @@ class _Code:
 
     units: tuple[_Unit, ...] = ()
     functions: int | None = None
+
+    def of(self, marker: Marker) -> _Unit | None:
+        """The function or class that a marker stands for. It can stand in it or in a comment right above it."""
+        is_class = marker.scope == "class"
+        return next((unit for unit in self.units if unit.is_class == is_class and unit.above <= marker.line < unit.first),
+                    None) or self.around(marker.line, is_class)
 
     def around(self, line: int, is_class: bool = False) -> _Unit | None:
         """The smallest function, or class, that contains a line."""
@@ -75,6 +82,7 @@ def measure(path: str, data: bytes) -> _Code:
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         return _Code()
     units, functions = [], 0
+    text = re.split(rb"\r\n|\r|\n", data)  # as the parser counts
     below: list[tuple[ast.AST, str]] = [(tree, "")]
     while below:
         node, name = below.pop()
@@ -82,7 +90,10 @@ def measure(path: str, data: bytes) -> _Code:
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
             inside = f"{name}{node.name}."
             own = sum(isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef) for child in node.body)
-            units.append(_Unit(inside[:-1], node.lineno, node.end_lineno or node.lineno, isinstance(node, ast.ClassDef), own))
+            above = min([node.lineno, *(part.lineno for part in node.decorator_list)])
+            while above > 1 and text[above - 2].lstrip().startswith(b"#"):
+                above -= 1
+            units.append(_Unit(inside[:-1], node.lineno, node.end_lineno or node.lineno, isinstance(node, ast.ClassDef), own, above))
             functions += not isinstance(node, ast.ClassDef)
         below += [(child, inside) for child in ast.iter_child_nodes(node)]
     return _Code(tuple(units), functions)
@@ -142,7 +153,7 @@ class _State:
         """Functions, classes and blocks that name too many requirements, also if several markers share them."""
         groups: list[tuple[_Unit | None, list[Marker]]] = []
         for marker in (place.marker for place in self.places.get(path, ()) if not place.marker.whole_file):
-            unit = code.around(marker.line, marker.scope == "class") if marker.scope in ("function", "class") else None
+            unit = code.of(marker) if marker.scope in ("function", "class") else None
             last_unit, last = groups[-1] if groups else (None, [])
             # Where nothing is measured, and above a function, markers in lines next to each other belong together.
             if last and last[-1].scope == marker.scope in ("function", "class") and unit == last_unit and (
@@ -234,7 +245,7 @@ def _scattered(new: _State, old: _State, changed: dict[str, set[int]], limits: S
 def _described(place: _Place, code: _Code, limits: ScopeLimits) -> str:
     """One marker with what can be counted, or nothing if there is nothing to judge."""
     marker = place.marker
-    unit = code.around(marker.line, marker.scope == "class")
+    unit = code.of(marker) if marker.scope in ("function", "class") else code.around(marker.line)
     if marker.scope == "file":
         size = f"{code.functions} functions in the file" if code.functions is not None else "functions not counted"
     elif marker.scope == "class":
