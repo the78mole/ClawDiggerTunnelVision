@@ -176,6 +176,15 @@ def test_cost_per_repository_with_one_and_with_many_models(site: Site) -> None:
     assert "\nOther models: 6.00 $</title>" in page
 
 
+def test_long_names_of_repositories_keep_their_end_in_the_diagram(site: Site) -> None:
+    """@relation(REV-040, scope=function)"""
+    for end in ("backend", "backoffice"):
+        spend(site, f"my-organisation/customer-portal-{end}", "claude-sonnet-5-6", 1)
+    _, page = site.get("/consumption")
+    assert ">my-organisation/c…mer-portal-backend</text>" in page
+    assert ">my-organisation/c…-portal-backoffice</text>" in page
+
+
 def test_empty_database_and_silent_service(site: Site) -> None:
     _, page = site.get()
     assert "has not asked GitHub yet" in page

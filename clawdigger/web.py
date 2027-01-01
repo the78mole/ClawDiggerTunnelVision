@@ -1020,8 +1020,8 @@ class Page(Frame):
         models: dict[str, float] = {}
         for (_, model), (*_, dollars) in groups.items():
             models[model] = models.get(model, 0.0) + dollars
-        # More colours would be hard to tell apart. In the order of their names, a model keeps its colour
-        # when another one becomes more expensive.
+        # More colours would be hard to tell apart. In the order of their names, the colours stay when the same
+        # models change places by cost. They can only change when a model joins or leaves the named ones.
         paid = sorted((model for model in models if models[model] > 0), key=lambda model: -models[model])
         named = sorted(paid[:COLOURS], reverse=True)
         names = [*named, self._t("Other models")] if len(paid) > COLOURS else named
@@ -1042,12 +1042,13 @@ class Page(Frame):
                 if not dollars:
                     continue
                 # A gap of two separates the parts. Even the smallest part stays visible.
-                wide = max(dollars * scale - (0 if place == last else 2), 1.0)
+                gap = 0 if place == last else 2
+                wide = max(dollars * scale - gap, 1.0)
                 round_ = min(4.0, wide) if place == last else 0.0
                 marks += (f'<path class="part model-{place}" d="M{x:.1f} {y}h{wide - round_:.1f}q{round_:.1f} 0 {round_:.1f} '
                           f'{round_:.1f}v{thick - 2 * round_:.1f}q0 {round_:.1f} {-round_:.1f} {round_:.1f}H{x:.1f}z"/>')
-                x += wide + (0 if place == last else 2)
-            short = repository if len(repository) <= 36 else repository[:35] + "…"
+                x += wide + gap
+            short = repository if len(repository) <= 36 else f"{repository[:17]}…{repository[-18:]}"  # Names often differ at the end.
             told = [f"{repository}: {self._dollars(sum(bar))}",
                     *(f"{name}: {self._dollars(dollars)}" for name, dollars in zip(names, bar, strict=True) if dollars)]
             parts.append(f'<g><rect class="hit" x="0" y="{top}" width="{width}" height="{row}"/>'
