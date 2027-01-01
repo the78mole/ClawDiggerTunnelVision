@@ -1,6 +1,6 @@
 """Webhooks: what the receiver accepts, and when the service looks at GitHub.
 
-@relation(REV-002, REV-019, REV-022, PROP-040, scope=file)
+@relation(REV-002, REV-019, REV-022, REV-123, scope=file)
 """
 
 from __future__ import annotations

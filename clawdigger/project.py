@@ -1,6 +1,6 @@
 """What the web page shows about the project ClawDigger itself: links, stars and the newest version.
 
-@relation(REV-059, REV-091, PROP-043, scope=file)
+@relation(REV-059, REV-091, REV-126, scope=file)
 """
 
 from __future__ import annotations

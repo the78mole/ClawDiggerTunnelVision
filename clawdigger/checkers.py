@@ -5,7 +5,7 @@ attacker is in a container that knows nothing and reaches nothing. The service
 talks to it over a Unix socket: one request and one answer per connection, both
 JSON, the content of the files in Base64.
 
-@relation(PROP-001, scope=file)
+@relation(REV-108, scope=file)
 """
 
 from __future__ import annotations

@@ -52,7 +52,7 @@ def test_time_for_a_whole_repository(text: str, time: str) -> None:
 
 
 def test_repository_changes_the_review_only() -> None:
-    """@relation(REV-018, REV-030, scope=function)"""
+    """@relation(REV-018, REV-030, REV-111, scope=function)"""
     settings = installation(SMALL)
     assert for_repository(settings, None) == settings.review
     own = for_repository(settings, "clean_code: {enabled: false}\nignore: [docs/**]\nbatch: []\n"
@@ -135,7 +135,7 @@ def test_default_file_has_every_setting_with_its_default() -> None:
     ("clean_code: {principles: []}\n", "line 1: the list must not be empty"),
 ])
 def test_error_names_the_line(text: str, message: str) -> None:
-    """@relation(PROP-006, scope=function)"""
+    """@relation(REV-112, scope=function)"""
     with pytest.raises(SettingsError, match=re.escape(message)):
         for_repository(installation(SMALL), text)
 

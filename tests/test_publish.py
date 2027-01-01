@@ -276,7 +276,7 @@ def test_fixed_findings_are_marked(world: World, board: Board) -> None:
 
 
 def test_conversations_closed_by_hand_and_without_the_right(world: World, board: Board) -> None:
-    """@relation(REV-041, REV-042, PROP-015, scope=function)"""
+    """@relation(REV-041, REV-042, REV-118, scope=function)"""
     found(world, finding(), finding(title="Second"))
     board.closed[board.placed[0].id] = "someone"
     board.may_close = False
@@ -794,7 +794,7 @@ def test_missing_right_is_named(key: str) -> None:
 
 
 def test_issue_and_advisory_stand_once(key: str) -> None:
-    """@relation(REV-053, PROP-018, scope=function)"""
+    """@relation(REV-053, REV-121, scope=function)"""
     calls: list[tuple[str, str, Any]] = []
     rights = {"issues": "write"}
     issues: list[dict[str, Any]] = [{"number": 3, "id": 900, "user": {"login": "x"}, "body": "<!-- m -->"}]

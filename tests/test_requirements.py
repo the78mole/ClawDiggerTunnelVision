@@ -1,6 +1,6 @@
 """The fixed check of requirements in StrictDoc documents.
 
-@relation(REV-039, PROP-013, scope=file)
+@relation(REV-039, REV-116, scope=file)
 """
 
 from __future__ import annotations

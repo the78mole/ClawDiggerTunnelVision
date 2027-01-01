@@ -1,6 +1,6 @@
 """The API and the MCP server: who gets in, and what a key gets to see. And the page on which people create the keys.
 
-@relation(REV-094, REV-095, REV-096, REV-097, PROP-047, PROP-048, scope=file)
+@relation(REV-094, REV-095, REV-096, REV-097, REV-130, REV-131, scope=file)
 """
 
 from __future__ import annotations

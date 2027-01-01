@@ -3,7 +3,7 @@
 Everybody who may sign in to the web page creates and manages their own there. The page writes one small file per token into
 a folder of its own, which the container of the API can only read. The files contain no token, only its hash.
 
-@relation(REV-095, REV-098, REV-100, PROP-047, scope=file)
+@relation(REV-095, REV-098, REV-100, REV-130, scope=file)
 """
 
 from __future__ import annotations

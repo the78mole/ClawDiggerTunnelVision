@@ -279,7 +279,7 @@ def remark(entry: Entry, t: Texts, closed: bool = False) -> str:
 
     ``closed``: whether the conversation of the fixed finding is closed.
 
-    @relation(REV-005, PROP-015, scope=function)
+    @relation(REV-005, REV-118, scope=function)
     """
     mark = f"{entry.mark}\n" if entry.mark else ""
     text = _shown(entry, t)

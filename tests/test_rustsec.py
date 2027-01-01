@@ -157,6 +157,7 @@ def look(snapshot: Snapshot, server: Server, folder: Path, earlier: list[Finding
 
 
 def test_pull_request_only_gets_what_it_brings(repo: Path, tmp_path: Path) -> None:  # noqa: F811
+    """@relation(REV-121, scope=function)"""
     commit(repo, {"Cargo.lock": lock(("time", "0.1.43"))})
     server = Server(archive(entry(), entry("b", 2, "patched = []")))
     assert look(change(repo, {"a.rs": "fn a() {}\n"}), server, tmp_path / "lists").reports == []

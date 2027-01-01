@@ -35,10 +35,15 @@ _DOCKER = re.compile(r"--platform[= ]\s*[\"']?[\w/,]*linux/(?:arm64|aarch64)\b")
 _CROSS = re.compile(r"\bcross\s+(?:\+\S+\s+)?(?:test|run|bench)\b(?:[^\\\n;&|]|\\.|\\\n)*?--target[= ]\s*[\"']?aarch64-\S*linux")
 
 
+def _pairs(node: yaml.Node | None) -> list[tuple[str, yaml.Node]]:
+    """Names and values of a mapping. In YAML a name can also be a list or a mapping. GitHub knows no such names."""
+    pairs = node.value if isinstance(node, yaml.MappingNode) else ()
+    return [(name.value, value) for name, value in pairs if isinstance(name, yaml.ScalarNode)]
+
+
 def _get(node: yaml.Node | None, *keys: str) -> yaml.Node | None:
     for key in keys:
-        pairs = node.value if isinstance(node, yaml.MappingNode) else ()
-        node = next((value for name, value in pairs if name.value == key), None)
+        node = next((value for name, value in _pairs(node) if name == key), None)
     return node
 
 
@@ -55,21 +60,20 @@ def _text(node: yaml.Node | None, row: dict[str, str]) -> str:
 def _flat(name: str, node: yaml.Node) -> dict[str, str]:
     """``matrix.a.b`` for a value that is a mapping."""
     if isinstance(node, yaml.MappingNode):
-        return {key: text for child, value in node.value for key, text in _flat(f"{name}.{child.value}", value).items()}
+        return {key: text for child, value in _pairs(node) for key, text in _flat(f"{name}.{child}", value).items()}
     return {name: _text(node, {})}
 
 
 def _entry(node: yaml.Node) -> dict[str, str]:
-    pairs = node.value if isinstance(node, yaml.MappingNode) else ()
-    return {key: text for name, value in pairs for key, text in _flat(name.value, value).items()}
+    return {key: text for name, value in _pairs(node) for key, text in _flat(name, value).items()}
 
 
 def _rows(matrix: yaml.Node | None) -> list[dict[str, str]]:
     """The values of every job of a matrix. An expression in place of a list leaves its name open."""
     if not isinstance(matrix, yaml.MappingNode):
         return [{}]
-    lists = [[_flat(name.value, item) for item in value.value] for name, value in matrix.value
-             if name.value not in ("include", "exclude") and isinstance(value, yaml.SequenceNode)]
+    lists = [[_flat(name, item) for item in value.value] for name, value in _pairs(matrix)
+             if name not in ("include", "exclude") and isinstance(value, yaml.SequenceNode)]
     rows = [{key: text for part in parts for key, text in part.items()}
             for parts in itertools.islice(itertools.product(*lists), MAX_ROWS)] if lists else []
     excluded = [_entry(item) for item in _items(_get(matrix, "exclude"))]
@@ -98,9 +102,8 @@ def _filled(text: str, step: yaml.Node, around: list[yaml.Node], row: dict[str, 
     """The text with the variables that the workflow sets."""
     env: dict[str, str] = {}
     for place in (*reversed(around), step):  # the nearest one wins
-        given = _get(place, "env")
-        for name, value in given.value if isinstance(given, yaml.MappingNode) else ():
-            env[name.value] = _text(value, row)
+        for name, value in _pairs(_get(place, "env")):
+            env[name] = _text(value, row)
     return _VARIABLE.sub(lambda match: env.get(match[1] or match[2] or match[3], match[0]), text)
 
 
@@ -189,8 +192,12 @@ def check(data: bytes) -> list[tuple[int, str]]:
     source = data.decode("utf-8", "replace").split("\n")
     found = set()
     jobs = _get(root, "jobs")
-    for _name, job in jobs.value if isinstance(jobs, yaml.MappingNode) else ():
-        for row in _rows(_get(job, "strategy", "matrix")):
+    for _name, job in _pairs(jobs):
+        try:
+            rows = _rows(_get(job, "strategy", "matrix"))
+        except RecursionError:  # an alias that contains itself
+            continue
+        for row in rows:
             if not _x86(job, row):
                 continue
             around = [job, root]

@@ -3,7 +3,7 @@
 A repository does not fit into one conversation with the model. So every part holds some files, which
 the model reads as a whole, and it can look up everything else.
 
-@relation(REV-052, PROP-017, scope=file)
+@relation(REV-052, REV-120, scope=file)
 """
 
 from __future__ import annotations

@@ -352,7 +352,7 @@ def test_only_data_and_lock_files_are_skipped(world: World) -> None:
 
 
 def test_settings_come_from_the_target_branch(world: World) -> None:
-    """@relation(REV-018, REV-030, PROP-006, scope=function)"""
+    """@relation(REV-018, REV-030, REV-112, scope=function)"""
     commit(world.origin, {".clawdigger.yml": "clean_code: {enabled: false}\n"})
     world.push(1, {"b.py": "a = 1\n", ".clawdigger.yml": "enabled: false\n"})
     world.answers = [NONE] * 2
@@ -699,7 +699,7 @@ def test_request_takes_a_review_out_of_the_batch(batched: World) -> None:
 
 
 def test_batches_end_after_a_day(batched: World) -> None:
-    """@relation(PROP-012, scope=function)"""
+    """@relation(REV-115, scope=function)"""
     batched.round(minutes=23 * 60)
     assert (batched.states(), batched.batches.direct) == ([(1, "batch")], [])
     batched.batches.answers = [answer(NONE), answer(NONE), answer(NONE)]
@@ -879,7 +879,7 @@ def test_own_github_server(key: tuple[str, Any]) -> None:
     (PlatformError("not found", 404), "outside"),
 ])
 def test_group_by_role(key: tuple[str, Any], answer: Any, group: str) -> None:
-    """@relation(PROP-007, scope=function)"""
+    """@relation(REV-113, scope=function)"""
     send = FakeSend({"/repos/a/b/collaborators/x%5Bbot%5D/permission": answer})
     assert GitHub("https://github.com", 7, key[0], send).group("a/b", "x[bot]", 3) == group
 
@@ -911,7 +911,7 @@ def test_git_gets_no_keys_and_the_token_is_in_no_argument(tmp_path: Path, monkey
 
 
 def test_checkers_behind_a_socket(tmp_path: Path) -> None:
-    """@relation(PROP-001, scope=function)"""
+    """@relation(REV-108, scope=function)"""
     path = Path(os.path.relpath(tmp_path / "s"))
     with pytest.raises(OutputError, match="does not answer"):
         checkers.remote(path)(analysers.ANALYSERS[0], {})
@@ -930,7 +930,7 @@ def test_checkers_behind_a_socket(tmp_path: Path) -> None:
 
 
 def test_missing_analyser_behind_the_socket(monkeypatch: pytest.MonkeyPatch) -> None:
-    """@relation(PROP-001, scope=function)"""
+    """@relation(REV-108, scope=function)"""
     def missing(*_: Any) -> None:
         raise NotInstalledError("x")
 
@@ -1029,7 +1029,7 @@ def test_every_analyser_has_a_sample(monkeypatch: pytest.MonkeyPatch, capsys: py
 
 
 def test_people_by_name(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
-    """@relation(REV-031, REV-058, PROP-042, scope=function)"""
+    """@relation(REV-031, REV-058, REV-125, scope=function)"""
     world = World(tmp_path, "people: {allow: [User8], block: [user1]}\nreview: {batch: []}\n")
     (tmp_path / "data" / "control").mkdir(parents=True, exist_ok=True)
     world.answers = [NONE] * 3
@@ -1051,7 +1051,7 @@ def test_people_by_name(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> Non
 
 
 def test_accounts_kept_at_the_same_time(tmp_path: Path) -> None:
-    """@relation(PROP-042, scope=function)"""
+    """@relation(REV-125, scope=function)"""
     control = Control(tmp_path)
     for number in range(20):
         with ThreadPoolExecutor(8) as pool:
