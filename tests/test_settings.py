@@ -51,7 +51,7 @@ def test_time_for_a_whole_repository(text: str, time: str) -> None:
 
 
 def test_repository_changes_the_review_only() -> None:
-    """@relation(REV-018, REV-030, scope=function)"""
+    """@relation(REV-018, REV-030, REV-111, scope=function)"""
     settings = installation(SMALL)
     assert for_repository(settings, None) == settings.review
     own = for_repository(settings, "clean_code: {enabled: false}\nignore: [docs/**]\nbatch: []\n"
