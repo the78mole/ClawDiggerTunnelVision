@@ -38,6 +38,7 @@ _FIELD = re.compile(r"([A-Z][A-Z0-9_-]*(?: [A-Z0-9_-]+)*):(?: (.*))?")
 _ITEM = re.compile(r"(?:- |  )([A-Z]+): (.+)")
 #: Blocks that hold no requirement.
 _NO_REQUIREMENT = {"DOCUMENT", "GRAMMAR", "DOCUMENT_FROM_FILE", "SECTION", "TEXT"}
+_SCOPE = re.compile(r"\bscope\s*=\s*(\w+)")
 _MARKER = re.compile(r"@relation\(([^()]{1,500})\)")
 #: Text of every kind of problem. The German one is in ``texts``.
 TEXTS = {
@@ -49,6 +50,12 @@ TEXTS = {
     "lost-parent": "{0} has no parent any more. Before the change it was {1}.",
     "without-code": "No code names {0} any more. Before the change it was {1}.",
     "unapproved": "{0} still has the status {1}, so nobody has approved it yet, but there is already code for it.",
+    "scope-file": "This file names {0} requirements for all of its code, more than {1}. Markers at the functions say where each is fulfilled.",
+    "scope-many": "One place names {0} requirements, more than {1}. It probably does too much.",
+    "scope-places": "{0} has {1} places in the code, more than {2}. It is probably too coarse and should be split.",
+    "scope-line": "The marker for {0} covers a single line in the function {1}. With scope=function, it says more.",
+    "scope-block": "The marker for {0} covers a block in the function {1}, which only has {2} lines. Up to {3} lines, scope=function says more.",
+    "scope-small-block": "The marker for {0} covers a block of {2} lines in the function {1}, fewer than {3}. A larger block or scope=function says more.",
     "unknown-requirement": "The code names the requirement {0}, which does not exist.",
 }
 #: What looks like a real UID and not like an example in a comment or a test.
@@ -95,7 +102,11 @@ class Marker:
     path: str
     line: int
     uids: tuple[str, ...]
-    whole_file: bool
+    scope: str
+
+    @property
+    def whole_file(self) -> bool:
+        return self.scope == "file"
 
 
 @dataclass(frozen=True)
@@ -302,7 +313,8 @@ class Tree:
                 parts = [part.strip() for part in match[1].split(",")]
                 uids = tuple(part for part in parts if part and "=" not in part)
                 if len(uids) < len(parts):  # Without "scope=" it is no marker of StrictDoc.
-                    found.append(Marker(path, line, uids, "scope=file" in match[1].replace(" ", "")))
+                    scope = _SCOPE.search(match[1])
+                    found.append(Marker(path, line, uids, scope[1] if scope else ""))
         return found
 
     @cached_property
@@ -322,6 +334,15 @@ class Tree:
                 if node := self.find(marker.path, uid):
                     found.setdefault(id(node), []).append(marker)
         return found
+
+    def same(self, node: Node, other: Tree) -> Node | None:
+        """A requirement of the tree ``other`` in this one, also if only one of them has its present UID."""
+        found = (self.find(node.path, node.mid) if node.mid else None) or self.find(node.path, node.uid)
+        if found or not node.title:
+            return found
+        # Without an MID, a new UID can only be recognised by the title.
+        return next((old for old in self.requirements if old.title == node.title
+                     and self.project(old.path) == other.project(node.path) and not other.find(old.path, old.uid)), None)
 
     def named_by(self, node: Node) -> list[Marker]:
         """The places in the code of the same project that name a requirement."""
@@ -428,16 +449,6 @@ def _without_code(after: Tree, before: Tree) -> Iterable[Problem]:
                           (node.uid, before.places[node.uid][0]))
 
 
-def _same(node: Node, there: Tree, here: Tree) -> Node | None:
-    """A requirement of the tree ``here`` in the tree ``there``, also if only one of them has its present UID."""
-    found = (there.find(node.path, node.mid) if node.mid else None) or there.find(node.path, node.uid)
-    if found or not node.title:
-        return found
-    # Without an MID, a new UID can only be recognised by the title.
-    return next((other for other in there.requirements if other.title == node.title
-                 and there.project(other.path) == here.project(node.path) and not here.find(other.path, other.uid)), None)
-
-
 def _unapproved(after: Tree, before: Tree, changed: dict[str, set[int]],
                 names: StatusNames) -> Iterable[tuple[Node, Problem]]:
     """Requirements without an approval that have code since this change.
@@ -448,7 +459,7 @@ def _unapproved(after: Tree, before: Tree, changed: dict[str, set[int]],
         markers = after.named_by(node) if names.stage(node.status) == "proposed" else []
         if not markers:
             continue
-        old = _same(node, before, after)
+        old = before.same(node, after)
         if old and names.stage(old.status) == "proposed" and before.named_by(old):
             continue
         marker = next((marker for marker in markers if marker.line in changed.get(marker.path, ())), markers[0])
@@ -461,6 +472,8 @@ class Result:
     problems: list[Problem] = field(default_factory=list)
     tree: list[str] = field(default_factory=list)
     status: list[str] = field(default_factory=list)  # requirements whose status the change could affect
+    scopes: list[str] = field(default_factory=list)  # markers of the change with their size
+    trees: tuple[Tree, Tree] | None = field(default=None, compare=False, repr=False)  # after and before the change
 
 
 def check(snapshot: Snapshot, patterns: tuple[str, ...] | None = None, names: StatusNames | None = None) -> Result:
@@ -476,7 +489,7 @@ def check(snapshot: Snapshot, patterns: tuple[str, ...] | None = None, names: St
     before = Tree(Snapshot(snapshot.repo, snapshot.base, snapshot.base), projects)
     problems = [*_new(after, before, snapshot.changed_lines), *_without_parent(after, before, patterns),
                 *_without_code(after, before)]
-    result = Result(problems, _show(snapshot, after, before, linked))
+    result = Result(problems, _show(snapshot, after, before, linked), trees=(after, before))
     if names:
         unapproved = list(_unapproved(after, before, snapshot.changed_lines, names))
         problems += [problem for _node, problem in unapproved]
@@ -513,7 +526,7 @@ def _lost(snapshot: Snapshot, projects: Projects, after: Tree, before: Tree) -> 
         return []
     back = snapshot.reversed()
     start = Tree(back, projects) if snapshot.since else before  # an earlier push can have added what this one removes
-    return [node for old in _nodes(_linked(back, start), start) if (node := _same(old, after, start))]
+    return [node for old in _nodes(_linked(back, start), start) if (node := after.same(old, start))]
 
 
 def _changed(snapshot: Snapshot, after: Tree) -> list[Node]:
@@ -534,7 +547,7 @@ def _status(nodes: list[Node], after: Tree, before: Tree, reported: set[int], na
                if id(node) not in touched and names.stage(node.status) in ("proposed", "agreed")]
     lines = []
     for node in list(touched.values())[:MAX_SHOWN]:
-        old = _same(node, before, after)
+        old = before.same(node, after)
         was = f" (before the change: {_shown(old)})" if old and old.status != node.status else ""
         places = [f"{marker.path}:{marker.line}" for marker in after.named_by(node)]
         more = f" and {len(places) - MAX_PLACES} more" if len(places) > MAX_PLACES else ""

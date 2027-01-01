@@ -72,7 +72,8 @@ The consumption on the web page, with sample data:
   duplicate UIDs, missing parents, circles and requirements that no code names
   any more. The model gets the tree around every changed requirement. If you
   [switch it on](docs/installation.md#status-of-requirements), the review also says when a
-  change makes another status necessary, or implements a requirement that nobody has approved.
+  change makes another status necessary, or implements a requirement that nobody has approved, and
+  [whether the links in the code](docs/installation.md#scope-of-relation-markers) are precise enough.
 - **Known vulnerabilities in Rust packages:** a fixed check, without the model, compares a changed
   `Cargo.lock` with the current list of [RustSec](https://rustsec.org).
 - **Few false alarms:** a counter-check tries to refute every finding before it

@@ -1,0 +1,142 @@
+"""How much code a marker for requirements covers. @relation(REV-140, scope=file)"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from test_requirements import doc, node, repo  # noqa: F401 (pytest finds fixtures by their name)
+from test_review import FakeProvider, change, commit, git
+
+from clawdigger import requirements, scopes
+from clawdigger.review import review
+from clawdigger.settings import (
+    ReviewSettings,
+    ScopeLimits,
+    for_repository,
+    installation,
+)
+from clawdigger.snapshot import Snapshot
+from clawdigger.texts import Texts
+
+UIDS = [f"A-{number}" for number in range(1, 10)]
+
+
+def marker(scope: str, *uids: str) -> str:
+    return f"@relation({', '.join(uids or UIDS[:1])}, scope={scope})"
+
+
+def function(lines: int, *inside: str, name: str = "f", mark: str = "") -> str:
+    """A function with so many lines, where ``inside`` comes first."""
+    body = [*([f'"""{mark}"""'] if mark else []), *inside]
+    return "\n".join([f"def {name}():", *(f"    {line}" for line in body), *["    a = 1"] * (lines - len(body) - 1)]) + "\n"
+
+
+def block(lines: int, *uids: str) -> list[str]:
+    return [f"# {marker('range_start', *uids)}", *["b = 2"] * lines, f"# {marker('range_end', *uids)}"]
+
+
+@pytest.fixture
+def code(repo: Path) -> Path:  # noqa: F811
+    commit(repo, {"a.sdoc": doc(*map(node, UIDS))})
+    return repo
+
+
+def look(snapshot: Snapshot, limits: ScopeLimits | None = None) -> tuple[list[tuple[str, str, int]], list[str]]:
+    trees = requirements.check(snapshot, ()).trees
+    if not trees:
+        return [], []
+    problems, lines = scopes.check(snapshot, *trees, limits or ScopeLimits())
+    assert all("{" not in problem.text(Texts("German")) for problem in problems)
+    return [(problem.rule, problem.path, problem.line) for problem in problems], lines[1:]
+
+
+@pytest.mark.parametrize(("files", "expected"), [
+    ({"b.py": f'"""{marker("file", *UIDS[:4])}"""\n'}, [("scope-file", "b.py", 1)]),
+    ({"b.yml": f"# {marker('file', *UIDS[:2])}\n# {marker('file', *UIDS[2:4])}\n"}, [("scope-file", "b.yml", 1)]),
+    ({"b.py": f'"""{marker("file", *UIDS[:3])}"""\n'}, []),
+    ({"b.c": f"// {marker('function', *UIDS[:4])}\nvoid f() {{}}\n"}, [("scope-many", "b.c", 1)]),
+    ({"b.py": function(5, mark=marker("function", *UIDS[:3]))}, []),
+    ({"b.py": function(5, f"# {marker('line')}", "b = 2")}, [("scope-line", "b.py", 2)]),
+    ({"b.py": f"# {marker('line')}\nB = 2\n"}, []),
+    ({"b.py": function(40, *block(9))}, [("scope-block", "b.py", 2)]),
+    ({"b.py": function(41, *block(4))}, [("scope-small-block", "b.py", 2)]),
+    ({"b.py": function(41, *block(5))}, []),
+    ({"b.py": "\n".join(block(2)) + "\n"}, []),  # constants
+    ({"b.c": "void f() {\n" + "\n".join(f"// {line}" for line in block(1)) + "\n}\n"}, []),  # not measured
+    ({"b.py": function(9, *block(3)) + "no python\n"}, []),
+    ({"b.py": function(9, *block(3)[:-1])}, []),  # without an end
+])
+def test_every_limit(code: Path, files: dict[str, str], expected: list[tuple[str, str, int]]) -> None:
+    assert look(change(code, files))[0] == expected
+
+
+def test_too_many_places(code: Path) -> None:
+    """Tests and the end of a block do not count. What was so before is no news, also under another UID."""
+    places = {f"m{number}.py": function(3, mark=marker("function")) for number in range(4)}
+    tests = {f"{name}.py": function(3, mark=marker("function")) for name in ("tests/x", "test_y", "pkg/z_test")}
+    commit(code, places | tests | {"n.py": "\n".join(block(3)) + "\n"})
+    assert look(change(code, {"m9.py": function(4, mark=marker("function"))}))[0] == [("scope-places", "m9.py", 2)]
+    assert look(change(code, {"m9.py": function(5, mark=marker("function"))}))[0] == []
+    renamed = {path: text.replace("A-1,", "B-1,") for path, text in places.items()}
+    sdoc = doc(*map(node, UIDS)).replace("UID: A-1\n", "UID: B-1\n")
+    new = {"n.py": "\n".join(block(3, "B-1")) + "\n", "m9.py": function(3, mark=marker("function", "B-1"))}
+    assert look(change(code, renamed | new | {"a.sdoc": sdoc}))[0] == []
+
+
+def test_only_what_the_change_makes_worse(code: Path) -> None:
+    old = (f'"""{marker("file", *UIDS[:4])}"""\n' + function(6, *block(2)) + function(5, f"# {marker('line', 'A-5')}", "b = 2", name="g")
+           + function(4, mark=marker("function", *UIDS[:5]), name="h"))
+    commit(code, {"b.py": old})
+    assert look(change(code, {"b.py": "# more\n" + old.replace("a = 1", "a = 3")}))[0] == []
+    git(code, "mv", "b.py", "c.py")
+    assert look(change(code, {"c.py": old + "# more\n"}))[0] == []
+    worse = old.replace(marker("file", *UIDS[:4]), marker("file", *UIDS[:5])).replace(
+        marker("function", *UIDS[:5]), marker("function", *UIDS[:6]))
+    assert [rule for rule, _, _ in look(change(code, {"c.py": worse}))[0]] == ["scope-file", "scope-many"]
+
+
+def test_whole_repository_reports_everything(code: Path) -> None:
+    head = commit(code, {"b.py": function(6, *block(2))})
+    assert look(Snapshot.whole(code, head))[0] == [("scope-block", "b.py", 2)]
+
+
+def test_model_gets_the_sizes(code: Path) -> None:
+    """Only of markers that the change sets, and where something is left to judge."""
+    commit(code, {"old.py": f'"""{marker("file")}"""\n'})
+    classes = (f'class C:\n    """{marker("class", "A-2")}"""\n\n    def a(self):\n        pass\n\n    def b(self):\n        pass\n')
+    _, lines = look(change(code, {
+        "old.py": f'"""{marker("file")}"""\nx = 1\n',
+        "b.py": f'"""{marker("file", "A-1")}"""\n{classes}' + function(50, *block(6, "A-3")) + function(3, mark=marker("function", "A-4"), name="g")
+                + function(60, mark=marker("function", "A-5"), name="h") + function(5, *block(1, "A-6"), name="i"),
+        "b.c": f"// {marker('function', 'A-7')}\nvoid f() {{}}\n"}))
+    assert lines == [
+        "b.c:1 scope=function A-7: lines not counted",
+        "b.py:1 scope=file A-1: 6 functions in the file",
+        "b.py:3 scope=class A-2: class C with 2 methods",
+        "b.py:11 scope=range_start A-3: 6 lines of the function f with 50 lines",
+        "b.py:64 scope=function A-5: function h with 60 lines",
+        "b.py:124 scope=range_start A-6: 1 lines of the function i with 5 lines [reported by the fixed check]"]
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_in_the_review(code: Path, on: bool) -> None:
+    provider = FakeProvider({"findings": []}, {"findings": []}, {"decisions": []})
+    snapshot = change(code, {"b.py": function(6, *block(2))})
+    result = review(snapshot, provider, "", run_analysers=lambda _s: [],
+                    settings=ReviewSettings(clean_code=False, check_scope=on, language="German"))
+    (system, material, _task) = provider.prompts[0]
+    assert ("# Scope of @relation markers" in system, "scopes of @relation markers\nA function is long from 41" in material) == (on, on)
+    assert [(found.rule, found.severity, found.text) for found in result.findings] == ([(
+        "scope-block", "low", ("Der Marker für A-1 deckt einen Block in der Funktion f ab, die nur 6 Zeilen hat. "
+        "Bis 40 Zeilen sagt scope=function mehr."))] if on else [])
+
+
+def test_settings(code: Path) -> None:
+    server = installation("github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\n"
+                          "review: {requirements: {scope: {max_uids: 2, min_block: 1}}}\n")
+    own = for_repository(server, "requirements: {scope: {enabled: true, min_block: 7}}\n")
+    assert (server.review.check_scope, own.check_scope) == (False, True)
+    assert own.scope_limits == ScopeLimits(max_uids=2, min_block=7)
+    snapshot = change(code, {"b.py": function(45, *block(6))})
+    assert look(snapshot, own.scope_limits)[0] == [("scope-small-block", "b.py", 2)]

@@ -190,6 +190,18 @@ _GERMAN = {
         "Kein Code nennt {0} noch. Vor der Änderung war es {1}.",
     "{0} still has the status {1}, so nobody has approved it yet, but there is already code for it.":
         "{0} hat noch den Status {1}, ist also nicht freigegeben, aber es gibt schon Code dafür.",
+    "This file names {0} requirements for all of its code, more than {1}. Markers at the functions say where each is fulfilled.":
+        "Diese Datei nennt {0} Anforderungen für ihren ganzen Code, mehr als {1}. Marker an den Funktionen sagen, wo jede erfüllt ist.",
+    "One place names {0} requirements, more than {1}. It probably does too much.":
+        "Eine Stelle nennt {0} Anforderungen, mehr als {1}. Sie macht vermutlich zu viel.",
+    "{0} has {1} places in the code, more than {2}. It is probably too coarse and should be split.":
+        "{0} hat {1} Stellen im Code, mehr als {2}. Die Anforderung ist vermutlich zu grob und sollte geteilt werden.",
+    "The marker for {0} covers a single line in the function {1}. With scope=function, it says more.":
+        "Der Marker für {0} deckt eine einzelne Zeile in der Funktion {1} ab. Mit scope=function sagt er mehr.",
+    "The marker for {0} covers a block in the function {1}, which only has {2} lines. Up to {3} lines, scope=function says more.":
+        "Der Marker für {0} deckt einen Block in der Funktion {1} ab, die nur {2} Zeilen hat. Bis {3} Zeilen sagt scope=function mehr.",
+    "The marker for {0} covers a block of {2} lines in the function {1}, fewer than {3}. A larger block or scope=function says more.":
+        "Der Marker für {0} deckt einen Block von {2} Zeilen in der Funktion {1} ab, weniger als {3}. Ein größerer Block oder scope=function sagt mehr.",
     "The code names the requirement {0}, which does not exist.":
         "Der Code nennt die Anforderung {0}, die es nicht gibt.",
 }

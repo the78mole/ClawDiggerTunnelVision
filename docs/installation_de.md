@@ -114,6 +114,7 @@ effort: medium
 requirements:
   need_parent: [SYS-*]      # StrictDoc: Anforderungen mit diesen UIDs brauchen einen Parent
   status: {enabled: true}   # Vorgabe: false, siehe „Status von Anforderungen“
+  scope: {enabled: true}    # Vorgabe: false, siehe „Scope von @relation-Markern“
 batch: [outside]            # wessen automatische Reviews über die Batch API laufen
 rules: []                   # zusätzliche Regeln: kicad, vhdl, embedded, freertos, arduino, automotive,
                             # ears, sophist, incose, iso29148, openssf oder eigene
@@ -908,6 +909,41 @@ beurteilt.
 - Der Dienst ändert nie selbst einen Status.
 - Das Modell bekommt den Status der berührten Anforderungen und eine Liste von bis zu 100, die vorgeschlagen
   oder freigegeben sind. Dadurch wird jedes Review etwas teurer, auch wenn es keine Anforderung berührt.
+
+#### Scope von @relation-Markern
+
+Eingeschaltet prüft das Review auch, ob die Marker, die Code mit Anforderungen verbinden, die
+kleinste sinnvolle Einheit abdecken, meist eine Funktion:
+
+```yaml
+requirements:
+  scope:
+    enabled: true
+    max_uids: 3        # an einer Funktion oder für eine ganze Datei
+    max_places: 5      # Codestellen für eine Anforderung, ohne Tests
+    long_function: 40  # Zeilen
+    min_block: 5       # Zeilen
+    min_share: 80      # Prozent
+```
+
+Die Zahlen sind die Vorgaben. Sie sind Erfahrungswerte und keine Norm. Eine weggelassene Zahl behält ihre Vorgabe.
+
+| Was | Gefunden von |
+| --- | --- |
+| Eine Datei nennt mit `scope=file` mehr als `max_uids` Anforderungen (`scope-file`) | feste Prüfung |
+| Eine Funktion, eine Klasse oder ein Block nennt mehr als `max_uids` Anforderungen (`scope-many`) | feste Prüfung |
+| Eine Anforderung hat mehr als `max_places` Stellen im Code (`scope-places`) | feste Prüfung |
+| Ein Marker deckt eine einzelne Zeile in einer Funktion ab (`scope-line`) | feste Prüfung, nur Python |
+| Ein Marker deckt einen Block in einer Funktion ab, die nicht länger als `long_function` ist (`scope-block`) | feste Prüfung, nur Python |
+| Ein Marker deckt in einer längeren Funktion einen Block mit weniger als `min_block` Zeilen ab (`scope-small-block`) | feste Prüfung, nur Python |
+| Weniger als die Hälfte einer Funktion über `long_function` Zeilen dient der Anforderung | Modell |
+| Weniger als `min_share` der Funktionen einer Klasse oder Datei dienen der Anforderung | Modell |
+
+- Jeder Befund hat die Schwere low und hält das Urteil nicht auf.
+- Nur was der Pull Request verschlechtert, zählt. Ein Review des ganzen Repositorys meldet alles.
+- Außerhalb von Funktionen sind Zeilen und Blöcke immer in Ordnung, etwa für Konstanten oder in Workflows.
+- In anderen Sprachen als Python bekommt das Modell keine Größen und beurteilt nur, was offensichtlich ist.
+- Es kostet nur etwas, wenn die Änderung einen Marker ergänzt oder ändert.
 
 ## Gut zu wissen
 

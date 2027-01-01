@@ -18,7 +18,7 @@ from importlib.resources import files
 from pathlib import PurePosixPath
 from typing import Any
 
-from clawdigger import analysers, kicad, openssf, requirements, usages
+from clawdigger import analysers, kicad, openssf, requirements, scopes, usages
 from clawdigger.provider import Provider, ProviderError, Tool, Usage
 from clawdigger.settings import (
     FOR_REQUIREMENTS,
@@ -338,6 +338,7 @@ def _change(change: kicad.Change, description: str, reports: list[analysers.Repo
         *(usages.text(usages.find(snapshot)) or ["none"]),
         *([f"--- {marker} requirements", *checked.tree] if checked.tree else []),
         *([f"--- {marker} status of requirements", *checked.status] if checked.status else []),
+        *([f"--- {marker} scopes of @relation markers", *checked.scopes] if checked.scopes else []),
         *([f"--- {marker} findings of earlier reviews", _numbered(earlier)] if earlier else []),
         *([f"--- {marker} changed files of KiCad, described by a program and left out in the diff", *change.lines]
           if change.lines else []),
@@ -425,6 +426,7 @@ def review(
     clean = [clean_code_rules(settings.principles)] if settings.clean_code else []
     system = _SYSTEM + "\n\n".join([rules("search.md", "severity.md"), *clean, *packs(settings, snapshot),
                                     *([rules("status.md")] if checked.status else []),
+                                    *([rules("scope.md")] if checked.scopes else []),
                                     *own_rules(settings, snapshot)])
     left_out = tuple(rule for name, rule in PRINCIPLES.items() if name not in settings.principles)
 
@@ -551,13 +553,17 @@ def _add(facts: list[Finding], earlier: list[Finding], result: Review, what: str
 
 
 def _requirements(snapshot: Snapshot, settings: ReviewSettings) -> requirements.Result:
-    return requirements.check(snapshot, settings.need_parent, settings.status_names if settings.check_status else None)
+    result = requirements.check(snapshot, settings.need_parent, settings.status_names if settings.check_status else None)
+    if settings.check_scope and result.trees:
+        problems, result.scopes = scopes.check(snapshot, *result.trees, settings.scope_limits)
+        result.problems += problems
+    return result
 
 
 def _facts(problems: list[requirements.Problem], settings: ReviewSettings, t: Texts) -> list[Finding]:
     """Errors in the tree of requirements. The model has no say in them.
 
-    @relation(REV-039, REV-133, scope=function)
+    @relation(REV-039, REV-133, REV-140, scope=function)
     """
     # These break the documents or a rule that the project has set. The others can be intended.
     serious = {"syntax", "duplicate-uid", "missing-target", "cycle", "unapproved"}
@@ -590,7 +596,7 @@ def _known_facts(
 
     def new_key(finding: Finding) -> tuple[str, ...]:
         # A document can break the same rule twice, so the file belongs to it. Code for a requirement can move.
-        return ("" if finding.rule == "unapproved" else finding.path, *finding.key)
+        return ("" if finding.rule in ("unapproved", "scope-places") else finding.path, *finding.key)
 
     known: dict[tuple[str, ...], list[Finding]] = {}
     for finding in earlier:
