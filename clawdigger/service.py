@@ -269,7 +269,7 @@ class Service:
         self._last_work = 0.0
         self._told_volume = False
         self._decided: dict[tuple[str, int], str] = {}  # what the log has said about approvals
-        self._seen_heads: dict[tuple[str, int], str] = {}  # commits without approvals of earlier ones
+        self._seen_heads: dict[tuple[str, int], str] = {}  # commits that the early look at approvals is done with
         self._unknown_since: dict[int, float] = {}  # jobs for which GitHub has not told yet whether there is a conflict
         self._checks_at: dict[str, float] = {}
         self._unmarked: dict[int, str] = {}  # texts for withdrawn approvals that GitHub did not take yet
