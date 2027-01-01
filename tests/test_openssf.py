@@ -87,6 +87,34 @@ def test_release_without_signature(repo: Path) -> None:  # noqa: F811
     assert rules(change(repo, {path: RELEASE.replace("      - run: cosign sign-blob x\n", "")})) == ["signing"]
 
 
+@pytest.mark.parametrize(("step", "signed"), [
+    ("run: npm publish --provenance", True), ("run: npm publish --provenance=false", False),
+    ("run: docker buildx build --provenance false .", False), ('run: x --attestations="false"', False),
+    ("uses: pypa/gh-action-pypi-publish@v1", True),
+    ("{uses: pypa/gh-action-pypi-publish@v1, with: {attestations: false}}", False),
+    ("{uses: pypa/gh-action-pypi-publish@v1, with: {attestations: true}}", True),
+])
+def test_signature_that_is_switched_off(step: str, signed: bool) -> None:
+    """@relation(REV-134, scope=function)"""
+    text, _ = openssf.commands(f"on: push\njobs:\n  a:\n    steps:\n      - {step}\n".encode())
+    assert bool(openssf._SIGNING.search(text)) is signed
+
+
+def test_aliases_do_not_multiply_the_text() -> None:
+    script = "x" * 10_000
+    data = (f"jobs:\n  a:\n    steps:\n      - &s\n        run: &r {script}\n" + "      - *s\n      - run: *r\n" * 5000
+            + "  b: &b {steps: [*s]}\n" + "".join(f"  c{n}: *b\n" for n in range(1000)))
+    text, _ = openssf.commands(data.encode())
+    assert len(text) < 2 * len(script)
+
+
+def test_large_program_without_an_ending(repo: Path) -> None:  # noqa: F811
+    """@relation(REV-134, scope=function)"""
+    base = git(repo, "rev-parse", "HEAD")
+    (repo / "tool").write_bytes(ELF + b"\0" * 25_000_000)
+    assert rules(Snapshot.open(repo, base, commit(repo, {}))) == ["binaries"]
+
+
 def test_new_programs(repo: Path) -> None:  # noqa: F811
     """Text with such an ending, pictures, moved and ignored programs do not count. @relation(REV-134, scope=function)"""
     (repo / "old.so").write_bytes(ELF + b"old" * 50)

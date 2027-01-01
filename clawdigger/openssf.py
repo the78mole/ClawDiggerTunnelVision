@@ -18,8 +18,8 @@ from clawdigger.snapshot import EMPTY, Snapshot
 #: Name of this check in findings.
 NAME = "OpenSSF"
 MAX_WORKFLOW = 200_000  # bytes
-MAX_PROGRAM = 20_000_000  # bytes, larger files only count by their name
-MAX_SHOWN = 5  # files for one criterion
+MAX_NAME = 300  # characters of the name of an action
+PROGRAM_START = 64_000  # bytes that tell whether a file is a program
 
 #: The criteria that a change can take away: text and severity of the finding.
 LOST = {
@@ -81,7 +81,8 @@ _SAST = re.compile(
 _SIGNING = re.compile(
     r"\bcosign (sign|attest)|sigstore/gh-action-sigstore-python|actions/attest\b|slsa-github-generator"
     r"|\bgpg2?\b[^\n]{0,200}(--detach-sig|--clear-?sign|--sign\b|-[a-z]*b\b)|\bminisign\b[^\n]{0,200} -S"
-    r"|--provenance\b|--attestations\b|^(docker_|binary_)?signs:|pypa/gh-action-pypi-publish", re.IGNORECASE | re.MULTILINE)
+    r"|--(provenance|attestations)\b(?![= ]+[\"']?(false|0)\b)|^(docker_|binary_)?signs:"
+    r"|pypa/gh-action-pypi-publish(?![^\n]* without attestations)", re.IGNORECASE | re.MULTILINE)
 _RELEASE = re.compile(
     r"\bgh release (create|upload)\b|action-gh-release|ncipollo/release-action|goreleaser|actions/create-release"
     r"|pypa/gh-action-pypi-publish|\b(npm|cargo|uv|poetry|pnpm) publish\b|\btwine upload\b|semantic-release", re.IGNORECASE)
@@ -160,15 +161,26 @@ def commands(data: bytes) -> tuple[str, bool]:
     names = ([_word(key) for key, _value in events.value] if isinstance(events, yaml.MappingNode)
              else [_word(event) for event in _values(events)] or [_word(events)])
     found: list[str] = []
-    seen: set[int] = set()  # an alias can name the same steps in thousands of jobs
+    seen: set[int] = set()  # aliases can name the same job, step or script thousands of times
+
+    def is_new(node: yaml.Node | None) -> bool:
+        known = node is None or id(node) in seen
+        seen.add(id(node))
+        return not known
+
     for job in [*_values(_get(root, "jobs")), *filter(None, [_get(root, "runs")])]:
-        steps = _get(job, "steps")
-        if not _runs(job):
+        if not is_new(job) or not _runs(job):
             continue
-        for step in [job, *([] if id(steps) in seen else _values(steps))]:
-            if _runs(step):
-                found += [_word(_get(step, "uses")), _without_comments(_word(_get(step, "run")))]
-        seen.add(id(steps))
+        steps = _get(job, "steps")
+        for step in [job, *(_values(steps) if is_new(steps) else [])]:
+            if step is not job and not is_new(step) or not _runs(step):
+                continue
+            uses, run = _get(step, "uses"), _get(step, "run")
+            if uses:
+                plain = _word(_get(_get(step, "with"), "attestations")).lower() == "false"
+                found.append(_word(uses)[:MAX_NAME] + (" without attestations" if plain else ""))
+            if is_new(run):
+                found.append(_without_comments(_word(run)))
     return "\n".join(filter(None, found)), set(names) != {"workflow_dispatch"}
 
 
@@ -229,7 +241,7 @@ def _programs(snapshot: Snapshot, paths: Iterable[str], wrapper_checked: bool) -
             continue
         if wrapper_checked and place.name == "gradle-wrapper.jar":
             continue
-        if named if entry.size > MAX_PROGRAM else _is_program(path, snapshot.content(path)):
+        if _is_program(path, snapshot.beginning(path, PROGRAM_START)):
             found.append(path)
     return found
 
@@ -263,7 +275,7 @@ def criteria(snapshot: Snapshot) -> list[Criterion]:
         elif name == "binaries":
             rows.append(Criterion(name, "missing", name, tuple(programs)) if programs else Criterion(name, "met"))
         elif found[name]:
-            rows.append(Criterion(name, "met", "", tuple(found[name][:MAX_SHOWN])))
+            rows.append(Criterion(name, "met", "", tuple(found[name])))
         elif name == "signing" and not found["releases"]:
             rows.append(Criterion(name, "unknown", "no-releases"))
         else:

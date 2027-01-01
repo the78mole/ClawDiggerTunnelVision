@@ -20,7 +20,7 @@ from typing import Any
 from urllib.parse import quote
 
 from clawdigger import analysers
-from clawdigger.openssf import MAX_SHOWN, NAMES, NOTES, STATES
+from clawdigger.openssf import NAMES, NOTES, STATES
 from clawdigger.platform import Check, Conversation, Placed, Remark
 from clawdigger.review import SEVERITIES
 from clawdigger.settings import REPO_FILE, principle, principle_page
@@ -594,6 +594,7 @@ def whole_issue(data: Mapping[str, Any], mark: str, advisories: Sequence[str], r
     return _filled(lines, blocks, _footer(data, None, t), t)
 
 
+MAX_SHOWN = 5  # files for one criterion
 _STATE_SIGNS = {"met": "✅", "missing": "❌", "unknown": "❔"}
 
 
