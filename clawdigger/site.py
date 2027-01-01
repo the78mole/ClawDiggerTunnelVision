@@ -156,8 +156,8 @@ def app(settings: Settings, clock: Callable[[], float] = time.time, ask: Ask = s
 
 def serve(settings: Settings, address: str, port: int, stars: Callable[[], int | None],
           newest: Callable[[], str | None]) -> None:
-    # Every open page holds a connection, and must not delay a restart for long.
     """@relation(REV-117, scope=function)"""
+    # Every open page holds a connection, and must not delay a restart for long.
     serving.serve(app(settings, stars=stars, newest=newest), address, port, most=200, patience=2)
 
 
