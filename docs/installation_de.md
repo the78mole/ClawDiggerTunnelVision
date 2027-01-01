@@ -102,8 +102,8 @@ Pull Request und die Seite des Repositorys auf der Webseite weisen dann darauf h
 [`clawdigger_default.yml`](../clawdigger/clawdigger_default.yml) enthält alle Einstellungen mit ihren
 Vorgaben. Kopiere sie als `.clawdigger.yml` in dein Repository und ändere oder erweitere, was du
 brauchst. Was in der Datei steht, hat Vorrang vor `review` in `clawdigger.yml`. Lösche also Zeilen, über
-die die Installation entscheiden soll. Eine ältere Version des Dienstes lehnt Einstellungen ab, die sie
-nicht kennt. Nimm die Datei also aus dem Release, das bei dir läuft. Ein Beispiel mit anderen Werten:
+die die Installation entscheiden soll. Die Datei darf neuer sein als dein Dienst, siehe
+[Unbekannte Einträge](#unbekannte-einträge). Ein Beispiel mit anderen Werten:
 
 ```yaml
 language: German            # Vorgabe: English, jede Sprache mit ihrem englischen Namen
@@ -130,7 +130,24 @@ Für andere Sprachen als Deutsch und Englisch übersetzt das Modell des Guides b
 Review einmal die festen Texte wie Überschriften und Checks. Bis dahin sind sie Englisch,
 die Bilder der Schweregrade bleiben es. `review.language` in `clawdigger.yml` wirkt nicht mehr.
 
-Hat die Datei einen Fehler, startet kein Review, und `clawdigger status` nennt die Zeile.
+Hat die Datei einen Fehler, etwa `after_push: maybe`, startet kein Review, und `clawdigger status` nennt die Zeile.
+
+### Unbekannte Einträge
+
+Enthält die Datei eine Einstellung oder einen Wert, den deine Version des Dienstes nicht kennt, zum Beispiel
+einen neuen Namen unter `rules`, lässt der Dienst nur diesen Eintrag weg. Alle anderen gelten. Der Guide im
+Pull Request, die Liste der Repositories und die Seite des Repositorys auf der Webseite zeigen eine Warnung,
+die Webseite spätestens nach zehn Minuten. Guide und Seite nennen die Einträge mit ihrer Zeile.
+
+- **Ein Tippfehler sieht genauso aus.** Sieh dir die Warnung also an: Mit `enabeld: false` laufen weiter Reviews.
+- **Vorgabe statt leerer Liste:** Enthält eine Liste nur unbekannte Werte, gilt die Vorgabe.
+- **Freigaben:** Solange unter `approve` ein unbekannter Eintrag steht, gibt der Dienst nichts frei und nimmt
+  seine Freigaben zurück, denn der Eintrag könnte eine Einschränkung sein.
+- **Viele unbekannte Einträge:** Bei mehr als 50 startet kein Review.
+- **Auch in `clawdigger.yml`:** Die Übersicht der Webseite, das Log und `clawdigger status` zeigen die Warnung.
+  Eine falsch geschriebene Einschränkung gilt nicht: Mit `limit:` statt `limits:` gelten die Vorgaben der Limits,
+  und mit `sign_inn:` ist die Webseite offen. Sieh also nach jeder Änderung in die Übersicht. Nur `sign_in` ohne
+  eine Methode, die der Dienst kennt, verhindert weiter den Start.
 
 ### Eigene Regeln
 

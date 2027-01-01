@@ -41,7 +41,14 @@ from clawdigger.control import Control, Repositories
 from clawdigger.limits import DAYS
 from clawdigger.provider import BATCH_SHARE
 from clawdigger.publish import confidential
-from clawdigger.settings import REPO_FILE, Settings, principle, principle_page
+from clawdigger.settings import (
+    REPO_FILE,
+    Settings,
+    Unknown,
+    approval_unclear,
+    principle,
+    principle_page,
+)
 from clawdigger.signin import SignIn, SignInError
 from clawdigger.store import (
     WEB_PAGE,
@@ -123,6 +130,17 @@ _GERMAN = {
     "Results only stand on this page, nothing is written on GitHub.":
         "Ergebnisse stehen nur auf dieser Seite, auf GitHub wird nichts geschrieben.",
     "Settings of the repository": "Einstellungen des Repositorys", "{} exists.": "{} ist vorhanden.",
+    "The service does not know these entries in the settings of the repository and leaves them out. Either they are "
+    "misspelt, or they need a newer version of the service.":
+        "Der Dienst kennt diese Einträge in den Einstellungen des Repositorys nicht und lässt sie weg. Entweder sind sie "
+        "falsch geschrieben, oder sie brauchen eine neuere Version des Dienstes.",
+    "As long as there is an unknown entry under approve, only a person approves pull requests here.":
+        "Solange unter approve ein unbekannter Eintrag steht, gibt hier nur ein Mensch Pull Requests frei.",
+    "The service does not know these entries in clawdigger.yml and leaves them out. Either they are misspelt, or they "
+    "need a newer version of the service. A restriction that is misspelt does not hold.":
+        "Der Dienst kennt diese Einträge in clawdigger.yml nicht und lässt sie weg. Entweder sind sie falsch geschrieben, "
+        "oder sie brauchen eine neuere Version des Dienstes. Eine falsch geschriebene Einschränkung gilt nicht.",
+    "Line {}": "Zeile {}", "Unknown settings": "Unbekannte Einstellungen",
     "This repository has two settings files. Only {} counts, and {} has no effect.":
         "Dieses Repository hat zwei Dateien mit Einstellungen. Nur {} zählt, {} hat keine Wirkung.",
     "There is no {}, so the defaults hold.": "Es gibt keine {}, darum gelten die Vorgaben.",
@@ -365,10 +383,12 @@ class Page(Frame):
     # Overview ------------------------------------------------------------
 
     def overview(self, before: int | None) -> str:
-        """@relation(REV-040, scope=function)"""
+        """@relation(REV-040, REV-136, scope=function)"""
         parts = [f"<h1>{self._t('Overview')}</h1>"]
         if before is None:
-            parts += [self._life(), self._paused(), f"<h2>{self._t('Limits')}</h2>", self._limits(),
+            parts += [self._life(), self._unknown(self._settings.unknown, "The service does not know these entries in clawdigger.yml and leaves them out. Either they are misspelt, or they "
+                                                  "need a newer version of the service. A restriction that is misspelt does not hold."),
+                      self._paused(), f"<h2>{self._t('Limits')}</h2>", self._limits(),
                       f"<h2>{self._t('Queue')}</h2>", self._queue()]
         parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before, "/")]
         return self.html(self._t("Overview"), "".join(parts), refresh=0 if before is not None else 5 if self._control.starts() else 60,
@@ -491,11 +511,16 @@ class Page(Frame):
             return f'<span class="good">✓ {self._t("active")}</span>'
         return f'<span class="line">⏸ {self._t("paused since {}", self._time(since))}</span>'
 
+    def _warning(self, repository: str) -> str:
+        """For the list of repositories. The page of the repository has the details."""
+        setup = self._control.setup(repository) if repository in self._repositories.active() else None
+        return f'<br><span class="bad">⚠ {self._t("Unknown settings")}</span>' if setup and setup.unknown else ""
+
     def repositories(self) -> str:
-        """@relation(REV-048, REV-085, scope=function)"""
+        """@relation(REV-048, REV-085, REV-136, scope=function)"""
         totals = self._store.totals(limits.first_day(self._now))
         rows = [[(f'{_e(name)}<br><a href="{address_of(name)}" aria-label="{self._t("Details")}: {_e(name)}">'
-                 f'{self._t("Details")}</a>'), self._state(name) + self._activate(name), *(value for _, value in self._figures(totals.get(name)))]
+                 f'{self._t("Details")}</a>'), self._state(name) + self._warning(name) + self._activate(name), *(value for _, value in self._figures(totals.get(name)))]
                 for name in (*self._repositories.active(), *self._repositories.inactive())]
         title = self._t("Repositories")
         heads = ("Repository", "State", *(head for head, _ in self._figures(None)))
@@ -563,7 +588,7 @@ class Page(Frame):
                 f'{self._button("quiet", "Activate, but write nothing on GitHub")}</form>')
 
     def _setup(self, name: str) -> str:
-        """@relation(REV-087, scope=function)"""
+        """@relation(REV-087, REV-136, scope=function)"""
         setup = self._control.setup(name)
         if setup is None:
             return f'<p class="quiet">{self._t("The service looks for {} in a moment.", REPO_FILE)}</p>'
@@ -572,7 +597,8 @@ class Page(Frame):
             address = f"{self._settings.url}/{quote(name)}/blob/HEAD/{file}"
             text = self._t("This repository has two settings files. Only {} counts, and {} has no effect.", file, setup.overruled)
             return (f'<p><a {_out(address)}>{self._t("{} exists.", file)}</a></p>'
-                    + (f'<p class="bad">⚠ {text}</p>' if setup.overruled else ""))
+                    + (f'<p class="bad">⚠ {text}</p>' if setup.overruled else "") + self._unknown(setup.unknown, "The service does not know these entries in the settings of the repository and leaves them out. Either they are "
+                                    "misspelt, or they need a newer version of the service."))
         if setup.pull.startswith("https://"):
             return (f'<p>{self._t("The service has opened a pull request that adds {}:", REPO_FILE)} '
                     f'<a {_out(setup.pull)}>{_e(setup.pull)}</a></p>')
@@ -583,6 +609,14 @@ class Page(Frame):
                 f'<p><a class="button" {_out(starter.link(self._settings.url, name, branch))}>'
                 f'{self._t("Create the file on GitHub")}</a></p><details><summary>{self._t("Content to copy")}</summary>'
                 f'<div class="wide"><pre>{_e(starter.TEXT)}</pre></div></details>')
+
+    def _unknown(self, entries: Sequence[Unknown], text: str) -> str:
+        if not entries:
+            return ""
+        items = "".join(f"<li>{self._t('Line {}', entry.line)}: <code>{_e(entry.name)}</code></li>" for entry in entries)
+        more = (f"<p>{self._t("As long as there is an unknown entry under approve, only a person approves pull requests here.")}</p>"
+                if approval_unclear(entries) else "")
+        return f'<p class="bad">⚠ {self._t(text)}</p><ul>{items}</ul>{more}'
 
     def _button(self, value: str, text: str) -> str:
         return f'<button name="action" value="{value}">{self._t(text)}</button>'

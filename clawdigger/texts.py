@@ -53,6 +53,12 @@ _GERMAN = {
         "Commit {}, {} geprüfte Zeilen, {} $, {} Tokens Eingabe ({} aus dem Cache), {} Tokens Ausgabe, Modell {}.",
     "Written by [ClawDigger]({}) with a language model, which can be wrong.":
         "Geschrieben von [ClawDigger]({}) mit einem Sprachmodell, das sich irren kann.",
+    "The service does not know these entries in the settings of the repository and leaves them out. Either they are "
+    "misspelt, or they need a newer version of the service.":
+        "Der Dienst kennt diese Einträge in den Einstellungen des Repositorys nicht und lässt sie weg. Entweder sind sie "
+        "falsch geschrieben, oder sie brauchen eine neuere Version des Dienstes.",
+    "As long as there is an unknown entry under approve, only a person approves pull requests here.":
+        "Solange unter approve ein unbekannter Eintrag steht, gibt hier nur ein Mensch Pull Requests frei.",
     "This repository has two settings files. Only {} counts, and {} has no effect.":
         "Dieses Repository hat zwei Dateien mit Einstellungen. Nur {} zählt, {} hat keine Wirkung.",
     "Only the part since commit {} was reviewed.": "Geprüft wurde nur der Teil seit Commit {}.",

@@ -2281,6 +2281,29 @@ RELATIONS:
   VALUE: REV-030
 
 [REQUIREMENT]
+MID: 5109d94d27434f55bc4829cca3c4c4c9
+UID: REV-136
+STATUS: Verified
+STAGE: Base
+TITLE: Unknown entries in the configuration file
+STATEMENT: >>>
+If a configuration file contains settings or values that the service does not know, the service must leave them out, apply the rest, and name them with their line on the web page. For the file of a repository, it must also name them in the pull request. If one of them belongs to the settings for approvals, the service must leave approvals to a person.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027, so that an older version does not fail because of a newer configuration file, for the repository and for the installation. The message in the pull request and the rule for approvals are proposals by Claude. An entry with a known name and a wrong value is still a fault as in REV-112.
+<<<
+COMMENT: >>>
+[DE] Unbekannte Einträge in der Konfigurationsdatei
+
+Aussage: Enthält eine Konfigurationsdatei Einstellungen oder Werte, die der Dienst nicht kennt, muss er sie weglassen, den Rest anwenden und sie mit ihrer Zeile auf der Webseite nennen. Bei der Datei eines Repositorys muss er sie auch im Pull Request nennen. Gehört einer davon zu den Einstellungen für Freigaben, muss der Dienst Freigaben einem Menschen überlassen.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet, damit eine ältere Version nicht an einer neueren Konfigurationsdatei scheitert, für das Repository und für die Installation. Die Meldung im Pull Request und die Regel für Freigaben sind Vorschläge von Claude. Ein Eintrag mit bekanntem Namen und falschem Wert ist weiter ein Fehler wie in REV-112.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-030
+
+[REQUIREMENT]
 MID: 19f58d731d1b411490ef5a1d51946d98
 UID: REV-107
 STATUS: Verified

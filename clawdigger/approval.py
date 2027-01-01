@@ -33,6 +33,8 @@ class Decision:
 def decide(platform: Platform, repository: str, pull: Pull, review: Mapping[str, Any] | None,
            settings: ReviewSettings) -> Decision:
     """``review`` is from ``Store.written_review``. What costs no request comes first."""
+    if settings.only_people_approve:
+        return Decision("no", "As long as there is an unknown entry under approve, only a person approves pull requests here.")
     if pull.fork:
         return Decision("no", "The pull request comes from a fork.")
     if pull.draft:

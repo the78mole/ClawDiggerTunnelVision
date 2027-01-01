@@ -99,8 +99,8 @@ pull request and the page of the repository on the web page then say so.
 [`clawdigger_default.yml`](../clawdigger/clawdigger_default.yml) contains all settings with their
 defaults. Copy it to `.clawdigger.yml` in your repository, and change or extend what you need. What
 stands in the file wins over `review` in `clawdigger.yml`, so delete lines that the installation
-should decide. An older version of the service refuses settings that it does not know, so take the
-file from the release that you run. An example with other values:
+should decide. The file may be newer than your service, see
+[Unknown entries](#unknown-entries). An example with other values:
 
 ```yaml
 language: German            # default: English, every language by its English name
@@ -127,7 +127,24 @@ For languages other than English and German, the model of the guide translates t
 once at the first review, such as headings and checks. Until then they are English, and the
 pictures of the severities stay so. `review.language` in `clawdigger.yml` has no effect any more.
 
-If the file has an error, no review starts, and `clawdigger status` shows the line.
+If the file has an error, such as `after_push: maybe`, no review starts, and `clawdigger status` shows the line.
+
+### Unknown entries
+
+If the file contains a setting or value that your version of the service does not know, for example a new
+name under `rules`, the service leaves out only this entry. All others hold. The guide in the pull request,
+the list of repositories and the page of the repository on the web page show a warning, the web page within
+ten minutes. Guide and page name the entries with their lines.
+
+- **A typing error looks the same.** So look at the warning: with `enabeld: false`, reviews still run.
+- **Defaults instead of empty lists:** if a list contains only unknown values, the default holds.
+- **Approvals:** as long as there is an unknown entry under `approve`, the service approves nothing and takes
+  back its approvals, because the entry could be a restriction.
+- **Many unknown entries:** with more than 50, no review starts.
+- **Also in `clawdigger.yml`:** the overview of the web page, the log and `clawdigger status` show the warning. A
+  misspelt restriction does not hold: with `limit:` instead of `limits:`, the default limits apply, and with
+  `sign_inn:`, the web page is open. So look at the overview after every change. Only `sign_in` without a method
+  that the service knows still stops the start.
 
 ### Your own rules
 

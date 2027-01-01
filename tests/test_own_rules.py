@@ -48,7 +48,6 @@ def test_names_and_files_side_by_side() -> None:
     (f"[{{file: {API}, paths: []}}]", "line 1: the list must not be empty"),
     (f"\n- file: {API}\n- {{file: {API}, paths: [a]}}", "line 3: .* is listed twice"),
     ("[{paths: [a]}]", "line 1: missing: file"),
-    ("[embeded]", "line 1: unknown value 'embeded'"),
 ])
 def test_wrong_entries(rules: str, message: str) -> None:
     """@relation(REV-105, scope=function)"""
@@ -153,10 +152,10 @@ def test_unreadable_rules(world: World, board: Board, more: str, state: str, rea
 def test_error_names_the_file_that_counts(world: World, board: Board) -> None:
     """@relation(REV-106, REV-112, scope=function)"""
     world.github.approvals = lambda *_given: []  # type: ignore[attr-defined]
-    commit(world.origin, {FOLDER: "a: 1\n"})
+    commit(world.origin, {FOLDER: "effort: 1\n"})
     world.push(1, {"b.py": "a = 1\n"})
     world.round()
-    assert world.store.jobs()[0].reason.startswith(f"{FOLDER}, line 1: unknown setting 'a'")
+    assert world.store.jobs()[0].reason.startswith(f"{FOLDER}, line 1: expected a text")
 
 
 def test_file_in_the_root_wins_and_the_guide_says_so(world: World, board: Board) -> None:
@@ -167,8 +166,21 @@ def test_file_in_the_root_wins_and_the_guide_says_so(world: World, board: Board)
     assert f"Nur `{ROOT}` zählt, `{FOLDER}` hat keine Wirkung." in guide.text
 
 
+def test_guide_names_unknown_entries(world: World, board: Board) -> None:
+    """@relation(REV-136, scope=function)"""
+    world.github.approvals = lambda *_given: []  # type: ignore[attr-defined]
+    commit(world.origin, {ROOT: "language: German\napprove: {'`x': 1}\n" + "".join(f"a{n}: 1\n" for n in range(10))})
+    found(world, finding())
+    text = board.guides[0].text
+    assert "Der Dienst kennt diese Einträge in den Einstellungen des Repositorys nicht" in text
+    assert "- Zeile 2: `approve.'x`\n- Zeile 3: `a0`\n" in text
+    assert "- … (+1)\n" in text
+    assert "Solange unter approve ein unbekannter Eintrag steht" in text
+
+
 def test_one_file_needs_no_message(world: World, board: Board) -> None:
     """@relation(REV-106, scope=function)"""
     commit(world.origin, {FOLDER: "effort: low\n"})
     found(world, finding())
     assert TWO not in board.guides[0].text
+    assert "does not know these entries" not in board.guides[0].text

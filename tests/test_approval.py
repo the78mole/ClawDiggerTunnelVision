@@ -120,6 +120,19 @@ def test_every_finding_and_conversation_counts(desk: Desk) -> None:
     assert desk.look() == [head]  # this service took it back itself, so it may give it again
 
 
+@pytest.mark.parametrize("text", ["approve: {enabeld: true}\n", "approve: {enabled: true, minimum: 2}\n"])
+def test_unknown_entry_takes_the_approval_back(desk: Desk, text: str) -> None:
+    """Also if it stands in place of the one that switches approvals on. @relation(REV-136, scope=function)"""
+    head = reviewed(desk)
+    assert desk.look() == [head]
+    read = desk.world.github.file
+    desk.world.github.file = lambda repository, path: text if path == REPO_FILE else read(repository, path)  # type: ignore
+    desk.world.now += 3600
+    assert desk.look() == []
+    (reason,) = desk.reasons
+    assert reason.endswith("unknown entry under approve, only a person approves pull requests here.")
+
+
 def test_push_takes_the_approval_back_at_once(desk: Desk) -> None:
     """@relation(REV-011, scope=function)"""
     reviewed(desk)
