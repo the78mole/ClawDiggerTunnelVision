@@ -2216,17 +2216,17 @@ STATUS: Verified
 STAGE: Base
 TITLE: Rules for written requirements
 STATEMENT: >>>
-The service must have additional review rules for written requirements by EARS, SOPHIST, INCOSE and ISO/IEC/IEEE 29148. A setting must be able to switch each of these four sets on and off on its own.
+The service must have additional review rules for written requirements by EARS, SOPHIST, INCOSE and ISO/IEC/IEEE 29148. A setting must be able to switch each of these four sets on and off on its own. Each of them must be switched off until a setting names it.
 <<<
 COMMENT: >>>
-[Claude] Derived from a request by the78mole on 01.01.2027. That they are switched off by default follows from REV-060. The rules are written in our own words, because the sources are protected.
+[Claude] Derived from a request by the78mole on 01.01.2027. That they are switched off by default is an addition by Claude, as in REV-060. The rules are written in our own words, because the sources are protected.
 <<<
 COMMENT: >>>
 [DE] Regeln für geschriebene Anforderungen
 
-Aussage: Der Dienst muss zusätzliche Prüfregeln für geschriebene Anforderungen nach EARS, SOPHIST, INCOSE und ISO/IEC/IEEE 29148 haben. Eine Einstellung muss jedes dieser vier Regelwerke einzeln ein- und ausschalten können.
+Aussage: Der Dienst muss zusätzliche Prüfregeln für geschriebene Anforderungen nach EARS, SOPHIST, INCOSE und ISO/IEC/IEEE 29148 haben. Eine Einstellung muss jedes dieser vier Regelwerke einzeln ein- und ausschalten können. Jedes davon muss ausgeschaltet sein, bis eine Einstellung es nennt.
 
-Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Dass sie als Vorgabe ausgeschaltet sind, folgt aus REV-060. Die Regeln sind in eigenen Worten geschrieben, weil die Quellen geschützt sind.
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Dass sie als Vorgabe ausgeschaltet sind, ist eine Ergänzung von Claude, wie in REV-060. Die Regeln sind in eigenen Worten geschrieben, weil die Quellen geschützt sind.
 <<<
 RELATIONS:
 - TYPE: Parent
