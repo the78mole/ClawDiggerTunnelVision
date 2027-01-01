@@ -667,6 +667,10 @@ Beides lässt sich kombinieren. Für jedes Review eines ganzen Repositorys gilt:
 - *Beenden* beginnt keinen neuen Teil, begonnene laufen aber fertig und kosten weiter Geld.
   *Sofort stoppen* gibt auch sie auf: Wartende Batches werden zurückgenommen und kosten nur etwas,
   wenn das Modell schon daran arbeitet. Fertige Teile werden in beiden Fällen zum Ergebnis.
+- *Fortsetzen* erscheint nach einem Review, das vor seinem letzten Teil endete. Es prüft nur die
+  übrigen Teile, im selben Commit, und zeigt zuerst deren Kosten. Das Ergebnis enthält alle Teile und
+  kommt in dasselbe Issue. Neue Befunde, die Sicherheitslücken sein könnten, bekommen einen weiteren
+  privaten Entwurf, weil du den ersten geändert haben könntest. Für neuere Commits beginne von vorn.
 - Daten, erzeugte Dateien, Zeichnungen und Dateien über 400 kB bleiben außen vor.
 - Mit den zusätzlichen Regeln für `kicad` zählen Schaltpläne und Platinen mit der Größe ihrer
   Beschreibung in Worten. So werden auch größere geprüft.

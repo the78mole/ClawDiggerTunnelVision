@@ -235,6 +235,93 @@ def test_without_the_permission_holes_only_stand_on_the_web_page(world: Whole) -
     assert world.store.whole_result(world.job())["refused"] == ""
 
 
+def stop_after_the_first_part(world: Whole, *findings: dict[str, Any]) -> Any:
+    world.order("standard")
+    job = world.job()
+    world.order(f"start {job.id}")
+    keep = {"decisions": [decision(number, "keep") for number in range(1, len(findings) + 1)]}
+    world.answers = [{"findings": list(findings)}, NONE, NONE, *([keep] if findings else [])]
+    world.service.work()
+    world.order(f"stop {job.id}")
+    world.work()
+    return job
+
+
+def test_stopped_review_goes_on_with_the_other_parts(world: Whole) -> None:
+    """@relation(REV-102, scope=function)"""
+    first = stop_after_the_first_part(world, finding(path="a.py", title="Harmless"), finding(path="a.py", **HOLE))
+    assert "Only 1 of 2 parts were reviewed." in world.issues[0][1]
+    commit(world.origin, {"b.py": "newer = 1\n"})
+    world.order("continue")
+    job = world.job()
+    assert (job.state, job.head, job.deep) == ("offered", first.head, False)
+    assert world.store.left_parts(job) == [(2, ("b.py",))]
+    assert 0 < job.estimate < first.estimate
+    world.order(f"stop {job.id}")  # somebody changes their mind, and can still continue later
+    world.order("continue")
+    job = world.job()
+    world.order(f"start {job.id}")
+    hole = HOLE | {"title": "Other hole"}
+    world.answers = [{"findings": [finding(path="b.py", title="New"), finding(path="b.py", **hole)]}, NONE, NONE,
+                     {"decisions": [decision(1, "keep"), decision(2, "keep")]}]
+    world.work()
+    assert world.answers == []
+    data = world.data()
+    assert (data["parts"], data["ended"], data["reviewed_lines"]) == ({"done": 2, "total": 2}, "", 3)
+    assert {found["title"] for found in data["findings"]} == {"Harmless", "Hole", "New", "Other hole"}
+    assert data["cost"] == pytest.approx(world.store.cost(first) + world.store.cost(job))
+    (_, _, mark, number), (_, text, same, again) = world.issues
+    assert (same, number, again) == (mark, 0, 12)
+    assert ("Harmless" in text, "New" in text) == (True, True)
+    assert ("were reviewed" in text, "Hole" in text, "Other hole" in text) == (False, False, False)
+    # People may have changed the first draft. So the second one only has what is new.
+    (_, old, *_), (_, new, *_) = world.advisories
+    assert ("Other hole" in old, "Other hole" in new, "Hole" in new) == (False, True, False)
+    assert "private drafts of security advisories: [1](" in text
+    assert world.store.unfinished_whole("a/b") is None
+    world.order("continue")  # from a page that is out of date
+    assert world.job().id == job.id
+
+
+def test_review_can_be_continued_more_than_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """@relation(REV-102, scope=function)"""
+    monkeypatch.setattr(whole, "PART_LINES", 1)
+    world = Whole(tmp_path)
+    commit(world.origin, {"b.py": "b = 1\n", "c.py": "c = 1\n"})
+    first = stop_after_the_first_part(world)
+    world.fail = [PlatformError("no answer")]
+    world.order("continue")
+    second = world.job()
+    world.order(f"start {second.id}")
+    world.answers = [NONE] * 3
+    world.service.work()
+    world.order(f"stop {second.id}")
+    world.work()
+    assert world.data()["parts"] == {"done": 2, "total": 3}
+    world.order("continue")
+    world.order(f"start {world.job().id}")
+    world.answers = [NONE] * 3
+    world.work()
+    assert world.data()["parts"] == {"done": 3, "total": 3}
+    assert [job.id for job in world.store.continued(world.job())] == [first.id, second.id]
+    written = len(world.issues)
+    world.now += 301
+    world.work()  # the second result was held up, and must not replace the last one now
+    assert (len(world.issues), {mark for _, _, mark, _ in world.issues}) == (written, {world.issues[0][2]})
+
+
+def test_drafts_that_github_refuses_stay_on_the_web_page(world: Whole) -> None:
+    """@relation(REV-102, REV-053, scope=function)"""
+    world.refuse = [PlatformError("no permission", 403)]
+    stop_after_the_first_part(world, finding(path="a.py", **HOLE))
+    world.order("continue")
+    world.order(f"start {world.job().id}")
+    world.answers = [NONE] * 3
+    world.work()
+    ((_, draft, *_),) = world.advisories  # with the permission, the earlier finding gets its draft, too
+    assert "Hole" in draft
+
+
 def test_draft_that_fails_for_now_holds_back_the_issue(world: Whole) -> None:
     """@relation(REV-053, scope=function)"""
     world.refuse = [PlatformError("too many requests", 429)]

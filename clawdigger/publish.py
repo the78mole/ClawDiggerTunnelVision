@@ -14,7 +14,7 @@ import json
 import math
 import re
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
@@ -541,10 +541,10 @@ def whole_title(data: Mapping[str, Any], t: Texts) -> str:
     return f"ClawDigger: {t('review of the whole repository, commit {}', data['head'][:12])}"
 
 
-def whole_issue(data: Mapping[str, Any], mark: str, advisory: str, repository: str, t: Texts) -> str:
+def whole_issue(data: Mapping[str, Any], mark: str, advisories: Sequence[str], repository: str, t: Texts) -> str:
     """Text of the issue with the findings of a whole repository. ``repository`` is its address.
 
-    Of the confidential ones it only says that they exist, not even how many. ``advisory``: where they stand,
+    Of the confidential ones it only says that they exist, not even how many. ``advisories``: where they stand,
     empty if only on the web page.
 
     @relation(REV-053, scope=function)
@@ -553,7 +553,10 @@ def whole_issue(data: Mapping[str, Any], mark: str, advisory: str, repository: s
     lines = [mark]
     if len(shown) < len(data["findings"]):
         note = (t("There are also findings that could be security holes. They stand in a [private draft of a "
-                  "security advisory]({}).", advisory) if advisory else
+                  "security advisory]({}).", advisories[0]) if len(advisories) == 1 else
+                t("There are also findings that could be security holes. They stand in private drafts of security "
+                  "advisories: {}.", ", ".join(f"[{number}]({one})" for number, one in enumerate(advisories, 1)))
+                if advisories else
                 t("There are also findings that could be security holes. They only stand on the web page of ClawDigger."))
         lines += [f"> [!IMPORTANT]\n> {note}", ""]
     defects, remarks = _by_level(shown)
@@ -570,6 +573,11 @@ def whole_issue(data: Mapping[str, Any], mark: str, advisory: str, repository: s
     blocks = [block for title, chosen in ((t("Findings"), defects), (t("Clean code"), remarks)) if chosen
               for block in (f"\n### {title}\n", *(_placed(found, data["head"], repository, t) for found in chosen))]
     return _filled(lines, blocks, _footer(data, None, t), t)
+
+
+def confidential_key(found: Mapping[str, Any]) -> tuple[str, int, str]:
+    """Tells whether a finding stands in an earlier draft already."""
+    return found["path"], found["line"], found["title"]
 
 
 def whole_advisory(data: Mapping[str, Any], mark: str, repository: str, t: Texts) -> tuple[str, str]:

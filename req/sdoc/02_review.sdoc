@@ -2114,3 +2114,28 @@ RELATIONS:
   VALUE: REV-030
 - TYPE: Parent
   VALUE: REV-087
+
+[REQUIREMENT]
+MID: b1f9ff79eb72448194ca477ef6ac4248
+UID: REV-102
+STATUS: Verified
+STAGE: Base
+TITLE: Continue the review of a whole repository
+STATEMENT: >>>
+If the last review of a whole repository ended before its last part, the web page must be able to continue it. The continued review must only review the parts without a result, in the same commit, and must not review finished parts again. It must show the expected cost first and only start when a person confirms it. Its result must contain the findings of all finished parts and replace the text of the same issue.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027. The same commit, the confirmation and the additional draft for new confidential findings are an addition by Claude.
+<<<
+COMMENT: >>>
+[DE] Review eines ganzen Repositorys fortsetzen
+
+Aussage: Endete das letzte Review eines ganzen Repositorys vor seinem letzten Teil, muss die Webseite es fortsetzen können. Das fortgesetzte Review darf nur die Teile ohne Ergebnis prüfen, im selben Commit, und fertige Teile nicht noch einmal. Es muss zuerst die voraussichtlichen Kosten zeigen und darf erst starten, wenn eine Person das bestätigt. Sein Ergebnis muss die Befunde aller fertigen Teile enthalten und den Text desselben Issues ersetzen.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Derselbe Commit, die Bestätigung und der weitere Entwurf für neue vertrauliche Befunde sind eine Ergänzung von Claude.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-052
+- TYPE: Parent
+  VALUE: REV-053

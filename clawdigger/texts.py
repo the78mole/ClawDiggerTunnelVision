@@ -104,6 +104,9 @@ _GERMAN = {
     "The rest is cut off.": "Der Rest ist abgeschnitten.", "{} more lines": "{} weitere Zeilen",
     # Whole repositories
     "review of the whole repository, commit {}": "Review des ganzen Repositorys, Commit {}",
+    "There are also findings that could be security holes. They stand in private drafts of security advisories: {}.":
+        "Es gibt außerdem Befunde, die Sicherheitslücken sein könnten. Sie stehen in privaten Entwürfen von Security "
+        "Advisories: {}.",
     "There are also findings that could be security holes. They stand in a [private draft of a security advisory]({}).":
         "Es gibt außerdem Befunde, die Sicherheitslücken sein könnten. Sie stehen in einem "
         "[privaten Entwurf einer Security Advisory]({}).",

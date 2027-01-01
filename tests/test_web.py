@@ -347,6 +347,28 @@ def test_whole_repository_is_ordered_and_confirmed(site: Site) -> None:
     assert "a/b, whole repository" in site.get("/")[1]
 
 
+def test_review_that_ended_early_can_be_continued(site: Site) -> None:
+    """@relation(REV-102, scope=function)"""
+    parts = [(5, ("a.py",)), (7, ("b.py",)), (9, ("c.py",))]
+    number = site.store.offer("a/b", "c" * 40, "Whole repository", False, parts, [], 12.5, NOW)
+    job = site.store.job(number)
+    assert job
+    site.store.keep_part(job, 1, {}, NOW)
+    assert 'value="continue"' not in site.get("/repositories/a/b")[1]
+    site.store.keep_review(job, "m", 5, 1.0, {}, "", NOW)
+    _, page = site.get("/repositories/a/b")
+    assert "ended after 1 of 3 parts" in page
+    assert "the other 2, in the same commit cccccccccccc" in page
+    assert site.send("action=continue") == 303
+    assert (site.control / "order-a%2Fb").read_text() == "continue"
+    assert "The estimate appears here in a moment" in site.get("/repositories/a/b")[1]
+    (site.control / "order-a%2Fb").unlink()
+    site.store.offer("a/b", job.head, "Whole repository", False, site.store.left_parts(job), [], 8.0, NOW, number)
+    _, page = site.get("/repositories/a/b")
+    assert "16 lines in 2 parts" in page
+    assert "1 parts are finished already" in page
+
+
 def test_whole_repository_in_batches_and_at_a_time(site: Site) -> None:
     """@relation(REV-073, REV-074, scope=function)"""
     order = site.control / "order-a%2Fb"

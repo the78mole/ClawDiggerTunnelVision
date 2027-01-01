@@ -962,6 +962,10 @@ class Service:
                 self._store.finish(job, "skipped", "replaced by a newer estimate")
             self._offer(repository, order == "deep")
             return
+        if order == "continue":
+            if job is None:  # otherwise the page was older than the state
+                self._offer_rest(repository)
+            return
         name, number, *more = order.split()
         if job is None or number != str(job.id):
             return  # the page was older than the state
@@ -990,6 +994,20 @@ class Service:
         dollars = sum(self._estimate_part(model, part.lines) for part in parts)
         self._store.offer(repository, head, whole.TITLE, deep, [(part.lines, part.files) for part in parts], left_out,
                           dollars, self._clock())
+
+    def _offer_rest(self, repository: str) -> None:
+        """The parts that the last review has left, of the same commit, so that all findings belong to one state.
+
+        @relation(REV-102, scope=function)
+        """
+        before = self._store.unfinished_whole(repository)
+        if before is None:
+            return
+        settings = self._settings_of(self._fetch(before), before.head)
+        model = self._settings.deep_model if before.deep else settings.model
+        parts = self._store.left_parts(before)
+        self._store.offer(repository, before.head, whole.TITLE, before.deep, parts, self._store.left_out(before),
+                          sum(self._estimate_part(model, lines) for lines, _ in parts), self._clock(), before.id)
 
     def _estimate_part(self, model: str, lines: int) -> float:
         """Of a part of a whole repository."""
@@ -1166,9 +1184,10 @@ class Service:
 
     def _finish_whole(self, job: Job, name: str, shown: Snapshot, settings: ReviewSettings, texts: Texts) -> None:
         self._store.give_up_parts(job)  # of a part that has sent its next batch while somebody stopped it at once
+        earlier = [part for before in self._store.continued(job) for part in self._store.finished_parts(before)]
         count = self._store.parts(job)
-        result = whole.combine(self._store.finished_parts(job), shown, settings, texts, self._vulnerabilities)
-        data = whole.data(result, count["done"], count["total"], self._store.left_out(job),
+        result = whole.combine([*earlier, *self._store.finished_parts(job)], shown, settings, texts, self._vulnerabilities)
+        data = whole.data(result, len(earlier) + count["done"], len(earlier) + count["total"], self._store.left_out(job),
                           self._store.whole_result(job)["ended"])
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, data, output.markdown(result),
                                 self._clock())
@@ -1179,19 +1198,28 @@ class Service:
     def _publish_whole(self, job: Job, name: str) -> None:
         """Writes the issue, and before that the draft with the confidential findings.
 
-        @relation(REV-053, PROP-018, scope=function)
+        A review that goes on with an earlier one writes the same issue again. People may have changed the draft of the
+        earlier one, so what is new gets a draft of its own.
+
+        @relation(REV-053, REV-102, PROP-018, scope=function)
         """
-        review = self._store.review(job.id)
-        assert review is not None
-        data = json.loads(review["data"])
+        if self._store.has_continuation(job):
+            return
+        data = self._whole_data(job)
+        earlier = self._store.continued(job)
         t = self._texts(self._settings_of(self._fetch(job), job.head).language, job)
         before = self._store.whole_result(job)
+        results = [*map(self._store.whole_result, earlier), before]
         title, mark = publish.whole_title(data, t), publish.whole_mark(before["mark"])
         repository = f"{self._settings.url}/{job.repository}"
         advisory = before["advisory"]
-        if not advisory and any(map(publish.confidential, data["findings"])):
-            text, severity = publish.whole_advisory(data, mark, repository, t)
-            refused = ""
+        refused = ""
+        known = [publish.confidential_key(found) for one in earlier if self._store.whole_result(one)["advisory"]
+                 for found in self._whole_data(one)["findings"]]
+        secret = [found for found in data["findings"]
+                  if publish.confidential(found) and publish.confidential_key(found) not in known]
+        if not advisory and secret:
+            text, severity = publish.whole_advisory(data | {"findings": secret}, mark, repository, t)
             try:
                 advisory = self._platform.write_advisory(job.repository, title, text, mark, severity)
             except PlatformError as error:
@@ -1200,8 +1228,17 @@ class Service:
                 refused = str(error)
                 log.warning("%s: confidential findings only stand on the web page: %s", name, error)
             self._store.keep_advisory(job, advisory, refused)
-        text = publish.whole_issue(data, mark, advisory, repository, t)
-        self._store.keep_issue(job, self._platform.write_issue(job.repository, title, text, mark, before["issue"]))
+        # If GitHub has refused the draft, only the web page has all of them.
+        drafts = [] if refused else [one["advisory"] for one in results[:-1] if one["advisory"]] + [advisory] * bool(advisory)
+        mark = publish.whole_mark(results[0]["mark"])
+        issue = next((one["issue"] for one in reversed(results) if one["issue"]), 0)
+        text = publish.whole_issue(data, mark, drafts, repository, t)
+        self._store.keep_issue(job, self._platform.write_issue(job.repository, title, text, mark, issue))
+
+    def _whole_data(self, job: Job) -> dict[str, Any]:
+        review = self._store.review(job.id)
+        assert review is not None
+        return json.loads(review["data"])
 
     def _end_whole(self, job: Job, state: str, reason: str) -> None:
         """What is finished stays: the next look makes a review of these parts."""

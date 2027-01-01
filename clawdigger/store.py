@@ -223,6 +223,9 @@ CREATE TABLE actions (
     answer TEXT NOT NULL DEFAULT '',
     job INTEGER
 ) STRICT;
+""", """
+-- The job whose review of the whole repository ended early and goes on in this one, with the parts that were left.
+ALTER TABLE whole_reviews ADD COLUMN continues INTEGER REFERENCES jobs (id);
 """)
 VERSION = len(_SCHEMAS)
 
@@ -619,15 +622,16 @@ class Store:
     # Whole repositories ----------------------------------------------------
 
     def offer(self, repository: str, head: str, title: str, deep: bool, parts: list[tuple[int, tuple[str, ...]]],
-              left_out: list[str], estimate: float, now: float) -> int:
-        """A review of a whole repository, which starts when somebody confirms it. ``parts``: lines and files."""
+              left_out: list[str], estimate: float, now: float, continues: int | None = None) -> int:
+        """A review of a whole repository, which starts when somebody confirms it. ``parts``: lines and files.
+        ``continues``: the job that has reviewed the other parts."""
         job = self.add_job(repository, 0, head, head, title, "", now=now, ready_at=now, state="offered", requested=True,
                            deep=deep)
         assert job is not None
         with self._transaction():
             self._db.execute("UPDATE jobs SET estimate = ? WHERE id = ?", (estimate, job))
-            self._db.execute("INSERT INTO whole_reviews (job, left_out, mark) VALUES (?, ?, ?)",
-                             (job, json.dumps(left_out), secrets.token_hex(8)))
+            self._db.execute("INSERT INTO whole_reviews (job, left_out, mark, continues) VALUES (?, ?, ?, ?)",
+                             (job, json.dumps(left_out), secrets.token_hex(8), continues))
             self._db.executemany("INSERT INTO parts (job, number, lines, files) VALUES (?, ?, ?, ?)", [
                 (job, number, lines, json.dumps(files)) for number, (lines, files) in enumerate(parts, 1)])
         return job
@@ -645,6 +649,36 @@ class Store:
                              "comment = ? WHERE id = ?", (ready_at, BATCH_SHARE if batch else 1, token, comment, job.id))
             self._db.execute("UPDATE whole_reviews SET batch = ?, finish_by = ? WHERE job = ?", (batch, finish_by, job.id))
 
+    def unfinished_whole(self, repository: str) -> Job | None:
+        """The last review of the whole repository with a result, if parts of it are left.
+
+        @relation(REV-102, scope=function)
+        """
+        job = self._job("WHERE repository = ? AND number = 0 AND EXISTS (SELECT 1 FROM reviews WHERE job = jobs.id) "
+                        "ORDER BY id DESC LIMIT 1", repository)
+        return job if job and self.left_parts(job) else None
+
+    def left_parts(self, job: Job) -> list[tuple[int, tuple[str, ...]]]:
+        """Lines and files of the parts without a result."""
+        return [(row["lines"], tuple(json.loads(row["files"]))) for row in self._db.execute(
+            "SELECT lines, files FROM parts WHERE job = ? AND data IS NULL ORDER BY number", (job.id,))]
+
+    def continued(self, job: Job) -> list[Job]:
+        """The jobs that this one goes on with, the first one first."""
+        found: list[Job] = []
+        before = self.whole_result(job)
+        while before and before["continues"]:
+            earlier = self.job(before["continues"])
+            assert earlier is not None
+            found.insert(0, earlier)
+            before = self.whole_result(earlier)
+        return found
+
+    def has_continuation(self, job: Job) -> bool:
+        """Whether there is a newer result that contains the one of this job."""
+        return self._db.execute("SELECT 1 FROM whole_reviews JOIN reviews USING (job) WHERE continues = ?",
+                                (job.id,)).fetchone() is not None
+
     def next_part(self, job: Job) -> sqlite3.Row | None:
         return self._db.execute("SELECT number, lines, files FROM parts WHERE job = ? AND data IS NULL AND NOT skipped "
                                 "ORDER BY number LIMIT 1", (job.id,)).fetchone()
@@ -660,9 +694,9 @@ class Store:
         return json.loads(row["left_out"]) if row else []
 
     def whole_result(self, job: Job) -> sqlite3.Row:
-        """Where the findings stand: ``issue``, ``advisory`` and ``refused``. Also ``mark``, ``ended``, ``batch`` and
-        ``finish_by``."""
-        return self._db.execute("SELECT issue, advisory, refused, mark, ended, batch, finish_by FROM whole_reviews WHERE job = ?", (job.id,)).fetchone()
+        """Where the findings stand: ``issue``, ``advisory`` and ``refused``. Also ``mark``, ``ended``, ``batch``,
+        ``finish_by`` and ``continues``."""
+        return self._db.execute("SELECT issue, advisory, refused, mark, ended, batch, finish_by, continues FROM whole_reviews WHERE job = ?", (job.id,)).fetchone()
 
     def keep_issue(self, job: Job, issue: int) -> None:
         self._db.execute("UPDATE whole_reviews SET issue = ? WHERE job = ?", (issue, job.id))

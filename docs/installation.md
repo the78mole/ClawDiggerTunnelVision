@@ -641,6 +641,10 @@ Both can be combined. What applies to every review of a whole repository:
 - *Stop* begins no new part, but parts that have begun are still finished and go on to cost money.
   *Stop at once* gives them up, too: waiting batches are taken back and only cost something if the
   model is already working on them. Finished parts become the result either way.
+- *Continue* appears after a review that ended before its last part. It only reviews the parts that
+  are left, in the same commit, and shows their cost first. The result has all parts and is written
+  into the same issue. New findings that could be security holes get another private draft, because
+  you may have changed the first one. To review newer commits, start from the beginning.
 - Data, generated files, drawings and files above 400 kB are left out.
 - With the additional rules for `kicad`, schematics and boards count with the size of their
   description in words, so larger ones are reviewed, too.

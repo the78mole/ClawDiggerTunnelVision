@@ -3,7 +3,7 @@
 Deutsche Fassung: [database_de.md](database_de.md)
 
 The service remembers everything in one SQLite file, `clawdigger.sqlite3` in the volume `data`.
-This page shows its 18 tables in schema version 14 and how they belong together. The
+This page shows its 18 tables in schema version 15 and how they belong together. The
 definition is in [`clawdigger/store.py`](../clawdigger/store.py).
 
 ## Overview
@@ -31,6 +31,7 @@ erDiagram
     jobs ||--o| posts : "job"
     jobs ||--o| checks : "job"
     jobs ||--o| whole_reviews : "job"
+    jobs ||--o{ whole_reviews : "continues"
     jobs ||--o{ parts : "job"
     signs_of_life
     texts
@@ -283,6 +284,7 @@ erDiagram
 erDiagram
     direction LR
     jobs ||--o| whole_reviews : "job"
+    jobs ||--o{ whole_reviews : "continues"
     jobs ||--o{ parts : "job"
     whole_reviews {
         INTEGER job PK,FK
@@ -294,6 +296,7 @@ erDiagram
         TEXT ended
         INTEGER batch
         REAL finish_by "or NULL"
+        INTEGER continues FK "or NULL"
     }
     parts {
         INTEGER job PK,FK
@@ -316,7 +319,8 @@ erDiagram
   large. `issue` is the issue with the findings, `advisory` the address of the draft with the
   confidential ones, and `refused` says why there is none. `mark` finds both again on GitHub. `ended` is why
   the review stopped early. `batch` is 1 if it uses the Batch API,
-  `finish_by` is when it should be finished, or NULL.
+  `finish_by` is when it should be finished, or NULL. `continues` is the job whose review ended
+  early, if this one only has the parts that were left, or NULL.
 - **`parts`**: the parts in which the repository is reviewed. `data` is the finished review of a part and
   NULL until then. With the Batch API, several parts are reviewed at the same time: `begun` marks
   them, `ready_at` and `attempts` belong to the next attempt after a failure.
