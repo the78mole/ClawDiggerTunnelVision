@@ -1034,20 +1034,20 @@ class Store:
         ``base`` is empty if the review does not hold for this commit, or if it is not known whether it has left out files.
         ``unread``: these files. ``busy``: another review is to come.
         """
+        busy = self._db.execute("SELECT 1 FROM jobs WHERE repository = ? AND number = ? AND state IN "
+                                "('waiting', 'running', 'batch')", (repository, number)).fetchone() is not None
         row = self._db.execute(
             "SELECT jobs.id, head, posts.state, verdict, pending, unread, json_extract(reviews.data, '$.base') AS base "
             "FROM posts JOIN jobs ON jobs.id = posts.job JOIN reviews USING (job) "
             "WHERE repository = ? AND number = ? ORDER BY posts.job DESC LIMIT 1", (repository, number)).fetchone()
         if row is None:
-            return None
+            return {"base": "", "busy": True} if busy else None  # the first one is to come
         base, unread = (row["base"] if row["head"] == head and row["unread"] is not None else ""), row["unread"]
         if not base and (same := self._db.execute(
                 "SELECT base, unread FROM jobs WHERE repository = ? AND number = ? AND head = ? AND id > ? AND state = 'skipped' "
                 "AND base <> '' ORDER BY id DESC LIMIT 1", (repository, number, head, row["id"])).fetchone()):
             base, unread = same["base"], same["unread"]
-        busy = self._db.execute("SELECT 1 FROM jobs WHERE repository = ? AND number = ? AND state IN "
-                                "('waiting', 'running', 'batch')", (repository, number)).fetchone()
-        return dict(row) | {"base": base, "unread": json.loads(unread or "[]"), "busy": busy is not None}
+        return dict(row) | {"base": base, "unread": json.loads(unread or "[]"), "busy": busy}
 
     def is_list_waiting(self, repository: str, number: int) -> bool:
         """Whether the newest list of findings of a pull request is still to be written."""

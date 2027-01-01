@@ -345,6 +345,17 @@ def test_missing_right_is_said_once(desk: Desk, caplog: pytest.LogCaptureFixture
     assert caplog.text.count("no permission") == 1
 
 
+def test_first_review_is_looked_for_every_minute_despite_webhooks(desk: Desk) -> None:
+    """No webhook tells of its end. Otherwise the approval could come ten minutes late."""
+    service = desk.world.service
+    desk.world.push(1, {"b.py": "b = 1\n"}, fork=False)
+    service._woken_at["a/b"] = desk.world.now
+    service.poll()
+    assert [job.state for job in [desk.world.store.latest_job("a/b", 1)] if job] == ["waiting"]
+    service.poll()
+    assert "a/b" not in service._look_at
+
+
 def test_checks_are_looked_for_every_minute_despite_webhooks(desk: Desk) -> None:
     head = reviewed(desk)
     service = desk.world.service
