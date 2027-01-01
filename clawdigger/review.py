@@ -20,7 +20,7 @@ from typing import Any
 
 from clawdigger import analysers, kicad, requirements, usages
 from clawdigger.provider import Provider, ProviderError, Tool, Usage
-from clawdigger.settings import PACKS, PRINCIPLES, ReviewSettings
+from clawdigger.settings import PACKS, PRINCIPLES, ReviewSettings, principle
 from clawdigger.snapshot import Snapshot, split_lines
 from clawdigger.texts import Texts
 from clawdigger.vulnerabilities import TEXTS, Vulnerabilities
@@ -340,6 +340,12 @@ class Progress:
 WRITE = "Write the guide and the result"
 
 
+def _named(finding: Finding) -> str:
+    """The title, for a clean code remark with the principle in front."""
+    name = principle(finding.kind, finding.rule)
+    return f"{name}: {finding.title}" if name else finding.title
+
+
 def _steps(searches: int, clean_code: bool) -> list[str]:
     looks = {0: [], 1: ["Search for errors"], 2: ["Search line by line", "Search for errors in sequences"]}[searches]
     return ["Static analysers", *looks, *(["Clean code"] if searches == 2 and clean_code else []), "Counter-check", WRITE]
@@ -404,8 +410,8 @@ def review(
         return settings.clean_code and not (left_out and finding.rule.startswith(left_out))
 
     def begins(step: int, found: list[Finding], decided: bool = False) -> None:
-        on_progress(Progress(steps, step, [finding.title for finding in found],
-                             [dropped.finding.title for dropped in result.dropped], decided))
+        on_progress(Progress(steps, step, [_named(finding) for finding in found],
+                             [_named(dropped.finding) for dropped in result.dropped], decided))
 
     def one_search() -> list[Finding]:
         begins(1, [])

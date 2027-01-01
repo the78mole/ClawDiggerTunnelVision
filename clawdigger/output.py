@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from clawdigger.review import Review
+from clawdigger.settings import principle
 
 _VERDICT = {"clear": "No blocking finding", "open": "Blocking findings are open"}
 
@@ -29,7 +30,8 @@ def markdown(review: Review) -> str:
         lines += ["", f"## {title}", ""]
         chosen = [finding for finding in review.findings if finding.kind == kind]
         for finding in chosen:
-            level = "" if kind == "clean_code" else f"[{finding.severity}] "
+            name = principle(kind, finding.rule)
+            level = (f"{name}: " if name else "") if kind == "clean_code" else f"[{finding.severity}] "
             rule = f" ({finding.rule})" if finding.rule else ""
             if finding.origin:
                 rule += f", stands since job {finding.origin['job']}"

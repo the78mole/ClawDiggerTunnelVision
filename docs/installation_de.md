@@ -118,6 +118,8 @@ approve:
 # enabled: false            # keine Reviews in diesem Repository
 ```
 
+[Clean-Code-Prinzipien](clean-code_de.md) erklärt die Kürzel für `principles`.
+
 Für andere Sprachen als Deutsch und Englisch übersetzt das Modell des Guides beim ersten
 Review einmal die festen Texte wie Überschriften und Checks. Bis dahin sind sie Englisch,
 die Bilder der Schweregrade bleiben es. `review.language` in `clawdigger.yml` wirkt nicht mehr.

@@ -43,7 +43,7 @@ from clawdigger.control import Control, Repositories
 from clawdigger.limits import DAYS
 from clawdigger.provider import BATCH_SHARE
 from clawdigger.publish import confidential
-from clawdigger.settings import REPO_FILE, Settings
+from clawdigger.settings import REPO_FILE, Settings, principle, principle_page
 from clawdigger.signin import SignIn, SignInError
 from clawdigger.store import (
     WEB_PAGE,
@@ -738,14 +738,14 @@ class Page(Frame):
             none = f'<p class="quiet">{self._t("None.")}</p>'
             parts.append(f"<h2>{self._t(title)}</h2>" + ("".join(chosen) or none))
         if data.get("fixed"):
-            rows = [[f"{_e(item['finding']['title'])}<br>{self._place(item['finding'], blob)}", _text(item["reason"])]
+            rows = [[f"{self._principle(item['finding'])}{_e(item['finding']['title'])}<br>{self._place(item['finding'], blob)}", _text(item["reason"])]
                     for item in data["fixed"]]
             parts.append(f"<h2>{self._t('Fixed since the last review')}</h2>" + self._table(("Finding", "Reason"), rows))
         if data.get("requirements"):
             tree = _e("\n".join(data["requirements"]))
             parts.append(f'<h2>{self._t("Requirements")}</h2><div class="wide"><pre>{tree}</pre></div>')
         if data["dropped"]:
-            rows = [[f"{_e(item['finding']['title'])}<br>{self._place(item['finding'], blob)}", _text(item["reason"])]
+            rows = [[f"{self._principle(item['finding'])}{_e(item['finding']['title'])}<br>{self._place(item['finding'], blob)}", _text(item["reason"])]
                     for item in data["dropped"]]
             parts.append(f"<h2>{self._t('Left out')}</h2>" + self._table(("Finding", "Reason"), rows))
         if data.get("left_out"):
@@ -782,8 +782,13 @@ class Page(Frame):
         return (f'<a href="{_e(blob)}/{quote(path)}#L{int(found["line"])}">'
                 f'{_e(found["path"])}:{int(found["line"])}</a>')
 
+    def _principle(self, found: dict[str, Any]) -> str:
+        """Start of the title of a clean code remark, with a link to the explanation."""
+        name = principle(found["kind"], found["rule"])
+        return f'<a href="{_e(principle_page(name, self.language == "de"))}">{name}</a>: ' if name else ""
+
     def _finding(self, found: dict[str, Any], blob: str, secret: bool = False) -> str:
-        level = f"{self._t(found['severity'])}: " if found["kind"] == "defect" else ""
+        level = f"{self._t(found['severity'])}: " if found["kind"] == "defect" else self._principle(found)
         rule = f' <span class="quiet">{_e(found["rule"])}</span>' if found["rule"] else ""
         if secret:
             rule += f' <span class="quiet">({self._t("confidential")})</span>'

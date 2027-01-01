@@ -31,12 +31,13 @@ log = logging.getLogger("clawdigger")
 GITHUB = "https://github.com"
 REPO_FILE = ".clawdigger.yml"
 _MAX_FILE = 100_000
+_DOCS = "https://github.com/the78mole/ClawDiggerTunnelVision/blob/main/docs"
 #: Also bots such as "renovate[bot]", and names that a company manages, which contain "_".
 _LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}(\[bot\])?")
 #: With the longest names, because the receiver of the webhooks also checks text of strangers with it.
 REPOSITORY = re.compile(r"[A-Za-z0-9-]{1,100}/[A-Za-z0-9._-]{1,100}")
 
-#: Clean code principles by their usual abbreviation, with the rule in clean-code.md.
+#: Clean code principles by their usual abbreviation, with the rule in clean-code.md. docs/clean-code.md explains them.
 PRINCIPLES = {
     "DRY": "CC-RED-01", "KISS": "CC-RED-02", "BOO": "CC-RED-03", "FCOI": "CC-RED-04",
     "IOSP": "CC-RED-05", "RCA": "CC-RED-06", "SLA": "CC-ORA-01", "SRP": "CC-ORA-02",
@@ -45,6 +46,24 @@ PRINCIPLES = {
     "TDA": "CC-GRN-02", "LOD": "CC-GRN-03", "IRD": "CC-BLU-01", "YAGNI": "CC-BLU-02",
     "COMP": "CC-BLU-03",
 }
+_PRINCIPLE_OF = {rule: name for name, rule in PRINCIPLES.items()}
+
+
+def principle(kind: str, rule: str) -> str:
+    """The abbreviation of the principle behind a clean code remark, empty for everything else.
+
+    The model writes ``rule`` and sometimes adds the name of the rule to its ID.
+
+    @relation(REV-101, scope=function)
+    """
+    return _PRINCIPLE_OF.get(rule.strip()[:len("CC-RED-01")], "") if kind == "clean_code" else ""
+
+
+def principle_page(name: str, german: bool) -> str:
+    """Where the documentation explains a principle."""
+    return f"{_DOCS}/clean-code{'_de' if german else ''}.md#{name.lower()}"
+
+
 #: Additional rules for special fields, as files in rules/packs. Each has to be switched on. The value names the
 #: files without which it does not matter, empty: it goes with every change.
 PACKS: dict[str, tuple[str, ...]] = {

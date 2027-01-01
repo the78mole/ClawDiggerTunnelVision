@@ -2114,3 +2114,26 @@ RELATIONS:
   VALUE: REV-030
 - TYPE: Parent
   VALUE: REV-087
+
+[REQUIREMENT]
+MID: a09857862d8f469e8da4a14f9ca781ee
+UID: REV-101
+STATUS: Verified
+STAGE: Base
+TITLE: Name the principle of a clean code remark
+STATEMENT: >>>
+The title of every clean code remark must begin with the abbreviation of the principle that it is about. In a pull request, in an issue and on the web page, the abbreviation must link to an explanation of the principle. The project must contain a document that explains all principles and their abbreviations.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Prinzip eines Clean-Code-Hinweises nennen
+
+Aussage: Der Titel jedes Clean-Code-Hinweises muss mit dem Kürzel des Prinzips beginnen, um das es geht. Im Pull Request, im Issue und auf der Webseite muss das Kürzel auf eine Erklärung des Prinzips verlinken. Das Projekt muss ein Dokument enthalten, das alle Prinzipien und ihre Kürzel erklärt.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-029

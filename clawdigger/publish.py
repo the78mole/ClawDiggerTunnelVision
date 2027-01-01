@@ -22,6 +22,7 @@ from urllib.parse import quote
 from clawdigger import analysers
 from clawdigger.platform import Check, Conversation, Placed, Remark
 from clawdigger.review import SEVERITIES
+from clawdigger.settings import principle, principle_page
 from clawdigger.store import CONFLICT, plain, waits_for_attempt
 from clawdigger.texts import Texts
 
@@ -478,7 +479,9 @@ def _item(entry: Entry, pull: str, t: Texts) -> str:
         note = t("closed by {}", _code(entry.by)) if entry.by else t("closed by hand")
     else:
         note = t("new") if entry.state == "new" else t("still open")
-    return f"- {_badge(entry.found, t)} {title} · {note}"
+    name = principle(entry.found["kind"], entry.found["rule"])
+    start = f"[{name}]({principle_page(name, t.german)}): " if name else ""
+    return f"- {_badge(entry.found, t)} {start}{title} · {note}"
 
 
 def _badge(found: Mapping[str, Any], t: Texts) -> str:
@@ -499,7 +502,10 @@ def _folded(found: Mapping[str, Any], t: Texts, fixed: str = "") -> str:
         lines = [f"**{fixed}**" if "`" not in fixed else fixed, *lines]
     if source:
         lines.append(f"<sub>{' '.join(source)}</sub>")
-    title = f"{'✓ ' if fixed else ''}{_badge(found, t)} <b>{_html(found['title'])}</b>"
+    name = principle(found["kind"], found["rule"])
+    start = f'<b><a href="{principle_page(name, t.german)}">{name}</a>:</b> ' if name else ""
+    # The title stands alone in its <b>, because _comment_of looks for it.
+    title = f"{'✓ ' if fixed else ''}{_badge(found, t)} {start}<b>{_html(found['title'])}</b>"
     return _details(title, "\n\n".join(lines), unfolded=not fixed).lstrip("\n")
 
 

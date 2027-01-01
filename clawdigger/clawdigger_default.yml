@@ -17,6 +17,7 @@ language: English
 effort: medium
 
 # Clean code remarks never block. Delete the principles that you do not want.
+# What they mean: https://github.com/the78mole/ClawDiggerTunnelVision/blob/main/docs/clean-code.md
 clean_code:
   enabled: true
   principles: [DRY, KISS, BOO, FCOI, IOSP, RCA, SLA, SRP, SOC, SCC, ISP, DIP,

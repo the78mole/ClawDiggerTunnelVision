@@ -148,6 +148,19 @@ def test_guide_and_remarks(world: World, board: Board) -> None:
     assert (world.store.post(1) or {})["state"] == "done"
 
 
+def test_clean_code_remark_names_its_principle(world: World, board: Board) -> None:
+    """@relation(REV-101, scope=function)"""
+    remark = finding(kind="clean_code", rule="CC-RED-01", severity="none", title="Twice")
+    found(world, remark, finding(line=2))
+    page = "https://github.com/the78mole/ClawDiggerTunnelVision/blob/main/docs/clean-code"
+    texts = [post.text for post in board.placed]
+    assert [f'> <b><a href="{page}.md#dry">DRY</a>:</b> <b>Twice</b></summary>' in text for text in texts].count(True) == 1
+    assert [page in text for text in texts].count(True) == 1  # not at the defect
+    assert f"> [DRY]({page}.md#dry): [Twice](https://github.com/a/b/pull/1#discussion_r" in board.done[0].text
+    german = publish._folded(remark | {"search": 3}, Texts("German"))
+    assert f"{page}_de.md#dry" in german
+
+
 def test_line_that_github_does_not_show(world: World, board: Board) -> None:
     """GitHub would refuse the review with a remark there. @relation(REV-046, scope=function)"""
     head = found(world, finding(), finding(line=2, title="Second"))
