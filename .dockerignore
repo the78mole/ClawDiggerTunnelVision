@@ -7,4 +7,5 @@
 !tools/package_version.py
 !clawdigger
 !deploy/analysers
+!deploy/swagger-ui
 **/__pycache__

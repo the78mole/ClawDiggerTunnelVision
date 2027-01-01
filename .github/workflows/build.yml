@@ -154,6 +154,16 @@ jobs:
           run=(docker run --rm --read-only --tmpfs /tmp --network none clawdigger:test)
           test "$("${run[@]}" --version)" = "clawdigger ${CLAWDIGGER_VERSION}"
           "${run[@]}" analysers
+      - name: Check API in its container
+        run: |
+          docker run --detach --name api --read-only --tmpfs /tmp --publish 127.0.0.1:8082:8082 \
+            --volume "${PWD}/deploy/clawdigger.example.yml:/etc/clawdigger/clawdigger.yml:ro" \
+            clawdigger:test api --address 0.0.0.0
+          trap 'docker logs api' EXIT
+          address=http://127.0.0.1:8082/api/v1
+          curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-all-errors --output /dev/null \
+            "${address}/docs/swagger-ui-bundle.js" "${address}/openapi.json"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "${address}/status")" = 401
       - name: Check Compose file
         run: docker compose --file deploy/compose.yml config --quiet
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from statistics import median
 
 from clawdigger.provider import PRICES
@@ -15,9 +15,17 @@ from clawdigger.settings import Limits
 
 FIVE_HOURS = 5 * 3600.0
 WEEK = 7 * 24 * 3600.0
+#: Of these days, the web page and the API show the cost.
+DAYS = 30
 _REFERENCE = "claude-sonnet-5-6"
 #: Cost of a part of a whole repository, compared to ``_formula``. Measured with 7 parts of two repositories, in batches.
 _WHOLE = 0.75
+
+
+def first_day(now: float, days: int = DAYS) -> float:
+    """When the first of so many days began, today included, in the time zone of the container."""
+    today = datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0)
+    return (today - timedelta(days=days - 1)).timestamp()
 
 
 @dataclass(frozen=True)

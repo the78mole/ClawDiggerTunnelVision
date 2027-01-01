@@ -1,7 +1,7 @@
 """The API for programs under ``/api/v1``, and the MCP server for language models under ``/mcp``.
 
 Both run in a process of their own that only reads and has no keys of the service. Every request needs an access key,
-also the one for the description of the API. What a key gets to see is decided in ``views.py``.
+except for the description of the API and the page for trying it out. What a key gets to see is decided in ``views.py``.
 
 @relation(REV-094, REV-095, PROP-047, PROP-048, scope=file)
 """
@@ -13,7 +13,7 @@ import logging
 import re
 import time
 from collections import deque
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass
 from importlib.metadata import version
 from typing import Annotated, Any
@@ -34,6 +34,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from clawdigger import swagger
 from clawdigger.access import Key, Keys, is_valid
 from clawdigger.control import Control
 from clawdigger.settings import Settings
@@ -53,6 +54,8 @@ from clawdigger.web import known_host
 log = logging.getLogger("clawdigger")
 
 PREFIX = "/api/v1"
+DESCRIPTION = f"{PREFIX}/openapi.json"
+DOCS = f"{PREFIX}/docs"
 PER_MINUTE = 60  # requests of one key
 MAX_BODY = 100_000  # bytes, only the MCP server gets any
 
@@ -75,10 +78,14 @@ class Answer[T]:
 
 
 class Guard:
-    """Lets only requests with a valid access key through, and puts the key into the state of the request."""
+    """Lets only requests with a valid access key through, and puts the key into the state of the request.
 
-    def __init__(self, app: ASGIApp, settings: Settings, clock: Callable[[], float]) -> None:
-        self._app, self._settings, self._clock = app, settings, clock
+    ``open_to_all``: answers that need no key, by their path. ``DESCRIPTION`` needs none either.
+    """
+
+    def __init__(self, app: ASGIApp, settings: Settings, clock: Callable[[], float],
+                 open_to_all: Mapping[str, ASGIApp]) -> None:
+        self._app, self._settings, self._clock, self._open = app, settings, clock, open_to_all
         self._keys, self._control = Keys(settings.keys), Control(settings.control)
         self._times: dict[str, deque[float]] = {}
 
@@ -90,12 +97,18 @@ class Guard:
         refusal = await self._refusal(scope)
         return await (refusal or self._app)(scope, receive, send)
 
-    async def _refusal(self, scope: Scope) -> JSONResponse | None:
+    async def _refusal(self, scope: Scope) -> ASGIApp | None:
+        """What answers instead of the API."""
         headers = Headers(scope=scope)
         if not self._is_own(headers):
             return _error(403, "Unknown name. Add it to api.names in clawdigger.yml, or use the IP address.")
         if scope["path"].startswith("/.well-known/"):
             return _error(404, "There is no sign-in here. Use an access key from the web page.")
+        if scope["method"] in ("GET", "HEAD"):
+            if scope["path"] == DESCRIPTION:
+                return self._app
+            if answer := self._open.get(scope["path"]):
+                return answer
         scheme, _, secret = headers.get("authorization", "").partition(" ")
         key = await run_in_threadpool(self._key, secret.strip()) if scheme.lower() == "bearer" else None
         if key is None:
@@ -169,8 +182,8 @@ def app(settings: Settings, clock: Callable[[], float] = time.time) -> ASGIApp:
         async with server.session_manager.run():
             yield
 
-    # Without the pages for trying it out, because they load scripts from foreign servers.
-    found = FastAPI(title="ClawDigger", version=version("clawdigger"), openapi_url=f"{PREFIX}/openapi.json", docs_url=None,
+    # The own pages of FastAPI load scripts from foreign servers, see ``swagger.py``.
+    found = FastAPI(title="ClawDigger", version=version("clawdigger"), openapi_url=DESCRIPTION, docs_url=None,
                     redoc_url=None, lifespan=lifespan)
     _routes(found, ask)
 
@@ -183,7 +196,7 @@ def app(settings: Settings, clock: Callable[[], float] = time.time) -> ASGIApp:
         return _error(503, str(error))
 
     found.mount("/", tools)
-    return Guard(found, settings, clock)
+    return Guard(found, settings, clock, swagger.answers(swagger.FOLDER, DOCS))
 
 
 Ask = Callable[[Any, Callable[[Views], Any]], Any]

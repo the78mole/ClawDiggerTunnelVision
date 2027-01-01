@@ -1,0 +1,8 @@
+{
+  "name": "clawdigger-swagger-ui",
+  "description": "The page for trying out the API. The image only contains its files, no Node.js package runs.",
+  "private": true,
+  "dependencies": {
+    "swagger-ui-dist": "5.36.0"
+  }
+}

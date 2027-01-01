@@ -1639,7 +1639,7 @@ STATUS: Verified
 STAGE: Base
 TITLE: Access keys for the API
 STATEMENT: >>>
-Every request to the API and the MCP server must need an access key. People must be able to create a key on the web page after signing in, choose its repositories, its rights and its end there, and revoke it with immediate effect. Without a sign-in for the web page there must be no keys.
+Every request for data to the API and the MCP server must need an access key. People must be able to create a key on the web page after signing in, choose its repositories, its rights and its end there, and revoke it with immediate effect. Without a sign-in for the web page there must be no keys.
 <<<
 COMMENT: >>>
 [Claude] Derived from a request by the78mole on 01.01.2027 not to forget the authentication. He confirmed this proposal on the same day.
@@ -1647,7 +1647,7 @@ COMMENT: >>>
 COMMENT: >>>
 [DE] Zugangsschlüssel für die API
 
-Aussage: Jede Anfrage an die API und den MCP-Server muss einen Zugangsschlüssel brauchen. Nach der Anmeldung auf der Webseite muss man einen Schlüssel anlegen, dabei seine Repositories, seine Rechte und sein Ende wählen und ihn mit sofortiger Wirkung sperren können. Ohne Anmeldung auf der Webseite darf es keine Schlüssel geben.
+Aussage: Jede Anfrage nach Daten an die API und den MCP-Server muss einen Zugangsschlüssel brauchen. Nach der Anmeldung auf der Webseite muss man einen Schlüssel anlegen, dabei seine Repositories, seine Rechte und sein Ende wählen und ihn mit sofortiger Wirkung sperren können. Ohne Anmeldung auf der Webseite darf es keine Schlüssel geben.
 
 Kommentar: [Claude] Aus dem Wunsch von the78mole vom 01.01.2027 abgeleitet, die Authentifizierung nicht zu vergessen. Diesen Vorschlag hat er am selben Tag bestätigt.
 <<<
@@ -1681,6 +1681,29 @@ RELATIONS:
   VALUE: REV-053
 - TYPE: Parent
   VALUE: REV-095
+
+[REQUIREMENT]
+MID: bf239508a5064624b9d39140324dce5a
+UID: REV-097
+STATUS: Verified
+STAGE: Base
+TITLE: Page for trying out the API
+STATEMENT: >>>
+People must be able to read the description of the API in the browser and try it out there with their access key. The page must load nothing from foreign servers.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by the78mole on 01.01.2027. He was told before that the page opens without a key and only shows data with one.
+<<<
+COMMENT: >>>
+[DE] Seite zum Ausprobieren der API
+
+Aussage: Man muss die Beschreibung der API im Browser lesen und sie dort mit seinem Zugangsschlüssel ausprobieren können. Die Seite darf nichts von fremden Servern laden.
+
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Er wusste dabei, dass sich die Seite ohne Schlüssel öffnet und erst mit Schlüssel Daten zeigt.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-094
 
 [REQUIREMENT]
 MID: 0644398cdf7440a1ad71c34dae9ab2c4

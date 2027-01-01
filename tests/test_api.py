@@ -1,6 +1,6 @@
 """The API and the MCP server: who gets in, and what a key gets to see. And the page on which people create the keys.
 
-@relation(REV-094, REV-095, REV-096, PROP-047, PROP-048, scope=file)
+@relation(REV-094, REV-095, REV-096, REV-097, PROP-047, PROP-048, scope=file)
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from starlette.testclient import TestClient
 from test_review import finding
 from test_signin import HASH, PASSWORD
 
-from clawdigger import access, api, web
+from clawdigger import access, api, swagger, web
 from clawdigger.access import SECURITY, Creator, Keys
 from clawdigger.control import Control
 from clawdigger.provider import Usage
@@ -86,7 +86,7 @@ def place(tmp_path: Path) -> Place:
 # Who gets in -----------------------------------------------------------------
 
 
-@pytest.mark.parametrize("path", ["/api/v1/status", "/api/v1/openapi.json", "/mcp", "/"])
+@pytest.mark.parametrize("path", ["/api/v1/status", "/api/v1/docs/x", "/mcp", "/"])
 def test_nothing_without_a_key(place: Place, path: str) -> None:
     good = place.key()
     wrong = good[:-1] + ("A" if good[-1] != "A" else "B")
@@ -185,6 +185,26 @@ def test_nothing_can_be_changed(place: Place) -> None:
         for path in ("status", "repositories", "reviews", "reviews/1", "usage"):
             for method in ("POST", "PUT", "PATCH", "DELETE"):
                 assert client.request(method, f"/api/v1/{path}").status_code in (404, 405)
+
+
+def test_page_for_trying_out(place: Place, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(swagger, "FOLDER", tmp_path)
+    with place.client() as client:
+        assert client.get(api.DOCS).status_code == 401  # no files of Swagger UI, no page
+    for name in ("swagger-ui.css", "swagger-ui-bundle.js"):
+        (tmp_path / name).write_text(name)
+    with place.client() as client:
+        page = client.get(api.DOCS)
+        assert "default-src 'none'" in page.headers["Content-Security-Policy"]
+        addresses = re.findall(r'(?:src|href)="([^"]+)"', page.text)
+        assert len(addresses) == 3 and not any("//" in address for address in addresses)
+        for address in addresses:
+            assert client.get(f"/api/v1/{address}").status_code == 200
+        description = client.get(api.DESCRIPTION).json()
+        assert description["paths"].keys() == {
+            f"/api/v1/{path}" for path in ("status", "repositories", "reviews", "reviews/{id}", "usage")}
+        assert client.get(api.DOCS, headers={"Host": "evil.example.com"}).status_code == 403
+        assert client.post(api.DOCS).status_code == 401
 
 
 # What a key gets to see ------------------------------------------------------

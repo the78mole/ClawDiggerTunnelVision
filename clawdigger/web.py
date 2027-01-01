@@ -35,6 +35,7 @@ from clawdigger.access import DAYS as KEY_DAYS
 from clawdigger.access import MAX_DAYS, MAX_NAME, SECURITY, Creator, Key, Keys, is_valid
 from clawdigger.control import PUBLISH, QUIET, Control, Repositories
 from clawdigger.github import Send, send
+from clawdigger.limits import DAYS
 from clawdigger.provider import BATCH_SHARE
 from clawdigger.publish import confidential
 from clawdigger.settings import REPO_FILE, Settings
@@ -52,7 +53,6 @@ log = logging.getLogger("clawdigger")
 
 PORT = 8080
 PAGE = 30  # jobs on one page
-DAYS = 30  # days in the chart
 #: Seconds between two looks for changes while a browser shows a page.
 LOOK = 1.0
 #: After so many seconds, the browser is told to look in any case: some things only change with the time, such as
@@ -465,11 +465,6 @@ class Page(Frame):
 
     # Repositories ----------------------------------------------------------
 
-    def _first_day(self) -> float:
-        """Begin of the days that also the page with the consumption shows."""
-        today = datetime.fromtimestamp(self._now).replace(hour=0, minute=0, second=0, microsecond=0)
-        return (today - timedelta(days=DAYS - 1)).timestamp()
-
     def _state(self, repository: str) -> str:
         if repository not in self._repositories.active():
             return f'<span class="quiet line">○ {self._t("not activated")}</span>'
@@ -483,7 +478,7 @@ class Page(Frame):
 
     def repositories(self) -> str:
         """@relation(REV-048, REV-085, scope=function)"""
-        totals = self._store.totals(self._first_day())
+        totals = self._store.totals(limits.first_day(self._now))
         rows = [[(f'{_e(name)}<br><a href="{_address(name)}" aria-label="{self._t("Details")}: {_e(name)}">'
                  f'{self._t("Details")}</a>'), self._state(name) + self._activate(name), *(value for _, value in self._figures(totals.get(name)))]
                 for name in (*self._repositories.active(), *self._repositories.inactive())]
@@ -525,7 +520,7 @@ class Page(Frame):
         active = name in self._repositories.active()
         parts = [f'<h1>{_e(name)}</h1><p><a href="{_e(self._settings.url)}/{quote(name)}">GitHub</a></p>']
         if before is None:
-            figures = self._figures(self._store.totals(self._first_day()).get(name))
+            figures = self._figures(self._store.totals(limits.first_day(self._now)).get(name))
             parts += [self._switch(name) if active else self._inactive(name), self._facts(figures)]
             if active:
                 parts += [f"<h2>{self._t('Settings of the repository')}</h2>", self._setup(name),

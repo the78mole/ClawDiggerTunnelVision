@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from importlib.metadata import version
 from typing import Any
 
@@ -20,8 +20,6 @@ from clawdigger.control import Control, Repositories
 from clawdigger.publish import confidential
 from clawdigger.settings import Settings
 from clawdigger.store import Job, Store, plain
-
-RECENT_DAYS = 30
 
 
 class NotFoundError(Exception):
@@ -212,7 +210,7 @@ class Views:
 
     def repositories(self) -> list[RepositoryState]:
         active = self._repositories.active()
-        totals = self._store.totals(self._first_day(RECENT_DAYS))
+        totals = self._store.totals(limits.first_day(self._now))
         # Those that only the database still knows have cost something, too.
         names = dict.fromkeys((*active, *self._repositories.inactive(), *totals))
         return [RepositoryState(
@@ -240,7 +238,7 @@ class Views:
         data = json.loads(row["data"]) if row else {}
         read_all = self._key.may(SECURITY)
         # These stand on GitHub anyway. Of what was left out, only titles do, and of the messages only how many there are.
-        written = self._may_read_findings(job.id, job.number)
+        may_read_findings = self._may_read_findings(job.id, job.number)
         hidden = False
 
         def shown(items: list[tuple[dict[str, Any], str]], everything: bool) -> list[Finding]:
@@ -254,8 +252,8 @@ class Views:
                     chosen.append(_finding(found, reason, secret))
             return chosen
 
-        findings = shown([(found, "") for found in data.get("findings", [])], written)
-        fixed = shown([(item["finding"], item["reason"]) for item in data.get("fixed", [])], written)
+        findings = shown([(found, "") for found in data.get("findings", [])], may_read_findings)
+        fixed = shown([(item["finding"], item["reason"]) for item in data.get("fixed", [])], may_read_findings)
         dropped = shown([(item["finding"], item["reason"]) for item in data.get("dropped", [])], read_all)
         analysers = []
         for report in data.get("reports", []):
@@ -273,7 +271,7 @@ class Views:
     def consumption(self, days: int) -> Consumption:
         per_day: dict[date, float] = {}
         per_model: dict[tuple[str, str], list[float]] = {}
-        for row in self._store.spending(self._first_day(days)):
+        for row in self._store.spending(limits.first_day(self._now, days)):
             if not self._key.may_see(row["repository"]):
                 continue
             day = datetime.fromtimestamp(row["at"]).date()  # in the time zone of the container, as on the web page
@@ -286,11 +284,6 @@ class Views:
             [ModelCost(repository, model, int(calls), int(read), int(output), round(dollars, 4))
              for (repository, model), (calls, read, output, dollars) in sorted(per_model.items())],
             round(sum(per_day.values()), 4))
-
-    def _first_day(self, days: int) -> float:
-        """When the first of so many days began, today included, in the time zone of the container as on the web page."""
-        today = datetime.fromtimestamp(self._now).replace(hour=0, minute=0, second=0, microsecond=0)
-        return (today - timedelta(days=days - 1)).timestamp()
 
     def _name(self, repository: str) -> str:
         """As the database has it, because GitHub does not care about upper and lower case."""

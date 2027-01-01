@@ -5,6 +5,9 @@ FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d027
 WORKDIR /opt/analysers
 COPY deploy/analysers/package.json deploy/analysers/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
+WORKDIR /opt/swagger-ui
+COPY deploy/swagger-ui/package.json deploy/swagger-ui/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
 
 # Only for the build: installs the Python packages, is not in the image.
 FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
@@ -35,6 +38,14 @@ RUN --mount=from=uv,source=/uv,target=/bin/uv \
     && uv pip install --python /opt/analysers/python --require-hashes -r /opt/analysers/requirements.txt
 COPY --from=node /usr/local/bin/node /opt/analysers/bin/
 COPY --from=node /opt/analysers/node_modules /opt/analysers/node_modules
+# The page for trying out the API.
+WORKDIR /opt/swagger-ui
+COPY --from=node /opt/swagger-ui/node_modules/swagger-ui-dist/swagger-ui.css \
+    /opt/swagger-ui/node_modules/swagger-ui-dist/swagger-ui-bundle.js \
+    /opt/swagger-ui/node_modules/swagger-ui-dist/swagger-ui-bundle.js.LICENSE.txt \
+    /opt/swagger-ui/node_modules/swagger-ui-dist/LICENSE \
+    /opt/swagger-ui/node_modules/swagger-ui-dist/NOTICE ./
+WORKDIR /
 COPY --from=package /dist /tmp/dist
 COPY requirements.txt /tmp/dist/
 RUN --mount=from=uv,source=/uv,target=/bin/uv \

@@ -575,7 +575,9 @@ claude mcp add --transport http clawdigger http://192.168.1.20:8082/mcp --header
 | `GET /api/v1/reviews/ID` | `get_review` | ein Review mit seinen Befunden |
 | `GET /api/v1/usage` | `get_usage` | Kosten je Tag, Repository und Modell, mit `days` |
 
-`GET /api/v1/openapi.json` beschreibt die API für Programme, ebenfalls nur mit Schlüssel.
+Unter `http://192.168.1.20:8082/api/v1/docs` liest du im Browser, was die API kann, und probierst sie aus. *Authorize* nimmt
+den Schlüssel an, und der Browser vergisst ihn mit der Seite. Die Seite lädt nichts aus dem Internet. Sie und die
+Beschreibung für Programme, `GET /api/v1/openapi.json`, brauchen keinen Schlüssel, enthalten aber keine Daten von dir.
 
 - **Was ein Schlüssel darf:** Er liest die Repositories, die du auswählst. Von Befunden, die Sicherheitslücken sein
   könnten, erfährt er nur, dass es sie gibt, wenn du nicht mehr erlaubst. Was der Dienst in einen Pull Request geschrieben hat, wird nicht

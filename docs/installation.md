@@ -551,7 +551,9 @@ claude mcp add --transport http clawdigger http://192.168.1.20:8082/mcp --header
 | `GET /api/v1/reviews/ID` | `get_review` | one review with its findings |
 | `GET /api/v1/usage` | `get_usage` | cost per day, repository and model, with `days` |
 
-`GET /api/v1/openapi.json` describes the API for programs. It needs a key, too.
+Under `http://192.168.1.20:8082/api/v1/docs` you can read about the API and try it out in the browser. *Authorize* takes
+the key, and the browser forgets it with the page. The page loads nothing from the internet. It and the
+description for programs, `GET /api/v1/openapi.json`, need no key, but they contain no data of yours.
 
 - **What a key may do:** it reads the repositories that you choose. Of findings that could be security holes
   it only learns that they exist, unless you allow more. Those that the service has written into a pull request are not held back.
