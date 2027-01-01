@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from importlib.metadata import version
 from typing import Any
 
@@ -19,9 +19,8 @@ from clawdigger.access import SECURITY, Key
 from clawdigger.control import Control, Repositories
 from clawdigger.publish import confidential
 from clawdigger.settings import Settings
-from clawdigger.store import SILENCE, Job, Store, plain
+from clawdigger.store import Job, Store, plain
 
-DAY = 24 * 3600.0
 RECENT_DAYS = 30
 
 
@@ -123,10 +122,14 @@ class Message:
 
 @dataclass(frozen=True)
 class Analyser:
+    """``messages`` is null if this key may not read confidential findings. Nobody has judged the messages, and a harmless
+    rule can describe a security hole in plain words.
+    """
+
     name: str
     state: str
     files: int
-    messages: list[Message]
+    messages: list[Message] | None
 
 
 @dataclass(frozen=True)
@@ -137,7 +140,10 @@ class Parts:
 
 @dataclass(frozen=True)
 class ReviewDetails:
-    """``confidential_left_out``: there are findings that could be security holes, and this key may not read them."""
+    """``files_left_out`` were not reviewed, because they are too large.
+
+    ``confidential_left_out``: there are findings that could be security holes, and this key may not read them.
+    """
 
     id: int
     repository: str
@@ -159,6 +165,7 @@ class ReviewDetails:
     fixed: list[Finding]
     dropped: list[Finding]
     analysers: list[Analyser]
+    files_left_out: list[str]
     confidential_left_out: bool
 
 
@@ -196,7 +203,7 @@ class Views:
     def status(self) -> Status:
         last = self._store.last_sign_of_life("poll")
         return Status(
-            version("clawdigger"), last is not None and self._now - last <= SILENCE + self._settings.poll_seconds, _time(last),
+            version("clawdigger"), self._store.is_alive(self._now, self._settings.poll_seconds), _time(last),
             [Limit(window.name, window.limit, round(window.used, 4), _time(window.resets_at))
              for window in limits.windows(self._settings.limits, self._store.spent(), self._now)],
             [Waiting(job.id, job.repository, job.number or None, _clean(job.title), job.state, _clean(plain(job.reason)),
@@ -205,7 +212,7 @@ class Views:
 
     def repositories(self) -> list[RepositoryState]:
         active = self._repositories.active()
-        totals = self._store.totals(self._now - RECENT_DAYS * DAY)
+        totals = self._store.totals(self._first_day(RECENT_DAYS))
         # Those that only the database still knows have cost something, too.
         names = dict.fromkeys((*active, *self._repositories.inactive(), *totals))
         return [RepositoryState(
@@ -221,50 +228,52 @@ class Views:
         found = [ReviewSummary(
             row["id"], row["repository"], row["number"] or None, _clean(row["title"]), row["state"],
             _clean(plain(row["reason"])), row["verdict"],
-            row["findings"] if self._may_read_all(row["id"], row["number"]) else None, row["lines"],
+            row["findings"] if self._may_read_findings(row["id"], row["number"]) else None, row["lines"],
             round(row["dollars"], 4), _at(row["at"])) for row in rows[:limit]]
         return Reviews(found, found[-1].id if len(rows) > limit else None)
 
     def review(self, number: int) -> ReviewDetails:
-        job = self._store.job(number) if 0 < number < 2**63 else None
+        job = self._store.job(number)
         if job is None or not self._key.may_see(job.repository) or job.state == "before":
             raise NotFoundError
         row = self._store.review(number)
         data = json.loads(row["data"]) if row else {}
-        read_all = self._may_read_all(job.id, job.number)
+        read_all = self._key.may(SECURITY)
+        # These stand on GitHub anyway. Of what was left out, only titles do, and of the messages only how many there are.
+        written = self._may_read_findings(job.id, job.number)
         hidden = False
 
-        def shown(items: list[tuple[dict[str, Any], str]]) -> list[Finding]:
+        def shown(items: list[tuple[dict[str, Any], str]], everything: bool) -> list[Finding]:
             nonlocal hidden
             chosen = []
             for found, reason in items:
                 secret = confidential(found)
-                if secret and not read_all:
+                if secret and not everything:
                     hidden = True
                 else:
                     chosen.append(_finding(found, reason, secret))
             return chosen
 
-        findings = shown([(found, "") for found in data.get("findings", [])])
-        fixed = shown([(item["finding"], item["reason"]) for item in data.get("fixed", [])])
-        dropped = shown([(item["finding"], item["reason"]) for item in data.get("dropped", [])])
+        findings = shown([(found, "") for found in data.get("findings", [])], written)
+        fixed = shown([(item["finding"], item["reason"]) for item in data.get("fixed", [])], written)
+        dropped = shown([(item["finding"], item["reason"]) for item in data.get("dropped", [])], read_all)
         analysers = []
         for report in data.get("reports", []):
-            messages = [message for message in report["messages"] if read_all or not _is_confidential(message)]
-            hidden |= len(messages) < len(report["messages"])
+            hidden |= not read_all and any(map(_is_confidential, report["messages"]))
             analysers.append(Analyser(report["tool"], _clean(report["state"]), report["files"], [
                 Message(_clean(message["path"]), message["line"], _clean(message["rule"]), _clean(message["text"]))
-                for message in messages]))
+                for message in report["messages"]] if read_all else None))
         return ReviewDetails(
             job.id, job.repository, job.number or None, _clean(job.title), job.head, job.state, _clean(plain(job.reason)),
             bool(job.deep), _at(job.created), round(self._store.cost(job), 4), self._page(job), data.get("verdict"),
             row["model"] if row else None, row["lines"] if row else None, _time(row["at"]) if row else None,
-            Parts(**data["parts"]) if "parts" in data else None, findings, fixed, dropped, analysers, hidden)
+            Parts(**data["parts"]) if "parts" in data else None, findings, fixed, dropped, analysers,
+            [_clean(path) for path in data.get("left_out", [])], hidden)
 
     def consumption(self, days: int) -> Consumption:
         per_day: dict[date, float] = {}
         per_model: dict[tuple[str, str], list[float]] = {}
-        for row in self._store.spending(self._now - days * DAY):
+        for row in self._store.spending(self._first_day(days)):
             if not self._key.may_see(row["repository"]):
                 continue
             day = datetime.fromtimestamp(row["at"]).date()  # in the time zone of the container, as on the web page
@@ -278,6 +287,11 @@ class Views:
              for (repository, model), (calls, read, output, dollars) in sorted(per_model.items())],
             round(sum(per_day.values()), 4))
 
+    def _first_day(self, days: int) -> float:
+        """When the first of so many days began, today included, in the time zone of the container as on the web page."""
+        today = datetime.fromtimestamp(self._now).replace(hour=0, minute=0, second=0, microsecond=0)
+        return (today - timedelta(days=days - 1)).timestamp()
+
     def _name(self, repository: str) -> str:
         """As the database has it, because GitHub does not care about upper and lower case."""
         for state in self.repositories():
@@ -285,23 +299,20 @@ class Views:
                 return state.name
         raise NotFoundError
 
-    def _may_read_all(self, job: int, number: int) -> bool:
-        """Whether the key may read confidential findings of this review. Without that right, it only gets them from
-        reviews of pull requests that stand on GitHub anyway.
+    def _may_read_findings(self, job: int, number: int) -> bool:
+        """Also confidential ones. Without that right, it only gets them from reviews of pull requests that stand on GitHub
+        anyway. The issue for a whole repository does not contain them.
 
         @relation(REV-096, scope=function)
         """
-        if self._key.may(SECURITY):
-            return True
-        post = self._store.post(job) if number else None
-        return post is not None and post["state"] == "done"
+        return self._key.may(SECURITY) or (number != 0 and self._store.is_written(job))
 
     def _page(self, job: Job) -> str | None:
         return f"{self._settings.web_address}/jobs/{job.id}" if self._settings.web_address else None
 
 
 def _is_confidential(message: Mapping[str, Any]) -> bool:
-    """The same question for a message of an analyser, which the model has perhaps not turned into a finding."""
+    """The same question for a message of an analyser. A "no" is not certain."""
     return confidential({"kind": "defect", "severity": "", "analyser": message["tool"], "rule": message["rule"],
                          "title": "", "text": message["text"]})
 

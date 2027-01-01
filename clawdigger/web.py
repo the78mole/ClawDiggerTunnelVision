@@ -40,7 +40,6 @@ from clawdigger.publish import confidential
 from clawdigger.settings import REPO_FILE, Settings
 from clawdigger.signin import SignIn, SignInError
 from clawdigger.store import (
-    SILENCE,
     WEB_PAGE,
     Job,
     Store,
@@ -364,7 +363,7 @@ class Page(Frame):
         last = self._store.last_sign_of_life("poll")
         if last is None:
             return f'<p class="quiet">{self._t("The service has not asked GitHub yet.")}</p>'
-        if self._now - last > SILENCE + self._settings.poll_seconds:
+        if not self._store.is_alive(self._now, self._settings.poll_seconds):
             text = self._t("The service does not answer. It was last active at {}.", self._time(last))
             return f'<p class="bad">⚠ {text}</p>'
         return f'<p class="quiet">{self._t("The service was last active at {}.", self._time(last))}</p>'
@@ -812,7 +811,9 @@ class Page(Frame):
     # Access keys -----------------------------------------------------------
 
     def access_keys(self, error: bool = False) -> str | None:
-        """Without the volume, the installation has no API. @relation(REV-095, scope=function)"""
+        """Without the volume, the installation has no API. With an error the page does not update itself, because the
+        message would vanish then. @relation(REV-095, scope=function)
+        """
         if not self._keys.possible:
             return None
         title = self._t("Access keys")
@@ -828,7 +829,7 @@ class Page(Frame):
         rows = [self._access_key(key) for key in self._keys.all()]
         parts.append(self._table(("Name", "Repositories", "May", "Created", "Ends", ""), rows) if rows
                      else f'<p class="quiet">{self._t("None.")}</p>')
-        return self.html(title, "".join(parts) + self._new_key(), tab=_KEYS)
+        return self.html(title, "".join(parts) + self._new_key(), tab=_KEYS, live=not error)
 
     def _access_key(self, key: Key) -> list[str]:
         ends = self._time(key.until)

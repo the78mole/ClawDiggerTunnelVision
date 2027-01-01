@@ -10,6 +10,7 @@ import json
 import re
 import threading
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
@@ -62,7 +63,7 @@ class Place:
         return TestClient(api.app(settings or self.settings, lambda: self.now), base_url="http://api.lan", headers=headers)
 
     def review(self, repository: str, number: int, *findings: dict[str, Any], written: bool = False,
-               messages: tuple[dict[str, Any], ...] = (), dropped: tuple[dict[str, Any], ...] = ()) -> Job:
+               messages: tuple[dict[str, Any], ...] = (), dropped: tuple[dict[str, Any], ...] = (), **more: Any) -> Job:
         job = self.store.job(self.store.add_job(repository, number, f"{number:040}", "t", "Title", "", now=NOW - 60,
                                                 ready_at=NOW, requested=True) or 0)
         assert job
@@ -71,7 +72,7 @@ class Place:
         self.store.keep_review(job, "claude-sonnet-5-6", 12, 0.5, {
             "verdict": "open", "usage": vars(usage), "findings": list(findings), "fixed": [], "requirements": [],
             "dropped": [{"finding": found, "reason": "no"} for found in dropped],
-            "reports": [{"tool": "ruff", "files": 1, "state": "ran", "messages": list(messages)}]}, "", NOW - 60, written)
+            "reports": [{"tool": "ruff", "files": 1, "state": "ran", "messages": list(messages)}]} | more, "", NOW - 60, written)
         if written:
             self.store.finish_post(job.id, "done")
         return job
@@ -127,6 +128,17 @@ def test_a_key_ends_with_the_rights_of_its_creator(place: Place) -> None:
     # Somebody else has taken over the name.
     with place.client(place.key(creator=Creator("digger", 99))) as client:
         assert client.get("/api/v1/status").status_code == 401
+
+
+def test_an_old_key_does_not_take_back_a_name(place: Place) -> None:
+    """Somebody deletes the kept number, so that another account can use the name."""
+    control = Control(place.settings.control)
+    control.is_listed(["digger"], 88, "digger")
+    key = place.key(creator=Creator("digger", 88))
+    (place.settings.control / "account-digger").unlink()
+    with place.client(key) as client:
+        assert client.get("/api/v1/status").status_code == 401
+    assert control.is_listed(["digger"], 99, "digger")
 
 
 def test_only_the_hash_is_kept(place: Place) -> None:
@@ -237,7 +249,7 @@ def test_confidential_findings(place: Place) -> None:
         found = answer.json()
         assert "injection" not in answer.text and "Oops" not in answer.text
         assert [one["title"] for one in found["findings"]] == ["Harmless"]
-        assert [one["text"] for one in found["analysers"][0]["messages"]] == ["unused import"]
+        assert found["analysers"][0]["messages"] is None
         assert found["confidential_left_out"] is True
         assert found["web_page"] == f"https://digger.lan/jobs/{whole}"
         assert client.get("/api/v1/reviews").json()["reviews"][0]["findings"] is None
@@ -255,6 +267,41 @@ def test_findings_that_stand_on_github_are_not_held_back(place: Place) -> None:
         assert client.get(f"/api/v1/reviews/{written}").json()["findings"][0]["title"] == "SQL injection"
         found = client.get(f"/api/v1/reviews/{quiet}").json()
         assert (found["findings"], found["confidential_left_out"]) == ([], True)
+        # It still stands there while the service writes it again, and if that fails.
+        place.store.keep_verdict(place.store.job(written), "open", 1)
+        for state in ("waiting", "failed"):
+            place.store.finish_post(written, state)
+            assert len(client.get(f"/api/v1/reviews/{written}").json()["findings"]) == 1
+
+
+def test_a_whole_repository_is_held_back_also_with_its_issue(place: Place) -> None:
+    job = place.review("a/b", 0, finding(**HOLE), written=True, left_out=["big.c"]).id
+    assert place.store.is_written(job)
+    with place.client(place.key()) as client:
+        found = client.get(f"/api/v1/reviews/{job}").json()
+        assert (found["findings"], found["confidential_left_out"], found["files_left_out"]) == ([], True, ["big.c"])
+        assert client.get("/api/v1/reviews").json()["reviews"][0]["findings"] is None
+
+
+def test_what_does_not_stand_on_github_is_held_back(place: Place) -> None:
+    """Of what was left out, only titles stand there, and of the messages only how many there are."""
+    message = {"tool": "cppcheck", "path": "a.c", "line": 3, "rule": "arrayIndexOutOfBounds", "text": "Index 9 of 8"}
+    job = place.review("a/b", 1, finding(), written=True, messages=(message,), dropped=(finding(**HOLE),)).id
+    with place.client(place.key()) as client:
+        answer = client.get(f"/api/v1/reviews/{job}")
+        assert "injection" not in answer.text and "Index 9" not in answer.text
+        assert (len(answer.json()["findings"]), answer.json()["confidential_left_out"]) == (1, True)
+
+
+def test_usage_begins_at_midnight(place: Place) -> None:
+    """As on the web page, so that the first day is a whole one."""
+    midnight = datetime.fromtimestamp(NOW).replace(hour=0, minute=0, second=0).timestamp()
+    job = place.review("a/b", 1)
+    for at in (midnight - DAY - 1, midnight - DAY + 1):
+        place.store.spend(job, "claude-sonnet-5-6", Usage(input=1000, output=10), at)
+    with place.client(place.key()) as client:
+        usage = client.get("/api/v1/usage", params={"days": 2}).json()
+        assert (len(usage["days"]), usage["models"][0]["calls"]) == (2, 2)
 
 
 def test_review_without_a_result_and_odd_names(place: Place) -> None:
@@ -298,6 +345,16 @@ def test_tools_say_the_same_as_the_api(place: Place) -> None:
         for tool, (path, arguments) in pairs.items():
             answer = json.loads(_call(client, tool, **arguments)["content"][0]["text"])
             assert answer == {"note": api.NOTE, "data": client.get(f"/api/v1/{path}").json()}
+
+
+@pytest.mark.parametrize(("tool", "path", "name", "wrong"), [
+    ("get_review", "reviews/{}", "review_id", (0, 2**63)), ("list_reviews", "reviews?limit={}", "limit", (0, 101)),
+    ("list_reviews", "reviews?before={}", "before", (0, 2**63)), ("get_usage", "usage?days={}", "days", (0, 367))])
+def test_the_same_limits(place: Place, tool: str, path: str, name: str, wrong: tuple[int, int]) -> None:
+    with place.client(place.key()) as client:
+        for value in wrong:
+            assert client.get(f"/api/v1/{path.format(value)}").status_code == 422
+            assert _call(client, tool, **{name: value})["isError"]
 
 
 def test_tools_know_the_key(place: Place) -> None:
@@ -367,6 +424,7 @@ def test_wishes_that_are_refused(place: Place, browser: Browser, change: dict[st
     browser.ask("POST", "/sign-in", name="mole", password=PASSWORD)
     status, page = browser.ask("POST", "/keys", **{"action": "create", "name": "x", "days": "1", "all": "on"} | change)
     assert (status, 'role="alert"' in page) == (400, True)
+    assert "<script" not in page  # it would fetch the page without the message
     assert place.keys.all() == []
 
 

@@ -551,7 +551,8 @@ Programme lesen Reviews, Repositories, Limits und Verbrauch über eine API, Spra
 einen MCP-Server (Streamable HTTP). Beide sind in der Vorgabe aus, können nichts ändern und starten keine Reviews. Sie brauchen die
 [Anmeldung auf der Webseite](#anmeldung-auf-der-webseite), weil man dort die Zugangsschlüssel anlegt.
 
-Hast du ClawDigger installiert, bevor es die API gab, übernimm `compose.yml` noch einmal. Dann ergänze in der Datei `.env`:
+Hast du ClawDigger installiert, bevor es die API gab, übernimm `compose.yml` noch einmal. Dann ergänze in der Datei `.env`,
+und lass andere Namen in `COMPOSE_PROFILES` stehen, etwa `webhook`:
 
 ```sh
 COMPOSE_PROFILES=web,api
@@ -578,11 +579,12 @@ claude mcp add --transport http clawdigger http://192.168.1.20:8082/mcp --header
 
 - **Was ein Schlüssel darf:** Er liest die Repositories, die du auswählst. Von Befunden, die Sicherheitslücken sein
   könnten, erfährt er nur, dass es sie gibt, wenn du nicht mehr erlaubst. Was der Dienst in einen Pull Request geschrieben hat, wird nicht
-  zurückgehalten. Die Limits in `status` gelten für den ganzen Server.
+  zurückgehalten. Auch die Meldungen der Prüfer brauchen dieses Recht, weil sie niemand beurteilt hat. Die Limits in `status` gelten für den ganzen Server.
 - **Ein Sprachmodell schickt das Gelesene an seinen Anbieter.** Titel und Befunde enthalten auch Text von Fremden,
   der es steuern wollen könnte. Die Antworten sagen das, aber das ist kein Schutz. Gib einem Schlüssel darum nur, was er braucht.
 - **Wie lange:** Ein Schlüssel endet an dem Tag, den du wählst, sofort beim Sperren, und wenn sein Ersteller sich nicht
-  mehr auf der Webseite anmelden darf. ClawDigger behält nur einen Hash davon, im Volume `keys`.
+  mehr auf der Webseite anmelden darf. Nimmst du jemanden aus `clawdigger.yml` heraus, starte beide neu:
+  `docker compose up -d --force-recreate web api`. ClawDigger behält nur einen Hash davon, im Volume `keys`.
 - **HTTPS:** Ohne kann jeder den Schlüssel lesen, der in deinem Netz mithören kann. Stelle denselben Reverse Proxy
   davor wie bei der Webseite, mit derselben Liste von Adressen, und ergänze den Namen in `clawdigger.yml`:
   `api: {names: [clawdigger-api.example.com]}`. Die API antwortet nur unter diesem Namen und ihrer IP-Adresse.

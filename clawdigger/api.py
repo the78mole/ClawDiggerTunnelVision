@@ -20,6 +20,7 @@ from typing import Annotated, Any
 from urllib.parse import urlsplit
 
 import uvicorn
+from annotated_types import Ge, Le, Lt
 from fastapi import Depends, FastAPI, Path, Query, Request
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPBearer
@@ -36,6 +37,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from clawdigger.access import Key, Keys, is_valid
 from clawdigger.control import Control
 from clawdigger.settings import Settings
+from clawdigger.signin import in_one_line
 from clawdigger.store import Store, StoreError
 from clawdigger.views import (
     Consumption,
@@ -123,8 +125,8 @@ class Guard:
         if key is None:
             return None
         if not is_valid(key, self._settings, self._control, self._clock()):
-            log.warning("access key %s (%s) refused: it has ended, or %s may no longer sign in", key.id, _line(key.name),
-                        _line(key.creator.name))
+            log.warning("access key %s (%s) refused: it has ended, or %s may no longer sign in", key.id, in_one_line(key.name),
+                        in_one_line(key.creator.name))
             return None
         return key
 
@@ -142,10 +144,6 @@ class Guard:
 
 def _error(status: int, text: str, headers: dict[str, str] | None = None) -> JSONResponse:
     return JSONResponse({"detail": text}, status, headers)
-
-
-def _line(text: str) -> str:
-    return text.replace("\r", " ").replace("\n", " ")
 
 
 def app(settings: Settings, clock: Callable[[], float] = time.time) -> ASGIApp:
@@ -190,6 +188,11 @@ def app(settings: Settings, clock: Callable[[], float] = time.time) -> ASGIApp:
 
 Ask = Callable[[Any, Callable[[Views], Any]], Any]
 
+# The same limits for the API and the tools. SQLite knows no larger numbers.
+Number = Annotated[int, Ge(1), Lt(2**63)]
+Size = Annotated[int, Ge(1), Le(100)]
+Days = Annotated[int, Ge(1), Le(366)]
+
 _BEFORE = "only reviews with a smaller id, see next_before"
 
 
@@ -211,20 +214,20 @@ def _routes(found: FastAPI, ask: Ask) -> None:
     def reviews(
         request: Request,
         repository: Annotated[str | None, Query(description="owner/name, without it: all")] = None,
-        pull_request: Annotated[int | None, Query(ge=1, lt=2**63)] = None,
-        before: Annotated[int | None, Query(ge=1, lt=2**63, description=_BEFORE)] = None,
-        limit: Annotated[int, Query(ge=1, le=100)] = 30,
+        pull_request: Number | None = None,
+        before: Annotated[Number | None, Query(description=_BEFORE)] = None,
+        limit: Size = 30,
     ) -> Reviews:
         """Reviews that have ended, the newest first."""
         return ask(request, lambda views: views.reviews(repository, pull_request, before, limit))
 
     @found.get(f"{PREFIX}/reviews/{{id}}", dependencies=bearer)
-    def review(request: Request, number: Annotated[int, Path(alias="id", ge=1, lt=2**63)]) -> ReviewDetails:
+    def review(request: Request, number: Annotated[Number, Path(alias="id")]) -> ReviewDetails:
         """One review with its findings, also while it waits or runs."""
         return ask(request, lambda views: views.review(number))
 
     @found.get(f"{PREFIX}/usage", dependencies=bearer)
-    def usage(request: Request, days: Annotated[int, Query(ge=1, le=366)] = 30) -> Consumption:
+    def usage(request: Request, days: Days = 30) -> Consumption:
         """Cost per day, and per repository and model."""
         return ask(request, lambda views: views.consumption(days))
 
@@ -256,20 +259,20 @@ def _mcp(ask: Ask) -> MCPServer:
     def list_reviews(
         context: Context,
         repository: Annotated[str | None, Field(description="owner/name, null for all")] = None,
-        pull_request: Annotated[int | None, Field(ge=1, lt=2**63)] = None,
-        before: Annotated[int | None, Field(ge=1, lt=2**63, description=_BEFORE)] = None,
-        limit: Annotated[int, Field(ge=1, le=100)] = 20,
+        pull_request: Number | None = None,
+        before: Annotated[Number | None, Field(description=_BEFORE)] = None,
+        limit: Size = 20,
     ) -> Answer[Reviews]:
         """Reviews that have ended, the newest first, with result and cost. Use get_review for the findings."""
         return answer(context, lambda views: views.reviews(repository, pull_request, before, limit))
 
     @server.tool(annotations=reads)
-    def get_review(context: Context, review_id: Annotated[int, Field(ge=1, lt=2**63)]) -> Answer[ReviewDetails]:
+    def get_review(context: Context, review_id: Number) -> Answer[ReviewDetails]:
         """One review with its findings, what was fixed or left out, and the messages of the static analysers."""
         return answer(context, lambda views: views.review(review_id))
 
     @server.tool(annotations=reads)
-    def get_usage(context: Context, days: Annotated[int, Field(ge=1, le=366)] = 30) -> Answer[Consumption]:
+    def get_usage(context: Context, days: Days = 30) -> Answer[Consumption]:
         """What the reviews have cost per day, and per repository and model."""
         return answer(context, lambda views: views.consumption(days))
 

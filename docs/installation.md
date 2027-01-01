@@ -527,7 +527,8 @@ Programs read reviews, repositories, limits and consumption over an API, and lan
 the same over an MCP server (Streamable HTTP). Both are off by default, can change nothing and start no reviews. They need the
 [sign-in on the web page](#sign-in-on-the-web-page), because people create the access keys there.
 
-If you installed ClawDigger before it had the API, take over `compose.yml` once more. Then add to the file `.env`:
+If you installed ClawDigger before it had the API, take over `compose.yml` once more. Then add to the file `.env`, and keep
+other names in `COMPOSE_PROFILES`, such as `webhook`:
 
 ```sh
 COMPOSE_PROFILES=web,api
@@ -554,11 +555,13 @@ claude mcp add --transport http clawdigger http://192.168.1.20:8082/mcp --header
 
 - **What a key may do:** it reads the repositories that you choose. Of findings that could be security holes
   it only learns that they exist, unless you allow more. Those that the service has written into a pull request are not held back.
+  The messages of the analysers need this right, too, because nobody has judged them.
   The limits in `status` count for the whole server.
 - **A language model sends what it reads to its provider.** Titles and findings also contain text of strangers, which
   could try to steer it. The answers say so, but that is no protection. So give a key only what it needs.
 - **How long:** a key ends on the day that you choose, at once when you revoke it, and when the person who created it
-  may no longer sign in to the web page. ClawDigger only keeps a hash of it, in the volume `keys`.
+  may no longer sign in to the web page. If you take somebody out of `clawdigger.yml`, restart both:
+  `docker compose up -d --force-recreate web api`. ClawDigger only keeps a hash of it, in the volume `keys`.
 - **HTTPS:** without it, everybody who can listen in your network can read the key. Put the same reverse proxy
   in front as for the web page, with the same list of addresses, and add the name to `clawdigger.yml`:
   `api: {names: [clawdigger-api.example.com]}`. The API only answers under this name and its IP address.

@@ -442,6 +442,11 @@ class Store:
         row = self._db.execute("SELECT at FROM signs_of_life WHERE name = ?", (name,)).fetchone()
         return row and row["at"]
 
+    def is_alive(self, now: float, poll_seconds: float) -> bool:
+        """Whether the service has asked GitHub recently."""
+        last = self.last_sign_of_life("poll")
+        return last is not None and now - last <= SILENCE + poll_seconds
+
     # Jobs ----------------------------------------------------------------
 
     def add_job(
@@ -866,6 +871,11 @@ class Store:
 
     def post(self, job: int) -> sqlite3.Row | None:
         return self._db.execute("SELECT * FROM posts WHERE job = ?", (job,)).fetchone()
+
+    def is_written(self, job: int) -> bool:
+        """Whether the review stands in the pull request, also while it waits to be written again. See ``last_written``."""
+        post = self.post(job)
+        return post is not None and (post["state"] == "done" or bool(post["verdict"]))
 
     def has_newer_post(self, job: Job) -> bool:
         return self._db.execute(

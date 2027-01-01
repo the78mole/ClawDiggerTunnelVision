@@ -45,7 +45,7 @@ from clawdigger.settings import (
 )
 from clawdigger.signin import MIN_PASSWORD, hash_of
 from clawdigger.snapshot import Snapshot, SnapshotError
-from clawdigger.store import SILENCE, Store, StoreError, plain
+from clawdigger.store import Store, StoreError, plain
 from clawdigger.vulnerabilities import Vulnerabilities
 
 CONFIG = Path(os.environ.get("CLAWDIGGER_CONFIG", "/etc/clawdigger/clawdigger.yml"))
@@ -228,8 +228,7 @@ def _status(args: argparse.Namespace) -> int:
     store = _store(settings)
     now = time.time()
     if args.healthy:
-        last = store.last_sign_of_life("poll")
-        return 0 if last and now - last < SILENCE + settings.poll_seconds else 1
+        return 0 if store.is_alive(now, settings.poll_seconds) else 1
     for window in limits.windows(settings.limits, store.spent(), now):
         until = f", resets {_time(window.resets_at)}" if window.resets_at else ""
         print(f"{window.name}: {window.used:.2f} of {window.limit:.2f} ${until}")

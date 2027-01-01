@@ -225,6 +225,22 @@ class Control:
                         "right, delete %s", name, known, number, self._account(name))
         return known == number
 
+    def is_still_listed(self, listed: Collection[int | str], number: int, login: str) -> bool:
+        """The same for an account that was let in before. Only reads, so that an old account cannot take a name back
+        whose kept number was deleted for somebody else."""
+        if number in listed:
+            return True
+        name = login.lower()
+        if not number or name not in listed:
+            return False
+        try:
+            return int(self._account(name).read_text(encoding="ascii")) == number
+        except FileNotFoundError:
+            return False
+        except (OSError, ValueError) as error:
+            log.error("the kept number of %s is not readable: %s", name, error)
+            return False
+
     def is_blocked(self, listed: Collection[int | str], number: int, login: str) -> bool:
         """Whether the list contains this account, or its name, or a name it had here when that was listed.
 

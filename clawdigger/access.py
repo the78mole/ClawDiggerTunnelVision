@@ -124,7 +124,7 @@ def is_valid(key: Key, settings: Settings, control: Control, now: float) -> bool
         return False
     if key.creator.number:
         ways = settings.github_sign_in
-        return ways is not None and control.is_listed(ways.accounts, key.creator.number, key.creator.name)
+        return ways is not None and control.is_still_listed(ways.accounts, key.creator.number, key.creator.name)
     return settings.password is not None and settings.password.name == key.creator.name
 
 
