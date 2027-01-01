@@ -294,7 +294,10 @@ Die Muster schreibst du wie bei `ignore`, sie sind aber strenger: Groß- und Kle
 keine Rolle, und ein Muster, das einen Ordner nennt, erfasst immer alles darin.
 
 Ein neuer Push hebt die Freigabe innerhalb einer Minute auf, ebenso alles andere, was eine Regel
-verletzt, etwa eine wieder geöffnete Unterhaltung. Mit Webhooks bemerkt der Dienst einen Check, der
+verletzt, etwa eine wieder geöffnete Unterhaltung. Mit Webhooks dauert es nach einem Push meist nur
+wenige Sekunden, außer der Dienst ist gerade mit einem anderen Repository beschäftigt. GitHub kann das
+auch selbst sofort: Schalte dafür in der Regel (Ruleset) für den Branch *Dismiss stale pull request
+approvals when new commits are pushed* ein. Das gilt dann auch für Freigaben von Menschen. Mit Webhooks bemerkt der Dienst einen Check, der
 später scheitert oder im zweiten Anlauf besteht, unter Umständen erst nach zehn Minuten. Verwirfst
 du die Freigabe selbst, kommt sie für diesen Commit nicht wieder. Schaltest du die Einstellung aus,
 bleiben bestehende Freigaben stehen. Unter `review` in der `clawdigger.yml` ist dieselbe Einstellung

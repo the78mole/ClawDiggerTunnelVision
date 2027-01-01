@@ -134,6 +134,42 @@ def test_push_takes_the_approval_back_at_once(desk: Desk) -> None:
     assert approved not in ("", head)
 
 
+@pytest.mark.parametrize("broken", ["newest_commit", "spoken", "conversations"])
+def test_push_takes_the_approval_back_before_anything_else(
+        desk: Desk, monkeypatch: pytest.MonkeyPatch, broken: str) -> None:
+    """Neither a slow nor a failed step of the same look may delay it."""
+    def fail(*_given: Any) -> None:
+        assert not desk.given[0].stands
+        raise PlatformError("down", 502)
+
+    reviewed(desk)
+    desk.look()
+    desk.world.push(1, {"c.py": "c = 1\n"}, fork=False)
+    monkeypatch.setattr(desk.world.github, broken, fail)
+    desk.world.service.poll()
+    assert not desk.given[0].stands
+    assert desk.reasons == [f"The approval was taken back. {approval.NEW_PUSH}"]
+
+
+def test_early_look_asks_once_per_commit_and_again_after_an_error(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[int] = []
+
+    def approvals(_repository: str, number: int) -> list[Approval]:
+        asked.append(number)
+        if len(asked) == 1:
+            raise PlatformError("down", 502)
+        return list(desk.given)
+
+    reviewed(desk)
+    pulls = [replace(desk.world.github.pulls[0], head="e" * 40)]
+    monkeypatch.setattr(desk.world.github, "approvals", approvals)
+    for _ in range(3):
+        desk.world.service._take_back_old("a/b", pulls)
+    assert asked == [1, 1]
+    desk.world.service._take_back_old("a/b", [replace(pulls[0], head="f" * 40)])
+    assert asked == [1, 1, 1]
+
+
 def test_approval_that_a_person_has_dismissed_does_not_come_back(desk: Desk) -> None:
     reviewed(desk)
     desk.look()
