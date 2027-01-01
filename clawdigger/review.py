@@ -340,7 +340,7 @@ class Progress:
 WRITE = "Write the guide and the result"
 
 
-def _named(finding: Finding) -> str:
+def named(finding: Finding) -> str:
     """The title, for a clean code remark with the principle in front."""
     name = principle(finding.kind, finding.rule)
     return f"{name}: {finding.title}" if name else finding.title
@@ -410,8 +410,8 @@ def review(
         return settings.clean_code and not (left_out and finding.rule.startswith(left_out))
 
     def begins(step: int, found: list[Finding], decided: bool = False) -> None:
-        on_progress(Progress(steps, step, [_named(finding) for finding in found],
-                             [_named(dropped.finding) for dropped in result.dropped], decided))
+        on_progress(Progress(steps, step, [named(finding) for finding in found],
+                             [named(dropped.finding) for dropped in result.dropped], decided))
 
     def one_search() -> list[Finding]:
         begins(1, [])

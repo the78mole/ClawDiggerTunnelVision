@@ -7,8 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from clawdigger.review import Review
-from clawdigger.settings import principle
+from clawdigger.review import Review, named
 
 _VERDICT = {"clear": "No blocking finding", "open": "Blocking findings are open"}
 
@@ -30,32 +29,31 @@ def markdown(review: Review) -> str:
         lines += ["", f"## {title}", ""]
         chosen = [finding for finding in review.findings if finding.kind == kind]
         for finding in chosen:
-            name = principle(kind, finding.rule)
-            level = (f"{name}: " if name else "") if kind == "clean_code" else f"[{finding.severity}] "
+            level = "" if kind == "clean_code" else f"[{finding.severity}] "
             rule = f" ({finding.rule})" if finding.rule else ""
             if finding.origin:
                 rule += f", stands since job {finding.origin['job']}"
             if finding.search == 0:
-                lines += [f"### {level}{finding.title}", "", f"`{finding.path}:{finding.line}`{rule}", "",
+                lines += [f"### {level}{named(finding)}", "", f"`{finding.path}:{finding.line}`{rule}", "",
                           "Found by a fixed check, without the model.", "",
                           *([finding.text, ""] if finding.text != finding.title else [])]
                 continue
             source = f"\n\nFirst reported by {finding.analyser}." if finding.analyser else ""
             if finding.search == 2:
                 source += "\n\nFound by the second search."
-            lines += [f"### {level}{finding.title}", "",
+            lines += [f"### {level}{named(finding)}", "",
                       f"`{finding.path}:{finding.line}`{rule}", "", finding.text + source, ""]
         if not chosen:
             lines.append("None.")
     if review.fixed:
         lines += ["", "## Fixed since the earlier review", ""]
-        lines += [f"- `{f.finding.path}:{f.finding.line}` {f.finding.title}" + (f": {f.reason}" if f.reason else "")
+        lines += [f"- `{f.finding.path}:{f.finding.line}` {named(f.finding)}" + (f": {f.reason}" if f.reason else "")
                   for f in review.fixed]
     if review.requirements:
         lines += ["", "## Requirements", "", "```text", *review.requirements, "```"]
     if review.dropped:
         lines += ["", "## Left out", ""]
-        lines += [f"- `{d.finding.path}:{d.finding.line}` {d.finding.title}: {d.reason}"
+        lines += [f"- `{d.finding.path}:{d.finding.line}` {named(d.finding)}: {d.reason}"
                   for d in review.dropped]
     return "\n".join(lines) + "\n"
 

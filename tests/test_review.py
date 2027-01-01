@@ -366,12 +366,14 @@ def test_second_search_knows_the_first_and_shares_its_cache(repo: Path) -> None:
 def test_principle_stands_before_the_title(repo: Path) -> None:
     """@relation(REV-101, scope=function)"""
     remark = finding(kind="clean_code", rule="CC-RED-01", severity="none", title="Twice")
-    provider = FakeProvider({"findings": [finding()]}, {"findings": []}, {"findings": [remark]},
-                            {"decisions": [decision(1, "keep"), decision(2, "keep")]})
+    provider = FakeProvider({"findings": [finding()]}, {"findings": []}, {"findings": [remark, remark | {"title": "Thrice"}]},
+                            {"decisions": [decision(1, "keep"), decision(2, "keep"), decision(3, "drop")]})
     steps: list[list[str]] = []
     result = review(change(repo, {"b.py": "a = 1\n"}), provider, on_progress=lambda progress: steps.append(progress.found))
     assert steps[-1] == ["T", "DRY: Twice"]
-    assert "### DRY: Twice" in output.markdown(result)
+    text = output.markdown(result)
+    assert "### DRY: Twice" in text
+    assert "`b.py:1` DRY: Thrice: " in text
 
 
 def test_search_for_clean_code_gives_no_defects(repo: Path) -> None:
