@@ -135,6 +135,12 @@ def test_large_files_are_not_parsed(monkeypatch: pytest.MonkeyPatch) -> None:
     assert scopes.measure("a.py", source).functions is None
 
 
+def test_strange_encoding_is_no_error() -> None:
+    """The parser can see more lines than the file has."""
+    source = b"# coding: raw_unicode_escape\n" + b"\\u000a" * 20 + b"def f(): pass\n"
+    assert [unit.first for unit in scopes.measure("a.py", source).units] == [22]
+
+
 def test_scopes_take_no_place_of_an_error(code: Path) -> None:
     """An error in the requirements blocks, a scope does not."""
     scope = [Finding("defect", "scope-line", "low", "b.py", line, "", "", "StrictDoc", search=0, key=("scope-line", str(line)))
@@ -158,15 +164,17 @@ def test_model_gets_the_sizes(code: Path) -> None:
     _, lines = look(change(code, {
         "old.py": f'"""{marker("file")}"""\nx = 1\n',
         "b.py": f'"""{marker("file", "A-1")}"""\n{classes}' + function(50, *block(6, "A-3")) + function(3, mark=marker("function", "A-4"), name="g")
-                + function(60, mark=marker("function", "A-5"), name="h") + function(5, *block(1, "A-6"), name="i"),
+                + function(60, mark=marker("function", "A-5"), name="h") + function(5, *block(1, "A-6"), name="i")
+                + f"# {marker('function', 'A-8')}\n# more\n@a\n@b\n" + function(45, name="j"),
         "b.c": f"// {marker('function', 'A-7')}\nvoid f() {{}}\n"}))
     assert lines == [
         "b.c:1 scope=function A-7: lines not counted",
-        "b.py:1 scope=file A-1: 6 functions in the file",
+        "b.py:1 scope=file A-1: 7 functions in the file",
         "b.py:3 scope=class A-2: class C with 2 methods",
         "b.py:11 scope=range_start A-3: 6 lines of the function f with 50 lines",
         "b.py:64 scope=function A-5: function h with 60 lines",
-        "b.py:124 scope=range_start A-6: 1 lines of the function i with 5 lines [reported by the fixed check]"]
+        "b.py:124 scope=range_start A-6: 1 lines of the function i with 5 lines [reported by the fixed check]",
+        "b.py:128 scope=function A-8: function j with 45 lines"]
 
 
 @pytest.mark.parametrize("on", [True, False])

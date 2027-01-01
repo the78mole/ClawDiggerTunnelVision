@@ -82,7 +82,8 @@ def measure(path: str, data: bytes) -> _Code:
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         return _Code()
     units, functions = [], 0
-    text = re.split(rb"\r\n|\r|\n", data)  # as the parser counts
+    # As the parser counts. Only a strange encoding can make it count more lines, and then no comment is found.
+    comments = {number for number, line in enumerate(re.split(rb"\r\n|\r|\n", data), 1) if line.lstrip().startswith(b"#")}
     below: list[tuple[ast.AST, str]] = [(tree, "")]
     while below:
         node, name = below.pop()
@@ -91,7 +92,7 @@ def measure(path: str, data: bytes) -> _Code:
             inside = f"{name}{node.name}."
             own = sum(isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef) for child in node.body)
             above = min([node.lineno, *(part.lineno for part in node.decorator_list)])
-            while above > 1 and text[above - 2].lstrip().startswith(b"#"):
+            while above - 1 in comments:
                 above -= 1
             units.append(_Unit(inside[:-1], node.lineno, node.end_lineno or node.lineno, isinstance(node, ast.ClassDef), own, above))
             functions += not isinstance(node, ast.ClassDef)
