@@ -141,8 +141,10 @@ ten minutes. Guide and page name the entries with their lines.
 - **Approvals:** as long as there is an unknown entry under `approve`, the service approves nothing and takes
   back its approvals, because the entry could be a restriction.
 - **Many unknown entries:** with more than 50, no review starts.
-- **Not in `clawdigger.yml`:** there, an unknown entry still stops the start of the service. Otherwise a typing
-  error could lift a limit or open the web page to everybody.
+- **Also in `clawdigger.yml`:** the overview of the web page, the log and `clawdigger status` show the warning. A
+  misspelt restriction does not hold: with `limit:` instead of `limits:`, the default limits apply, and with
+  `sign_inn:`, the web page is open. So look at the overview after every change. Only `sign_in` without a method
+  that the service knows still stops the start.
 
 ### Your own rules
 

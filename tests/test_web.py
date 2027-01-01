@@ -101,6 +101,16 @@ def site(tmp_path: Path) -> Iterator[Site]:
     site.close()
 
 
+def test_overview_names_unknown_entries_of_the_installation(tmp_path: Path) -> None:
+    """@relation(REV-136, scope=function)"""
+    text = f"github: {{app_id: 1, private_key_file: /k}}\nrepositories: [a/b]\ndata: {tmp_path}\nlimit: 1\n"
+    store = Store(tmp_path / "clawdigger.sqlite3")
+    page = web.Page(installation(text), store, "en", NOW).overview(None)
+    assert "does not know these entries in clawdigger.yml" in page
+    assert "<li>Line 4: <code>limit</code></li>" in page
+    assert "these entries" not in web.Page(installation(text.replace("limit: 1\n", "")), store, "en", NOW).overview(None)
+
+
 def test_overview(site: Site) -> None:
     site.store.sign_of_life("poll", NOW - 20)
     site.review(1, finding())

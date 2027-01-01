@@ -138,6 +138,10 @@ _GERMAN = {
         "falsch geschrieben, oder sie brauchen eine neuere Version des Dienstes.",
     "As long as there is an unknown entry under approve, only a person approves pull requests here.":
         "Solange unter approve ein unbekannter Eintrag steht, gibt hier nur ein Mensch Pull Requests frei.",
+    "The service does not know these entries in clawdigger.yml and leaves them out. Either they are misspelt, or they "
+    "need a newer version of the service. A restriction that is misspelt does not hold.":
+        "Der Dienst kennt diese Einträge in clawdigger.yml nicht und lässt sie weg. Entweder sind sie falsch geschrieben, "
+        "oder sie brauchen eine neuere Version des Dienstes. Eine falsch geschriebene Einschränkung gilt nicht.",
     "Line {}": "Zeile {}", "Unknown settings": "Unbekannte Einstellungen",
     "This repository has two settings files. Only {} counts, and {} has no effect.":
         "Dieses Repository hat zwei Dateien mit Einstellungen. Nur {} zählt, {} hat keine Wirkung.",
@@ -379,9 +383,12 @@ class Page(Frame):
     # Overview ------------------------------------------------------------
 
     def overview(self, before: int | None) -> str:
+        """@relation(REV-136, scope=function)"""
         parts = [f"<h1>{self._t('Overview')}</h1>"]
         if before is None:
-            parts += [self._life(), self._paused(), f"<h2>{self._t('Limits')}</h2>", self._limits(),
+            parts += [self._life(), self._unknown(self._settings.unknown, "The service does not know these entries in clawdigger.yml and leaves them out. Either they are misspelt, or they "
+                                                  "need a newer version of the service. A restriction that is misspelt does not hold."),
+                      self._paused(), f"<h2>{self._t('Limits')}</h2>", self._limits(),
                       f"<h2>{self._t('Queue')}</h2>", self._queue()]
         parts += [f"<h2>{self._t('Reviews')}</h2>", self._reviews(before, "/")]
         return self.html(self._t("Overview"), "".join(parts), refresh=0 if before is not None else 5 if self._control.starts() else 60,
@@ -590,7 +597,8 @@ class Page(Frame):
             address = f"{self._settings.url}/{quote(name)}/blob/HEAD/{file}"
             text = self._t("This repository has two settings files. Only {} counts, and {} has no effect.", file, setup.overruled)
             return (f'<p><a {_out(address)}>{self._t("{} exists.", file)}</a></p>'
-                    + (f'<p class="bad">⚠ {text}</p>' if setup.overruled else "") + self._unknown(setup.unknown))
+                    + (f'<p class="bad">⚠ {text}</p>' if setup.overruled else "") + self._unknown(setup.unknown, "The service does not know these entries in the settings of the repository and leaves them out. Either they are "
+                                    "misspelt, or they need a newer version of the service."))
         if setup.pull.startswith("https://"):
             return (f'<p>{self._t("The service has opened a pull request that adds {}:", REPO_FILE)} '
                     f'<a {_out(setup.pull)}>{_e(setup.pull)}</a></p>')
@@ -602,15 +610,13 @@ class Page(Frame):
                 f'{self._t("Create the file on GitHub")}</a></p><details><summary>{self._t("Content to copy")}</summary>'
                 f'<div class="wide"><pre>{_e(starter.TEXT)}</pre></div></details>')
 
-    def _unknown(self, entries: Sequence[Unknown]) -> str:
+    def _unknown(self, entries: Sequence[Unknown], text: str) -> str:
         if not entries:
             return ""
-        text = self._t("The service does not know these entries in the settings of the repository and leaves them out. Either they are "
-                       "misspelt, or they need a newer version of the service.")
         items = "".join(f"<li>{self._t('Line {}', entry.line)}: <code>{_e(entry.name)}</code></li>" for entry in entries)
         more = (f"<p>{self._t("As long as there is an unknown entry under approve, only a person approves pull requests here.")}</p>"
                 if approval_unclear(entries) else "")
-        return f'<p class="bad">⚠ {text}</p><ul>{items}</ul>{more}'
+        return f'<p class="bad">⚠ {self._t(text)}</p><ul>{items}</ul>{more}'
 
     def _button(self, value: str, text: str) -> str:
         return f'<button name="action" value="{value}">{self._t(text)}</button>'

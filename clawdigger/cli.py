@@ -48,6 +48,8 @@ from clawdigger.snapshot import Snapshot, SnapshotError
 from clawdigger.store import Store, StoreError, plain
 from clawdigger.vulnerabilities import Vulnerabilities
 
+log = logging.getLogger("clawdigger")
+
 CONFIG = Path(os.environ.get("CLAWDIGGER_CONFIG", "/etc/clawdigger/clawdigger.yml"))
 _SAMPLES = ("a.py", "a.sh", ".github/workflows/a.yml", "Dockerfile", "a.js", "a.c", "a.cpp", "a.html", "a.json",
             "a.zsh", "a.ino", "a.vhd", "a.rs",
@@ -131,9 +133,12 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:
 
 def _settings(args: argparse.Namespace) -> Settings:
     try:
-        return installation(args.config.read_text(encoding="utf-8"))
+        settings = installation(args.config.read_text(encoding="utf-8"))
     except (SettingsError, UnicodeDecodeError) as error:
         raise SettingsError(f"{args.config}, {error}") from error
+    for entry in settings.unknown:
+        log.warning("%s, line %d: left out, because this version does not know it: %s", args.config, *entry)
+    return settings
 
 
 def _store(settings: Settings) -> Store:

@@ -144,8 +144,10 @@ die Webseite spätestens nach zehn Minuten. Guide und Seite nennen die Einträge
 - **Freigaben:** Solange unter `approve` ein unbekannter Eintrag steht, gibt der Dienst nichts frei und nimmt
   seine Freigaben zurück, denn der Eintrag könnte eine Einschränkung sein.
 - **Viele unbekannte Einträge:** Bei mehr als 50 startet kein Review.
-- **Nicht in `clawdigger.yml`:** Dort verhindert ein unbekannter Eintrag weiter den Start des Dienstes. Sonst
-  könnte ein Tippfehler ein Limit aufheben oder die Webseite für alle öffnen.
+- **Auch in `clawdigger.yml`:** Die Übersicht der Webseite, das Log und `clawdigger status` zeigen die Warnung.
+  Eine falsch geschriebene Einschränkung gilt nicht: Mit `limit:` statt `limits:` gelten die Vorgaben der Limits,
+  und mit `sign_inn:` ist die Webseite offen. Sieh also nach jeder Änderung in die Übersicht. Nur `sign_in` ohne
+  eine Methode, die der Dienst kennt, verhindert weiter den Start.
 
 ### Eigene Regeln
 

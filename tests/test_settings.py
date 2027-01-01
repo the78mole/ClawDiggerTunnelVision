@@ -10,7 +10,7 @@ import pytest
 import yaml
 from test_review import FakeProvider, change, finding, repo  # noqa: F401
 
-from clawdigger import starter
+from clawdigger import cli, starter
 from clawdigger.approval import matches
 from clawdigger.provider import EFFORTS
 from clawdigger.review import clean_code_rules, review
@@ -29,6 +29,7 @@ from clawdigger.settings import (
     principle,
     principle_page,
 )
+from clawdigger.store import Store
 
 SMALL = "github: {app_id: 1, private_key_file: /k}\nrepositories: [a/b]\n"
 
@@ -108,11 +109,31 @@ def test_unknown_entries_have_an_end() -> None:
         for_repository(installation(SMALL), names)
 
 
-def test_installation_refuses_what_it_does_not_know() -> None:
-    """A typing error must not open the web page or lift a limit. @relation(REV-136, scope=function)"""
-    for text in ("limit: {week: 1}", "web: {sign_inn: {}}", "review: {rules: [cobol]}", "people: {blok: [a]}"):
-        with pytest.raises(SettingsError, match="line 3: unknown"):
-            installation(f"{SMALL}{text}\n")
+@pytest.mark.parametrize(("text", "name"), [
+    ("limit: {week: 1}", "limit"), ("web: {sign_inn: {}}", "web.sign_inn"), ("people: {deep: [admins]}", "people.deep: admins"),
+    ("review: {rules: [cobol]}", "review.rules: cobol"), ("models: [claude-opus-9]", "models: claude-opus-9"),
+])
+def test_installation_leaves_out_what_it_does_not_know(text: str, name: str) -> None:
+    """@relation(REV-136, scope=function)"""
+    assert installation(f"{SMALL}{text}\n") == replace(installation(SMALL), unknown=(Unknown(3, name),))
+
+
+def test_unknown_model_becomes_an_allowed_one() -> None:
+    newer = installation(SMALL + "models: [claude-opus-5-6, claude-sonnet-9]\nreview: {model: claude-sonnet-9}\n")
+    assert (newer.models, newer.review.model) == (("claude-opus-5-6",), "claude-opus-5-6")
+
+
+def test_unknown_entry_of_the_installation_about_approvals() -> None:
+    """It holds for every repository, whatever its file says. @relation(REV-136, scope=function)"""
+    settings = installation(SMALL + "review: {approve: {enabled: true, not_flies: [a]}}\n")
+    for text in (None, "", "approve: {not_files: [b]}\n"):
+        assert for_repository(settings, text).not_approved == ("**",)
+
+
+def test_sign_in_without_a_known_method_stays_an_error() -> None:
+    """Otherwise the web page would be open."""
+    with pytest.raises(SettingsError, match="web.sign_in needs github, password or both"):
+        installation(SMALL + "web: {sign_in: {saml: {url: a}}}\n")
 
 
 def test_names_of_the_status() -> None:
@@ -313,3 +334,12 @@ def test_names_and_numbers_of_accounts() -> None:
     for wrong in ("0", "0123", "on", "null", "a b", "'@mole'", "-x", "[a]", "1.5"):
         with pytest.raises(SettingsError, match="name of a GitHub account or its number"):
             installation(SMALL + f"people: {{allow: [{wrong}]}}\n")
+
+
+def test_commands_name_unknown_entries(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """@relation(REV-136, scope=function)"""
+    config = tmp_path / "clawdigger.yml"
+    config.write_text(f"{SMALL}data: {tmp_path}\nlimit: 1\n", encoding="utf-8")
+    Store(tmp_path / "clawdigger.sqlite3")
+    assert cli.main(["status", "--config", str(config)]) == 0
+    assert "line 4: left out, because this version does not know it: limit" in caplog.text

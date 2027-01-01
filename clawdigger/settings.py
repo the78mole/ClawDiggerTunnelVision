@@ -6,9 +6,8 @@ change how a review works, but it cannot extend limits, people or the list of
 allowed models.
 
 Every error names the line, because a typing error must not silently switch off
-a restriction. In the file of a repository, names that this version does not know
-are left out and reported, so that it can be newer than the service. In the file of
-the installation they stay errors, because it holds limits, people and the sign-in.
+a restriction. Names that this version does not know are left out and reported, so
+that both files can be newer than the service.
 
 @relation(REV-030, scope=file)
 """
@@ -120,7 +119,7 @@ class _UnknownError(SettingsError):
 
 
 class Unknown(NamedTuple):
-    """An entry in the settings of a repository that this version does not know."""
+    """An entry in a settings file that this version does not know."""
 
     line: int
     name: str  # such as "clean_code.colour" or "rules: cobol"
@@ -254,6 +253,7 @@ class Settings:
     password: PasswordSignIn | None = None
     limits: Limits = field(default_factory=Limits)
     review: ReviewSettings = field(default_factory=ReviewSettings)
+    unknown: tuple[Unknown, ...] = ()  # entries of the file that were left out
 
 
 # A check gets a node of the YAML file and gives its value or raises an error with the line.
@@ -578,16 +578,21 @@ def _web(found: dict[str, Any]) -> dict[str, Any]:
 
 
 def installation(text: str) -> Settings:
-    """Reads the file of the installation."""
+    """Reads the file of the installation.
+
+    @relation(REV-136, scope=function)
+    """
     node = _compose(text)
     if node is None:
         raise SettingsError("line 1: the file is empty")
-    found = _INSTALLATION(node)
+    found, left_out = _known(node, _INSTALLATION)
     github, people = found["github"], found.get("people", {})
     if found.get("review", {}).pop("language", None):  # older versions had it
         log.warning("review.language has no effect any more: set the language in %s of a repository", REPO_FILE)
-    review = _review(ReviewSettings(), found.get("review", {}))
+    review = _closed(_review(ReviewSettings(), found.get("review", {})), left_out)
     models = found.get("models", (review.model,))
+    if any(entry.name.startswith("review.model:") for entry in left_out) and review.model not in models:
+        review = replace(review, model=models[0])  # the default is not allowed here
     if review.model not in models:
         raise SettingsError(f"review.model {review.model} is missing in the list of models")
     publish = found.get("publish", ())
@@ -597,7 +602,7 @@ def installation(text: str) -> Settings:
         "publish": publish,
         "app_id": github["app_id"], "private_key_file": Path(github["private_key_file"]),
         "repositories": found["repositories"], "models": models, "review": review,
-        "limits": Limits(**found.get("limits", {})), **people,
+        "limits": Limits(**found.get("limits", {})), "unknown": left_out, **people,
     }
     if "anthropic" in found:
         values["model_key_file"] = Path(found["anthropic"]["api_key_file"])
@@ -629,16 +634,19 @@ def for_repository(settings: Settings, text: str | None, path: str = REPO_FILE) 
         if node is None:
             return settings.review
         found, unknown = _known(node, check)
-        own = replace(_review(settings.review, found), unknown=unknown)
-        # The unknown entry may forbid an approval. Nothing is switched off, so approvals of earlier commits still go.
-        return replace(own, not_approved=("**",)) if approval_unclear(unknown) else own
+        return _closed(replace(_review(settings.review, found), unknown=unknown), (*settings.unknown, *unknown))
     except SettingsError as error:
         raise SettingsError(f"{path}, {error}") from error
 
 
 def approval_unclear(unknown: Iterable[Unknown]) -> bool:
     """Whether one of the entries is about approvals. Then only a person approves."""
-    return any(re.match(r"approve\b", entry.name) for entry in unknown)
+    return any(re.match(r"(review\.)?approve\b", entry.name) for entry in unknown)
+
+
+def _closed(review: ReviewSettings, unknown: Iterable[Unknown]) -> ReviewSettings:
+    """An unknown entry may forbid an approval. Nothing is switched off, so approvals of earlier commits still go."""
+    return replace(review, not_approved=("**",)) if approval_unclear(unknown) else review
 
 
 def _allowed(models: tuple[str, ...]) -> Check:
