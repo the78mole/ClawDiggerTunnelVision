@@ -1715,18 +1715,68 @@ STATEMENT: >>>
 On the web page, everybody must be able to see, change and revoke their own access tokens, and only these. For every token, they must be able to choose separately for the API and for the MCP server whether it has no access, may read, or may read and write. A change must hold from the next request on.
 <<<
 COMMENT: >>>
-[Claude] Derived from a request by the78mole on 01.01.2027. Until the API and the MCP server can change something, a token that may write can only read, too.
+[Claude] Derived from a request by the78mole on 01.01.2027.
 <<<
 COMMENT: >>>
 [DE] Jeder verwaltet seine eigenen Token und deren Rechte
 
 Aussage: Auf der Webseite muss jeder seine eigenen Token sehen, ändern und sperren können, und nur diese. Für jedes Token muss man getrennt für die API und für den MCP-Server wählen können, ob es keinen Zugriff hat, lesen oder lesen und schreiben darf. Eine Änderung muss ab der nächsten Anfrage gelten.
 
-Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet. Solange API und MCP-Server nichts ändern können, kann auch ein Token, das schreiben darf, nur lesen.
+Kommentar: [Claude] Aus einem Wunsch von the78mole vom 01.01.2027 abgeleitet.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-095
+
+[REQUIREMENT]
+MID: 72866fc56bbe4d39a7e6b0c301bc99c4
+UID: REV-099
+STATUS: Verified
+STAGE: Base
+TITLE: Actions over the API and the MCP server
+STATEMENT: >>>
+With a token that may write, programs must be able to pause repositories and end that, to order the review of a pull request, and to estimate, start and stop the review of a whole repository. The API must also be able to activate and deactivate repositories. Settings of the server, access tokens and approvals must not be reachable this way.
+<<<
+COMMENT: >>>
+[Claude] Part of the proposal that the78mole confirmed on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Aktionen über API und MCP-Server
+
+Aussage: Mit einem Token, das schreiben darf, müssen Programme Repositories pausieren und das beenden, das Review eines Pull Requests anfordern und das Review eines ganzen Repositorys schätzen lassen, starten und stoppen können. Die API muss Repositories auch aktivieren und deaktivieren können. Einstellungen des Servers, Token und Freigaben dürfen so nicht erreichbar sein.
+
+Kommentar: [Claude] Teil des Vorschlags, den the78mole am 01.01.2027 bestätigt hat.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-094
+- TYPE: Parent
+  VALUE: REV-098
+
+[REQUIREMENT]
+MID: 432883ecb2be4928bdde7e97d6111806
+UID: REV-100
+STATUS: Verified
+STAGE: Base
+TITLE: Budget for every access token
+STATEMENT: >>>
+An access token must only start reviews within a budget per month of its own, in addition to the limits of the server. By default, it must have none, and then it must not be able to end a pause or activate a repository either. The service must check the budget before a review begins, and before every part of a whole repository.
+<<<
+COMMENT: >>>
+[Claude] Part of the proposal that the78mole confirmed on 01.01.2027. An estimate can be wrong, so a single review can exceed the budget.
+<<<
+COMMENT: >>>
+[DE] Budget für jedes Token
+
+Aussage: Ein Token darf Reviews nur innerhalb eines eigenen Monatsbudgets starten, zusätzlich zu den Limits des Servers. In der Vorgabe darf es keines haben, und dann darf es auch keine Pause beenden und kein Repository aktivieren können. Der Dienst muss das Budget prüfen, bevor ein Review beginnt, und vor jedem Teil eines ganzen Repositorys.
+
+Kommentar: [Claude] Teil des Vorschlags, den the78mole am 01.01.2027 bestätigt hat. Eine Schätzung kann falsch sein, darum kann ein einzelnes Review das Budget überschreiten.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-013
+- TYPE: Parent
+  VALUE: REV-098
 
 [REQUIREMENT]
 MID: 0644398cdf7440a1ad71c34dae9ab2c4

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from clawdigger import (
+    actions,
     analysers,
     approval,
     checkers,
@@ -34,7 +35,9 @@ from clawdigger import (
     vulnerabilities,
     whole,
 )
-from clawdigger.control import PUBLISH, Control, Found, Repositories, Setup
+from clawdigger.access import Token, Tokens, is_valid
+from clawdigger.actions import Action, Actions
+from clawdigger.control import PUBLISH, QUIET, Control, Found, Repositories, Setup
 from clawdigger.lists import Lists
 from clawdigger.platform import (
     Approval,
@@ -123,6 +126,12 @@ SIGN_EVERY = 60
 
 #: Seconds until the next attempt to show checks after GitHub refused them, usually for a missing permission.
 CHECKS_PAUSE = 3600
+
+#: Seconds ahead for which a program can plan a review, as on the web page.
+PLANNED = 24 * 3600
+
+#: Actions of access tokens stand in the place of a comment below this number, the starts from the web page above it.
+ACTION_COMMENTS = -2**40
 
 #: Seconds from which a pull request is told that its review waits for a limit.
 LONG_WAIT = 900
@@ -243,6 +252,7 @@ class Service:
         self._clock = clock
         self._control = Control(settings.control)
         self._repositories = Repositories(settings, self._control)
+        self._actions, self._tokens = Actions(settings.actions), Tokens(settings.tokens)
         self._find_at = 0.0
         self._leave_at: dict[str, float] = {}
         self._setup_at: dict[str, float] = {}
@@ -773,6 +783,165 @@ class Service:
                     log.warning("%s#%d: not shown among the checks yet: %s", job.repository, job.number,
                                 error if isinstance(error, PlatformError) else repr(error))
 
+    # Actions of access tokens ----------------------------------------------
+
+    def actions(self) -> None:
+        """Carries out what programs have asked for over the API and the MCP server, each once.
+
+        @relation(REV-099, scope=function)
+        """
+        for action in self._actions.waiting():
+            comment = ACTION_COMMENTS - self._store.begin_action(action.id, action.token, self._clock())
+            if comment != ACTION_COMMENTS:
+                state, answer, job = self._act_safely(action, comment)
+                self._store.finish_action(action.id, state, answer, job)
+            else:  # the service ended in between, or cannot remove the file
+                self._store.finish_action(action.id, "failed", "The service was interrupted. Look whether it has happened.")
+            self._actions.finish(action)
+
+    def _act_safely(self, action: Action, comment: int) -> tuple[str, str, int | None]:
+        token = self._tokens.by_id(action.token)
+        if token is None or not is_valid(token, self._settings, self._control, self._clock()):
+            log.warning("action %s refused: the access token %s does not hold, or is not in the volume tokens, see compose.yml",
+                        action.name, action.token)
+            return "refused", "This access token does not hold any more, or the service cannot read it.", None
+        what = f"{action.name} {action.repository}{f'#{action.number}' if action.number else ''}"
+        who = f"access token {token.id} ({token.name})"
+        try:
+            answer, job = self._act(token, action, comment)
+        except NotReviewed as decision:
+            log.info("%s: %s refused, %s", who, what, decision)
+            return "refused", str(decision), None
+        except (PlatformError, mirror.MirrorError, SnapshotError) as error:
+            log.error("%s: %s: %s", who, what, error)
+            if isinstance(error, PlatformError) and 400 <= error.status < 500 and error.status != 429:
+                return "refused", f"GitHub refused: {error.status}", None
+            return "failed", "This did not work. The log of the service says why.", None
+        except Exception:  # one action must not hold up the others
+            log.exception("%s: %s", who, what)
+            return "failed", "This did not work. The log of the service says why.", None
+        log.info("%s: %s, %s", who, what, answer)
+        return "done", answer, job
+
+    def _act(self, token: Token, action: Action, comment: int) -> tuple[str, int | None]:
+        """Answer and job. The rights are checked again, because only the service decides about money.
+
+        @relation(REV-099, REV-100, scope=function)
+        """
+        def refuse(reason: str) -> NotReviewed:
+            return NotReviewed("refused", reason)
+
+        if reason := actions.refusal(token, action):
+            raise refuse(reason)
+        if action.name == actions.SEARCH:
+            self._control.search()
+            return "The list of repositories is fetched from GitHub.", None
+        job = self._store.job(action.number) if action.name in actions.ABOUT_A_JOB else None
+        wanted = job.repository if job else action.repository
+        active = self._repositories.active()
+        repository = next((name for name in (*active, *self._repositories.inactive()) if name.lower() == wanted.lower()), "")
+        if not repository or not token.rights.may_see(repository):
+            raise refuse("This does not exist, or this access token may not see it.")
+        if action.name == actions.ACTIVATE:
+            if repository in active:
+                raise refuse("The repository is active already.")
+            self._control.activate(repository, QUIET if action.quiet else PUBLISH)
+            return "The repository is active.", None
+        if repository not in active:
+            raise refuse("The repository is not active.")
+        if action.name == actions.DEACTIVATE:
+            if self._repositories.is_fixed(repository):
+                raise refuse("The repository stands in the settings of the service, so it can only be paused.")
+            self._control.deactivate(repository)
+            return "The repository is not active any more.", None
+        if action.name == actions.PAUSE:
+            self._control.pause(repository)
+            return "The repository is paused.", None
+        if action.name == actions.RESUME:
+            self._control.end_pause(repository)
+            return "The repository is not paused.", None
+        if action.name == actions.ESTIMATE:
+            return self._act_estimate(repository, action)
+        if action.name == actions.STOP:
+            assert job is not None
+            return self._act_stop(job, action)
+        if self._control.paused_since(repository) is not None:
+            raise refuse("The repository is paused.")
+        if self._budget_left(token) <= 0:
+            raise refuse("The budget of this access token is used up for this month.")
+        if job and not job.number:
+            return self._act_start_whole(token, job, action, comment)
+        if job and not can_start_now(vars(job), self._clock()):
+            raise refuse("This review does not wait for a start.")
+        return self._act_review(token, repository, job.number if job else action.number, job.deep if job else action.deep, comment)
+
+    def _act_review(self, token: Token, repository: str, number: int, deep: bool, comment: int) -> tuple[str, int]:
+        job = self._store.job(self.request(repository, number, force=False, deep=deep, comment=comment, token=token.id))
+        assert job is not None
+        if job.comment != comment:
+            return "This review waits or runs already.", job.id
+        self._store.finish_command(comment, repository, number, "", self._clock(), str(commands.Command("review", deep)),
+                                   f"token {token.name}")
+        return f"The review of commit {job.head[:12]} is ordered.", job.id
+
+    def _act_estimate(self, repository: str, action: Action) -> tuple[str, int]:
+        job = self._store.open_whole(repository)
+        if job and job.state != "offered":
+            raise NotReviewed("refused", f"A review of the whole repository waits or runs already, see review {job.id}.")
+        self._carry_out(repository, "deep" if action.deep else "standard")
+        job = self._store.open_whole(repository)
+        assert job is not None
+        batch = job.estimate * BATCH_SHARE
+        return f"The review will probably cost {job.estimate:.2f} $, or {batch:.2f} $ with the Batch API. It has not started.", job.id
+
+    def _act_start_whole(self, token: Token, job: Job, action: Action, comment: int) -> tuple[str, int]:
+        def refuse(reason: str) -> NotReviewed:
+            return NotReviewed("refused", reason)
+
+        now = self._clock()
+        begin = max(now, action.start_at)
+        if job.state != "offered":
+            raise refuse("This review does not wait for a start.")
+        if begin > now + PLANNED or (action.finish_by and not begin < action.finish_by <= begin + PLANNED):
+            raise refuse("The times must lie within a day, and the end after the start.")
+        if action.finish_by and not action.batch:
+            raise refuse("finish_by is only for the Batch API.")
+        dollars = job.estimate * (BATCH_SHARE if action.batch else 1)
+        if dollars > action.max_dollars:
+            raise refuse(f"The estimate of {dollars:.2f} $ is above max_dollars.")
+        if dollars > (left := self._budget_left(token)):
+            raise refuse(_over_budget(dollars, left))
+        self._store.start_whole(job, begin, action.batch, action.finish_by or None, token.id, comment)
+        self._store.finish_command(comment, job.repository, 0, "", now, "whole deep" if job.deep else "whole",
+                                   f"token {token.name}")
+        return f"The review is ordered and will probably cost {dollars:.2f} $.", job.id
+
+    def _act_stop(self, job: Job, action: Action) -> tuple[str, int]:
+        open_one = None if job.number else self._store.open_whole(job.repository)
+        if open_one is None or open_one.id != job.id:
+            raise NotReviewed("refused", "Only the review of a whole repository that waits or runs can be stopped.")
+        at_once = action.at_once and job.state != "offered"
+        self._carry_out(job.repository, f"{'abort' if at_once else 'stop'} {job.id}")
+        return "The review is stopped. What is finished stays.", job.id
+
+    def _budget_left(self, token: Token, besides: int = 0) -> float:
+        """Without what the other open jobs of the token will probably still cost."""
+        since = limits.month_began(self._settings.limits, self._clock()).timestamp()
+        return token.rights.budget - self._store.token_spent(token.id, since) - self._store.token_reserved(token.id, besides)
+
+    def _check_budget(self, job: Job, dollars: float) -> None:
+        """Before anything that costs money begins for an access token. What has begun is finished, as for the limits.
+
+        @relation(REV-100, scope=function)
+        """
+        if not job.token:
+            return
+        token = self._tokens.by_id(job.token)
+        if token is None or not is_valid(token, self._settings, self._control, self._clock()):
+            raise NotReviewed("refused", "the access token that asked for it does not hold any more")
+        if dollars > (left := self._budget_left(token, job.id) - self._store.reserved(job.id)):
+            raise NotReviewed("refused", _over_budget(dollars, left))
+
     def _carry_out(self, repository: str, order: str) -> None:
         now = self._clock()
         job = self._store.open_whole(repository)
@@ -846,6 +1015,8 @@ class Service:
             self._finish_whole(job, name, whole.snapshot(folder, job.head, settings), settings, texts)
             return
         dollars = self._estimate_part(settings.model, part["lines"])
+        if not begun:
+            self._check_budget(job, dollars)
         spent = [*self._store.spent(), (now, self._store.reserved())]
         decision = limits.decide(limits.windows(self._settings.limits, spent, now), dollars, begun)
         if not decision.start:
@@ -917,6 +1088,10 @@ class Service:
     def _may_begin(self, job: Job, dollars: float) -> limits.Decision:
         if self._control.paused_since(job.repository) is not None:
             return limits.Decision(False, self._clock() + RESERVED_POLL, PAUSED)
+        try:
+            self._check_budget(job, dollars)
+        except NotReviewed as decision:
+            return limits.Decision(False, None, str(decision))
         return self._within_limits(dollars)
 
     def _within_limits(self, dollars: float) -> limits.Decision:
@@ -1096,22 +1271,22 @@ class Service:
         return True
 
     def request(self, repository: str, number: int, force: bool, deep: bool = False,
-                comment: int | None = None) -> int:
+                comment: int | None = None, token: str = "") -> int:
         """Adds a job by hand, also for a pull request that was already reviewed or merged.
 
-        ``comment`` is the one with the command, if there is one.
+        ``comment`` is the one with the command, if there is one, and ``token`` the access token whose budget pays.
         """
         if repository not in self._repositories.active():
             raise ValueError(f"{repository} is not in the list of repositories, and not activated on the web page")
         pull = self._platform.pull(repository, number)
         latest = self._store.latest_job(repository, number)
         if latest and latest.head == pull.head and latest.deep == deep:
-            if self._store.hurry(latest, self._clock(), comment):
+            if self._store.hurry(latest, self._clock(), comment, token):
                 return latest.id  # goes on at once with what it has found so far
             if latest.state == "running" or (latest.state == "waiting" and latest.requested and latest.force >= force):
                 return latest.id
         job = self._add(repository, pull, ready_at=self._clock(), requested=True, force=force, deep=deep,
-                        comment=comment)
+                        comment=comment, token=token)
         assert job is not None  # only automatic jobs can be refused as duplicates
         return job
 
@@ -1464,6 +1639,8 @@ class Service:
         batch = not free and not begun and not job.requested and job.author_group in settings.batch
         if batch:
             dollars *= BATCH_SHARE
+        if not begun:
+            self._check_budget(job, dollars)
         now = self._clock()
         spent = self._store.spent()
         decision = limits.decide(limits.windows(self._settings.limits, spent, now), dollars, job.force or begun)
@@ -1555,6 +1732,11 @@ class Service:
         return settings
 
 
+def _over_budget(dollars: float, left: float) -> str:
+    return (f"the estimate of {dollars:.2f} $ is above the {max(0.0, left):.2f} $ that are left in the budget of the access "
+            "token")
+
+
 def _closed(comments: Iterable[str], conversations: dict[int, Conversation]) -> dict[str, bool]:
     """Whether the conversations of these comments are closed. Keys of JSON are texts."""
     return {comment: int(comment) in conversations and conversations[int(comment)].closed for comment in comments}
@@ -1621,6 +1803,10 @@ def serve(settings: Settings, platform: Platform, provider: NewProvider, stop: t
                 service.starts()
             except Exception:
                 log.exception("the starts from the web page are not readable")
+            try:
+                service.actions()
+            except Exception:
+                log.exception("the actions of programs are not readable")
             try:
                 service.wake()
             except Exception:

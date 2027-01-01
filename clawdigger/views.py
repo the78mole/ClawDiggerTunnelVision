@@ -14,8 +14,9 @@ from datetime import UTC, date, datetime
 from importlib.metadata import version
 from typing import Any
 
-from clawdigger import limits
+from clawdigger import actions, limits
 from clawdigger.access import Token
+from clawdigger.actions import Action, Actions
 from clawdigger.control import Control, Repositories
 from clawdigger.publish import confidential
 from clawdigger.settings import Settings
@@ -24,6 +25,35 @@ from clawdigger.store import Job, Store, plain
 
 class NotFoundError(Exception):
     """It does not exist, or this token may not see it. The answer does not tell which."""
+
+
+class NotAllowedError(Exception):
+    """The token may see it, but not do that. The text says why."""
+
+
+@dataclass(frozen=True)
+class TokenState:
+    """What the access token of this request may do: ``none``, ``read`` or ``write``. Starting reviews also needs a budget."""
+
+    name: str
+    api: str
+    mcp: str
+    ends: datetime
+    budget_dollars_per_month: float
+    used_dollars_this_month: float
+
+
+@dataclass(frozen=True)
+class ActionState:
+    """``state`` is ``waiting``, ``running``, ``done``, ``refused`` or ``failed``. ``review_id`` is the review it is about.
+
+    ``done`` only says that the order was given. How a review goes on is in the review itself.
+    """
+
+    id: str
+    state: str
+    answer: str
+    review_id: int | None
 
 
 @dataclass(frozen=True)
@@ -57,10 +87,23 @@ class Status:
     service_last_active: datetime | None
     limits: list[Limit]
     queue: list[Waiting]
+    access_token: TokenState
+
+
+@dataclass(frozen=True)
+class FullReview:
+    """Of a whole repository. ``offered``: it is only estimated, and somebody has to start it."""
+
+    id: int
+    state: str
+    deep: bool
+    estimated_dollars: float
 
 
 @dataclass(frozen=True)
 class RepositoryState:
+    """``full_review`` is the review of the whole repository that is offered, waits or runs."""
+
     name: str
     active: bool
     paused_since: datetime | None
@@ -68,6 +111,7 @@ class RepositoryState:
     reviews: int
     dollars: float
     dollars_last_30_days: float
+    full_review: FullReview | None
 
 
 @dataclass(frozen=True)
@@ -194,7 +238,8 @@ class Views:
     """Answers one request."""
 
     def __init__(self, settings: Settings, store: Store, token: Token, now: float) -> None:
-        self._settings, self._store, self._rights, self._now = settings, store, token.rights, now
+        self._settings, self._store, self._token, self._now = settings, store, token, now
+        self._rights = token.rights
         self._control = Control(settings.control)
         self._repositories = Repositories(settings, self._control)
 
@@ -206,7 +251,37 @@ class Views:
              for window in limits.windows(self._settings.limits, self._store.spent(), self._now)],
             [Waiting(job.id, job.repository, job.number or None, _clean(job.title), job.state, _clean(plain(job.reason)),
                      _at(job.ready_at), bool(job.deep))
-             for job in self._store.queue() if self._rights.may_see(job.repository)])
+             for job in self._store.queue() if self._rights.may_see(job.repository)],
+            self._token_state())
+
+    def _token_state(self) -> TokenState:
+        since = limits.month_began(self._settings.limits, self._now).timestamp()
+        return TokenState(self._token.name, self._rights.api, self._rights.mcp, _at(self._token.until), self._rights.budget,
+                          round(self._store.token_spent(self._token.id, since), 4))
+
+    def check(self, action: Action) -> None:
+        """Whether the service will probably do that, so that the answer comes at once. It checks all of it again.
+
+        @relation(REV-099, REV-100, scope=function)
+        """
+        if action.repository:
+            self._name(action.repository)
+        if action.name in actions.ABOUT_A_JOB:
+            job = self._store.job(action.number)
+            if job is None or not self._rights.may_see(job.repository) or job.state == "before":
+                raise NotFoundError
+        if reason := actions.refusal(self._token, action):
+            raise NotAllowedError(reason)
+
+    def action(self, number: str) -> ActionState:
+        """What has become of an action of this token."""
+        given = Actions(self._settings.actions)
+        waits = given.is_waiting(number)  # first, because the service writes the result before it takes the action away
+        if row := self._store.action(number, self._token.id):
+            return ActionState(number, row["state"], _clean(row["answer"]), row["job"])
+        if waits:
+            return ActionState(number, "waiting", "", None)
+        raise NotFoundError
 
     def repositories(self) -> list[RepositoryState]:
         active = self._repositories.active()
@@ -216,8 +291,13 @@ class Views:
         return [RepositoryState(
             name, name in active, _time(self._control.paused_since(name)),
             name in active and self._repositories.publishes(name),
-            row["reviews"] if row else 0, round(row["dollars"], 4) if row else 0.0, round(row["recent"], 4) if row else 0.0)
+            row["reviews"] if row else 0, round(row["dollars"], 4) if row else 0.0, round(row["recent"], 4) if row else 0.0,
+            self._full_review(name))
             for name in names if self._rights.may_see(name) for row in [totals.get(name)]]
+
+    def _full_review(self, repository: str) -> FullReview | None:
+        job = self._store.open_whole(repository)
+        return FullReview(job.id, job.state, bool(job.deep), round(job.estimate, 2)) if job else None
 
     def reviews(self, repository: str | None, pull_request: int | None, before: int | None, limit: int) -> Reviews:
         """Reviews that have ended, also without a result."""

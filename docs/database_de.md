@@ -3,7 +3,7 @@
 English version: [database.md](database.md)
 
 Der Dienst merkt sich alles in einer SQLite-Datei, `clawdigger.sqlite3` im Volume `data`.
-Diese Seite zeigt ihre 17 Tabellen in Schema-Version 13 und wie sie zusammenhängen. Definiert
+Diese Seite zeigt ihre 18 Tabellen in Schema-Version 14 und wie sie zusammenhängen. Definiert
 sind sie in [`clawdigger/store.py`](../clawdigger/store.py).
 
 ## Überblick
@@ -19,6 +19,7 @@ erDiagram
     repositories |o..o{ notes : "repository"
     repositories |o..o{ told : "repository"
     commands |o..o{ jobs : "comment"
+    jobs |o..o{ actions : "job"
     commands |o..o{ posts : "comment"
     commands |o..o{ spending : "comment"
     jobs ||--o{ answers : "job"
@@ -59,6 +60,7 @@ erDiagram
     repositories |o..o{ notes : "repository"
     repositories |o..o{ told : "repository"
     commands |o..o{ jobs : "comment"
+    jobs |o..o{ actions : "job"
     repositories {
         TEXT name PK
         REAL first_seen
@@ -88,6 +90,7 @@ erDiagram
         INTEGER comment "or NULL"
         TEXT base
         TEXT unread "or NULL"
+        TEXT token
     }
     commands {
         INTEGER comment PK
@@ -109,6 +112,15 @@ erDiagram
         INTEGER number PK
         TEXT kind PK
     }
+    actions {
+        INTEGER number PK
+        TEXT id
+        TEXT token
+        REAL at
+        TEXT state
+        TEXT answer
+        INTEGER job "or NULL"
+    }
 ```
 
 - **`repositories`**: die Repositories, die der Dienst kennt. Bis zum Zeitpunkt `comments_until` sind
@@ -124,11 +136,15 @@ erDiagram
   - `state` hat einen der Werte unten, `reason` begründet ihn. `ready_at` ist der früheste Start.
   - `marker` ist ein zufälliger Text, der fremden Text in den Prompts abgrenzt. `batch_since` ist gesetzt,
     wenn das Review die Batch API nutzt.
+  `token` ist die Nummer des Tokens, dessen Budget zahlt, sonst leer.
 - **`commands`**: Kommentare, deren Befehl erledigt ist, damit keiner doppelt ausgeführt wird. `comment` ist
   die ID des Kommentars auf GitHub, bei einem auf der Webseite gestarteten Review die negative ID des
   Auftrags. `command` und `author` sind leer, wenn der Befehl abgelehnt wurde oder
   älter als diese Spalten ist.
 - **`notes`**: kurze Antworten, die noch in einen Pull Request geschrieben werden. Danach werden sie gelöscht.
+- **`actions`**: was Programme über die API oder den MCP-Server verlangt haben, und was daraus geworden ist. `id` kennt
+  das Programm, `token` ist die Nummer seines Tokens, `job` der Auftrag, um den es geht. Für ein Review, das so startet, steht
+  in `commands` eine negative Zahl aus `number`, kleiner als alle von der Webseite.
 - **`told`**: welche Hinweise auf ein Limit ein Pull Request seit seinem letzten Review schon bekommen
   hat, damit sich keiner wiederholt.
 
@@ -198,6 +214,7 @@ erDiagram
         INTEGER cache_read
         REAL dollars
         INTEGER comment "or NULL"
+        TEXT token
     }
     jobs {
         INTEGER id PK
@@ -216,7 +233,8 @@ erDiagram
   trotzdem Geld und wird gezählt.
 - **`reviews`**: das fertige Review. `data` enthält die Befunde als JSON, `text` das Review zum Lesen.
 - **`spending`**: eine Zeile je Aufruf des Modells, mit Tokens und Dollar. Daraus kommen die Limits und die
-  Kosten auf der Webseite. `comment` ist der Befehl, für den die Kosten zählen, oder NULL ohne Befehl.
+  Kosten auf der Webseite. `comment` ist der Befehl, für den die Kosten zählen, oder NULL ohne Befehl. `token`
+  ist das Token, gegen dessen Budget die Kosten zählen, sonst leer.
 
 ## Schreiben auf GitHub
 

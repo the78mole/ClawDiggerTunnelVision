@@ -23,6 +23,8 @@ services:
       - control:/control  # takes the orders of the web page away
       - lists:/lists  # puts the lists there with which the checkers compare
       - wake:/wake  # takes the notes of the webhook receiver away
+      - actions:/actions  # takes away what programs ask for over the API
+      - tokens:/tokens:ro  # checks the rights and the budget of access tokens
       - socket:/run/clawdigger
       - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
       - ./secrets:/run/secrets:ro
@@ -64,7 +66,8 @@ services:
       - ./web-secrets:/run/web-secrets:ro
 
   # Answers programs (REST) and language models (MCP) in your network. Every request needs an access
-  # token, which you create on the web page. It can only read, and has no keys of the service.
+  # token, which you create on the web page. It has no keys of the service, and can only ask the service
+  # to do something.
   # It starts only with "api" in COMPOSE_PROFILES in the file .env.
   api:
     <<: *common
@@ -78,6 +81,7 @@ services:
       - data:/data:ro
       - control:/control:ro
       - tokens:/tokens:ro
+      - actions:/actions  # what programs ask for
       - ./clawdigger.yml:/etc/clawdigger/clawdigger.yml:ro
     tmpfs: [/tmp]
     mem_limit: 512m
@@ -112,5 +116,6 @@ volumes:
   control:
   lists:
   wake:
+  actions:
   tokens:
   socket:

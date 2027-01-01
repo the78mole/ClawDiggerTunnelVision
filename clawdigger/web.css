@@ -48,6 +48,7 @@ button, .button { min-height: 2.75rem; padding: .25rem 1rem; border: 1px solid v
   background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
 button:hover, .button:hover { border-color: var(--link); color: var(--link); }
 .button { display: inline-flex; align-items: center; text-decoration: none; }
+td .button { white-space: nowrap; }
 .choice { display: flex; gap: .5rem; align-items: center; min-height: 2.75rem; }
 .choice input[type="checkbox"] { min-height: 0; width: 1.25rem; height: 1.25rem; margin: 0; flex: none; }
 .only-batch { padding-left: 1.75rem; }

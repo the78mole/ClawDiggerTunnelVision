@@ -205,8 +205,7 @@ def test_page_for_trying_out(place: Place, tmp_path: Path, monkeypatch: pytest.M
             assert client.get(f"/api/v1/{address}").status_code == 200
         description = client.get(api.DESCRIPTION).json()
         assert description["info"]["version"] == "1"  # not that of ClawDigger, which would tell what holes are open
-        assert description["paths"].keys() == {
-            f"/api/v1/{path}" for path in ("status", "repositories", "reviews", "reviews/{id}", "usage")}
+        assert {f"/api/v1/{path}" for path in ("status", "repositories", "reviews/{id}", "actions/{id}")} <= description["paths"].keys()
         assert client.get(api.DOCS, headers={"Host": "evil.example.com"}).status_code == 403
         assert client.post(api.DOCS).status_code == 401
 
@@ -362,10 +361,9 @@ def test_tools_say_the_same_as_the_api(place: Place) -> None:
     job = place.review("a/b", 1, finding()).id
     with place.client(place.token()) as client:
         tools = _rpc(client, "tools/list")["tools"]
-        assert all(tool["annotations"]["readOnlyHint"] for tool in tools)
         pairs = {"get_status": ("status", {}), "list_repositories": ("repositories", {}), "list_reviews": ("reviews", {}),
                  "get_review": (f"reviews/{job}", {"review_id": job}), "get_usage": ("usage", {})}
-        assert {tool["name"] for tool in tools} == pairs.keys()
+        assert {tool["name"] for tool in tools if tool["annotations"]["readOnlyHint"]} == {*pairs, "get_action"}
         for tool, (path, arguments) in pairs.items():
             answer = json.loads(_call(client, tool, **arguments)["content"][0]["text"])
             assert answer == {"note": api.NOTE, "data": client.get(f"/api/v1/{path}").json()}
@@ -417,7 +415,7 @@ def browser(place: Place) -> Iterator[Browser]:
     browser.server.close()
 
 
-GOOD = {"action": "create", "name": "x", "days": "1", "all": "on", "api": "read", "mcp": "none"}
+GOOD = {"action": "create", "budget": "0", "name": "x", "days": "1", "all": "on", "api": "read", "mcp": "none"}
 
 
 def test_create_change_and_revoke_on_the_web_page(place: Place, browser: Browser, caplog: pytest.LogCaptureFixture) -> None:
@@ -427,7 +425,7 @@ def test_create_change_and_revoke_on_the_web_page(place: Place, browser: Browser
     browser.ask("POST", "/sign-in", name="mole", password=PASSWORD)
     assert '<a href="/tokens" aria-current="true">' in browser.ask("GET", "/tokens")[1]
     status, page = browser.ask("POST", "/tokens", action="create", name="<b>", days=30, repository="a/b", security="on",
-                               api="read", mcp="none")
+                               api="read", mcp="none", budget="0")
     assert status == 200
     assert "<script" not in page  # it would fetch the page again, and the token would vanish
     match = re.search(r"clawdigger_[0-9a-f]{16}_[\w-]{43}", page)
@@ -444,9 +442,9 @@ def test_create_change_and_revoke_on_the_web_page(place: Place, browser: Browser
         page = browser.ask("GET", address)[1]
         assert 'value="a/b" checked' in page and 'name="all" value="on">' in page and 'name="security" value="on" checked' in page
         assert '<select name="mcp"><option value="none" selected>' in page
-        assert browser.ask("POST", address, action="change", name="new", all="on", api="none", mcp="write")[0] == 303
+        assert browser.ask("POST", address, action="change", name="new", all="on", api="none", mcp="write", budget="2.50")[0] == 303
         (changed,) = place.tokens.of(MOLE)
-        assert (changed.name, changed.rights) == ("new", Rights(NONE, WRITE, False, None))
+        assert (changed.name, changed.rights) == ("new", Rights(NONE, WRITE, False, None, 2.5))
         assert (changed.until, changed.hash) == (token.until, token.hash)
         assert client.get("/api/v1/status").status_code == 403
     assert browser.ask("POST", address, action="revoke")[0] == 303
@@ -457,7 +455,8 @@ def test_create_change_and_revoke_on_the_web_page(place: Place, browser: Browser
 
 @pytest.mark.parametrize("change", [
     {"name": " "}, {"name": "x" * 61}, {"name": "a\nb"}, {"days": "0"}, {"days": "367"}, {"days": "x"}, {"all": []},
-    {"all": [], "repository": ["a/b", "x/y"]}, {"api": "none"}, {"api": "root"}, {"mcp": []}])
+    {"all": [], "repository": ["a/b", "x/y"]}, {"api": "none"}, {"api": "root"}, {"mcp": []},
+    {"budget": ""}, {"budget": "-1"}, {"budget": "1e9"}, {"budget": "10001"}, {"budget": "nan"}])
 def test_wishes_that_are_refused(place: Place, browser: Browser, change: dict[str, Any]) -> None:
     browser.ask("POST", "/sign-in", name="mole", password=PASSWORD)
     status, page = browser.ask("POST", "/tokens", **GOOD | change)
@@ -507,14 +506,15 @@ def test_no_tokens_without_a_sign_in(place: Place) -> None:
         browser.server.close()
 
 
-def test_compose_lets_the_api_only_read() -> None:
+def test_compose_lets_the_api_only_ask() -> None:
     compose = yaml.safe_load((Path(__file__).parent.parent / "deploy" / "compose.yml").read_text(encoding="utf-8"))
     service = compose["services"]["api"]
     assert service["profiles"] == ["api"]
     assert service["ports"][0].startswith("${CLAWDIGGER_API_ADDRESS:-127.0.0.1}:")
-    assert all(mount.endswith(":ro") for mount in service["volumes"])
+    assert [mount for mount in service["volumes"] if not mount.endswith(":ro")] == ["actions:/actions"]
     assert not [mount for mount in service["volumes"] if "secrets" in mount]
     assert "tokens:/tokens" in compose["services"]["web"]["volumes"]
+    assert {"actions:/actions", "tokens:/tokens:ro"} <= set(compose["services"]["service"]["volumes"])
 
 
 def test_unusable_database_is_only_explained_in_the_log(place: Place, browser: Browser, caplog: pytest.LogCaptureFixture) -> None:

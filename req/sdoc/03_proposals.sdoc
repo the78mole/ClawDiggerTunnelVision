@@ -665,3 +665,26 @@ Kommentar: [Claude] Vorschlag von Claude, nicht in jeder Einzelheit bestätigt.
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-095
+
+[REQUIREMENT]
+MID: 0214cbabead24692b1ac7688cb5b1b0b
+UID: PROP-049
+STATUS: Proposed
+STAGE: Base
+TITLE: The service decides, the API only asks
+STATEMENT: >>>
+The API should put every action as a file into a volume of its own, without write access to the database or to the orders of the web page. The service should check validity, rights, repositories and budget once more, carry out every action at most once, and keep the result for the program.
+<<<
+COMMENT: >>>
+[Claude] Proposal by Claude, not confirmed in every detail. So somebody who takes over the container of the API still cannot spend more than the budgets allow.
+<<<
+COMMENT: >>>
+[DE] Der Dienst entscheidet, die API fragt nur
+
+Aussage: Die API soll jede Aktion als Datei in ein eigenes Volume legen, ohne Schreibzugriff auf die Datenbank oder die Aufträge der Webseite. Der Dienst soll Gültigkeit, Rechte, Repositories und Budget noch einmal prüfen, jede Aktion höchstens einmal ausführen und das Ergebnis für das Programm behalten.
+
+Kommentar: [Claude] Vorschlag von Claude, nicht in jeder Einzelheit bestätigt. Wer den Container der API übernimmt, kann so trotzdem nicht mehr ausgeben, als die Budgets erlauben.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-099

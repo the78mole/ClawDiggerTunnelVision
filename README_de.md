@@ -103,7 +103,7 @@ Der Verbrauch auf der Webseite, mit Beispieldaten:
   [als Vorgabe aus](docs/installation_de.md#webseite), auf Wunsch
   mit Anmeldung über GitHub oder mit Passwort.
 - **[API und MCP-Server](docs/installation_de.md#api-und-mcp-server):** Programme und Sprachmodelle wie
-  Claude lesen in deinem Netz Reviews, Befunde und Verbrauch, jeweils mit eigenem Token. In der Vorgabe aus.
+  Claude lesen in deinem Netz Reviews, Befunde und Verbrauch und fordern Reviews in einem festen Budget an, jeweils mit eigenem Token. In der Vorgabe aus.
 - **Sicher bei fremdem Code:** Code aus Pull Requests wird nie ausgeführt, und
   das Modell bekommt keine Schlüssel. Die Prüfer laufen in einem Container ohne
   Netzwerk und Schlüssel.

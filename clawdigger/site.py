@@ -34,7 +34,16 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from clawdigger import serving, signin, web
-from clawdigger.access import LEVELS, MAX_DAYS, MAX_NAME, NONE, Creator, Rights, Tokens
+from clawdigger.access import (
+    LEVELS,
+    MAX_BUDGET,
+    MAX_DAYS,
+    MAX_NAME,
+    NONE,
+    Creator,
+    Rights,
+    Tokens,
+)
 from clawdigger.control import PUBLISH, QUIET, Control, Repositories
 from clawdigger.github import Send as Ask
 from clawdigger.github import send
@@ -414,12 +423,12 @@ class _Wish:
 
 def _wish(fields: dict[str, list[str]], possible: Collection[str]) -> _Wish | None:
     """``None`` if something is missing or unknown. ``possible``: the repositories on the form."""
-    name, api, mcp = (fields.get(key, [""])[0].strip() for key in ("name", "api", "mcp"))
+    name, api, mcp, budget = (fields.get(key, [""])[0].strip() for key in ("name", "api", "mcp", "budget"))
     names = None if "all" in fields else tuple(dict.fromkeys(fields.get("repository", ())))
     if (not name or len(name) > MAX_NAME or not name.isprintable() or not {api, mcp} <= set(LEVELS) or api == mcp == NONE
-            or names == () or not set(names or ()) <= set(possible)):
+            or not re.fullmatch(r"[0-9]{1,5}(\.[0-9]{1,2})?", budget) or float(budget) > MAX_BUDGET or names == () or not set(names or ()) <= set(possible)):
         return None
-    return _Wish(name, Rights(api, mcp, "security" in fields, names))
+    return _Wish(name, Rights(api, mcp, "security" in fields, names, float(budget)))
 
 
 def _state_of(database: Path, *folders: Path) -> list[tuple[str, int, int]]:

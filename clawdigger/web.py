@@ -26,6 +26,7 @@ from urllib.parse import parse_qsl, quote, urlsplit
 from clawdigger import limits, project, signin, starter
 from clawdigger.access import DAYS as TOKEN_DAYS
 from clawdigger.access import (
+    MAX_BUDGET,
     MAX_DAYS,
     MAX_NAME,
     NONE,
@@ -190,8 +191,16 @@ _GERMAN = {
     "Change": "Ändern", "Save": "Speichern", "also confidential findings": "auch vertrauliche Befunde",
     "Created: {}. Ends: {}.": "Angelegt: {}. Endet: {}.", "Back to the access tokens": "Zurück zu den Token",
     "The token ends at once. This cannot be undone.": "Das Token endet sofort. Das lässt sich nicht rückgängig machen.",
-    "Nothing can be changed over the API and the MCP server yet. Until then, a token that may write can only read, too.":
-        "Über die API und den MCP-Server lässt sich noch nichts ändern. Bis dahin kann auch ein Token, das schreiben darf, nur lesen.",
+    "With read and write, a token can pause repositories, estimate the review of a whole repository and stop it. Everything that "
+    "costs money also needs a budget.":
+        "Mit lesen und schreiben kann ein Token Repositories pausieren und das Review eines ganzen Repositorys schätzen lassen "
+        "oder stoppen. Alles, was Geld kostet, braucht zusätzlich ein Budget.",
+    "With a budget, a token can start reviews, end pauses and activate repositories. Only the reviews that it starts itself count "
+    "for the budget. The limits of the server hold as well. 0: it cannot start any.":
+        "Mit einem Budget kann ein Token Reviews starten, Pausen beenden und Repositories aktivieren. Nur Reviews, die es selbst "
+        "startet, zählen gegen das Budget. Die Limits des Servers gelten auch. 0: Es kann keine starten.",
+    "Budget": "Budget", "Budget per month in dollars": "Budget je Monat in Dollar",
+    "{} of {} this month": "{} von {} in diesem Monat",
     "all": "alle", "no longer valid": "gilt nicht mehr", "All repositories, also later ones":
         "Alle Repositories, auch spätere", "May also read confidential findings":
         "Darf auch vertrauliche Befunde lesen", "Valid for how many days": "Gültig für wie viele Tage",
@@ -203,8 +212,10 @@ _GERMAN = {
         "sie, gehen sie an dessen Anbieter.",
     "There are only access tokens if the web page has a sign-in. See the installation guide.":
         "Token gibt es nur, wenn die Webseite eine Anmeldung hat. Siehe Installationsanleitung.",
-    "Give a name, a number of days up to {}, access to the API or the MCP server and at least one repository.":
-        "Gib einen Namen, eine Zahl von Tagen bis {}, Zugriff auf die API oder den MCP-Server und mindestens ein Repository an.",
+    "Give a name, a number of days up to {}, access to the API or the MCP server, a budget up to {} dollars and at least one "
+    "repository.":
+        "Gib einen Namen, eine Zahl von Tagen bis {}, Zugriff auf die API oder den MCP-Server, ein Budget bis {} Dollar und "
+        "mindestens ein Repository an.",
     "Copy the token now. Nobody can see it again later.": "Kopiere das Token jetzt. Später kann es niemand mehr sehen.",
     "Version {}": "Version {}", "up to date": "aktuell", "Update to {} available": "Update auf {} verfügbar",
     "The web page does not answer at the moment. What you see may be out of date.":
@@ -812,7 +823,7 @@ class Page(Frame):
             text = self._t("There are only access tokens if the web page has a sign-in. See the installation guide.")
             return self.html(title, f"{head}<p>{text}</p>", tab=TOKENS)
         rows = [self._token(token) for token in self._tokens.of(self._creator)]
-        table = (self._table(("Name", "API", "MCP server", "Repositories", "Ends", ""), rows) if rows
+        table = (self._table(("Name", "API", "MCP server", "Budget", "Repositories", "Ends", ""), rows) if rows
                  else f'<p class="quiet">{self._t("None.")}</p>')
         form = self._token_form(TOKENS, "", Rights(READ, READ, False, None), "create", "Create")
         return self.html(title, f'{head}{self._alert(error)}{table}<h2>{self._t("New access token")}</h2>{form}', tab=TOKENS,
@@ -836,12 +847,12 @@ class Page(Frame):
     def _alert(self, error: bool) -> str:
         if not error:
             return ""
-        text = self._t("Give a name, a number of days up to {}, access to the API or the MCP server and at least one "
-                       "repository.", MAX_DAYS)
+        text = self._t("Give a name, a number of days up to {}, access to the API or the MCP server, a budget up to {} dollars "
+                       "and at least one repository.", MAX_DAYS, MAX_BUDGET)
         return f'<p class="alert" role="alert">{text}</p>'
 
     def _token(self, token: Token) -> list[str]:
-        rights, ends = token.rights, self._time(token.until)
+        rights, ends = token.rights, _words(self._time(token.until))
         if not is_valid(token, self._settings, self._control, self._now):
             ends += f'<br><span class="bad">{self._t("no longer valid")}</span>'
         seen = self._t("all") if rights.repositories is None else "<br>".join(map(_e, rights.repositories))
@@ -849,9 +860,18 @@ class Page(Frame):
             seen += f'<br><span class="quiet">{self._t("also confidential findings")}</span>'
         change = f'{self._t("Change")}: {_e(token.name)}'
         # The name leads there, too, because on a phone the button only comes after scrolling.
-        return [f'<a href="{TOKENS}/{token.id}">{_e(token.name)}</a>', self._t(_LEVELS[rights.api]),
-                self._t(_LEVELS[rights.mcp]), seen, ends,
+        return [f'<a href="{TOKENS}/{token.id}">{_e(token.name)}</a>', _words(self._t(_LEVELS[rights.api])),
+                _words(self._t(_LEVELS[rights.mcp])), _words(self._budget(token)), seen, ends,
                 f'<a class="button" href="{TOKENS}/{token.id}" aria-label="{change}">{self._t("Change")}</a>']
+
+    def _budget(self, token: Token) -> str:
+        """Also what a token has cost whose budget somebody has taken away. @relation(REV-100, scope=function)"""
+        since = limits.month_began(self._settings.limits, self._now).timestamp()
+        used = self._store.token_spent(token.id, since)
+        if not token.rights.budget and not used:
+            return self._t("none")
+        return self._t("{} of {} this month", *(self._dollars(value).replace(" ", "\N{NO-BREAK SPACE}")
+                                                 for value in (used, token.rights.budget)))
 
     def _token_form(self, address: str, name: str, rights: Rights, action: str, label: str,
                     repositories: Collection[str] | None = None) -> str:
@@ -870,15 +890,19 @@ class Page(Frame):
         days = "" if action == "change" else (
             f'<label class="field">{self._t("Valid for how many days")}<input name="days" type="number" min="1" '
             f'max="{MAX_DAYS}" value="{TOKEN_DAYS}" required></label>')
-        later = self._t("Nothing can be changed over the API and the MCP server yet. Until then, a token that may write can "
-                        "only read, too.")
+        write = self._t("With read and write, a token can pause repositories, estimate the review of a whole repository and "
+                        "stop it. Everything that costs money also needs a budget.")
+        spend = self._t("With a budget, a token can start reviews, end pauses and activate repositories. Only the reviews that "
+                        "it starts itself count for the budget. The limits of the server hold as well. 0: it cannot start any.")
         secret = self._t("Without this, a token only learns that there are findings that could be security holes. A language "
                          "model that reads them sends them to its provider.")
         return (f'<form class="token" method="post" action="{address}">'
                 f'<label class="field">{self._t("Name")}<input name="name" value="{_e(name)}" maxlength="{MAX_NAME}" '
                 f'autocomplete="off" required></label>{days}'
                 f'<div class="levels">{level("api", "API", rights.api)}{level("mcp", "MCP server", rights.mcp)}</div>'
-                f'<p class="quiet">{later}</p><fieldset><legend>{self._t("Repositories")}</legend>'
+                f'<p class="quiet">{write}</p><label class="field">{self._t("Budget per month in dollars")}<input name="budget" '
+                f'type="number" min="0" max="{MAX_BUDGET}" step="0.01" value="{rights.budget:g}" required></label>'
+                f'<p class="quiet">{spend}</p><fieldset><legend>{self._t("Repositories")}</legend>'
                 f'{box("all", "on", self._t("All repositories, also later ones"), rights.repositories is None)}'
                 f'<div class="only-some">{names}</div></fieldset>'
                 f'{box("security", "on", self._t("May also read confidential findings"), rights.security)}'
@@ -950,6 +974,11 @@ class Page(Frame):
                 parts.append(f'<text x="{x + slot / 2:.1f}" y="{height - 10}" text-anchor="middle">{self._day(day)}</text>')
         return (f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" '
                 f'aria-label="{self._t("Cost per day, last {} days", DAYS)}">{"".join(parts)}</svg>')
+
+
+def _words(text: str) -> str:
+    """Breaks a narrow cell of a table only between words. ``text`` is escaped already."""
+    return " ".join(f'<span class="line">{word}</span>' for word in text.split(" "))
 
 
 def repositories_for(token: Token, repositories: Repositories) -> tuple[str, ...]:

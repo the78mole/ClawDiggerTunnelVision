@@ -61,11 +61,14 @@ def _rolling(name: str, limit: float, length: float, spent: Iterable[tuple[float
     return Window(name, limit, used, begin + length)
 
 
-def _month(limits: Limits, spent: Iterable[tuple[float, float]], now: float) -> Window:
+def month_began(limits: Limits, now: float) -> datetime:
     today = datetime.fromtimestamp(now, UTC)
     begin = today.replace(day=limits.month_starts_on, hour=0, minute=0, second=0, microsecond=0)
-    if begin > today:
-        begin = _shift(begin, -1)
+    return begin if begin <= today else _shift(begin, -1)
+
+
+def _month(limits: Limits, spent: Iterable[tuple[float, float]], now: float) -> Window:
+    begin = month_began(limits, now)
     used = sum(dollars for at, dollars in spent if at >= begin.timestamp())
     return Window("month", limits.month, used, _shift(begin, 1).timestamp())
 

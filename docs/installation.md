@@ -524,7 +524,7 @@ had the sign-in, take over `compose.yml` once more. Then
 ### API and MCP server
 
 Programs read reviews, repositories, limits and consumption over an API, and language models such as Claude
-the same over an MCP server (Streamable HTTP). Both are off by default, can change nothing and start no reviews. They need the
+the same over an MCP server (Streamable HTTP). With the right access token, they also pause repositories and start reviews. Both are off by default. They need the
 [sign-in on the web page](#sign-in-on-the-web-page), because people create the access tokens there.
 
 If you installed ClawDigger before it had the API, take over `compose.yml` once more. Then add to the file `.env`, and keep
@@ -551,6 +551,29 @@ claude mcp add --transport http clawdigger http://192.168.1.20:8082/mcp --header
 | `GET /api/v1/reviews/ID` | `get_review` | one review with its findings |
 | `GET /api/v1/usage` | `get_usage` | cost per day, repository and model, with `days` |
 
+With *Read and write*, and a budget where it costs money. `REPO` stands for `/api/v1/repositories/owner/name`:
+
+| API | MCP tool | What happens | Budget |
+| --- | --- | --- | --- |
+| `PUT REPO/pause` | `pause_repository` | nothing new is reviewed there | no |
+| `DELETE REPO/pause` | `resume_repository` | the pause ends | yes |
+| `POST REPO/pulls/NUMBER/reviews` | `review_pull_request` | review of a pull request, with `deep` | yes |
+| `POST REPO/full-reviews` | `prepare_full_review` | estimates the review of the whole repository, with `deep` | no |
+| `POST /api/v1/reviews/ID/start` | `start_full_review` | starts it, with `max_dollars`, `batch`, `start_at` and `finish_by` | yes |
+| `POST /api/v1/reviews/ID/stop` | `stop_full_review` | stops it, with `at_once` | no |
+| `PUT REPO/activation` | | activates the repository, with `write_on_github` | yes |
+| `DELETE REPO/activation` | | deactivates it | no |
+| `POST /api/v1/repositories/search` | | fetches the list of repositories from GitHub | no |
+| `GET /api/v1/actions/ID` | `get_action` | what has become of an action | no |
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" --json '{"deep": false}' http://192.168.1.20:8082/api/v1/repositories/OWNER/NAME/pulls/12/reviews
+```
+
+`start` also starts the review of a pull request that waits, for example for further pushes. An answer waits for the service for
+up to 12 seconds. If it takes longer, it is a 202, and `actions/ID` tells the rest. 403 means that the token may not do that, and
+409 that the service has refused it.
+
 Under `http://192.168.1.20:8082/api/v1/docs` you can read about the API and try it out in the browser. *Authorize* takes
 the token, and the browser forgets it with the page. The page loads nothing from the internet. It and the
 description for programs, `GET /api/v1/openapi.json`, need no token, but they contain no data of yours.
@@ -558,13 +581,18 @@ description for programs, `GET /api/v1/openapi.json`, need no token, but they co
 - **Everybody manages their own tokens.** You see, change and revoke only those that you have created. A change holds
   from the next request on.
 - **What a token may do:** for the API and for the MCP server you choose separately between no access, *Read* and *Read and write*.
-  So far nothing can be changed over either of them, so a token that may write can only read, too.
+  Settings of the server, tokens and approvals of pull requests cannot be reached with any of them.
+- **Budget:** a token only starts reviews within its budget per month, and the limits of the server hold as well. The default is
+  0, and then it can start none, end no pause and activate no repository. The service checks the budget before every review, and before every
+  part of a whole repository. Estimates can be wrong, so a single review can exceed it. Automatic reviews do not count for it,
+  also those that begin because a token has ended a pause.
 - **What a token sees:** it reads the repositories that you choose. Of findings that could be security holes
   it only learns that they exist, unless you allow more. Those that the service has written into a pull request are not held back.
   The messages of the analysers need this right, too, because nobody has judged them.
   The limits in `status` count for the whole server.
 - **A language model sends what it reads to its provider.** Titles and findings also contain text of strangers, which
-  could try to steer it. The answers say so, but that is no protection. So give a token only what it needs.
+  could try to steer it. The answers say so, but that is no protection. So give a token only what it needs. Without a budget, a
+  language model can still prepare the review of a whole repository, and you start it on the web page.
 - **How long:** a token ends on the day that you choose, at once when you revoke it, and when the person who created it
   may no longer sign in to the web page. If you take somebody out of `clawdigger.yml`, restart both:
   `docker compose up -d --force-recreate web api`. ClawDigger only keeps a hash of it, in the volume `tokens`.

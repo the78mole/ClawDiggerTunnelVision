@@ -157,7 +157,7 @@ def test_github(site: Site) -> None:
     assert (sent["client_secret"], sent["code"], verifier) == ("very-secret", "c0de", question["code_challenge"])
     assert (address, headers["Authorization"]) == ("https://api.github.com/user", "Bearer ghu_x")
     # An access token remembers the number of the account, because somebody else can take over the name.
-    form = "action=create&name=x&days=1&all=on&api=read&mcp=none"
+    form = "action=create&name=x&days=1&all=on&api=read&mcp=none&budget=0"
     assert site.ask("POST", "/tokens", form, cookie=session)[0] == 200
     (token,) = Tokens(site.control.parent).of(Creator("new-name", 77))
     assert token.creator == Creator("the-mole", 77)

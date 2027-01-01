@@ -3,7 +3,7 @@
 Everybody who may sign in to the web page creates and manages their own there. The page writes one small file per token into
 a folder of its own, which the container of the API can only read. The files contain no token, only its hash.
 
-@relation(REV-095, REV-098, PROP-047, scope=file)
+@relation(REV-095, REV-098, REV-100, PROP-047, scope=file)
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ NONE, READ, WRITE = LEVELS = ("none", "read", "write")
 DAYS = 90  # until a token ends, as the web page suggests
 MAX_DAYS = 366
 MAX_NAME = 60
+MAX_BUDGET = 10_000  # dollars per month
 
 _ID = re.compile(r"[0-9a-f]{16}")
 # The beginning tells people and programs that search for leaked tokens what this is.
@@ -53,6 +54,7 @@ class Rights:
     mcp: str
     security: bool  # also findings that could be security holes
     repositories: tuple[str, ...] | None  # None: all, also those that come later
+    budget: float = 0.0  # dollars per month, for what the token asks for
 
     def may_see(self, repository: str) -> bool:
         return self.repositories is None or repository.lower() in {name.lower() for name in self.repositories}
@@ -104,8 +106,12 @@ class Tokens:
 
     def get(self, number: str, creator: Creator) -> Token | None:
         """Nothing for a token of somebody else."""
-        token = self._read(number) if _ID.fullmatch(number) else None
+        token = self.by_id(number)
         return token if token and token.creator.is_same(creator) else None
+
+    def by_id(self, number: str) -> Token | None:
+        """Of anybody, for the service."""
+        return self._read(number) if _ID.fullmatch(number) else None
 
     def find(self, secret: str) -> Token | None:
         """Only says which token it is. Whether it still holds: ``is_valid``."""

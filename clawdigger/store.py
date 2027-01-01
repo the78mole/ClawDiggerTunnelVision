@@ -208,6 +208,20 @@ ALTER TABLE parts ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0;
 -- Where the change begins, only of a job that ended because not a single file was new since the last review.
 ALTER TABLE jobs ADD COLUMN base TEXT NOT NULL DEFAULT '';
 ALTER TABLE jobs ADD COLUMN unread TEXT;
+""", """
+-- The access token that asked for it, whose budget pays. Empty: none.
+ALTER TABLE jobs ADD COLUMN token TEXT NOT NULL DEFAULT '';
+ALTER TABLE spending ADD COLUMN token TEXT NOT NULL DEFAULT '';
+-- What programs have asked for over the API and the MCP server, and what has become of it.
+CREATE TABLE actions (
+    number INTEGER PRIMARY KEY,
+    id TEXT NOT NULL UNIQUE,
+    token TEXT NOT NULL,
+    at REAL NOT NULL,
+    state TEXT NOT NULL DEFAULT 'running',
+    answer TEXT NOT NULL DEFAULT '',
+    job INTEGER
+) STRICT;
 """)
 VERSION = len(_SCHEMAS)
 
@@ -245,6 +259,7 @@ class Job:
     comment: int | None  # comment with the command that asked for it, the cost counts for that command
     base: str  # merge base, only if not a single file was new since the last review
     unread: str | None  # JSON, the changed files that the review leaves out
+    token: str  # access token that asked for it, whose budget pays
 
 
 @dataclass(frozen=True)
@@ -457,6 +472,7 @@ class Store:
         self, repository: str, number: int, head: str, target: str, title: str, description: str, *,
         now: float, ready_at: float, state: str = "waiting", reason: str = "", requested: bool = False,
         force: bool = False, author_group: str = "", deep: bool = False, comment: int | None = None,
+        token: str = "",
     ) -> int | None:
         """Adds a job and replaces waiting ones of the same pull request.
 
@@ -475,9 +491,10 @@ class Store:
                 "AND (? != 'skipped' OR NOT EXISTS (SELECT 1 FROM answers WHERE job = jobs.id))", (repository, number, state))
             return self._db.execute(
                 "INSERT INTO jobs (repository, number, head, target, title, description, requested, force, state, "
-                "reason, created, ready_at, author_group, deep, comment) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "reason, created, ready_at, author_group, deep, comment, token) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (repository, number, head, target, title, description, requested, force, state, reason, now, ready_at,
-                 author_group, deep, comment),
+                 author_group, deep, comment, token),
             ).lastrowid
 
     def latest_job(self, repository: str, number: int) -> Job | None:
@@ -543,14 +560,14 @@ class Store:
             (reason, repository, json.dumps(open_pulls))).fetchall()
         return [_job(row) for row in rows]
 
-    def hurry(self, job: Job, now: float, comment: int | None = None) -> bool:
+    def hurry(self, job: Job, now: float, comment: int | None = None, token: str = "") -> bool:
         """A person asks for a review that has begun and waits for the Batch API or the next attempt. So the answers of
         the model that are paid already are kept. ``False`` if there is nothing to go on with.
         """
         return self._db.execute(
-            "UPDATE jobs SET requested = 1, ready_at = ?, comment = ? "
+            "UPDATE jobs SET requested = 1, ready_at = ?, comment = ?, token = ? "
             "WHERE id = ? AND (batch_since IS NOT NULL AND state IN ('batch', 'running') "
-            "OR state = 'waiting' AND EXISTS (SELECT 1 FROM answers WHERE job = jobs.id))", (now, comment, job.id)).rowcount > 0
+            "OR state = 'waiting' AND EXISTS (SELECT 1 FROM answers WHERE job = jobs.id))", (now, comment, token, job.id)).rowcount > 0
 
     def shorten(self, repository: str, number: int, ready_at: float, answered: bool) -> bool:
         """Lets the automatic review of a pull request that only waits for further pushes start at ``ready_at``.
@@ -605,11 +622,12 @@ class Store:
         return self._job("WHERE repository = ? AND number = 0 AND state IN ('offered', 'waiting', 'running', 'batch') "
                          "ORDER BY id DESC LIMIT 1", repository)
 
-    def start_whole(self, job: Job, ready_at: float, batch: bool, finish_by: float | None = None) -> None:
+    def start_whole(self, job: Job, ready_at: float, batch: bool, finish_by: float | None = None,
+                    token: str = "", comment: int | None = None) -> None:
         """Somebody has confirmed the offer. The estimate then is the one for the chosen price."""
         with self._transaction():
-            self._db.execute("UPDATE jobs SET state = 'waiting', ready_at = ?, estimate = estimate * ? WHERE id = ?",
-                             (ready_at, BATCH_SHARE if batch else 1, job.id))
+            self._db.execute("UPDATE jobs SET state = 'waiting', ready_at = ?, estimate = estimate * ?, token = ?, "
+                             "comment = ? WHERE id = ?", (ready_at, BATCH_SHARE if batch else 1, token, comment, job.id))
             self._db.execute("UPDATE whole_reviews SET batch = ?, finish_by = ? WHERE job = ?", (batch, finish_by, job.id))
 
     def next_part(self, job: Job) -> sqlite3.Row | None:
@@ -726,20 +744,20 @@ class Store:
         assert begun is not None
         return begun
 
-    def reserved(self) -> float:
-        """Dollars that the reviews in batches will probably still cost.
+    def reserved(self, job: int | None = None) -> float:
+        """Dollars that the reviews in batches will probably still cost, or only this one.
 
         Of a whole repository, only the parts that have begun count, as the limits are checked again before the others.
         """
         pulls = self._db.execute(
             "SELECT TOTAL(MAX(0, estimate - (SELECT TOTAL(dollars) FROM spending WHERE job = jobs.id))) "
-            "FROM jobs WHERE state = 'batch' AND number > 0").fetchone()[0]
+            "FROM jobs WHERE state = 'batch' AND number > 0 AND jobs.id = COALESCE(?, jobs.id)", (job,)).fetchone()[0]
         return pulls + self._db.execute(
             "SELECT TOTAL(MAX(0, estimate * begun_lines / all_lines - "
             "((SELECT TOTAL(dollars) FROM spending WHERE job = jobs.id) - finished))) FROM jobs JOIN (SELECT job, "
             "SUM(lines) AS all_lines, SUM(IIF(begun AND data IS NULL AND NOT skipped, lines, 0)) AS begun_lines, "
             "TOTAL(json_extract(data, '$.cost')) AS finished FROM parts GROUP BY job) AS parts ON parts.job = jobs.id "
-            "WHERE state IN ('batch', 'running')").fetchone()[0]
+            "WHERE state IN ('batch', 'running') AND jobs.id = COALESCE(?, jobs.id)", (job,)).fetchone()[0]
 
     def conversation(self, job: Job, part: int = 0) -> str | None:
         row = self._db.execute("SELECT data FROM conversations WHERE job = ? AND part = ?", (job.id, part)).fetchone()
@@ -774,9 +792,37 @@ class Store:
             self.keep_conversation(job, None, part)
 
     def spend(self, job: Job, model: str, usage: Usage, now: float) -> None:
-        self._db.execute("INSERT INTO spending VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+        self._db.execute("INSERT INTO spending VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
             now, job.id, model, usage.input, usage.output, usage.cache_write, usage.cache_read, usage.cost(model),
-            job.comment))
+            job.comment, job.token))
+
+    # Actions of access tokens ----------------------------------------------
+
+    def begin_action(self, number: str, token: str, now: float) -> int:
+        """A number for the action, 0 if it has begun before."""
+        row = self._db.execute("INSERT OR IGNORE INTO actions (id, token, at) VALUES (?, ?, ?) RETURNING number",
+                               (number, token, now)).fetchone()
+        return row["number"] if row else 0
+
+    def finish_action(self, number: str, state: str, answer: str, job: int | None = None) -> None:
+        """What has a result keeps it."""
+        self._db.execute("UPDATE actions SET state = ?, answer = ?, job = ? WHERE id = ? AND state = 'running'",
+                         (state, answer, job, number))
+
+    def action(self, number: str, token: str) -> sqlite3.Row | None:
+        """Only of this token."""
+        return self._db.execute("SELECT * FROM actions WHERE id = ? AND token = ?", (number, token)).fetchone()
+
+    def token_spent(self, token: str, since: float) -> float:
+        """What a token has cost, also for jobs that somebody else asked for before or after it."""
+        return self._db.execute("SELECT TOTAL(dollars) FROM spending WHERE token = ? AND at >= ?",
+                                (token, since)).fetchone()[0]
+
+    def token_reserved(self, token: str, besides: int) -> float:
+        """What the open jobs of a token will probably still cost, without the job ``besides``."""
+        return self._db.execute(
+            "SELECT TOTAL(MAX(0, estimate - (SELECT TOTAL(dollars) FROM spending WHERE job = jobs.id))) FROM jobs "
+            "WHERE token = ? AND id != ? AND state IN ('waiting', 'running', 'batch')", (token, besides)).fetchone()[0]
 
     def cost(self, job: Job) -> float:
         """What a job has cost so far."""
