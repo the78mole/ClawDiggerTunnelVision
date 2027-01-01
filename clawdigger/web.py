@@ -601,7 +601,7 @@ class Page(Frame):
         if job.state == "offered":
             facts = self._t("{} lines in {} parts, commit {}, {}", self._number(count["lines"] or 0), count["total"],
                             job.head[:12], "Deep" if job.deep else "Standard")
-            if finished := self._finished_before(job):
+            if finished := self._store.parts_of_all(job)[0]:
                 facts += ". " + self._t("{} parts are finished already and cost nothing again.", finished)
             text = self._t("It uses the same limits as the reviews of pull requests. If they are used up, it waits "
                            "between two parts and goes on by itself. Reviews of pull requests come first, but then also "
@@ -660,19 +660,15 @@ class Page(Frame):
                 f'<p class="quiet">{self._t("The review starts when this time comes next, and reviews the commit named above.")}'
                 '</p></details>')
 
-    def _finished_before(self, job: Job) -> int:
-        """Parts from the reviews that this one goes on with."""
-        return sum(self._store.parts(earlier)["done"] for earlier in self._store.continued(job))
-
     def _rest(self, name: str, form: str) -> str:
         """@relation(REV-102, scope=function)"""
         job = self._store.unfinished_whole(name)
         if job is None:
             return ""
-        count, before = self._store.parts(job), self._finished_before(job)
+        done, total = self._store.parts_of_all(job)
         text = self._t("The last review ended after {} of {} parts. Continue only reviews the other {}, in the same commit {}, "
                        "and adds them to the result. Here, too, you first see what it will probably cost.",
-                       before + count["done"], before + count["total"], count["total"] - count["done"], job.head[:12])
+                       done, total, total - done, job.head[:12])
         return f'<p class="quiet">{text}</p>{form.format(self._button("continue", "Continue"))}'
 
     def _last(self, name: str) -> str:
@@ -786,14 +782,13 @@ class Page(Frame):
         links = []
         if stands["issue"]:
             links.append(f'<a href="{_e(where)}/issues/{stands["issue"]}">{self._t("Issue {}", stands["issue"])}</a>')
-        if stands["advisory"].startswith("https://"):
-            links.append(f'<a href="{_e(stands["advisory"])}">{self._t("Draft of a security advisory")}</a>')
+        for one in (*self._store.continued(job), job):
+            if (draft := self._store.whole_result(one)["advisory"]).startswith("https://"):
+                links.append(f'<a href="{_e(draft)}">{self._t("Draft of a security advisory")}</a>')
         if post["state"] == "waiting":
             links.append(self._t("is being written") + (f": {_e(post['reason'])}" if post["reason"] else ""))
         elif post["state"] != "done":
             links.append(f"{self._t('could not be written')}: {_e(post['reason'])}")
-        if not links:  # its findings went to GitHub with the review that went on with it
-            return ""
         refused = f"<p>{self._t('Confidential findings only stand here: {}', stands['refused'])}</p>" if stands["refused"] else ""
         return f"<p>{self._t('On GitHub')}: {', '.join(links)}</p>{refused}"
 

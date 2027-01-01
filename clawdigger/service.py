@@ -1185,9 +1185,8 @@ class Service:
     def _finish_whole(self, job: Job, name: str, shown: Snapshot, settings: ReviewSettings, texts: Texts) -> None:
         self._store.give_up_parts(job)  # of a part that has sent its next batch while somebody stopped it at once
         earlier = [part for before in self._store.continued(job) for part in self._store.finished_parts(before)]
-        count = self._store.parts(job)
         result = whole.combine([*earlier, *self._store.finished_parts(job)], shown, settings, texts, self._vulnerabilities)
-        data = whole.data(result, len(earlier) + count["done"], len(earlier) + count["total"], self._store.left_out(job),
+        data = whole.data(result, *self._store.parts_of_all(job), self._store.left_out(job),
                           self._store.whole_result(job)["ended"])
         self._store.keep_review(job, result.model, result.reviewed_lines, result.cost, data, output.markdown(result),
                                 self._clock())
@@ -1203,8 +1202,6 @@ class Service:
 
         @relation(REV-053, REV-102, PROP-018, scope=function)
         """
-        if self._store.has_continuation(job):
-            return
         data = self._whole_data(job)
         earlier = self._store.continued(job)
         t = self._texts(self._settings_of(self._fetch(job), job.head).language, job)
@@ -1215,7 +1212,7 @@ class Service:
         advisory = before["advisory"]
         refused = ""
         known = [publish.confidential_key(found) for one in earlier if self._store.whole_result(one)["advisory"]
-                 for found in self._whole_data(one)["findings"]]
+                 for found in self._whole_data(one)["findings"] if publish.confidential(found)]
         secret = [found for found in data["findings"]
                   if publish.confidential(found) and publish.confidential_key(found) not in known]
         if not advisory and secret:

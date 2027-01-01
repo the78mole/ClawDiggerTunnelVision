@@ -367,6 +367,16 @@ def test_review_that_ended_early_can_be_continued(site: Site) -> None:
     _, page = site.get("/repositories/a/b")
     assert "16 lines in 2 parts" in page
     assert "1 parts are finished already" in page
+    later = site.store.job(number + 1)
+    assert later
+    site.store.keep_advisory(job, "https://github.com/a/b/security/advisories/GHSA-1", "")
+    site.store.keep_issue(later, 12)
+    site.store.add_post(later.id, NOW)
+    data = {"verdict": "open", "usage": vars(Usage()), "findings": [], "dropped": [], "requirements": [], "fixed": [],
+            "reports": [], "parts": {"done": 3, "total": 3}, "ended": "", "left_out": []}
+    site.store.keep_review(later, "m", 16, 1.0, data, "", NOW)
+    _, page = site.get(f"/jobs/{later.id}")
+    assert "GHSA-1" in page  # the draft of the earlier review has findings of this result
 
 
 def test_whole_repository_in_batches_and_at_a_time(site: Site) -> None:

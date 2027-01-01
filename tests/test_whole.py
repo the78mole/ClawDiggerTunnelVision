@@ -274,6 +274,7 @@ def test_stopped_review_goes_on_with_the_other_parts(world: Whole) -> None:
     assert (same, number, again) == (mark, 0, 12)
     assert ("Harmless" in text, "New" in text) == (True, True)
     assert ("were reviewed" in text, "Hole" in text, "Other hole" in text) == (False, False, False)
+    assert [world.store.parts_of_all(one) for one in (first, job)] == [(1, 2), (2, 2)]
     # People may have changed the first draft. So the second one only has what is new.
     (_, old, *_), (_, new, *_) = world.advisories
     assert ("Other hole" in old, "Other hole" in new, "Hole" in new) == (False, True, False)
@@ -320,6 +321,44 @@ def test_drafts_that_github_refuses_stay_on_the_web_page(world: Whole) -> None:
     world.work()
     ((_, draft, *_),) = world.advisories  # with the permission, the earlier finding gets its draft, too
     assert "Hole" in draft
+
+
+def test_second_draft_is_refused(world: Whole) -> None:
+    """@relation(REV-102, REV-053, scope=function)"""
+    stop_after_the_first_part(world, finding(path="a.py", **HOLE))
+    assert "GHSA-1" in world.issues[0][1]
+    world.refuse = [PlatformError("no permission", 403)]
+    world.order("continue")
+    world.order(f"start {world.job().id}")
+    world.answers = [{"findings": [finding(path="b.py", **HOLE | {"title": "Other hole"})]}, NONE, NONE, KEEP]
+    world.work()
+    assert len(world.advisories) == 1
+    assert "They only stand on the web page" in world.issues[1][1]
+
+
+def test_finding_that_becomes_confidential_gets_a_draft(world: Whole) -> None:
+    """The first draft does not have it, as it was harmless then.
+
+    @relation(REV-102, REV-053, scope=function)
+    """
+    first = stop_after_the_first_part(world, finding(path="a.py", title="Harmless"), finding(path="a.py", **HOLE))
+    world.order("continue")
+    job = world.job()
+    world.order(f"start {job.id}")
+    world.answers = [NONE] * 3
+    while world.store.review(job.id) is None:
+        world.service.work()
+    row = world.store.review(job.id)
+    assert row
+    data = json.loads(row["data"])
+    for found in data["findings"]:
+        found["security"] = True
+    world.store.keep_review(job, row["model"], row["lines"], row["dollars"], data, row["text"], world.now)
+    world.service.publish(job.id)
+    world.work()
+    assert world.store.whole_result(first)["advisory"]
+    new = world.advisories[-1][1]
+    assert ("Harmless" in new, "Hole" in new) == (True, False)
 
 
 def test_draft_that_fails_for_now_holds_back_the_issue(world: Whole) -> None:

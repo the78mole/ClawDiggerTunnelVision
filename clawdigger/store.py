@@ -674,10 +674,11 @@ class Store:
             before = self.whole_result(earlier)
         return found
 
-    def has_continuation(self, job: Job) -> bool:
-        """Whether there is a newer result that contains the one of this job."""
-        return self._db.execute("SELECT 1 FROM whole_reviews JOIN reviews USING (job) WHERE continues = ?",
-                                (job.id,)).fetchone() is not None
+    def parts_of_all(self, job: Job) -> tuple[int, int]:
+        """Finished parts and all parts, together with the reviews that this one goes on with."""
+        count = self.parts(job)
+        earlier = sum(self.parts(one)["done"] for one in self.continued(job))
+        return earlier + count["done"], earlier + count["total"]
 
     def next_part(self, job: Job) -> sqlite3.Row | None:
         return self._db.execute("SELECT number, lines, files FROM parts WHERE job = ? AND data IS NULL AND NOT skipped "
