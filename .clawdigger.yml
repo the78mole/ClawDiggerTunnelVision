@@ -5,6 +5,8 @@ language: English
 
 requirements:
   need_parent: [REV-*, PROP-*, DEL-*]   # user requirements (UR-*) are the top level
+  status:
+    enabled: true   # our status values are the defaults: Proposed, Agreed, Implemented, Verified
 
 batch: [outside]    # reviews for people from outside may take longer at half the price
 after_push: true
