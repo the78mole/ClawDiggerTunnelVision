@@ -95,6 +95,14 @@ def test_other_actions() -> None:
     assert lines(job("${{ matrix.os }}", wheels, own)) == []
 
 
+@pytest.mark.parametrize("more", [
+    "    env:\n      ? [a]\n      : b\n", "    strategy: {matrix: {? [a] : [1], ? {b: c} : [2]}}\n",
+    "    strategy: {matrix: {include: [{? [a] : 1}, {d: {? [e] : 1}}]}}\n"])
+def test_list_as_a_name(more: str) -> None:
+    """Found by the fuzzing. The rest of the file still counts."""
+    assert lines(job("ubuntu-latest", "      - run: cross test --target aarch64-unknown-linux-gnu\n", more)) == [7 + more.count("\n") - 1]
+
+
 def test_matrix() -> None:
     steps = QEMU + IMAGE.format("${{ matrix.platform }}")
     own = "    strategy:\n      matrix:\n        include:\n          - {{platform: linux/amd64, os: ubuntu-latest}}\n" \
@@ -136,7 +144,8 @@ def test_native_build_that_only_does_more() -> None:
 
 
 @pytest.mark.parametrize("text", ["", "a: [", "- a", "jobs: 1", "jobs: {a: 1, b: {steps: [1], runs-on: ubuntu-latest}}",
-                                  "jobs: {a: {runs-on: ubuntu-latest, strategy: {matrix: '${{ x }}'}, steps: x}}", "[" * 100_000])
+                                  "jobs: {a: {runs-on: ubuntu-latest, strategy: {matrix: '${{ x }}'}, steps: x}}", "[" * 100_000,
+                                  "jobs: {a: {runs-on: ubuntu-latest, strategy: {matrix: {include: [&a {b: *a}]}}}}"])
 def test_strange_files(text: str) -> None:
     assert emulation.check(text.encode()) == []
 
