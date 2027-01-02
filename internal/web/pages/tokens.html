@@ -1,0 +1,31 @@
+{{define "token-alert"}}{{if .X.Error}}<p class="alert" role="alert">{{.T "Give a name, a number of days up to {}, access to the API or the MCP server, a budget up to {} dollars and at least one repository." .X.MaxDays .X.MaxBudget}}</p>{{end}}{{end}}
+
+{{define "tokens"}}<div class="head"><h1>{{.T "Access tokens"}}</h1><p class="quiet">{{.T "Programs use the API with them, and language models the MCP server. You only see your own ones."}}</p>{{template "token-alert" .}}</div>
+{{- if not .Person}}<p>{{.T "There are only access tokens if the web page has a sign-in. See the installation guide."}}</p>{{else}}
+{{- ""}}<section aria-labelledby="own"><h2 id="own">{{.T "Your access tokens"}}</h2>{{if .X.All.Tokens}}<div class="wide"><table class="blocks"><thead><tr><th scope="col">{{.T "Name"}}</th><th scope="col">API</th><th scope="col">{{.T "MCP server"}}</th><th scope="col">{{.T "Budget"}}</th><th scope="col">{{.T "Repositories"}}</th><th scope="col">{{.T "Ends"}}</th><th scope="col"><br></th></tr></thead><tbody>
+{{- range .X.All.Tokens}}<tr><th scope="row"><a href="/tokens/{{.ID}}">{{.Name}}</a></th><td data-label="API:">{{words ($.Level .API)}}</td><td data-label="{{$.Plain "MCP server"}}:">{{words ($.Level .MCP)}}</td><td data-label="{{$.Plain "Budget"}}:">{{words ($.Budget .)}}</td>
+{{- ""}}<td data-label="{{$.Plain "Repositories"}}:">{{if .Everywhere}}{{$.T "all"}}{{else}}{{range $i, $name := .Repositories}}{{if $i}}<br>{{end}}{{$name}}{{end}}{{end}}{{if .Security}}<br><span class="quiet">{{$.T "also confidential findings"}}</span>{{end}}</td>
+{{- ""}}<td data-label="{{$.Plain "Ends"}}:">{{words ($.Time .Until)}}{{if not .Holds}}<br><span class="warn">{{$.T "no longer valid"}}</span>{{end}}</td><td><a class="button" href="/tokens/{{.ID}}" aria-label="{{$.Plain "Change"}}: {{.Name}}">{{$.T "Change"}}</a></td></tr>{{end}}</tbody></table></div>
+{{- else}}<p class="quiet">{{.T "None."}}</p>{{end}}</section>
+{{- ""}}<section aria-labelledby="new"><h2 id="new">{{.T "New access token"}}</h2>{{template "token-form" .}}</section>{{end}}{{end}}
+
+{{define "token"}}{{with .X.Token}}<div class="head"><p><a href="/tokens">{{$.T "Access tokens"}}</a></p><h1>{{.Name}}</h1><p class="quiet">{{$.T "Created: {}. Ends: {}." ($.Time .Created) ($.Time .Until)}}</p>{{template "token-alert" $}}</div>{{end}}
+{{- ""}}<section aria-labelledby="rights"><h2 id="rights">{{.T "Change"}}</h2>{{template "token-form" .}}</section>
+{{- ""}}<section aria-labelledby="end"><h2 id="end">{{.T "Revoke"}}</h2><form class="switch" method="post" action="/tokens/{{.X.Token.ID}}"><button name="action" value="revoke">{{.T "Revoke"}}</button><span class="quiet">{{.T "The token ends at once. This cannot be undone."}}</span></form></section>{{end}}
+
+{{define "token-form"}}{{$t := .X.Token}}<form class="token" method="post" action="/tokens{{if $t.ID}}/{{$t.ID}}{{end}}"><label class="field">{{.T "Name"}}<input name="name" value="{{$t.Name}}" maxlength="{{.X.MaxName}}" autocomplete="off" required></label>
+{{- if not $t.ID}}<label class="field">{{.T "Valid for how many days"}}<input name="days" type="number" min="1" max="{{.X.MaxDays}}" value="{{.X.Days}}" required></label>{{end}}
+{{- ""}}<div class="pair"><label class="field">API<select name="api">{{range .X.Levels}}<option value="{{.}}"{{if eq . $t.API}} selected{{end}}>{{$.Level .}}</option>{{end}}</select></label><label class="field">{{.T "MCP server"}}<select name="mcp">{{range .X.Levels}}<option value="{{.}}"{{if eq . $t.MCP}} selected{{end}}>{{$.Level .}}</option>{{end}}</select></label></div>
+{{- ""}}<p class="quiet">{{.T "With read and write, a token can pause repositories, estimate the review of a whole repository and stop it. Everything that costs money also needs a budget."}}</p>
+{{- ""}}<label class="field">{{.T "Budget per month in dollars"}}<input name="budget" type="number" min="0" max="{{.X.MaxBudget}}" step="0.01" value="{{.Exact $t.Budget}}" required></label>
+{{- ""}}<p class="quiet">{{.T "With a budget, a token can start reviews, end pauses and activate repositories. Only the reviews that it starts itself count for the budget. The limits of the server hold as well. 0: it cannot start any."}}</p>
+{{- ""}}<fieldset><legend>{{.T "Repositories"}}</legend><label class="choice"><input type="checkbox" name="all" value="on"{{if $t.Everywhere}} checked{{end}}>{{.T "All repositories, also later ones"}}</label><div class="only-some">
+{{- range .X.Choices}}<label class="choice"><input type="checkbox" name="repository" value="{{.Name}}"{{if .Chosen}} checked{{end}}>{{.Name}}</label>{{end}}</div></fieldset>
+{{- ""}}<label class="choice"><input type="checkbox" name="security" value="on"{{if $t.Security}} checked{{end}}>{{.T "May also read confidential findings"}}</label>
+{{- ""}}<p class="quiet">{{.T "Without this, a token only learns that there are findings that could be security holes. A language model that reads them sends them to its provider."}}</p>
+{{- ""}}<div><button name="action" value="{{if $t.ID}}change{{else}}create{{end}}" class="main">{{if $t.ID}}{{.T "Save"}}{{else}}{{.T "Create"}}{{end}}</button></div></form>{{end}}
+
+{{define "created-token"}}{{$t := .X.Token}}<div class="head"><h1>{{.T "New access token"}}</h1></div><section class="panel new-token"><h2>{{$t.Name}}</h2><p id="once">{{.T "Copy the token now. Nobody can see it again later."}}</p>
+{{- ""}}<div class="copying"><code class="secret" aria-describedby="once">{{.X.Secret}}</code><button type="button" class="copy" aria-live="polite" data-done="✓ {{.Plain "Copied"}}" data-failed="{{.Plain "Please copy it by hand"}}" hidden>{{.T "Copy"}}</button></div>
+{{- ""}}<dl class="facts"><dt>API</dt><dd>{{.Level $t.API}}</dd><dt>{{.T "MCP server"}}</dt><dd>{{.Level $t.MCP}}</dd><dt>{{.T "Budget"}}</dt><dd>{{.Budget $t}}</dd><dt>{{.T "Ends"}}</dt><dd>{{.Time $t.Until}}</dd></dl></section>
+{{- ""}}<p><a class="button" href="/tokens">{{.T "Back to the access tokens"}}</a></p><script src="/copy.js" defer></script>{{end}}

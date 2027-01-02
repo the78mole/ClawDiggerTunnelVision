@@ -60,7 +60,7 @@ jobs:
       # @relation(DEL-002, scope=range_end)
 
   test:
-    name: Tests
+    name: Tests of tools and installation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -69,75 +69,64 @@ jobs:
           python-version: "3.15"
       # @relation(DEL-006, scope=range_start)
       - name: Install tools
-        # All packages have a hash. The service itself needs nothing else from the network.
-        run: |
-          pip install --require-hashes -r requirements-dev.txt
-          pip install --no-build-isolation --no-deps -e .
+        # All packages have a hash.
+        run: pip install --require-hashes -r requirements-dev.txt
       # @relation(DEL-006, scope=range_end)
+      # @relation(DEL-009, scope=range_start)
       - name: Lint
         # The rules are in pyproject.toml.
         run: ruff check --output-format=github .
-      - name: Install the analysers of the image
-        # The same versions as in the Dockerfile. Node.js is part of the runner.
-        run: |
-          pip install --require-hashes -r deploy/analysers/requirements.txt
-          npm ci --prefix deploy/analysers --ignore-scripts --no-audit --no-fund
-          echo "${PWD}/deploy/analysers/node_modules/.bin" >> "$GITHUB_PATH"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ghdl zsh
+      # @relation(DEL-009, scope=range_end)
       - name: Tests
-        env:
-          # A missing analyser is a failure here and not a skipped test.
-          CLAWDIGGER_TEST_ALL_ANALYSERS: "1"
         run: |
           mkdir -p reports
-          coverage run -m pytest --junitxml=reports/python.xml
-      - name: Coverage
-        if: ${{ !cancelled() }}
-        run: |
-          coverage html -d reports/coverage-python
-          coverage json -o reports/coverage-python.json
-          coverage report | tail -n 1 | tee -a "$GITHUB_STEP_SUMMARY"
+          python -m pytest --junitxml=reports/tools.xml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         # Also after failed tests, so that the overview page shows them.
         if: ${{ !cancelled() }}
         with:
-          name: test-reports
+          name: test-reports-tools
           path: reports
           if-no-files-found: warn
           # A rerun replaces the reports of the previous attempt.
           overwrite: true
 
-  # @relation(DEL-001, scope=range_start)
-  package:
-    name: Package
-    needs: version
+  go:
+    name: Go
     runs-on: ubuntu-latest
+    container: golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
     env:
-      CLAWDIGGER_VERSION: ${{ needs.version.outputs.version }}
+      GOFLAGS: -buildvcs=false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
-          python-version: "3.15"
-      - name: Build
+          persist-credentials: false
+      - name: Lint
         run: |
-          pip install --require-hashes -r requirements-dev.txt
-          pip wheel . --no-build-isolation --no-deps --wheel-dir dist
-      - name: Check program
+          test -z "$(gofmt -l cmd internal | tee /dev/stderr)"
+          go vet ./...
+          go mod verify
+          go mod tidy -diff
+      - name: Tests
         run: |
-          pip install --no-deps dist/*.whl
-          # Fails if requirements-dev.txt no longer fits pyproject.toml.
-          pip check
-          out="$(clawdigger --version)"
-          echo "$out"
-          test "$out" = "clawdigger ${CLAWDIGGER_VERSION}"
+          mkdir -p reports/coverage
+          failed=0
+          go test -race -json -coverprofile=reports/cover.out ./... > reports/go.json || failed=1
+          if [ "$failed" = 1 ]; then
+            sed -n 's/^.*"Output":"\(.*\)\\n"}$/\1/p' reports/go.json | grep -E "^ *--- FAIL|^FAIL|^panic|DATA RACE|_test\.go:[0-9]+" | grep -v "level=\| INFO \| WARN \| ERROR " | tail -n 200
+          fi
+          go tool cover -html=reports/cover.out -o reports/coverage/index.html
+          go tool cover -func=reports/cover.out | tail -n 1 | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
         with:
-          name: package
-          path: dist
-          if-no-files-found: error
-  # @relation(DEL-001, scope=range_end)
+          name: test-reports-go
+          path: reports
+          if-no-files-found: warn
+          overwrite: true
+      - name: Known vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   image:
     name: Container image
@@ -155,21 +144,41 @@ jobs:
         run: docker buildx build --build-arg CLAWDIGGER_VERSION --tag clawdigger:test --load .
       - name: Check program and analysers
         run: |
-          run=(docker run --rm --read-only --tmpfs /tmp --network none clawdigger:test)
-          test "$("${run[@]}" --version)" = "clawdigger ${CLAWDIGGER_VERSION}"
-          "${run[@]}" analysers
-      - name: Check API in its container
+          run=(docker run --rm --read-only --tmpfs /tmp --network none)
+          test "$("${run[@]}" clawdigger:test -version)" = "clawdigger ${CLAWDIGGER_VERSION}"
+          "${run[@]}" --entrypoint clawdigger-checkers clawdigger:test test
+      - name: Check that the analysers leave nothing behind
+        run: tests/sandbox.sh clawdigger:test
+      - name: Review in the container of its own, and the whole way with an invented GitHub
         run: |
-          docker run --detach --name api --read-only --tmpfs /tmp --publish 127.0.0.1:8082:8082 \
-            --volume "${PWD}/deploy/clawdigger.example.yml:/etc/clawdigger/clawdigger.yml:ro" \
-            clawdigger:test api --address 0.0.0.0
-          trap 'docker logs api' EXIT
-          address=http://127.0.0.1:8082/api/v1
-          curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-all-errors --output /dev/null \
-            "${address}/docs/swagger-ui-bundle.js" "${address}/openapi.json"
-          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "${address}/status")" = 401
+          go="$(sed -n 's/^    container: \(golang:.*\)$/\1/p' .github/workflows/build.yml)"
+          docker run --rm --volume "$PWD:/source" --workdir /source --env CGO_ENABLED=0 --env GOFLAGS=-buildvcs=false "$go" \
+            go test -c -o worker.test ./internal/worker
+          tests/engine.sh clawdigger:test ./worker.test
+          docker run --rm --volume "$PWD:/source" --workdir /source --env CGO_ENABLED=0 --env GOFLAGS=-buildvcs=false "$go" \
+            go test -c -o coordinator.test ./cmd/clawdigger-coordinator
+          docker buildx build --file deploy/go.Dockerfile --target coordinator --tag clawdigger-coordinator:test --load .
+          if docker run --rm --read-only --network none clawdigger-coordinator:test; then exit 1; fi
+          tests/coordinator.sh clawdigger-coordinator:test clawdigger:test ./coordinator.test
+      - name: Check web page and API in Go in their containers
+        run: |
+          build=(docker buildx build --file deploy/go.Dockerfile --build-arg CLAWDIGGER_VERSION --load)
+          "${build[@]}" --build-arg PROGRAM=clawdigger-web --tag clawdigger-web:test .
+          "${build[@]}" --build-arg PROGRAM=clawdigger-api --target api --tag clawdigger-api:test .
+          tests/pages.sh clawdigger-web:test clawdigger-api:test
+      - name: Build the images of the programs in Go, and check that none runs without its keys
+        run: |
+          for program in broker webhook setup; do
+            docker buildx build --file deploy/go.Dockerfile --build-arg "PROGRAM=clawdigger-${program}" \
+              --tag "clawdigger-${program}:test" --load .
+            if docker run --rm --read-only --network none "clawdigger-${program}:test"; then exit 1; fi
+          done
+      - name: Create a GitHub App in an invented GitHub
+        run: tests/setup.sh clawdigger-setup:test
       - name: Check Compose file
-        run: docker compose --file deploy/compose.yml config --quiet
+        run: |
+          docker compose --file deploy/compose.yml config --quiet
+          docker compose --file deploy/compose.yml --file deploy/compose.build.yml config --quiet
 
   licenses:
     name: Licenses
@@ -186,7 +195,6 @@ jobs:
         run: |
           pip install --require-hashes -r requirements-dev.txt
           pip install --require-hashes -r req/requirements.txt
-          pip install --no-build-isolation --no-deps -e .
       # @relation(DEL-006, scope=range_end)
       - name: Check licenses
         run: python tools/check_licenses.py
@@ -221,7 +229,7 @@ jobs:
 
   overview:
     name: Overview page
-    needs: [version, test, requirements]
+    needs: [version, test, go, requirements]
     # Also runs after failed tests. The page then shows what failed or is
     # missing.
     if: ${{ !cancelled() && needs.requirements.result == 'success' }}
@@ -236,11 +244,12 @@ jobs:
           name: requirements-html
           path: strictdoc-html
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        # Missing if the job "Tests" aborted before uploading.
+        # Some are missing if a job aborted before uploading.
         continue-on-error: true
         with:
-          name: test-reports
+          pattern: test-reports-*
           path: reports
+          merge-multiple: true
       - name: Install tools
         run: pip install --require-hashes -r requirements-dev.txt
       - name: Build page
@@ -248,9 +257,10 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: >
           python tools/build_site.py --strictdoc strictdoc-html
-          --junit "Python=reports/python.xml"
-          --python-coverage-json reports/coverage-python.json
-          --python-coverage-html reports/coverage-python
+          --go-tests "ClawDigger=reports/go.json"
+          --junit "Tools and installation=reports/tools.xml"
+          --go-coverage reports/cover.out
+          --go-coverage-html reports/coverage
           --version "$VERSION" --commit "$GITHUB_SHA" --out site
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -261,7 +271,7 @@ jobs:
 
   release:
     name: Release
-    needs: [version, package, image, test, licenses, requirements]
+    needs: [version, image, test, go, licenses, requirements]
     # A rerun on a commit that already has a release does not create a
     # second one.
     if: >-
@@ -284,10 +294,6 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: package
-          path: dist
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
           name: requirements-single
           path: req-single
       - name: Name the requirements after the version
@@ -299,9 +305,7 @@ jobs:
         id: sign
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: |
-            dist/*.whl
-            ClawDiggerTunnelVision-Requirements-*.html
+          subject-path: ClawDiggerTunnelVision-Requirements-*.html
       # @relation(DEL-005, scope=range_end)
       - name: Write the release notes
         # Without an earlier release, the first argument is empty.
@@ -328,12 +332,11 @@ jobs:
             --title "ClawDiggerTunnelVision ${VERSION}" \
             --notes-file notes.md \
             --generate-notes \
-            dist/*.whl \
             "ClawDiggerTunnelVision-Requirements-${TAG}.html" \
             "ClawDiggerTunnelVision-${TAG}.intoto.jsonl"
 
   push-image:
-    name: Push container image
+    name: Push container image (${{ matrix.part }}, ${{ matrix.platform }})
     needs: [version, release]
     # Not with "always": without a release there is no image.
     runs-on: ${{ matrix.platform == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
@@ -342,9 +345,12 @@ jobs:
       packages: write
     env:
       CLAWDIGGER_VERSION: ${{ needs.version.outputs.version }}
-      IMAGE: &image ghcr.io/the78mole/clawdiggertunnelvision
+      IMAGE: &image ghcr.io/the78mole/clawdiggertunnelvision-${{ matrix.part }}
+      PART: ${{ matrix.part }}
     strategy:
       matrix:
+        # All images in deploy/compose.yml, tests/test_compose.py compares them.
+        part: &parts [coordinator, broker, engine, web, api, webhook]
         platform: [amd64, arm64]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -357,7 +363,12 @@ jobs:
       - name: Build and push without a tag
         # Nobody gets it before both platforms are there. The next job gives the tags.
         run: |
-          docker buildx build --build-arg CLAWDIGGER_VERSION \
+          source=(--build-arg CLAWDIGGER_VERSION)
+          if [ "${PART}" != engine ]; then
+            source+=(--file deploy/go.Dockerfile --build-arg "PROGRAM=clawdigger-${PART}")
+          fi
+          case "${PART}" in coordinator | api) source+=(--target "${PART}") ;; esac
+          docker buildx build "${source[@]}" \
             --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
             --label "org.opencontainers.image.licenses=MIT" \
             --label "org.opencontainers.image.version=${CLAWDIGGER_VERSION}" \
@@ -367,15 +378,19 @@ jobs:
           jq --exit-status --raw-output '."containerimage.digest"' metadata.json > "digests/${{ matrix.platform }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: digest-${{ matrix.platform }}
+          name: digest-${{ matrix.part }}-${{ matrix.platform }}
           path: digests
           if-no-files-found: error
           overwrite: true
 
   publish-image:
-    name: Publish container image
+    name: Publish container image (${{ matrix.part }})
+    # Only once all images are there, because they belong together.
     needs: [version, push-image]
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        part: *parts
     permissions:
       packages: write
       id-token: write      # certificate of Sigstore for the signature
@@ -386,7 +401,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: digest-*
+          pattern: digest-${{ matrix.part }}-*
           path: digests
           merge-multiple: true
       - name: Join both platforms under the version and "latest"

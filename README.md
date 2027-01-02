@@ -79,7 +79,7 @@ The consumption on the web page, with sample data:
   `Cargo.lock` with the current list of [RustSec](https://rustsec.org).
 - **Few false alarms:** a counter-check tries to refute every finding before it
   is published.
-- **Open rules:** the [review rules](clawdigger/rules) are part of the
+- **Open rules:** the [review rules](internal/review/rules) are part of the
   repository, every one with its source. They also cover clean code.
 - **Reviews in the pull request:** a guide that describes the change, a list of the
   findings by severity, a comment on each line, and the state among the checks. It
@@ -99,7 +99,7 @@ The consumption on the web page, with sample data:
   reviewed and who may give commands or start a deep review. The file
   [`.clawdigger.yml`](docs/installation.md#settings-in-a-repository) in a repository
   changes the defaults there, and the folder `.clawdigger` can hold
-  [your own review rules](docs/installation.md#your-own-rules). [All settings with their defaults](clawdigger/clawdigger_default.yml).
+  [your own review rules](docs/installation.md#your-own-rules). [All settings with their defaults](internal/starter/clawdigger_default.yml).
 - **Any language:** reviews are in English unless the `.clawdigger.yml` of the
   repository names another language.
 - **[Review of a whole repository](docs/installation.md#review-of-a-whole-repository):**
@@ -108,11 +108,11 @@ The consumption on the web page, with sample data:
 - **Web page for your network:** reviews, queue, limits and consumption, also the cost of
   every repository. There you activate the repositories in which the GitHub App is installed, and can pause them. It also shows whether an update is available. The page is
   [off by default](docs/installation.md#web-page), with an
-  optional sign-in through GitHub or with a password.
+  sign-in through GitHub or with a password.
 - **[API and MCP server](docs/installation.md#api-and-mcp-server):** programs and language models such as
   Claude read reviews, findings and consumption in your network, and order reviews within a budget, each with an access token of its own. Off by default.
 - **Safe with code from strangers:** code from pull requests is never
-  executed, and the model gets no keys. The analysers run in a container without
+  executed, and the model gets no keys. Every review runs in a container without
   network and keys.
 - **Self-hosted:** Docker Compose on arm64 and amd64, one SQLite file. No port has
   to be open to the internet. [Webhooks](docs/installation.md#webhooks) are optional and make
@@ -155,9 +155,9 @@ opengrep and gitleaks are planned, the others are connected.
 | Python | ruff, opengrep |
 | TypeScript, JavaScript, scripts in Vue, Svelte and Astro | oxlint, opengrep |
 | HTML with its scripts and styles, CSS | biome |
-| JSON, YAML, XML | syntax only, with the parsers of Python |
-| Rust | ast-grep with [rules of our own](clawdigger/rust.yml), opengrep |
-| Go | opengrep |
+| JSON, YAML, XML | syntax only, with parsers of our own |
+| Rust | ast-grep with [rules of our own](internal/analysers/rust.yml), opengrep |
+| Go | ast-grep with [rules of our own](internal/analysers/go.yml), opengrep |
 | C, C++ | cppcheck, opengrep |
 | VHDL | syntax only, with GHDL, if the rules `vhdl` are switched on |
 | Shell | shellcheck |
@@ -167,7 +167,8 @@ opengrep and gitleaks are planned, the others are connected.
 | Secrets in all files | gitleaks |
 
 They only read the code. Tools that execute code from the repository, such as
-clippy or ESLint with its plugins, are not started. Formatting and style are left
+clippy or ESLint with its plugins, are not started, and neither are go vet,
+staticcheck and gosec. Formatting and style are left
 to pre-commit and CI. A syntax error is reported only if the file was readable
 before the change, and never for a template.
 
@@ -175,19 +176,22 @@ before the change, and never for a template.
 
 Reviews the change between two commits of a local repository and writes the
 result to `clawdigger-review/review.md` and `review.json`. It publishes nothing.
+In the folder of the repository:
 
 ```sh
-pip install -e .
+mkdir -p ../result
 export ANTHROPIC_API_KEY=...
-clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main feature)" --head feature
+docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --env ANTHROPIC_API_KEY \
+  --volume "$PWD:/repository:ro" --volume "$PWD/../result:/result" --workdir /result \
+  ghcr.io/the78mole/clawdiggertunnelvision-engine dry-run --repo /repository \
+  --base "$(git merge-base main feature)" --head feature
 ```
 
 - **It costs money:** the calls are billed to your API key. `--max-cost 2` starts
   no further call once 2 $ are spent. The last call can exceed the limit a little.
 - **Your code goes to Anthropic:** the model gets the diff and every file that it reads.
-- **Analysers:** the dry run uses ruff, shellcheck, zizmor, actionlint, hadolint,
-  oxlint, cppcheck, ast-grep, biome, zsh and GHDL if they are installed. The result says which
-  ones did not run. opengrep and gitleaks are not connected yet.
+- **Analysers:** the image has all of them. Without Docker, `go run ./cmd/clawdigger-engine dry-run` uses those
+  that are installed, and the result says which ones did not run. opengrep and gitleaks are not connected yet.
 - **Clean code:** `--principles DRY KISS` checks only these principles, and
   `--principles` without a code none. The
   [list of principles](docs/clean-code.md) explains all codes.
@@ -199,32 +203,37 @@ clawdigger dry-run --repo ../project --base "$(git -C ../project merge-base main
 
 | Path | Content |
 | --- | --- |
-| [`clawdigger`](clawdigger) | The service in Python. It writes only into the repositories that you name |
+| [`cmd`](cmd), [`internal`](internal) | The programs in Go: `clawdigger-coordinator` is the service and has the database, `clawdigger-broker` has the keys, `clawdigger-web` is the web page, `clawdigger-api` the API with the MCP server, `clawdigger-webhook` receives webhooks. `clawdigger-engine` does a review and the dry run, and `clawdigger-checkers` starts the static analysers. In their containers, `clawdigger-sandbox` starts both. `clawdigger-setup` creates the GitHub App |
 | [`deploy`](deploy) | Docker Compose file, example of the settings, list of the analysers in the image |
 | [`docs`](docs) | [Installation guide](docs/installation.md), [clean code principles](docs/clean-code.md), [database](docs/database.md) and logo |
-| [`clawdigger/rules`](clawdigger/rules) | The review rules with their sources |
+| [`internal/review/rules`](internal/review/rules) | The review rules with their sources |
 | [`tools/build_site.py`](tools/build_site.py) | Builds the overview page for GitHub Pages |
 | [`tools/check_licenses.py`](tools/check_licenses.py) | Checks the licenses of all dependencies |
-| [`fuzz`](fuzz) | Tests with random input (fuzzing) |
 | [`req`](req) | Requirements as StrictDoc documents |
-| [`tests`](tests) | Tests |
+| [`tests`](tests) | Tests of the containers, the installation and the tools. Those of the programs stand next to their code |
 
 ## Building locally
 
-You need Python 3.12 or later.
+You need the Go version of [`go.mod`](go.mod) and git.
 
 ```sh
-pip install --require-hashes -r requirements-dev.txt
-pip install --no-build-isolation --no-deps -e .
-pytest
-clawdigger --version
+go test ./...
+go build -o bin/ ./cmd/...
+bin/clawdigger-engine -version
 ```
 
-Tests of analysers that are not installed are skipped. To run them too, install
-`deploy/analysers/requirements.txt` with pip, `deploy/analysers` with `npm ci`
-(its `node_modules/.bin` has to be in `PATH`), zsh and GHDL, as the workflow does.
+Tests of analysers that are not installed are skipped. The image has all of them, and the workflow tests them there:
+
+```sh
+docker build --tag clawdigger:test .
+docker run --rm --network none --entrypoint clawdigger-checkers clawdigger:test test
+```
+
+The small tools for the build in [`tools`](tools) are written in Python, see [CONTRIBUTING.md](CONTRIBUTING.md#development-environment).
 
 ## Versions and releases
+
+[HISTORY.md](HISTORY.md) says what an update needs when a version changes more than usual.
 
 Every push to `main` results in a new version. The workflow
 [`Build`](.github/workflows/build.yml) computes it with
@@ -240,21 +249,20 @@ from the commit messages since the last tag:
 The workflow sets the tag `v<version>`, creates a release and republishes
 GitHub Pages:
 
-- **Release:** the Python package `clawdigger-<version>-py3-none-any.whl` and
-  `ClawDiggerTunnelVision-Requirements-v<version>.html` (requirements in one file).
+- **Release:** `ClawDiggerTunnelVision-Requirements-v<version>.html` (requirements in one file).
   The notes consist of the section "Summary" of every pull request in it.
 - **Signature:** `ClawDiggerTunnelVision-v<version>.intoto.jsonl` proves which commit and
-  which workflow the files come from. The image has such a proof, too.
-- **Container image:** `ghcr.io/the78mole/clawdiggertunnelvision` for amd64 and
-  arm64, with the tags `<version>` and `latest`.
+  which workflow the files come from. Every image has such a proof, too.
+- **Container images:** `ghcr.io/the78mole/clawdiggertunnelvision-coordinator`, and the same with `-broker`, `-engine`, `-web`,
+  `-api` and `-webhook`, for amd64 and arm64, with the tags `<version>` and `latest`.
 - **GitHub Pages:** the [overview page](https://the78mole.github.io/ClawDiggerTunnelVision/)
   with requirements, test report and coverage.
 
-To check a file or the image with the [GitHub CLI](https://cli.github.com/):
+To check a file or an image with the [GitHub CLI](https://cli.github.com/):
 
 ```sh
-gh attestation verify clawdigger-<version>-py3-none-any.whl --repo the78mole/ClawDiggerTunnelVision
-gh attestation verify oci://ghcr.io/the78mole/clawdiggertunnelvision:<version> --repo the78mole/ClawDiggerTunnelVision
+gh attestation verify ClawDiggerTunnelVision-Requirements-v<version>.html --repo the78mole/ClawDiggerTunnelVision
+gh attestation verify oci://ghcr.io/the78mole/clawdiggertunnelvision-coordinator:<version> --repo the78mole/ClawDiggerTunnelVision
 ```
 
 For a pull request the workflow builds everything but publishes nothing. The

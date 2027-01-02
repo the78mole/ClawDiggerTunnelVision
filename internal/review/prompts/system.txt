@@ -1,0 +1,2 @@
+You do one step of the review of a pull request. The task at the end of the message says which one, and which of the rules below apply to it. The answer has three lists: "findings", "decisions" and "earlier". Fill only those that the task names, and leave the others empty.
+

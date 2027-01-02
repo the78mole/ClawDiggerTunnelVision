@@ -50,11 +50,21 @@ willkommen.
 
 ## Entwicklungsumgebung
 
-Du brauchst Python 3.12 oder neuer.
+Die Programme in [`cmd`](cmd) und [`internal`](internal) brauchen die Go-Version aus `go.mod`. Nimm
+möglichst die Standardbibliothek: Jedes weitere Modul braucht einen guten Grund und einen Eintrag in
+`tools/check_licenses.py`.
+
+```sh
+gofmt -l cmd internal && go vet ./... && go test -race ./...
+```
+
+Viele Tests vergleichen mit Beispielen in `testdata`, die die letzte Version in Python aufgeschrieben hat. Sie
+stehen fest: Macht eine Änderung eines davon falsch, sage im Pull Request, warum das neue Verhalten besser ist.
+
+Die Werkzeuge für den Build und die Tests von Containern und Installation brauchen Python 3.12 oder neuer:
 
 ```sh
 pip install --require-hashes -r requirements-dev.txt
-pip install --no-build-isolation --no-deps -e .
 ruff check .
 pytest
 ```
@@ -67,23 +77,15 @@ strictdoc export . --output-dir output
 ```
 
 **Python-Pakete** sind in den Dateien `requirements*.txt` mit Hashes festgelegt. Ändere sie nicht
-von Hand, sondern `pyproject.toml` oder die `.in`-Datei, und führe mit
+von Hand, sondern die `.in`-Datei, und führe mit
 [uv](https://docs.astral.sh/uv/) den Befehl aus den ersten Zeilen der `.txt`-Datei aus. Behalte das
-`=` in den Optionen bei: Renovate liest diesen Befehl und erlaubt dort kein Leerzeichen. Nach einer
-Änderung an `pyproject.toml`:
+`=` in den Optionen bei: Renovate liest diesen Befehl und erlaubt dort kein Leerzeichen.
+
+**Fuzzing:** Neuer Code, der fremden Text liest, braucht einen Fuzz-Test, und jeder Fuzz-Test hat eine Zeile in
+[`fuzz.yml`](.github/workflows/fuzz.yml). Eine Minute lang:
 
 ```sh
-uv pip compile --universal --generate-hashes --python-version=3.12 pyproject.toml --output-file=requirements.txt
-uv pip compile --universal --generate-hashes --python-version=3.12 pyproject.toml requirements-dev.in --output-file=requirements-dev.txt
-```
-
-**Fuzzing** braucht Linux auf x86_64 und Python 3.12 bis 3.14. Neuer Code, der fremden Text liest,
-gehört in ein Ziel von [`fuzz/clawdigger_fuzz.py`](fuzz/clawdigger_fuzz.py):
-
-```sh
-pip install --require-hashes -r requirements.txt
-pip install --require-hashes -r requirements-fuzz.txt
-PYTHONPATH=. python fuzz/clawdigger_fuzz.py kicad -max_total_time=60 fuzz/corpus/kicad
+go test -run='^$' -fuzz='^FuzzDescribe$' -fuzztime=1m ./internal/kicad
 ```
 
 Das [README](README_de.md) beschreibt den Aufbau des Repositorys.
@@ -178,13 +180,14 @@ Browser.
 Das sind die Befehle, die auch der Workflow ausführt. Laufen sie lokal durch,
 sollte der Workflow grün sein:
 
+- `gofmt -l cmd internal` nennt keine Datei, und `go vet ./...` und `go test -race ./...` laufen durch
 - `ruff check .` und `pytest` laufen durch
 - bei Änderungen an den Anforderungen oder an `@relation`-Markern:
   `strictdoc export . --output-dir output`
 
 Bei geänderten Abhängigkeiten: `python tools/check_licenses.py` läuft durch.
-Dafür müssen die Pakete aus `requirements-dev.txt`, `req/requirements.txt` und
-der Dienst selbst (`-e .`) installiert sein.
+Dafür müssen die Pakete aus `requirements-dev.txt` und `req/requirements.txt`
+installiert sein.
 
 Außerdem:
 

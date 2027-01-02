@@ -1,0 +1,693 @@
+{
+ "changes": [
+  {
+   "ignore": [
+    "a.kicad_sch",
+    "b\\[1\\].kicad_sch",
+    "broken.kicad_sch",
+    "gone.kicad_pcb",
+    "left.kicad_sch",
+    "old.kicad_sch",
+    "was.kicad_sch",
+    "\\xff\\xfe\\[1\\]\\*\\?\\\\.kicad_sch"
+   ],
+   "left": [
+    ".kicad_sch",
+    "lib.kicad_sym",
+    "link.kicad_sch",
+    "old.txt",
+    "x.txt"
+   ],
+   "lines": "1601 f1b79c3672901b8145173eb23f053f7a2502dcace24974843a9d01976e319899",
+   "report": {
+    "files": 9,
+    "messages": [],
+    "state": "ran",
+    "tool": "kicad"
+   },
+   "size": 48,
+   "touched": [
+    ".kicad_sch",
+    "a.kicad_sch",
+    "b[1].kicad_sch",
+    "broken.kicad_sch",
+    "gone.kicad_pcb",
+    "left.kicad_sch",
+    "lib.kicad_sym",
+    "link.kicad_sch",
+    "old.kicad_sch",
+    "old.txt",
+    "was.kicad_sch",
+    "x.txt",
+    "\\xff\\xfe[1]*?\\.kicad_sch"
+   ],
+   "view": {
+    "base": 0,
+    "head": 1
+   }
+  },
+  {
+   "ignore": [
+    "a.kicad_sch",
+    "broken.kicad_sch",
+    "gone.kicad_pcb",
+    "left.kicad_sch",
+    "old.kicad_sch",
+    "was.kicad_sch",
+    "\\xff\\xfe\\[1\\]\\*\\?\\\\.kicad_sch"
+   ],
+   "left": [
+    ".kicad_sch",
+    "b[1].kicad_sch",
+    "lib.kicad_sym",
+    "link.kicad_sch",
+    "old.txt",
+    "sub/b.kicad_pcb",
+    "x.txt"
+   ],
+   "lines": "1239 4e832f18f8bf801551e8b3f508a1b84138137bec37c8a6affa5fdfe28ae64a0c",
+   "report": {
+    "files": 10,
+    "messages": [
+     {
+      "line": 1,
+      "path": "b[1].kicad_sch",
+      "rule": "unreadable",
+      "text": "line 1: not in the format of KiCad 6 or later",
+      "tool": "kicad"
+     },
+     {
+      "line": 1,
+      "path": "sub/b.kicad_pcb",
+      "rule": "unreadable",
+      "text": "line 1: bracket without an end",
+      "tool": "kicad"
+     }
+    ],
+    "state": "failed: 2 of 10 files not readable",
+    "tool": "kicad"
+   },
+   "size": 43,
+   "touched": [
+    ".kicad_sch",
+    "a.kicad_sch",
+    "b[1].kicad_sch",
+    "broken.kicad_sch",
+    "gone.kicad_pcb",
+    "left.kicad_sch",
+    "lib.kicad_sym",
+    "link.kicad_sch",
+    "old.kicad_sch",
+    "old.txt",
+    "sub/b.kicad_pcb",
+    "was.kicad_sch",
+    "x.txt",
+    "\\xff\\xfe[1]*?\\.kicad_sch"
+   ],
+   "view": {
+    "base": 0,
+    "head": 2
+   }
+  },
+  {
+   "ignore": [
+    "a.kicad_sch",
+    "\\xff\\xfe\\[1\\]\\*\\?\\\\.kicad_sch"
+   ],
+   "left": [
+    "b[1].kicad_sch",
+    "sub/b.kicad_pcb"
+   ],
+   "lines": "schematic a.kicad_sch:\n  components:\n    - #PWR1: Symbol 'P:GND', Value 'GND'\nschematic \\xff\\xfe[1]*?\\.kicad_sch:\n  version of the file format: 20231120 -> \n  components:\n    - R2: Symbol 'D:R', Value '1k'\n  other elements:\n    + text: �",
+   "report": {
+    "files": 4,
+    "messages": [
+     {
+      "line": 1,
+      "path": "b[1].kicad_sch",
+      "rule": "unreadable",
+      "text": "line 1: not in the format of KiCad 6 or later",
+      "tool": "kicad"
+     },
+     {
+      "line": 1,
+      "path": "sub/b.kicad_pcb",
+      "rule": "unreadable",
+      "text": "line 1: bracket without an end",
+      "tool": "kicad"
+     }
+    ],
+    "state": "failed: 2 of 4 files not readable",
+    "tool": "kicad"
+   },
+   "size": 12,
+   "touched": [
+    "a.kicad_sch",
+    "b[1].kicad_sch",
+    "sub/b.kicad_pcb",
+    "\\xff\\xfe[1]*?\\.kicad_sch"
+   ],
+   "view": {
+    "base": 0,
+    "head": 2,
+    "since": 1
+   }
+  },
+  {
+   "ignore": [
+    "a.kicad_sch",
+    "\\xff\\xfe\\[1\\]\\*\\?\\\\.kicad_sch"
+   ],
+   "left": [
+    "b[1].kicad_sch",
+    "sub/b.kicad_pcb",
+    "x.txt"
+   ],
+   "lines": "400 0ec2579bc2929cce6b60a99313ce137efd79d6f096ec3c68666aa7b65a775753",
+   "report": {
+    "files": 4,
+    "messages": [
+     {
+      "line": 1,
+      "path": "b[1].kicad_sch",
+      "rule": "unreadable",
+      "text": "line 1: not in the format of KiCad 6 or later",
+      "tool": "kicad"
+     },
+     {
+      "line": 1,
+      "path": "sub/b.kicad_pcb",
+      "rule": "unreadable",
+      "text": "line 1: bracket without an end",
+      "tool": "kicad"
+     }
+    ],
+    "state": "failed: 2 of 4 files not readable",
+    "tool": "kicad"
+   },
+   "size": 16,
+   "touched": [
+    "a.kicad_sch",
+    "b[1].kicad_sch",
+    "sub/b.kicad_pcb",
+    "x.txt",
+    "\\xff\\xfe[1]*?\\.kicad_sch"
+   ],
+   "view": {
+    "base": 4,
+    "head": 2,
+    "since": 1
+   }
+  },
+  {
+   "ignore": [],
+   "left": [
+    "x.txt"
+   ],
+   "lines": "",
+   "report": null,
+   "size": 1,
+   "touched": [
+    "x.txt"
+   ],
+   "view": {
+    "base": 2,
+    "head": 3
+   }
+  },
+  {
+   "ignore": [
+    "a.kicad_sch",
+    "b\\[1\\].kicad_sch",
+    "gone.kicad_pcb",
+    "left.kicad_sch",
+    "old.kicad_sch",
+    "was.kicad_sch",
+    "\\xff\\xfe\\[1\\]\\*\\?\\\\.kicad_sch"
+   ],
+   "left": [
+    ".kicad_sch",
+    "broken.kicad_sch",
+    "lib.kicad_sym",
+    "link.kicad_sch",
+    "old.txt",
+    "x.txt"
+   ],
+   "lines": "913 3afb1e4f45dc2d36cffe9da28dafdd9dc6d3bce3c2459b758e5892de17cdfdee",
+   "report": {
+    "files": 9,
+    "messages": [
+     {
+      "line": 2,
+      "path": "broken.kicad_sch",
+      "rule": "unreadable",
+      "text": "line 2: bracket without an end",
+      "tool": "kicad"
+     }
+    ],
+    "state": "failed: 1 of 9 files not readable",
+    "tool": "kicad"
+   },
+   "size": 36,
+   "touched": [
+    ".kicad_sch",
+    "a.kicad_sch",
+    "b[1].kicad_sch",
+    "broken.kicad_sch",
+    "gone.kicad_pcb",
+    "left.kicad_sch",
+    "lib.kicad_sym",
+    "link.kicad_sch",
+    "old.kicad_sch",
+    "old.txt",
+    "was.kicad_sch",
+    "x.txt",
+    "\\xff\\xfe[1]*?\\.kicad_sch"
+   ],
+   "view": {
+    "base": 1,
+    "head": 0
+   }
+  },
+  {
+   "ignore": [
+    "many.kicad_sch"
+   ],
+   "left": [],
+   "lines": "38092 8a797842a933e1b13abbbb183cd0bbb9299adbbc2d7815189a52bd3656e79ee3",
+   "report": {
+    "files": 1,
+    "messages": [],
+    "state": "failed: more than 2000 elements of a kind in one file, the rest is not described",
+    "tool": "kicad"
+   },
+   "size": 2003,
+   "touched": [
+    "many.kicad_sch"
+   ],
+   "view": {
+    "base": 3,
+    "head": 5
+   }
+  },
+  {
+   "ignore": [
+    "left*",
+    "sub/**",
+    "a.kicad_sch",
+    "broken.kicad_sch",
+    "gone.kicad_pcb",
+    "old.kicad_sch",
+    "was.kicad_sch",
+    "\\xff\\xfe\\[1\\]\\*\\?\\\\.kicad_sch"
+   ],
+   "left": [
+    ".kicad_sch",
+    "b[1].kicad_sch",
+    "lib.kicad_sym",
+    "link.kicad_sch",
+    "old.txt",
+    "x.txt"
+   ],
+   "lines": "983 485b3cfd894260849ff93167cd415faa9369898aff00aedcfdd6fd1c56f07f68",
+   "report": {
+    "files": 8,
+    "messages": [
+     {
+      "line": 1,
+      "path": "b[1].kicad_sch",
+      "rule": "unreadable",
+      "text": "line 1: not in the format of KiCad 6 or later",
+      "tool": "kicad"
+     }
+    ],
+    "state": "failed: 1 of 8 files not readable",
+    "tool": "kicad"
+   },
+   "size": 34,
+   "touched": [
+    ".kicad_sch",
+    "a.kicad_sch",
+    "b[1].kicad_sch",
+    "broken.kicad_sch",
+    "gone.kicad_pcb",
+    "lib.kicad_sym",
+    "link.kicad_sch",
+    "old.kicad_sch",
+    "old.txt",
+    "was.kicad_sch",
+    "x.txt",
+    "\\xff\\xfe[1]*?\\.kicad_sch"
+   ],
+   "view": {
+    "base": 0,
+    "head": 2,
+    "ignore": [
+     "left*",
+     "sub/**"
+    ]
+   }
+  },
+  {
+   "ignore": [
+    "a.kicad_sch",
+    "b\\[1\\].kicad_sch",
+    "broken.kicad_sch",
+    "left.kicad_sch",
+    "sub/b.kicad_pcb",
+    "was.kicad_sch",
+    "\\xff\\xfe\\[1\\]\\*\\?\\\\.kicad_sch"
+   ],
+   "left": [
+    ".kicad_sch",
+    "lib.kicad_sym",
+    "link.kicad_sch",
+    "x.txt"
+   ],
+   "lines": "1971 a4f881365adb78d614f40b6c43c85b715e254898fda467b2b5a7ca9e1eb59bc6",
+   "report": {
+    "files": 8,
+    "messages": [],
+    "state": "ran",
+    "tool": "kicad"
+   },
+   "size": 58,
+   "touched": [
+    ".kicad_sch",
+    "a.kicad_sch",
+    "b[1].kicad_sch",
+    "broken.kicad_sch",
+    "left.kicad_sch",
+    "lib.kicad_sym",
+    "link.kicad_sch",
+    "sub/b.kicad_pcb",
+    "was.kicad_sch",
+    "x.txt",
+    "\\xff\\xfe[1]*?\\.kicad_sch"
+   ],
+   "view": {
+    "head": 1
+   }
+  },
+  {
+   "ignore": [
+    "a.kicad_sch"
+   ],
+   "left": [
+    "b[1].kicad_sch",
+    "x.txt"
+   ],
+   "lines": "349 5edcab3da40aea0c4295ae39e0ab78fd3cc7b9b9b1e84eee04f7eaede033d1fc",
+   "report": {
+    "files": 2,
+    "messages": [
+     {
+      "line": 1,
+      "path": "b[1].kicad_sch",
+      "rule": "unreadable",
+      "text": "line 1: not in the format of KiCad 6 or later",
+      "tool": "kicad"
+     }
+    ],
+    "state": "failed: 1 of 2 files not readable",
+    "tool": "kicad"
+   },
+   "size": 11,
+   "touched": [
+    "a.kicad_sch",
+    "b[1].kicad_sch",
+    "x.txt"
+   ],
+   "view": {
+    "head": 2,
+    "only": [
+     "a.kicad_sch",
+     "b[1].kicad_sch",
+     "x.txt"
+    ]
+   }
+  },
+  {
+   "ignore": [],
+   "left": [],
+   "lines": "",
+   "report": null,
+   "size": 0,
+   "touched": [],
+   "view": {
+    "base": 3,
+    "head": 3
+   }
+  }
+ ],
+ "described": [
+  [
+   "a.kicad_sch",
+   true
+  ],
+  [
+   "a/b.c.kicad_pcb",
+   true
+  ],
+  [
+   ".kicad_sch",
+   false
+  ],
+  [
+   "..kicad_sch",
+   false
+  ],
+  [
+   "a/...x.kicad_sch",
+   true
+  ],
+  [
+   "a..kicad_sch",
+   true
+  ],
+  [
+   "a.kicad_sch.",
+   false
+  ],
+  [
+   "a.KICAD_SCH",
+   false
+  ],
+  [
+   "kicad_sch",
+   false
+  ],
+  [
+   "a.kicad_sch/b",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "a.kicad_sym",
+   false
+  ]
+ ],
+ "names": [
+  "dc7a0354525263874531d5851c5ac177ddd0d3e5",
+  "6f8528807cd115f6c532e260432752002634c5b9",
+  "adb1337b7c37a13dc82882b9d5d47709c9a91a8c",
+  "bea90fdcccb077797b0391c048eaa16afc757e6e",
+  "048ff1f171aff0ac5993e8c3b726f759a30ac120",
+  "3b55918b077011dd5ec17c4373aa741f1416bcfc"
+ ],
+ "recipe": [
+  {
+   "files": [
+    {
+     "data": "(kicad_sch (version 20231120)\n(lib_symbols (symbol \"D:R\" (symbol \"R_1_1\" (pin passive line (at 0 5) (length 1) (name \"~\") (number \"1\")) (pin passive line (at 0 -5) (length 1) (name \"~\") (number \"2\")))))\n(symbol (lib_id \"D:R\") (at 10 10 0) (unit 1)  (uuid R1)\n (property \"Reference\" \"R1\" (at 0 0 0)) (property \"Value\" \"10k\" (at 0 0 0)))\n(symbol (lib_id \"D:R\") (at 20 12 90) (unit 1)  (uuid R2)\n (property \"Reference\" \"R2\" (at 0 0 0)) (property \"Value\" \"1k\" (at 0 0 0)))\n(symbol (lib_id \"P:GND\") (at 22 12 0) (unit 1)  (uuid #PWR1)\n (property \"Reference\" \"#PWR1\" (at 0 0 0)) (property \"Value\" \"GND\" (at 0 0 0)))\n(wire (pts (xy 10 12) (xy 18 12)))\n)\n",
+     "mode": "",
+     "path": "a.kicad_sch"
+    },
+    {
+     "data": "(kicad_sch (version 20231120)\n(lib_symbols (symbol \"D:R\" (symbol \"R_1_1\" (pin passive line (at 0 5) (length 1) (name \"~\") (number \"1\")) (pin passive line (at 0 -5) (length 1) (name \"~\") (number \"2\")))))\n(symbol (lib_id \"D:R\") (at 10 10 0) (unit 1)  (uuid R1)\n (property \"Reference\" \"R1\" (at 0 0 0)) (property \"Value\" \"10k\" (at 0 0 0)))\n(symbol (lib_id \"D:R\") (at 20 12 90) (unit 1)  (uuid R2)\n (property \"Reference\" \"R2\" (at 0 0 0)) (property \"Value\" \"1k\" (at 0 0 0)))\n)\n",
+     "mode": "",
+     "path": "old.kicad_sch"
+    },
+    {
+     "data": "(kicad_pcb (version 20240108)\n(net 1 \"GND\") (net 2 \"SDA\")\n(zone (net 1) (net_name \"GND\") (layer \"F.Cu\") (uuid z1) (polygon (pts (xy 0 0) (xy 5 0) (xy 5 5))) (filled_polygon (layer \"F.Cu\") (pts (xy 0 0) (xy 5 0) (xy 5 5))))\n)\n",
+     "mode": "",
+     "path": "gone.kicad_pcb"
+    },
+    {
+     "data": "1\n",
+     "mode": "",
+     "path": "x.txt"
+    },
+    {
+     "data": "(kicad_sch\n(wire",
+     "mode": "",
+     "path": "broken.kicad_sch"
+    },
+    {
+     "data": "x.txt",
+     "mode": "120000",
+     "path": "link.kicad_sch"
+    },
+    {
+     "data": "(kicad_pcb (version 20240108)\n(net 1 \"GND\") (net 2 \"SDA\")\n(footprint \"R_0603\" (layer \"F.Cu\") (uuid R1) (at 0 0)\n (property \"Reference\" \"R1\") (property \"Value\" \"1k\") (pad \"1\" smd rect (at 0 0) (net \"SDA\")))\n(zone (net 1) (net_name \"GND\") (layer \"F.Cu\") (uuid z1) (polygon (pts (xy 0 0) (xy 5 0) (xy 5 5))) (filled_polygon (layer \"F.Cu\") (pts (xy 0 0) (xy 5 0) (xy 5 5))))\n)\n",
+     "mode": "",
+     "path": "sub/b.kicad_pcb"
+    },
+    {
+     "data": "(kicad_sch (version 20231120)\n(lib_symbols (symbol \"D:R\" (symbol \"R_1_1\" (pin passive line (at 0 5) (length 1) (name \"~\") (number \"1\")) (pin passive line (at 0 -5) (length 1) (name \"~\") (number \"2\")))))\n(symbol (lib_id \"D:R\") (at 10 10 0) (unit 1)  (uuid R1)\n (property \"Reference\" \"R1\" (at 0 0 0)) (property \"Value\" \"10k\" (at 0 0 0)))\n(symbol (lib_id \"P:GND\") (at 22 12 0) (unit 1)  (uuid #PWR1)\n (property \"Reference\" \"#PWR1\" (at 0 0 0)) (property \"Value\" \"GND\" (at 0 0 0)))\n)\n",
+     "mode": "",
+     "path": "old.txt"
+    },
+    {
+     "data": "(kicad_sch (version 20231120)\n(lib_symbols (symbol \"D:R\" (symbol \"R_1_1\" (pin passive line (at 0 5) (length 1) (name \"~\") (number \"1\")) (pin passive line (at 0 -5) (length 1) (name \"~\") (number \"2\")))))\n(symbol (lib_id \"D:R\") (at 10 10 0) (unit 1)  (uuid R1)\n (property \"Reference\" \"R1\" (at 0 0 0)) (property \"Value\" \"10k\" (at 0 0 0)))\n)\n",
+     "mode": "",
+     "path": "left.kicad_sch"
+    }
+   ],
+   "parents": []
+  },
+  {
+   "files": [
+    {
+     "data": "(kicad_sch (version 20231120)\n(lib_symbols (symbol \"D:R\" (symbol \"R_1_1\" (pin passive line (at 0 5) (length 1) (name \"~\") (number \"1\")) (pin passive line (at 0 -5) (length 1) (name \"~\") (number \"2\")))))\n(symbol (lib_id \"D:R\") (at 10 10 0) (unit 1)  (uuid R1)\n (property \"Reference\" \"R1\" (at 0 0 0)) (property \"Value\" \"1M\" (at 0 0 0)))\n(symbol (lib_id \"D:R\") (at 20 12 90) (unit 1)  (uuid R2)\n (property \"Reference\" \"R2\" (at 0 0 0)) (property \"Value\" \"1k\" (at 0 0 0)))\n(symbol (lib_id \"P:GND\") (at 22 12 0) (unit 1)  (uuid #PWR1)\n (property \"Reference\" \"#PWR1\" (at 0 0 0)) (property \"Value\" \"GND\" (at 0 0 0)))\n(wire (pts (xy 10 12) (xy 18 12)))\n)\n",
+     "mode": "",
+     "path": "a.kicad_sch"
+    },
+    {
+     "data": null,
+     "mode": "",
+     "path": "old.kicad_sch"
+    },
+    {
+     "data": "(kicad_sch (version 20231120)\n(lib_symbols (symbol \"D:R\" (symbol \"R_1_1\" (pin passive line (at 0 5) (length 1) (name \"~\") (number \"1\")) (pin passive line (at 0 -5) (length 1) (name \"~\") (number \"2\")))))\n(symbol (lib_id \"D:R\") (at 10 10 0) (unit 1)  (uuid R1)\n (property \"Reference\" \"R1\" (at 0 0 0)) (property \"Value\" \"1M\" (at 0 0 0)))\n(symbol (lib_id \"D:R\") (at 20 12 90) (unit 1)  (uuid R2)\n (property \"Reference\" \"R2\" (at 0 0 0)) (property \"Value\" \"1k\" (at 0 0 0)))\n)\n",
+     "mode": "",
+     "path": "b[1].kicad_sch"
+    },
+    {
+     "data": null,
+     "mode": "",
+     "path": "gone.kicad_pcb"
+    },
+    {
+     "data": "2\n",
+     "mode": "",
+     "path": "x.txt"
+    },
+    {
+     "data": "(kicad_sch (version 20231120)\n(lib_symbols (symbol \"D:R\" (symbol \"R_1_1\" (pin passive line (at 0 5) (length 1) (name \"~\") (number \"1\")) (pin passive line (at 0 -5) (length 1) (name \"~\") (number \"2\")))))\n(symbol (lib_id \"D:R\") (at 10 10 0) (unit 1)  (uuid R1)\n (property \"Reference\" \"R1\" (at 0 0 0)) (property \"Value\" \"10k\" (at 0 0 0)))\n)\n",
+     "mode": "",
+     "path": "broken.kicad_sch"
+    },
+    {
+     "data": "other",
+     "mode": "120000",
+     "path": "link.kicad_sch"
+    },
+    {
+     "data": null,
+     "mode": "",
+     "path": "old.txt"
+    },
+    {
+     "data": "(kicad_sch (version 20231120)\n(lib_symbols (symbol \"D:R\" (symbol \"R_1_1\" (pin passive line (at 0 5) (length 1) (name \"~\") (number \"1\")) (pin passive line (at 0 -5) (length 1) (name \"~\") (number \"2\")))))\n(symbol (lib_id \"D:R\") (at 10 10 0) (unit 1)  (uuid R1)\n (property \"Reference\" \"R1\" (at 0 0 0)) (property \"Value\" \"10k\" (at 0 0 0)))\n(symbol (lib_id \"P:GND\") (at 22 12 0) (unit 1)  (uuid #PWR1)\n (property \"Reference\" \"#PWR1\" (at 0 0 0)) (property \"Value\" \"GND\" (at 0 0 0)))\n)\n",
+     "mode": "",
+     "path": "was.kicad_sch"
+    },
+    {
+     "data": "(kicad_sch (version 20231120)\n(lib_symbols (symbol \"D:R\" (symbol \"R_1_1\" (pin passive line (at 0 5) (length 1) (name \"~\") (number \"1\")) (pin passive line (at 0 -5) (length 1) (name \"~\") (number \"2\")))))\n(symbol (lib_id \"D:R\") (at 20 12 90) (unit 1)  (uuid R2)\n (property \"Reference\" \"R2\" (at 0 0 0)) (property \"Value\" \"1k\" (at 0 0 0)))\n)\n",
+     "mode": "",
+     "path": "ÿþ[1]*?\\.kicad_sch"
+    },
+    {
+     "data": "(kicad_sch (version 20231120)\n(lib_symbols (symbol \"D:R\" (symbol \"R_1_1\" (pin passive line (at 0 5) (length 1) (name \"~\") (number \"1\")) (pin passive line (at 0 -5) (length 1) (name \"~\") (number \"2\")))))\n(symbol (lib_id \"D:R\") (at 20 12 90) (unit 1)  (uuid R2)\n (property \"Reference\" \"R2\" (at 0 0 0)) (property \"Value\" \"1k\" (at 0 0 0)))\n)\n",
+     "mode": "",
+     "path": "left.kicad_sch"
+    },
+    {
+     "data": "(kicad_sch (version 20231120)\n(lib_symbols (symbol \"D:R\" (symbol \"R_1_1\" (pin passive line (at 0 5) (length 1) (name \"~\") (number \"1\")) (pin passive line (at 0 -5) (length 1) (name \"~\") (number \"2\")))))\n(symbol (lib_id \"D:R\") (at 10 10 0) (unit 1)  (uuid R1)\n (property \"Reference\" \"R1\" (at 0 0 0)) (property \"Value\" \"10k\" (at 0 0 0)))\n)\n",
+     "mode": "",
+     "path": ".kicad_sch"
+    },
+    {
+     "data": "(x)\n",
+     "mode": "",
+     "path": "lib.kicad_sym"
+    }
+   ],
+   "parents": [
+    0
+   ]
+  },
+  {
+   "files": [
+    {
+     "data": "(kicad_sch (version 20231120)\n(lib_symbols (symbol \"D:R\" (symbol \"R_1_1\" (pin passive line (at 0 5) (length 1) (name \"~\") (number \"1\")) (pin passive line (at 0 -5) (length 1) (name \"~\") (number \"2\")))))\n(symbol (lib_id \"D:R\") (at 10 10 0) (unit 1)  (uuid R1)\n (property \"Reference\" \"R1\" (at 0 0 0)) (property \"Value\" \"1M\" (at 0 0 0)))\n(symbol (lib_id \"D:R\") (at 20 12 90) (unit 1)  (uuid R2)\n (property \"Reference\" \"R2\" (at 0 0 0)) (property \"Value\" \"1k\" (at 0 0 0)))\n)\n",
+     "mode": "",
+     "path": "a.kicad_sch"
+    },
+    {
+     "data": "(kicad_sch ÿâ(text ð¦))",
+     "mode": "",
+     "path": "ÿþ[1]*?\\.kicad_sch"
+    },
+    {
+     "data": "(kicad_pcb\n\n",
+     "mode": "",
+     "path": "sub/b.kicad_pcb"
+    },
+    {
+     "data": "x\n",
+     "mode": "",
+     "path": "b[1].kicad_sch"
+    }
+   ],
+   "parents": [
+    1
+   ]
+  },
+  {
+   "files": [
+    {
+     "data": "3\n",
+     "mode": "",
+     "path": "x.txt"
+    }
+   ],
+   "parents": [
+    2
+   ]
+  },
+  {
+   "files": [
+    {
+     "data": "0\n",
+     "mode": "",
+     "path": "x.txt"
+    },
+    {
+     "data": "(kicad_sch (version 20231120)\n(lib_symbols (symbol \"D:R\" (symbol \"R_1_1\" (pin passive line (at 0 5) (length 1) (name \"~\") (number \"1\")) (pin passive line (at 0 -5) (length 1) (name \"~\") (number \"2\")))))\n(symbol (lib_id \"D:R\") (at 20 12 90) (unit 1)  (uuid R2)\n (property \"Reference\" \"R2\" (at 0 0 0)) (property \"Value\" \"1k\" (at 0 0 0)))\n(symbol (lib_id \"D:R\") (at 10 10 0) (unit 1)  (uuid R1)\n (property \"Reference\" \"R1\" (at 0 0 0)) (property \"Value\" \"10k\" (at 0 0 0)))\n(symbol (lib_id \"P:GND\") (at 22 12 0) (unit 1)  (uuid #PWR1)\n (property \"Reference\" \"#PWR1\" (at 0 0 0)) (property \"Value\" \"GND\" (at 0 0 0)))\n(wire (pts (xy 10 12) (xy 18 12)))\n)\n",
+     "mode": "",
+     "path": "a.kicad_sch"
+    }
+   ],
+   "parents": [
+    0
+   ]
+  },
+  {
+   "files": [
+    {
+     "data": "(kicad_sch(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol)(symbol))",
+     "mode": "",
+     "path": "many.kicad_sch"
+    }
+   ],
+   "parents": [
+    3
+   ]
+  }
+ ]
+}

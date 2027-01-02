@@ -2,10 +2,9 @@
 
 name: Fuzzing
 
-# Feeds random input to the parsers for text from strangers, with Atheris
-# (libFuzzer). A finding turns the job red and attaches the input (crash-*) as an
-# artifact. The corpus grows from run to run in the cache, the first files are in
-# fuzz/corpus.
+# Feeds random input to the parsers for text from strangers, with the fuzzer of Go.
+# A finding turns the job red and attaches the input as an artifact. The corpus
+# grows from run to run in the cache, the first inputs are in the tests.
 
 on:
   schedule:
@@ -13,10 +12,9 @@ on:
   push:
     branches: [main]
     paths: &paths
-      - clawdigger/**
-      - fuzz/**
-      - requirements.txt
-      - requirements-fuzz.txt
+      - cmd/**
+      - internal/**
+      - go.mod
       - .github/workflows/fuzz.yml
   pull_request:
     paths: *paths
@@ -32,44 +30,49 @@ concurrency:
 
 jobs:
   fuzz:
-    name: Fuzzing (${{ matrix.target }})
+    name: Fuzzing (${{ matrix.package }}, ${{ matrix.target }})
     runs-on: ubuntu-latest
+    container: golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
     strategy:
       fail-fast: false
       matrix:
-        # All of TARGETS in the script, tests/test_fuzz.py compares them.
-        target: [kicad, requirements, settings, code, workflow, comment]
+        # All of them, TestEveryFuzzTestRuns in internal/run compares the list.
+        include:
+          - {package: analysers, target: FuzzCrates}
+          - {package: analysers, target: FuzzOutputs}
+          - {package: analysers, target: FuzzSyntax}
+          - {package: command, target: FuzzParse}
+          - {package: config, target: FuzzForRepository}
+          - {package: config, target: FuzzParse}
+          - {package: kicad, target: FuzzDescribe}
+          - {package: openssf, target: FuzzCommands}
+          - {package: publish, target: FuzzSafe}
+          - {package: python, target: FuzzParse}
+          - {package: requirements, target: FuzzRead}
+          - {package: review, target: FuzzAnswers}
+          - {package: toml, target: FuzzRead}
+          - {package: webhook, target: FuzzRepositoryOf}
     env:
-      TARGET: ${{ matrix.target }}
+      GOFLAGS: -buildvcs=false
       # Ten minutes once a week, otherwise one.
-      DURATION: ${{ github.event_name == 'schedule' && 600 || 60 }}
-      PYTHONPATH: .
+      DURATION: ${{ github.event_name == 'schedule' && '10m' || '1m' }}
+      TARGET: ${{ matrix.target }}
+      PACKAGE: ./internal/${{ matrix.package }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          # Atheris has no package for 3.15 yet.
-          python-version: "3.14"
-      - name: Install Atheris and the packages of the service
-        run: |
-          pip install --require-hashes -r requirements.txt
-          pip install --require-hashes -r requirements-fuzz.txt
       - name: Corpus of earlier runs
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: corpus
-          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
-          restore-keys: fuzz-corpus-${{ matrix.target }}-
+          key: fuzz-go-${{ matrix.package }}-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-go-${{ matrix.package }}-${{ matrix.target }}-
       - name: Fuzz
-        run: |
-          mkdir -p corpus findings
-          python fuzz/clawdigger_fuzz.py "$TARGET" -max_total_time="$DURATION" -timeout=10 \
-            -rss_limit_mb=2048 -artifact_prefix=findings/ corpus "fuzz/corpus/$TARGET"
+        run: go test -run='^$' -fuzz="^${TARGET}\$" -fuzztime="$DURATION" "$PACKAGE" -test.fuzzcachedir="$PWD/corpus"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
-          name: fuzz-findings-${{ matrix.target }}
-          path: findings
+          name: fuzz-findings-${{ matrix.package }}-${{ matrix.target }}
+          path: internal/${{ matrix.package }}/testdata/fuzz
           retention-days: 30

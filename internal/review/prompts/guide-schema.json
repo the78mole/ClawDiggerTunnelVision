@@ -1,0 +1,39 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "summary",
+  "parts"
+ ],
+ "properties": {
+  "summary": {
+   "type": "string"
+  },
+  "parts": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "title",
+     "text",
+     "files"
+    ],
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ }
+}

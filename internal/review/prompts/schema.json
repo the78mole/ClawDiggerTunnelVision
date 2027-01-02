@@ -1,0 +1,165 @@
+{
+ "type": "object",
+ "properties": {
+  "findings": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "defect",
+       "clean_code"
+      ]
+     },
+     "rule": {
+      "type": "string"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "critical",
+       "high",
+       "medium",
+       "low",
+       "none"
+      ]
+     },
+     "path": {
+      "type": "string"
+     },
+     "line": {
+      "type": "integer"
+     },
+     "title": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "analyser": {
+      "type": "string"
+     },
+     "security": {
+      "type": "boolean",
+      "description": "Whether somebody could use the defect to get access, data or rights that they should not have, or to do damage. When in doubt, true."
+     }
+    },
+    "required": [
+     "kind",
+     "rule",
+     "severity",
+     "path",
+     "line",
+     "title",
+     "text",
+     "analyser",
+     "security"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "decisions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "number": {
+      "type": "integer"
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "keep",
+       "correct",
+       "drop"
+      ]
+     },
+     "reason": {
+      "type": "string"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "critical",
+       "high",
+       "medium",
+       "low",
+       "none"
+      ]
+     },
+     "path": {
+      "type": "string"
+     },
+     "line": {
+      "type": "integer"
+     },
+     "title": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "security": {
+      "type": "boolean",
+      "description": "Whether somebody could use the defect to get access, data or rights that they should not have, or to do damage. When in doubt, true."
+     }
+    },
+    "required": [
+     "number",
+     "decision",
+     "reason",
+     "severity",
+     "path",
+     "line",
+     "title",
+     "text",
+     "security"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "earlier": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "number": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "open",
+       "fixed"
+      ]
+     },
+     "reason": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "line": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "number",
+     "state",
+     "reason",
+     "path",
+     "line"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "findings",
+  "decisions",
+  "earlier"
+ ],
+ "additionalProperties": false
+}

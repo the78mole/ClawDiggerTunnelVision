@@ -469,14 +469,14 @@ STATEMENT: >>>
 The service must verify the signature of webhooks and use the smallest possible rights of the GitHub App. The model must not get any keys.
 <<<
 COMMENT: >>>
-[Claude] Derived from the specification by the78mole of 29.12.2026.
+[Claude] Derived from the specification by the78mole of 29.12.2026. Since 01.01.2027 only the broker has the keys, a program of its own that does not read content of strangers.
 <<<
 COMMENT: >>>
 [DE] Kleinste Rechte
 
 Aussage: Der Dienst muss die Signatur von Webhooks prüfen und mit den kleinstmöglichen Rechten der GitHub App auskommen. Das Modell darf keine Schlüssel erhalten.
 
-Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet.
+Kommentar: [Claude] Aus der Vorgabe von the78mole vom 29.12.2026 abgeleitet. Seit dem 01.01.2027 hat nur der Broker die Schlüssel, ein eigenes Programm, das keine Inhalte von Fremden liest.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -1336,21 +1336,21 @@ RELATIONS:
 [REQUIREMENT]
 MID: 890958ef9c094643974d303cd5733b39
 UID: REV-050
-STATUS: Agreed
+STATUS: Verified
 STAGE: Base
 TITLE: Protection of the changes on the web page
 STATEMENT: >>>
 The web page must protect everything that changes something, such as pausing a repository, against people who only reach its address.
 <<<
 COMMENT: >>>
-[Claude] Requested by the78mole on 30.12.2026, but not to be built yet, because their home network is safe at the moment. Until then, everybody who reaches the page can pause repositories and start reviews of whole repositories, which cost money up to the limits. The page only refuses forms of other web pages. Since REV-057, a sign-in protects them, but only where the installation has set it up. Without it, the statement is not fulfilled, so the status stays "Agreed".
+[Claude] Requested by the78mole on 30.12.2026. Since 01.01.2027 the web page does not start without a sign-in (REV-057), unless the settings say explicitly that it is open to everyone.
 <<<
 COMMENT: >>>
 [DE] Schutz der Änderungen auf der Webseite
 
 Aussage: Die Webseite muss alles, was etwas ändert, etwa das Pausieren eines Repositorys, vor Personen schützen, die nur ihre Adresse erreichen.
 
-Kommentar: [Claude] Von the78mole am 30.12.2026 gewünscht, aber noch nicht umzusetzen, weil das eigene Heimnetz momentan sicher ist. Bis dahin kann jeder, der die Seite erreicht, Repositories pausieren und Reviews ganzer Repositories starten, die bis zu den Limits Geld kosten. Die Seite lehnt nur Formulare fremder Webseiten ab. Seit REV-057 schützt eine Anmeldung, aber nur dort, wo die Installation sie eingerichtet hat. Ohne sie ist die Aussage nicht erfüllt, deshalb bleibt der Status "Agreed".
+Kommentar: [Claude] Von the78mole am 30.12.2026 gewünscht. Seit dem 01.01.2027 startet die Webseite nicht ohne Anmeldung (REV-057), außer die Einstellungen sagen ausdrücklich, dass sie für alle offen ist.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -2352,21 +2352,21 @@ RELATIONS:
 [REQUIREMENT]
 MID: 9e9fac770d6a4ccdbc66efef3319f19e
 UID: REV-108
-STATUS: Implemented
+STATUS: Verified
 STAGE: Base
 TITLE: Separate container for checkers
 STATEMENT: >>>
 The static checkers must run in a container without keys and without network access.
 <<<
 COMMENT: >>>
-[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. No test proves yet that the container gets no network and no keys.
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. Since 01.01.2027 nothing of a job is left for the next one.
 <<<
 COMMENT: >>>
 [DE] Eigener Container für Prüfer
 
 Aussage: Die statischen Prüfer müssen in einem Container ohne Schlüssel und ohne Netzwerkzugriff laufen.
 
-Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Dass der Container kein Netzwerk und keine Schlüssel bekommt, weist noch kein Test nach.
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Seit dem 01.01.2027 bleibt von einem Auftrag nichts für den nächsten übrig.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -2720,21 +2720,21 @@ RELATIONS:
 [REQUIREMENT]
 MID: c803ce69f0af48e4bbcdd68db6bc4011
 UID: REV-124
-STATUS: Verified
+STATUS: Agreed
 STAGE: Base
 TITLE: Listed accounts, and optional
 STATEMENT: >>>
 The sign-in must be off until the installation sets it up, so that an update locks nobody out. Only GitHub accounts that stand in the settings must be able to sign in, regardless of their rights in the repositories. The settings must only contain a hash of the password. After five wrong passwords in a row, only one attempt every 30 seconds must be checked. A sign-in must last for 24 hours at most.
 <<<
 COMMENT: >>>
-[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027.
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. In this branch the web page does not start without a sign-in any more, unless the settings say that it is open to everyone (REV-050). So an update can lock people out, and the first sentence is not fulfilled. To be decided before this goes to the original project.
 <<<
 COMMENT: >>>
 [DE] Eingetragene Konten, und freiwillig
 
 Aussage: Die Anmeldung muss aus sein, bis die Installation sie einrichtet, damit ein Update niemanden aussperrt. Nur GitHub-Konten, die in den Einstellungen stehen, dürfen sich anmelden können, unabhängig von ihren Rechten in den Repositories. In den Einstellungen darf nur ein Hash des Passworts stehen. Nach fünf falschen Passwörtern hintereinander darf nur noch ein Versuch alle 30 Sekunden geprüft werden. Eine Anmeldung darf höchstens 24 Stunden gelten.
 
-Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt.
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. In diesem Branch startet die Webseite nicht mehr ohne Anmeldung, außer die Einstellungen sagen, dass sie für alle offen ist (REV-050). Ein Update kann also Personen aussperren, und der erste Satz ist nicht erfüllt. Zu entscheiden, bevor das an das ursprüngliche Projekt geht.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -2904,21 +2904,21 @@ RELATIONS:
 [REQUIREMENT]
 MID: 0214cbabead24692b1ac7688cb5b1b0b
 UID: REV-132
-STATUS: Verified
+STATUS: Agreed
 STAGE: Base
 TITLE: The service decides, the API only asks
 STATEMENT: >>>
 The API must put every action as a file into a volume of its own, without write access to the database or to the orders of the web page. The service must check validity, rights, repositories and budget once more, carry out every action at most once, and keep the result for the program.
 <<<
 COMMENT: >>>
-[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. So somebody who takes over the container of the API still cannot spend more than the budgets allow.
+[Claude] Proposal by Claude, confirmed by the78mole on 01.01.2027. So somebody who takes over the container of the API still cannot spend more than the budgets allow. Since 02.01.2027, the actions go over a socket of the API's own and not as files (REV-904), with the same checks by the service. the78mole has not confirmed that yet.
 <<<
 COMMENT: >>>
 [DE] Der Dienst entscheidet, die API fragt nur
 
 Aussage: Die API muss jede Aktion als Datei in ein eigenes Volume legen, ohne Schreibzugriff auf die Datenbank oder die Aufträge der Webseite. Der Dienst muss Gültigkeit, Rechte, Repositories und Budget noch einmal prüfen, jede Aktion höchstens einmal ausführen und das Ergebnis für das Programm behalten.
 
-Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Wer den Container der API übernimmt, kann so trotzdem nicht mehr ausgeben, als die Budgets erlauben.
+Kommentar: [Claude] Vorschlag von Claude, von the78mole am 01.01.2027 bestätigt. Wer den Container der API übernimmt, kann so trotzdem nicht mehr ausgeben, als die Budgets erlauben. Seit dem 02.01.2027 gehen die Aktionen über einen eigenen Socket der API und nicht als Dateien (REV-904), mit denselben Prüfungen durch den Dienst. the78mole hat das noch nicht bestätigt.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -2969,3 +2969,238 @@ Kommentar: [Claude] Aus einem Vorschlag von Claude abgeleitet, den the78mole am 
 RELATIONS:
 - TYPE: Parent
   VALUE: REV-052
+
+[REQUIREMENT]
+MID: fb10064b2f483f2a7ca47dcb4c561308
+UID: REV-901
+STATUS: Verified
+STAGE: Base
+TITLE: Checker for Go
+STATEMENT: >>>
+The service must check changed Go files with a static analyser that neither compiles the code nor loads its dependencies. Its rules must name only places where the form of the code alone makes a defect likely, such as a return that leaves a lock held.
+<<<
+RATIONALE: >>>
+go vet, staticcheck and gosec need the types of all dependencies. To load them, go can start other programs (cgo, another version of Go), and the checkers have no network.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by mrwiora on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Prüfer für Go
+
+Aussage: Der Dienst muss geänderte Go-Dateien mit einem statischen Prüfer untersuchen, der den Code nicht übersetzt und auch seine Abhängigkeiten nicht lädt. Dessen Regeln dürfen nur Stellen nennen, an denen schon die Form des Codes einen Fehler wahrscheinlich macht, zum Beispiel ein Return, das eine Sperre nicht freigibt.
+
+Begründung: go vet, staticcheck und gosec brauchen die Typen aller Abhängigkeiten. Um sie zu laden, kann go andere Programme starten (cgo, eine andere Version von Go), und die Prüfer haben kein Netz.
+
+Kommentar: [Claude] Aus einem Wunsch von mrwiora vom 01.01.2027 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-003
+
+[REQUIREMENT]
+MID: 5d0c1f6a8e3b4c27a9b46e10d2f7835c
+UID: REV-902
+STATUS: Verified
+STAGE: Base
+TITLE: Hard and soft limits
+STATEMENT: >>>
+The installation must be able to set the amount of every limit, and for each of them whether it is hard or soft. A review that has begun and the override by a command (REV-027) may only exceed soft limits. Before every request to the model, the service must check that its highest expected cost fits into all hard limits. Otherwise the review must stop, and go on with the answers so far once there is room again. An unknown entry for the limits must be an error, unlike others (REV-136).
+<<<
+COMMENT: >>>
+[Claude] Requested by mrwiora on 01.01.2027. All limits are soft by default, as before. Requests in batches that the model already has are paid in any case, so they can exceed a hard limit.
+<<<
+COMMENT: >>>
+[DE] Harte und weiche Limits
+
+Aussage: Die Installation muss die Höhe jedes Limits festlegen können, und für jedes, ob es hart oder weich ist. Ein begonnenes Review und der Vorrang durch einen Befehl (REV-027) dürfen nur weiche Limits überschreiten. Vor jeder Anfrage an das Modell muss der Dienst prüfen, ob deren höchste erwartete Kosten in alle harten Limits passen. Sonst muss das Review anhalten und mit den bisherigen Antworten weitergehen, sobald wieder Platz ist. Ein unbekannter Eintrag bei den Limits muss ein Fehler sein, anders als sonst (REV-136).
+
+Kommentar: [Claude] Von mrwiora am 01.01.2027 gewünscht. In der Vorgabe sind alle Limits weich, wie bisher. Anfragen in Batches, die das Modell schon hat, werden auf jeden Fall bezahlt und können ein hartes Limit deshalb überschreiten.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-013
+
+[REQUIREMENT]
+MID: 47f5e8323c96641081c701999406f933
+UID: REV-903
+STATUS: Verified
+STAGE: Base
+TITLE: Reviews in a container of their own
+STATEMENT: >>>
+Every review must run in a container without network, keys, database and other repositories. It must only get the commits that it needs, and must ask the coordinator for every request to the model. Nothing of a review must be left for the next one.
+<<<
+COMMENT: >>>
+[Claude] Requested by mrwiora on 01.01.2027 as part of the move to Go.
+<<<
+COMMENT: >>>
+[DE] Reviews in einem eigenen Container
+
+Aussage: Jedes Review muss in einem Container ohne Netzwerk, Schlüssel, Datenbank und andere Repositorys laufen. Es darf nur die Commits bekommen, die es braucht, und muss den Koordinator um jede Anfrage an das Modell bitten. Von einem Review darf für das nächste nichts übrig bleiben.
+
+Kommentar: [Claude] Von mrwiora am 01.01.2027 als Teil des Umstiegs auf Go gewünscht.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-019
+
+[REQUIREMENT]
+MID: 8b6d36ec3603b5fb74d288818635640d
+UID: REV-904
+STATUS: Verified
+STAGE: Base
+TITLE: One place that decides about rights
+STATEMENT: >>>
+Only the coordinator may decide about orders of people and programs, and keep what they have set. Every order of a program must contain the secret of its access token, and an order of a person must name somebody who may sign in, except if the web page is open to everyone. The web page, the API and the broker must each have a way of their own to the coordinator, with only what they need. Without a clear answer of the coordinator, the broker must not give a key.
+<<<
+COMMENT: >>>
+[Claude] Requested by mrwiora on 02.01.2027 as part of the move to Go.
+<<<
+COMMENT: >>>
+[DE] Eine Stelle, die über Rechte entscheidet
+
+Aussage: Nur der Koordinator darf über Aufträge von Menschen und Programmen entscheiden und behalten, was sie eingestellt haben. Jeder Auftrag eines Programms muss das Geheimnis seines Tokens enthalten, und ein Auftrag eines Menschen muss jemanden nennen, der sich anmelden darf, außer die Webseite ist für alle offen. Die Webseite, die API und der Broker müssen je einen eigenen Weg zum Koordinator haben, mit nur dem, was sie brauchen. Ohne eine klare Antwort des Koordinators darf der Broker keinen Schlüssel geben.
+
+Kommentar: [Claude] Von mrwiora am 02.01.2027 als Teil des Umstiegs auf Go gewünscht.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-019
+
+[REQUIREMENT]
+MID: 1c5ba8ca201327904a67d69cf027debd
+UID: REV-905
+STATUS: Verified
+STAGE: Base
+TITLE: Several reviews at the same time
+STATEMENT: >>>
+The installation must be able to set how many reviews run at the same time, from 1 to 4. Each of them must have a container of its own. Together they must keep to the limits, and two of them must never review the same pull request.
+<<<
+COMMENT: >>>
+[Claude] Requested by mrwiora on 01.01.2027. The default is 2.
+<<<
+COMMENT: >>>
+[DE] Mehrere Reviews gleichzeitig
+
+Aussage: Die Installation muss festlegen können, wie viele Reviews gleichzeitig laufen, von 1 bis 4. Jedes davon muss einen eigenen Container haben. Zusammen müssen sie die Limits einhalten, und zwei dürfen nie denselben Pull Request prüfen.
+
+Kommentar: [Claude] Von mrwiora am 01.01.2027 gewünscht. Der Standard ist 2.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-903
+
+[REQUIREMENT]
+MID: c0610e0c092a4fbfada2e7fc560cc2ef
+UID: REV-906
+STATUS: Verified
+STAGE: Base
+TITLE: Several accounts
+STATEMENT: >>>
+One installation must be able to work for repositories of several accounts on the platform, such as a person and their organisations. It must only work for the accounts that its settings name and for the owners of the repositories there, whoever else installs the GitHub App. A problem with one account must not hide the repositories of the others or end their reviews.
+<<<
+COMMENT: >>>
+[Claude] Requested by mrwiora on 02.01.2027. GitHub only lets other accounts install an app that is public, and then everybody can install it.
+<<<
+COMMENT: >>>
+[DE] Mehrere Konten
+
+Aussage: Eine Installation muss für Repositories mehrerer Konten der Plattform arbeiten können, etwa einer Person und ihrer Organisationen. Sie darf nur für die Konten arbeiten, die ihre Einstellungen nennen, und für die Besitzer der Repositories dort, egal wer die GitHub App sonst noch installiert. Ein Problem mit einem Konto darf weder die Repositories der anderen verbergen noch ihre Reviews beenden.
+
+Kommentar: [Claude] Von mrwiora am 02.01.2027 gewünscht. GitHub lässt andere Konten nur eine öffentliche App installieren, und dann kann sie jeder installieren.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-085
+
+[REQUIREMENT]
+MID: 20b47dcd8c97ac5a6e605bbe25f0e43c
+UID: REV-950
+STATUS: Verified
+STAGE: Base
+TITLE: What needs a person
+STATEMENT: >>>
+The overview of the web page must say in one sentence whether reviews run or wait and how many things need a person, and must list these things. They are blocking findings in the newest review of a pull request, failed reviews, results that could not be written to GitHub, missing permissions or installations of the GitHub App, second settings files without effect, and unknown settings. The list must only name what the service has stored.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by mrwiora on 01.01.2027. Nothing stored says whether a pull request was merged or closed after its review, so entries about pull requests end after 14 days.
+<<<
+COMMENT: >>>
+[DE] Was einen Menschen braucht
+
+Aussage: Die Übersicht der Webseite muss in einem Satz sagen, ob Reviews laufen oder warten und wie viele Dinge einen Menschen brauchen, und sie muss diese Dinge auflisten. Das sind blockierende Befunde im neuesten Review eines Pull Requests, fehlgeschlagene Reviews, Ergebnisse, die sich nicht auf GitHub schreiben ließen, fehlende Rechte oder Installationen der GitHub App, zweite Dateien mit Einstellungen ohne Wirkung und unbekannte Einstellungen. Die Liste darf nur nennen, was der Dienst gespeichert hat.
+
+Kommentar: [Claude] Aus einem Wunsch von mrwiora vom 01.01.2027 abgeleitet. Nichts Gespeichertes sagt, ob ein Pull Request nach seinem Review gemergt oder geschlossen wurde, darum enden Einträge zu Pull Requests nach 14 Tagen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040
+
+[REQUIREMENT]
+MID: e975d34ba2ba994773e0d34bd1b0cbb4
+UID: REV-951
+STATUS: Verified
+STAGE: Base
+TITLE: Progress and guide on the web page
+STATEMENT: >>>
+The web page must show the steps of a running review, with which are done and which one runs, and the finished parts of a running review of a whole repository. On the page of a finished review, it must show the reviewer's guide if there is one.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by mrwiora on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Fortschritt und Guide auf der Webseite
+
+Aussage: Die Webseite muss die Schritte eines laufenden Reviews zeigen, mit den erledigten und dem laufenden, und die fertigen Teile eines laufenden Reviews eines ganzen Repositorys. Auf der Seite eines fertigen Reviews muss sie den Reviewer's Guide zeigen, falls es einen gibt.
+
+Kommentar: [Claude] Aus einem Wunsch von mrwiora vom 01.01.2027 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-056
+
+[REQUIREMENT]
+MID: 6b3da8d544eb85c8f6f501735ca570b8
+UID: REV-952
+STATUS: Verified
+STAGE: Base
+TITLE: Light and dark web page
+STATEMENT: >>>
+The web page must follow the light or dark setting of the system, and a person must be able to choose one of both instead. The choice must only be kept in the browser and must work without scripts.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by mrwiora on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Helle und dunkle Webseite
+
+Aussage: Die Webseite muss der hellen oder dunklen Einstellung des Systems folgen, und ein Mensch muss stattdessen eine von beiden wählen können. Die Wahl darf nur im Browser gespeichert sein und muss ohne Skripte funktionieren.
+
+Kommentar: [Claude] Aus einem Wunsch von mrwiora vom 01.01.2027 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040
+
+[REQUIREMENT]
+MID: a80d5a275fcf160616cc600c99891bdc
+UID: REV-953
+STATUS: Verified
+STAGE: Base
+TITLE: Severity without colour on the web page
+STATEMENT: >>>
+The web page must show the severity of every finding in words, and no statement may depend on a colour alone. The page of a review must be able to show only the findings of one severity, also without scripts.
+<<<
+COMMENT: >>>
+[Claude] Derived from a request by mrwiora on 01.01.2027.
+<<<
+COMMENT: >>>
+[DE] Schweregrad ohne Farbe auf der Webseite
+
+Aussage: Die Webseite muss den Schweregrad jedes Befunds in Worten zeigen, und keine Aussage darf nur an einer Farbe hängen. Die Seite eines Reviews muss nur die Befunde eines Schweregrads zeigen können, auch ohne Skripte.
+
+Kommentar: [Claude] Aus einem Wunsch von mrwiora vom 01.01.2027 abgeleitet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REV-040

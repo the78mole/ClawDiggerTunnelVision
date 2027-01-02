@@ -19,12 +19,13 @@
       "strict_required_status_checks_policy": false,
       "do_not_enforce_on_create": false,
       "required_status_checks": [
-        {"context": "Tests", "integration_id": 15368},
-        {"context": "Package", "integration_id": 15368},
+        {"context": "Go", "integration_id": 15368},
+        {"context": "Tests of tools and installation", "integration_id": 15368},
         {"context": "Container image (amd64)", "integration_id": 15368},
         {"context": "Container image (arm64)", "integration_id": 15368},
         {"context": "Licenses", "integration_id": 15368},
         {"context": "Requirements (StrictDoc)", "integration_id": 15368},
+        {"context": "CodeQL (go)", "integration_id": 15368},
         {"context": "CodeQL (python)", "integration_id": 15368},
         {"context": "CodeQL (actions)", "integration_id": 15368}]}},
     {"type": "code_scanning", "parameters": {

@@ -11,6 +11,26 @@ offener Port ist nicht nötig: Der Dienst fragt GitHub einmal pro Minute. Mit
 > Requests schreibt er, sobald du die Repositories nennst, siehe
 > [In Pull Requests schreiben](#in-pull-requests-schreiben).
 
+## Aus dem Quelltext
+
+Für einen Branch ohne veröffentlichte Images, etwa zum Ausprobieren: Das baut die Images, legt die GitHub App
+mit den richtigen Rechten an, fragt nach dem API-Schlüssel und startet alles. Du brauchst nur Docker mit
+Compose und einen Browser auf demselben Rechner. [So funktioniert es](how-it-works_de.md) erklärt die Schritte
+und warum ClawDigger welches Recht braucht.
+
+```sh
+git clone --branch BRANCH https://github.com/OWNER/ClawDiggerTunnelVision && cd ClawDiggerTunnelVision
+deploy/install.sh          # nach einer Änderung noch einmal, baut und startet neu
+deploy/install.sh keys     # einen anderen API-Schlüssel für Claude eingeben
+deploy/install.sh app      # die GitHub App neu anlegen oder eine andere nehmen
+deploy/install.sh limits   # die Limits für die Kosten ändern
+deploy/install.sh accounts # auch für andere Konten arbeiten, etwa eine Organisation
+deploy/install.sh check    # Schlüssel und Repositories prüfen, kostet nichts
+```
+
+Der Rest dieser Anleitung gilt für die veröffentlichten Images. Läuft ClawDigger hier schon, siehe
+[Update von einer früheren Version](#update-von-einer-früheren-version).
+
 ## 1. GitHub App anlegen
 
 Wer ClawDigger betreibt, legt eine eigene App an. Sie braucht keinen Server und keine
@@ -33,7 +53,7 @@ Web-Adresse.
    | Repository security advisories | Read and write (freiwillig, für mögliche Sicherheitslücken in einem [ganzen Repository](#review-eines-ganzen-repositorys)) |
    | Metadata | Read-only (setzt GitHub selbst) |
 
-5. *Where can this GitHub App be installed?*: *Only on this account*.
+5. *Where can this GitHub App be installed?*: *Only on this account*, oder *Any account* für [mehrere Konten](#mehrere-konten).
 6. *Create GitHub App*. Auf der nächsten Seite die *App ID* notieren.
 7. *Credentials*, *Key pairs*, *New key*. Der Browser speichert eine `.pem`-Datei. Ohne
    diesen Schlüssel lässt GitHub die App nicht installieren.
@@ -54,11 +74,15 @@ die Datei `secrets/anthropic-api-key`. Lege in der
 [Claude Console](https://platform.claude.com/) am besten einen eigenen Schlüssel mit
 Ausgabenlimit an, dann gibt es eine zweite Grenze.
 
-Der Dienst läuft als Benutzer 10001. Nur dieser soll die Schlüssel lesen können:
+Die Container laufen als Benutzer 10001. Nur dieser soll die Schlüssel lesen können:
 
 ```sh
 sudo chown -R 10001 secrets && sudo chmod 500 secrets && sudo chmod 400 secrets/*
 ```
+
+Nur der Container `broker` bekommt diese beiden Schlüssel. Der Dienst fragt ihn nach Token, die eine Stunde,
+für ein aktives Repository und für einen Zweck gelten, und schickt seine Anfragen an Claude durch ihn. Die
+Container, die Dateien von Fremden lesen, `engine-1` bis `engine-4` und `checkers`, erreichen weder die Schlüssel noch ein Netz.
 
 In `clawdigger.yml` trägst du App-ID und Repositorys ein. Alles andere hat Vorgaben,
 die in der Datei erklärt sind. Reviews sind auf Englisch, solange ein Repository in
@@ -81,14 +105,16 @@ dem letzten Push. Entwürfe warten, bis sie bereit sind.
 Wird ein Pull Request vor dem Start seines Reviews gemergt oder geschlossen, gibt es keins.
 
 ```sh
-docker compose exec service clawdigger status                  # Limits und Aufträge
-docker compose exec service clawdigger show 12                 # Review zu Auftrag 12
-docker compose exec service clawdigger review owner/name#34    # von Hand hinzufügen
-docker compose exec service clawdigger review owner/name#34 --force
-docker compose exec checkers clawdigger analysers              # laufen alle Prüfer?
+docker compose exec service /program check                     # Schlüssel und Rechte prüfen, kostet nichts
+docker compose exec service /program status                    # Limits und Aufträge
+docker compose exec service /program show 12                   # Review zu Auftrag 12
+docker compose exec service /program review owner/name#34      # von Hand hinzufügen
+docker compose exec service /program review -force owner/name#34
+docker compose run --rm --no-deps --entrypoint clawdigger-checkers checkers test    # laufen alle Prüfer?
 ```
 
-`--force` startet auch, wenn ein Limit erreicht ist.
+`-force` startet auch, wenn ein weiches [Limit](#limits) erreicht ist, und `-deep` liest die ganze Änderung mit dem
+besseren Modell. Beide stehen vor dem Namen des Repositorys.
 
 ## Einstellungen im Repository
 
@@ -99,7 +125,7 @@ wird beides nur aus dem Ziel-Branch, nie aus dem Pull Request.
 Gibt es beide Dateien, zählt nur `.clawdigger.yml`, und aus der anderen wird nichts ergänzt. Der Guide im
 Pull Request und die Seite des Repositorys auf der Webseite weisen dann darauf hin.
 
-[`clawdigger_default.yml`](../clawdigger/clawdigger_default.yml) enthält alle Einstellungen mit ihren
+[`clawdigger_default.yml`](../internal/starter/clawdigger_default.yml) enthält alle Einstellungen mit ihren
 Vorgaben. Kopiere sie als `.clawdigger.yml` in dein Repository und ändere oder erweitere, was du
 brauchst. Was in der Datei steht, hat Vorrang vor `review` in `clawdigger.yml`. Lösche also Zeilen, über
 die die Installation entscheiden soll. Die Datei darf neuer sein als dein Dienst, siehe
@@ -131,7 +157,7 @@ Für andere Sprachen als Deutsch und Englisch übersetzt das Modell des Guides b
 Review einmal die festen Texte wie Überschriften und Checks. Bis dahin sind sie Englisch,
 die Bilder der Schweregrade bleiben es. `review.language` in `clawdigger.yml` wirkt nicht mehr.
 
-Hat die Datei einen Fehler, etwa `after_push: maybe`, startet kein Review, und `clawdigger status` nennt die Zeile.
+Hat die Datei einen Fehler, etwa `after_push: maybe`, startet kein Review, und `/program status` nennt die Zeile.
 
 ### Unbekannte Einträge
 
@@ -145,10 +171,10 @@ die Webseite spätestens nach zehn Minuten. Guide und Seite nennen die Einträge
 - **Freigaben:** Solange unter `approve` ein unbekannter Eintrag steht, gibt der Dienst nichts frei und nimmt
   seine Freigaben zurück, denn der Eintrag könnte eine Einschränkung sein.
 - **Viele unbekannte Einträge:** Bei mehr als 50 startet kein Review.
-- **Auch in `clawdigger.yml`:** Die Übersicht der Webseite, das Log und `clawdigger status` zeigen die Warnung.
-  Eine falsch geschriebene Einschränkung gilt nicht: Mit `limit:` statt `limits:` gelten die Vorgaben der Limits,
-  und mit `sign_inn:` ist die Webseite offen. Sieh also nach jeder Änderung in die Übersicht. Nur `sign_in` ohne
-  eine Methode, die der Dienst kennt, verhindert weiter den Start.
+- **Auch in `clawdigger.yml`:** Die Übersicht der Webseite und das Log zeigen die Warnung. Eine falsch geschriebene
+  Einschränkung gilt nicht: Mit `limit:` statt `limits:` gelten die Vorgaben der Limits. Sieh also nach jeder
+  Änderung in die Übersicht. Mit `sign_inn:` statt `sign_in:` startet die Webseite nicht, und `sign_in` ohne eine
+  Methode, die der Dienst kennt, verhindert den ganzen Start.
 
 ### Eigene Regeln
 
@@ -163,7 +189,7 @@ rules:
 ```
 
 Eine Regel ist am besten eine Frage mit eigenem Kürzel. Befunde nennen dieses Kürzel. Nimm also eines,
-das die [Regeln von ClawDigger](../clawdigger/rules) nicht verwenden:
+das die [Regeln von ClawDigger](../internal/review/rules) nicht verwenden:
 
 ```markdown
 # Regeln für unsere API
@@ -202,12 +228,12 @@ Repositories erscheint jedes fertige Review im Pull Request:
 Die App braucht *Pull requests: Read and write*. Änderst du das Recht später, musst du es
 auf GitHub für die Installation bestätigen. Der Dienst nutzt das Schreibrecht nur für diese
 Kommentare, alles andere läuft mit einem Token, das nur lesen kann. Klappt das Schreiben
-nicht, versucht er es noch viermal. `clawdigger status` nennt den Grund.
+nicht, versucht er es noch viermal. `/program status` nennt den Grund.
 
 Ein früheres Review lässt sich nachträglich schreiben, ohne ein neues zu bezahlen:
 
 ```sh
-docker compose exec service clawdigger publish 3               # schreibt das Review von Auftrag 3
+docker compose exec service /program publish 3                 # schreibt das Review von Auftrag 3
 ```
 
 Alle, die das Repository lesen können, sehen dann Befunde und Kosten. Die Beschreibung
@@ -368,7 +394,52 @@ den Anfang einer Zeile in die Unterhaltung des Pull Requests:
   die erst später in einen Kommentar geschrieben wurden.
 
 Passt ein Review nicht in die Limits oder muss es darauf warten, sagt der Dienst das im Pull
-Request und nennt den Befehl, der es trotzdem startet.
+Request. Ist es ein weiches Limit, nennt er auch den Befehl, der es trotzdem startet.
+
+### Limits
+
+`limits` in der `clawdigger.yml` enthält die Dollar für 5 Stunden, eine Woche und einen Monat, und welche davon hart sind:
+
+```yaml
+limits:
+  five_hours: 6
+  week: 23
+  month: 100
+  hard: [month]    # [] ist die Vorgabe: alle sind weich
+```
+
+| | Weiches Limit | Hartes Limit |
+| --- | --- | --- |
+| Neues Review | wartet, bis seine Schätzung passt | genauso |
+| Laufendes Review | wird fertig und kann das Limit überschreiten | hält vor der Anfrage an, die es überschreiten könnte, und macht später mit den bisherigen Antworten weiter |
+| `@clawdigger review force` | startet es trotzdem | hilft nicht |
+
+- **Vor jeder Anfrage** vergleicht der Dienst ein hartes Limit mit dem, was sie höchstens kosten kann. Er hält darum etwas
+  zu früh an, bis etwa einen halben Dollar. Unter 2 Dollar ist ein hartes Limit deshalb nicht sinnvoll.
+- **Was verloren geht:** Eine unterbrochene Suche beginnt von vorn und wird noch einmal bezahlt. Ist selbst ein ganzes Limit
+  für eine einzige zu niedrig, gibt der Dienst auf und sagt das.
+- **Batches**, die Claude schon hat, werden auf jeden Fall bezahlt. Sie können ein hartes Limit etwas überschreiten.
+- **Tippfehler** sind hier Fehler, und der Dienst startet nicht. Sonst könnte ein Limit weich sein, ohne dass du es
+  merkst. An anderen Stellen werden unbekannte Einträge nur ausgelassen und gemeldet.
+- **Andere Programme** mit demselben Schlüssel zählen hier nicht. Setze darum auch in der Claude Console ein Limit für ihn.
+
+Starte den Dienst nach einer Änderung neu: `docker compose restart service`. Bei einer Installation aus dem Quelltext
+fragt `deploy/install.sh limits` alles ab und startet ihn neu.
+
+### Mehrere Reviews gleichzeitig
+
+```yaml
+reviews_at_once: 2    # in clawdigger.yml, von 1 bis 4
+```
+
+So viele Reviews laufen nebeneinander, jedes in einem eigenen Container, `engine-1` bis `engine-4`. Alle vier Container
+laufen immer, brauchen ohne Review aber fast nichts. Mit einem kann jeder bis zu 2 GB Arbeitsspeicher belegen.
+
+- Mehr davon helfen nur, wenn viele Pull Requests warten.
+- Ein Pull Request hat nie zwei Reviews gleichzeitig.
+- Alle zusammen halten die Limits ein. Ein neues Review lässt auch Platz für das, was die anderen wohl noch kosten.
+
+Starte den Dienst nach einer Änderung neu: `docker compose restart service`.
 
 ### Webhooks
 
@@ -379,8 +450,8 @@ weiterhin `quiet_minutes` nach dem letzten Push, oder kürzer, sobald
 
 Du brauchst einen Namen im Internet und einen Reverse Proxy mit HTTPS. Ein eigener Container
 empfängt die Webhooks. Er prüft die Signatur von GitHub und sagt dem Dienst nur, in welchem
-Repository er nachsehen soll. Er hat keine Datenbank, keinen API-Schlüssel und keinen Schlüssel
-der App.
+Repository er nachsehen soll. Er hat keine Datenbank, keinen API-Schlüssel, keinen Schlüssel
+der App und nicht einmal deine Einstellungen.
 
 Für den Nginx Proxy Manager gibt es auch eine Anleitung mit einer Prüfung nach jedem Schritt:
 [Webhooks hinter dem Nginx Proxy Manager](webhooks-nginx-proxy-manager_de.md).
@@ -399,9 +470,7 @@ CLAWDIGGER_WEBHOOK_ADDRESS=192.168.1.20    # ohne diese Zeile nur auf dem Rechne
 CLAWDIGGER_WEBHOOK_PORT=8081
 ```
 
-Hast du ClawDigger installiert, bevor es Webhooks gab, übernimm `compose.yml` noch einmal:
-Empfänger und Dienst schreiben beide in das Volume `wake`. Danach
-`docker compose pull && docker compose up -d`.
+Danach `docker compose up -d`.
 
 **2. Reverse Proxy.** Er soll nur `POST /webhook` an diesen Port durchlassen. **Gib nie den Port
 der Webseite nach außen frei.** Für Nginx Proxy Manager:
@@ -459,12 +528,13 @@ CLAWDIGGER_WEB_PORT=8080
 
 Nach `docker compose up -d` steht die Seite unter `http://192.168.1.20:8080`.
 
-**Als Vorgabe gibt es keine Anmeldung:** Wer diese Adresse erreicht, liest die Befunde, auch
+**Die Seite braucht eine Anmeldung:** Ohne die [Anmeldung](#anmeldung-auf-der-webseite) startet sie
+nicht, und `docker compose logs web` nennt den Grund. Willst du keine, schreibe `open_to_everyone: true`
+unter `web` in die `clawdigger.yml`. Dann gilt: Wer diese Adresse erreicht, liest die Befunde, auch
 die aus privaten Repositories, kann Repositories aktivieren und pausieren, wartende
 Reviews sofort starten und [Reviews ganzer Repositorys](#review-eines-ganzen-repositorys) starten, die bis zu deinen
-Limits Geld kosten. Schalte die [Anmeldung](#anmeldung-auf-der-webseite) ein, und trage trotzdem
-nie eine Adresse ein, die im Internet offen ist. Die Seite läuft in einem eigenen Container ohne
-die Schlüssel des Dienstes, der die Datenbank nur lesen kann.
+Limits Geld kosten. Trage in beiden Fällen nie eine Adresse ein, die im Internet offen ist. Die Seite läuft in einem eigenen Container ohne
+die Schlüssel des Dienstes und ohne Zugriff auf die Datenbank. Sie fragt für alles den Dienst, und der prüft jeden Auftrag.
 
 Die Links oben rechts führen zum Repository von ClawDigger selbst. Für die Zahl der Sterne fragt
 der Container GitHub höchstens alle sechs Stunden; ohne Zugang zum Internet fehlt sie.
@@ -496,9 +566,7 @@ Unter *Details* kannst du ein Repository auch **pausieren**:
 - Beendest du die Pause, starten die ausgelassenen Reviews offener Pull Requests von selbst,
   im Rahmen der Limits. Befehle müssen noch einmal geschrieben werden.
 
-Die Kommentare erscheinen nur in Repositories, in denen der Dienst schreibt. Hast du ClawDigger
-installiert, bevor die Seite pausieren oder ganze Repositorys prüfen konnte, übernimm
-`compose.yml` noch einmal: Die Webseite und der Dienst schreiben beide in das Volume `control`.
+Die Kommentare erscheinen nur in Repositories, in denen der Dienst schreibt.
 
 Für einen Namen wie `clawdigger.lan` statt der IP-Adresse ergänze in `clawdigger.yml`:
 `web: {names: [clawdigger.lan]}`.
@@ -518,14 +586,38 @@ wählst du:
 
 Das wirkt nach etwa einer Minute, ohne Neustart. Pull Requests, die dann schon offen sind, werden
 nur auf Befehl geprüft. Die Repositories aus `clawdigger.yml` bleiben aktiv wie bisher, die Seite
-kann sie nur pausieren. Die Auswahl liegt im Volume `control`.
+kann sie nur pausieren. Die Auswahl steht in der Datenbank und bleibt bei einem Repository, das einen neuen Namen
+bekommt.
 
 Aktivierst du ein Repository ohne Einstellungsdatei, öffnet der Dienst **einen Pull Request**, der die
-Datei mit dem Inhalt von [`clawdigger_default.yml`](../clawdigger/clawdigger_default.yml) anlegt. Ihre
+Datei mit dem Inhalt von [`clawdigger_default.yml`](../internal/starter/clawdigger_default.yml) anlegt. Ihre
 Werte haben Vorrang vor `review` in `clawdigger.yml`. Schließt du ihn, öffnet der Dienst keinen
 weiteren. Dafür braucht die App *Contents* und *Pull requests: Read and write*. Ohne diese Rechte zeigt
 *Details* einen Link, um die Datei auf GitHub anzulegen, ebenso bei Repositories aus
 `clawdigger.yml` und bei solchen, in denen nichts geschrieben wird.
+
+### Mehrere Konten
+
+Eine Installation kann für mehrere Konten arbeiten, zum Beispiel für dich und deine Organisationen. Eine **private** App
+lässt GitHub nur von dem Konto installieren, dem sie gehört. Deshalb sind es drei Schritte:
+
+1. Nenne die Konten, mit `deploy/install.sh accounts` oder in `clawdigger.yml`, und starte danach `broker` und `service` neu:
+
+   ```yaml
+   github:
+     accounts: [meine-organisation, noch-eine]
+   ```
+
+2. Mach die App öffentlich: in ihren [Einstellungen](https://github.com/settings/apps), *Advanced*, *Make public*.
+3. Öffne `https://github.com/apps/NAME-DER-APP/installations/new` und wähle die Organisation, dann *Only select
+   repositories*. Gehört dir die Organisation nicht, fragt GitHub jemanden, dem sie gehört.
+
+Danach erscheinen die Repositories auf der Webseite, wo du sie [aktivierst](#repositories-aktivieren).
+
+**Was heißt öffentlich?** Alle auf GitHub sehen den Namen der App und können sie installieren. Dein Code, deine Reviews und
+deine Webseite werden nicht öffentlich. ClawDigger arbeitet nur für die Konten in den Einstellungen und für die Besitzer der
+Repositories dort. Das prüft der Container mit den Schlüsseln. Für andere liest er also nichts, und sie kosten nichts. Die
+Webseite und `check` nennen nur bis zu zehn von ihnen, falls du ein Konto vergessen hast.
 
 ### Anmeldung auf der Webseite
 
@@ -575,18 +667,18 @@ web:
       hash: v1:...                           # die Zeile, die der Befehl ausgegeben hat
 ```
 
-Lass `github` oder `password` weg, wenn du es nicht willst. Hast du ClawDigger vor der Anmeldung
-installiert, übernimm `compose.yml` noch einmal. Danach
-`docker compose up -d --force-recreate web`.
+Lass `github` oder `password` weg, wenn du es nicht willst. Danach
+`docker compose up -d --force-recreate service web`. Beide brauchen die Änderung: Die Webseite zeigt das
+Formular, und der Dienst entscheidet, wer sich anmelden darf.
 
 - **Konten:** nur die in der Liste, mit ihrem Namen auf GitHub oder ihrer Nummer. Sie alle dürfen
   auf der Seite alles. Rechte in den Repositories spielen keine Rolle.
 - **Namen können den Besitzer wechseln:** Benennt jemand sein Konto um, kann jeder den alten Namen
   nehmen. ClawDigger merkt sich deshalb die Nummer des Kontos, das sich zuerst unter einem Namen
-  anmeldet, und lehnt später jedes andere ab. Soll der Name jetzt einer anderen Person gehören,
-  lösche die gemerkte Nummer: `docker compose exec service rm /control/account-NAME`, mit dem
-  Namen in Kleinbuchstaben. Eine Nummer in der Liste statt eines Namens ist von Anfang an sicher:
-  `gh api users/NAME --jq .id`. Dasselbe gilt für `people.allow` in `clawdigger.yml`.
+  anmeldet, und lehnt später jedes andere ab. Kein Befehl löscht diese Nummer. Soll der Name jetzt
+  einer anderen Person gehören, trage statt des Namens die Nummer ihres Kontos in die Liste ein:
+  `gh api users/NAME --jq .id`. Auch die Seite zeigt sie, wenn sie das Konto ablehnt. Eine Nummer ist
+  von Anfang an sicher. Dasselbe gilt für `people.allow` in `clawdigger.yml`.
 - **Gesperrte Namen:** Ein Name in `people.block` sperrt, wer ihn gerade trägt. Konten, die ab dann hier
   unter ihm auftauchen, bleiben auch nach einer Umbenennung gesperrt, ebenso das Konto, das ClawDigger
   sich gemerkt hat, als der Name erlaubt war. Hat sich jemand schon vor dem Sperren umbenannt, oder
@@ -605,16 +697,16 @@ installiert, übernimm `compose.yml` noch einmal. Danach
   Sperre ihn mit einer Firewall für alle außer dem Proxy.
 - **Falsche Passwörter:** Nach fünf hintereinander wird nur noch ein Versuch alle 30 Sekunden
   geprüft, für alle zusammen. GitHub geht dann weiterhin.
-- **Dauer:** Eine Anmeldung gilt 24 Stunden. Ein Neustart der Webseite beendet alle, auch wenn du
-  ein Konto aus der Liste entfernst.
+- **Dauer:** Eine Anmeldung gilt 24 Stunden. Ein Neustart der Webseite beendet alle. Entfernst du ein
+  Konto aus der Liste, starte beide neu: `docker compose up -d --force-recreate service web`.
 
 ### API und MCP-Server
 
 Programme lesen Reviews, Repositories, Limits und Verbrauch über eine API, Sprachmodelle wie Claude dasselbe über
-einen MCP-Server (Streamable HTTP). Mit passendem Token pausieren sie auch Repositories und starten Reviews. Beide sind in der Vorgabe aus. Sie brauchen die
+einen MCP-Server (Streamable HTTP, Protokollversion 2026-07-28 und die früheren ab 2025-03-26). Mit passendem Token pausieren sie auch Repositories und starten Reviews. Beide sind in der Vorgabe aus. Sie brauchen die
 [Anmeldung auf der Webseite](#anmeldung-auf-der-webseite), weil man dort die Token anlegt.
 
-Hast du ClawDigger installiert, bevor es die API gab, übernimm `compose.yml` noch einmal. Dann ergänze in der Datei `.env`,
+Ergänze in der Datei `.env`,
 und lass andere Namen in `COMPOSE_PROFILES` stehen, etwa `webhook`:
 
 ```sh
@@ -673,18 +765,20 @@ Beschreibung für Programme, `GET /api/v1/openapi.json`, brauchen kein Token, en
   dann kann es keine starten, keine Pause beenden und kein Repository aktivieren. Der Dienst prüft das Budget vor jedem Review und vor jedem
   Teil eines ganzen Repositorys. Schätzungen können danebenliegen, ein einzelnes Review kann es also überschreiten.
   Automatische Reviews zählen nicht dagegen, auch nicht die, die beginnen, weil ein Token eine Pause beendet hat.
-- **Was ein Token sieht:** Es liest die Repositories, die du auswählst. Von Befunden, die Sicherheitslücken sein
+- **Was ein Token sieht:** Es liest die Repositories, die du auswählst. Das Recht gehört zur Nummer eines Repositorys auf
+  GitHub: Es bleibt nach einer Umbenennung und geht nicht auf ein anderes Repository über, das den alten Namen übernimmt. Von Befunden, die Sicherheitslücken sein
   könnten, erfährt es nur, dass es sie gibt, wenn du nicht mehr erlaubst. Was der Dienst in einen Pull Request geschrieben hat, wird nicht
   zurückgehalten. Auch die Meldungen der Prüfer brauchen dieses Recht, weil sie niemand beurteilt hat. Die Limits in `status` gelten für den ganzen Server.
 - **Ein Sprachmodell schickt das Gelesene an seinen Anbieter.** Titel und Befunde enthalten auch Text von Fremden,
   der es steuern wollen könnte. Die Antworten sagen das, aber das ist kein Schutz. Gib einem Token darum nur, was es braucht.
   Auch ohne Budget kann ein Sprachmodell das Review eines ganzen Repositorys vorbereiten, und du startest es auf der Webseite.
 - **Wie lange:** Ein Token endet an dem Tag, den du wählst, sofort beim Sperren, und wenn sein Ersteller sich nicht
-  mehr auf der Webseite anmelden darf. Nimmst du jemanden aus `clawdigger.yml` heraus, starte beide neu:
-  `docker compose up -d --force-recreate web api`. ClawDigger behält nur einen Hash davon, im Volume `tokens`.
+  mehr auf der Webseite anmelden darf. Nimmst du jemanden aus `clawdigger.yml` heraus, starte Dienst und Webseite neu:
+  `docker compose up -d --force-recreate service web`. ClawDigger behält nur einen Hash davon, in der Datenbank.
 - **HTTPS:** Ohne kann jeder das Token lesen, der in deinem Netz mithören kann. Stelle denselben Reverse Proxy
   davor wie bei der Webseite, mit derselben Liste von Adressen, und ergänze den Namen in `clawdigger.yml`:
-  `api: {names: [clawdigger-api.example.com]}`. Die API antwortet nur unter diesem Namen und ihrer IP-Adresse.
+  `api: {names: [clawdigger-api.example.com]}`. Danach `docker compose up -d --force-recreate api`. Die API antwortet nur
+  unter diesem Namen und ihrer IP-Adresse.
 - **Nicht für das Internet:** Claude im Web und auf dem Handy ruft MCP-Server aus dem Internet auf und erreicht diesen
   darum nicht. Claude Code auf einem Rechner in deinem Netz erreicht ihn.
 - **Höchstens 60 Anfragen je Minute** und Token, danach kommt die Antwort 429.
@@ -747,7 +841,7 @@ Read and write*. Ohne dieses Recht und in privaten Repositories, für die GitHub
 nicht anbietet, stehen diese Befunde nur auf der Webseite.
 
 Ergänzt du das Recht später, bestätige es auch für die Installation. Danach schreibt
-`docker compose exec service clawdigger publish AUFTRAG` den Entwurf und bringt das Issue auf den
+`docker compose exec service /program publish AUFTRAG` den Entwurf und bringt das Issue auf den
 neuen Stand. Die Nummer des Auftrags steht in der Adresse seiner Seite.
 
 ### Zusätzliche Regeln für Hardware, eingebettete Systeme und Fahrzeuge
@@ -851,7 +945,7 @@ oder aus den Dateien nicht erkennbar ist. Sie steht im Issue und auf der Webseit
 - Verbreitete Werkzeuge erkennt er an ihrem Namen in den Workflows. Ein seltenes kann ihm entgehen.
 - Gefährliche Workflows, Rechte von Tokens, nicht festgelegte Abhängigkeiten und bekannte
   Sicherheitslücken stehen nicht in der Tabelle. Die ersten drei prüft jedes Review auch ohne diese
-  Einstellung, bekannte Sicherheitslücken nur [für Rust](#statische-prüfer).
+  Einstellung, bekannte Sicherheitslücken nur [für Rust](../README_de.md#statische-prüfer).
 - Dateien, die `ignore` nennt, zählen nicht als kompilierte Programme, zum Beispiel `ignore: ["tests/data/**"]`.
   `gradle-wrapper.jar` ist in Ordnung, wenn ein Workflow sie mit einer Action von Gradle prüft.
 - Die Tabelle ist nicht der Score des Scorecard und kein Nachweis für die Baseline oder das Best Practices Badge.
@@ -960,7 +1054,7 @@ Die Zahlen sind die Vorgaben. Sie sind Erfahrungswerte und keine Norm. Eine wegg
   Batch API zum halben Preis. Jeder Schritt des Modells ist ein eigener Batch, meist
   unter einer Stunde, höchstens 24. Ein Review dauert so mehrere Stunden. Nach einem
   Tag läuft der Rest ohne Batch weiter. `batch` nimmt `maintainers`, `collaborators`
-  und `outside`, `batch: []` schaltet ab. `clawdigger review` wartet nie auf Batches
+  und `outside`, `batch: []` schaltet ab. `/program review` wartet nie auf Batches
   und holt auch ein laufendes Review aus ihnen heraus. Beim [ganzen
   Repository](#review-eines-ganzen-repositorys) wählst du sie beim Start. Anthropic speichert Anfragen
   und Antworten von Batches 29 Tage.
@@ -971,15 +1065,82 @@ Die Zahlen sind die Vorgaben. Sie sind Erfahrungswerte und keine Norm. Eine wegg
   GitHub nicht, gilt die letzte Kopie, und die Tabelle der Prüfer nennt deren Tag. Pakete, die nur niemand mehr pflegt, werden nicht gemeldet.
   Auch ein Pull Request, der nur die `Cargo.lock` ändert, wird verglichen, ohne Modell und ohne Kosten.
   Ein Review bekommt er nur, wenn es etwas zu melden gibt.
-  Die Liste liegt im Volume `lists`, das für jedes Werkzeug, das eine braucht, einen Ordner hat. Der Container
-  der Prüfer kann es nur lesen. Hast du ClawDigger installiert, bevor es dieses Volume gab, übernimm die
-  `compose.yml` noch einmal, sonst fehlt nur dieser Vergleich.
-- **Eigene Container:** Die statischen Prüfer lesen Dateien von Fremden. Sie laufen in
-  einem Container ohne Netz, Schlüssel und Daten.
+  Die Liste liegt im Volume `lists`, das für jedes Werkzeug, das eine braucht, einen Ordner hat. Die Container
+  der Reviews können es nur lesen.
+- **Eigene Container:** Ein Review liest Dateien von Fremden, ebenso die statischen Prüfer. Darum laufen beide in
+  einem Container ohne Netz, Schlüssel und Daten. Ein Review fragt den Dienst nach jeder Datei und jeder Antwort des
+  Modells. Die Prüfer arbeiten in `checkers`, getrennt von den Reviews. Nach jedem Review und jedem Prüfer werden alle
+  Programme beendet und die Ordner geleert.
 - **Neustart:** Ein unterbrochenes Review läuft mit den Antworten weiter, die es schon hat.
 - **Update:** `docker compose pull && docker compose up -d`. Um auf einer Version zu
-  bleiben, schreibst du `CLAWDIGGER_VERSION=1.2.3` in die Datei `.env`.
-- **Backup:** Alles liegt im Volume `data`, in der Datei `clawdigger.sqlite3`. Den
-  Ordner `repositories` daneben holt der Dienst bei Bedarf neu.
-- **Lizenzen im Image:** shellcheck, hadolint und cppcheck stehen unter der GPL,
-  Version 3, GHDL unter Version 2 oder später. Es sind eigene Programme, die der Dienst startet.
+  bleiben, schreibst du `CLAWDIGGER_VERSION=1.2.3` in die Datei `.env`. Hat deine `compose.yml` noch keinen
+  Container `engine-1`, siehe [Update von einer früheren Version](#update-von-einer-früheren-version).
+- **Backup:** Alles liegt im Volume `data`, in der Datei `coordinator.sqlite3`. Führe vor dem Kopieren
+  `docker compose stop service` aus, denn die neuesten Änderungen können bis dahin noch in einer zweiten Datei stehen.
+  Die Kopien der Repositories im Volume `mirrors` holt der Dienst bei Bedarf neu.
+- **Lizenzen im Image:** Das Image von `engine-1` bis `engine-4` und `checkers` enthält shellcheck, hadolint und cppcheck unter der
+  GPL, Version 3, und GHDL unter Version 2 oder später. Es sind eigene Programme, die das Review startet.
+
+## Update von einer früheren Version
+
+Dieser Abschnitt ist für dich, wenn deine `compose.yml` noch keinen Container `engine-1` hat. Die neue Version hat andere Container
+und eine eigene Datenbank, darum braucht sie einmal die neue `compose.yml`.
+
+**Vorher:** Die Webseite zeigt die Version, die gerade läuft. Es muss 0.43.0 oder neuer sein. Ist sie älter, nimm zuerst die
+[`compose.yml` von 0.52.2](https://github.com/the78mole/ClawDiggerTunnelVision/blob/v0.52.2/deploy/compose.yml), schreibe
+`CLAWDIGGER_VERSION=0.52.2` in `.env` und starte diese Version einmal.
+
+Ist die GitHub App in mehreren Konten installiert, nenne sie zuerst unter [`github.accounts`](#mehrere-konten). Sonst
+bleiben deren Repositories außen vor.
+
+**Update:** Hast du `compose.yml` geändert, mach dasselbe in der neuen. Steht `CLAWDIGGER_VERSION` in `.env`, lösche die Zeile
+oder trage die neue Version ein.
+
+```sh
+cp compose.yml compose.old.yml    # für den Weg zurück
+curl -fsSLO https://raw.githubusercontent.com/the78mole/ClawDiggerTunnelVision/main/deploy/compose.yml
+docker compose pull
+docker compose up -d --remove-orphans
+docker compose logs -f service
+```
+
+Bei einer Installation [aus dem Quelltext](#aus-dem-quelltext) notiere den jetzigen Commit mit `git rev-parse HEAD`. Danach reichen
+`git pull` und `deploy/install.sh`.
+
+**Was übernommen wird:** Beim ersten Start übernimmt der Dienst alle Reviews, die Kosten und was du auf der Webseite gewählt
+hast, etwa aktive und pausierte Repositories. Auch die gemerkten Nummern von Konten kommen mit. Die Limits laufen weiter, wo sie waren. Das Log nennt die Zahl der Aufträge
+und die Dollar. Antwortet GitHub nicht, versucht der Dienst es jede Minute wieder und beginnt vorher nichts anderes.
+
+- Ein Review eines Pull Requests, das wartete oder lief, beginnt von vorn.
+- Ein Review eines ganzen Repositorys, das nicht fertig war, musst du neu anfordern.
+- Repositories, die die GitHub App nicht mehr erreicht, fallen weg, auch ihre Kosten. Das Log nennt sie.
+
+**Was du tun musst:**
+
+- **Anmeldung:** Alle melden sich auf der Webseite neu an. Ohne `web.sign_in` oder `open_to_everyone: true` in `clawdigger.yml`
+  startet die Seite nicht, siehe [Webseite](#webseite).
+- **Token:** Lege sie auf der Webseite neu an und trage sie in deine Programme ein.
+- **Befehle:** Im Container `service` beginnen sie jetzt mit `/program` statt `clawdigger`, und Optionen haben nur einen Strich,
+  siehe [Starten](#3-starten).
+
+Sonst muss sich in `clawdigger.yml` nichts ändern. Die Zeile `checkers` ist nicht mehr nötig, aber der Weg zurück braucht sie.
+
+**Der Weg zurück:** Der Dienst liest die frühere Datenbank, `clawdigger.sqlite3` im Volume `data`, nur und ändert sie nie. Du kannst die
+frühere Version also wieder starten:
+
+```sh
+cp compose.old.yml compose.yml    # und die frühere CLAWDIGGER_VERSION in .env, falls dort eine stand
+docker compose up -d --remove-orphans
+```
+
+Aus dem Quelltext: `git checkout COMMIT` mit dem notierten Commit, dann `deploy/install.sh`. Was dazwischen passiert ist, fehlt dort,
+und Kosten aus dieser Zeit zählen nicht für ihre Limits. Übernommen wird nur einmal: Machst du das Update später noch einmal, arbeitet der
+Dienst mit seiner eigenen Datenbank weiter, ohne das, was die frühere Version inzwischen getan hat.
+
+**Aufräumen:** Bist du sicher, dass du nicht zurückwillst, kannst du löschen, was niemand mehr benutzt. Gibt es eines der Volumes nicht,
+sagt Docker das und löscht das andere.
+
+```sh
+docker volume rm clawdigger_tokens clawdigger_actions
+docker compose exec service sh -c 'rm -rf /data/repositories /data/clawdigger.sqlite3*'
+```

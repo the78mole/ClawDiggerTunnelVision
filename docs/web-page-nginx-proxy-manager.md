@@ -42,8 +42,7 @@ Open your app under [GitHub Apps](https://github.com/settings/apps), *Edit*.
 
 ## 3. Secret and password
 
-If you installed ClawDigger before it had the sign-in, take over `compose.yml` first and run
-`docker compose pull && docker compose up -d`. Then, in the folder with `compose.yml`:
+In the folder with `compose.yml`:
 
 ```sh
 sudo install -d -m 500 -o 10001 web-secrets
@@ -72,8 +71,10 @@ read the file. The containers run as user 10001 and have to:
 
 ```sh
 sudo chgrp 10001 clawdigger.yml && sudo chmod 640 clawdigger.yml
-docker compose up -d --force-recreate web
+docker compose up -d --force-recreate service web
 ```
+
+Both containers need the change: `web` shows the form, and `service` decides who may sign in.
 
 **Check:** the page leads to the sign-in, whatever you open.
 
@@ -132,7 +133,8 @@ name and the password. So you know that the password works before you need it.
 | --- | --- |
 | GitHub says that the `redirect_uri` is wrong | The *Redirect URI* in the app and `web.address` do not match exactly |
 | *GitHub has not confirmed the sign-in* | `docker compose logs web` names the reason, for example a wrong client secret |
-| *The GitHub account ... may not sign in here* | The account is not in `accounts`. The page shows its number |
+| *The GitHub account ... may not sign in here* | The account is not in `accounts`, or another one has used this name here before. The page shows its number, which you can enter instead. Then restart `service` and `web` as in step 4 |
+| *The coordinator of the service does not answer* | The container `service` does not run or has just started: `docker compose logs service` |
 | *This sign-in has expired* | More than ten minutes went by, the sign-in was started twice, or the browser refuses cookies |
 | 403 from the proxy | Your address is not in the access list. The log of the proxy host shows which one it sees |
 | *Unknown name* | The proxy does not pass on the header `Host`, or `web.address` has another name |

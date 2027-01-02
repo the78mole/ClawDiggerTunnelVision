@@ -25,21 +25,21 @@ COMMENT: >>>
 [REQUIREMENT]
 MID: 1230ee9b3ca44beab6961aaea444eae7
 UID: DEL-001
-STATUS: Implemented
+STATUS: Agreed
 STAGE: Base
 TITLE: Package in the release
 STATEMENT: >>>
 Every release must contain the service as a Python package.
 <<<
 COMMENT: >>>
-[Claude] Taken over from DenLab when the repository was set up, as requested by the78mole on 29.12.2026.
+[Claude] Taken over from DenLab when the repository was set up, as requested by the78mole on 29.12.2026. Since 02.01.2027, ClawDigger is written in Go in this branch, and there is no Python package any more. A release contains the container images instead (DEL-004). To be decided before this goes to the original project.
 <<<
 COMMENT: >>>
 [DE] Paket im Release
 
 Aussage: Jedes Release muss den Dienst als Python-Paket enthalten.
 
-Kommentar: [Claude] Beim Anlegen des Repositorys aus DenLab übernommen, von the78mole am 29.12.2026 beauftragt.
+Kommentar: [Claude] Beim Anlegen des Repositorys aus DenLab übernommen, von the78mole am 29.12.2026 beauftragt. Seit dem 02.01.2027 ist ClawDigger in diesem Branch in Go geschrieben, und es gibt kein Python-Paket mehr. Ein Release enthält stattdessen die Container-Images (DEL-004). Zu entscheiden, bevor das an das ursprüngliche Projekt geht.
 <<<
 RELATIONS:
 - TYPE: Parent

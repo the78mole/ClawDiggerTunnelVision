@@ -1,0 +1,80 @@
+{{define "repositories"}}{{$r := .X}}<div class="head"><h1>{{.ReviewedTitle $r}}</h1><p class="quiet">{{.T "Repositories in which you install the GitHub App appear here by themselves."}}</p>
+{{- if $r.Error}}<p class="warn">⚠ {{.T "The list could not be updated: {}" $r.Error}}</p>{{end}}
+{{- if $r.Others}}<p class="quiet">{{.T "The GitHub App is also installed by: {}. Their repositories are left out until github.accounts names them in the settings of the service." (list $r.Others)}}</p>{{end}}<form class="switch" method="post" action="/repositories"><span class="quiet">{{if $r.Searched}}{{.T "Last update of the list: {}." (.Time $r.Searched)}}{{end}}</span>
+{{- ""}}<button name="action" value="search">{{.T "Update the list"}}</button></form></div>
+{{- ""}}<section aria-labelledby="active"><h2 id="active">{{.T "Reviewed by ClawDigger"}}</h2>{{if $r.Active}}<div class="wide"><table class="blocks"><thead><tr><th scope="col">{{.T "Repository"}}</th><th scope="col">{{.T "Results"}}</th>
+{{- ""}}<th scope="col" class="right">{{.T "Reviews"}}</th><th scope="col" class="right">{{.T "Pull requests"}}</th><th scope="col" class="right">{{.T "Cost, last {} days" .CostDays}}</th><th scope="col" class="right">{{.T "Cost in total"}}</th><th scope="col"><br></th></tr></thead><tbody>
+{{- range $r.Active}}<tr><th scope="row"><strong>{{.Name}}</strong><br>{{template "state" $.With .}}{{if .HasUnknown}}<br><span class="state">{{mark "file"}}{{$.T "Unknown settings"}}</span>{{end}}</th>
+{{- ""}}<td>{{if .Publishes}}{{$.T "Writes into pull requests"}}{{else}}{{$.T "Results only on this page"}}{{end}}</td>
+{{- ""}}<td class="right" data-label="{{$.Plain "Reviews"}}:">{{$.Number .Reviews}}</td><td class="right" data-label="{{$.Plain "Pull requests"}}:">{{$.Number .Pulls}}</td>
+{{- ""}}<td class="right" data-label="{{$.Plain "Cost, last {} days" $.CostDays}}:">{{$.Money .Recent}}</td><td class="right" data-label="{{$.Plain "Cost in total"}}:">{{$.Money .Cost}}</td>
+{{- ""}}<td><div class="row">{{if not .IsUnknown}}<form class="switch" method="post" action="{{address .Name}}">{{template "pause" $.With .}}</form>{{end}}{{template "details" $.With .}}</div></td></tr>{{end}}</tbody></table></div>{{else}}<p class="quiet">{{.T "None."}}</p>{{end}}</section>
+{{- if $r.Offered}}<section aria-labelledby="offered"><h2 id="offered">{{.T "Offered"}}</h2><p class="quiet">{{.T "The GitHub App is installed here. Nothing is reviewed, written or paid until you activate one."}}</p><ul class="lines">
+{{- range $r.Offered}}<li>{{mark "offered"}}<div><h3>{{.Name}}</h3><p class="quiet">{{$.T "Not activated"}}{{if or .Reviews .Cost}}. {{$.T "Reviews"}}: {{$.Number .Reviews}}, {{$.T "Cost in total"}}: {{$.Money .Cost}}{{end}}</p></div>
+{{- ""}}<div class="row">{{template "activate" $.With .}}{{template "details" $.With .}}</div></li>{{end}}</ul></section>{{end}}{{end}}
+
+{{define "details"}}<a class="button" href="{{address .X.Name}}" aria-label="{{.Plain "Details"}}: {{.X.Name}}">{{.T "Details"}}</a>{{end}}
+{{define "activate"}}<form class="switch" method="post" action="{{address .X.Name}}"><button name="action" value="activate" aria-label="{{.Plain "Activate, write to GitHub"}}: {{.X.Name}}">{{.T "Activate, write to GitHub"}}</button>
+{{- ""}}<button name="action" value="quiet" aria-label="{{.Plain "Activate quietly"}}: {{.X.Name}}">{{.T "Activate quietly"}}</button></form>{{end}}
+{{define "pause"}}{{if .X.Paused}}<button name="action" value="end" aria-label="{{.Plain "End the pause"}}: {{.X.Name}}">{{.T "End the pause"}}</button>{{else}}<button name="action" value="pause" aria-label="{{.Plain "Pause"}}: {{.X.Name}}">{{.T "Pause"}}</button>{{end}}{{end}}
+{{define "state"}}<span class="state">{{if not .X.IsActive}}{{mark "offered"}}{{.T "Not activated"}}{{else if .X.IsMissing}}{{mark "alert"}}{{.T "The GitHub App is not installed here."}}
+{{- else if .X.Paused}}{{mark "pause"}}{{.T "Paused since {}" (.Time .X.Paused)}}{{else}}{{mark "tick"}}{{.T "Active"}}{{end}}</span>{{end}}
+
+{{define "repository"}}{{$r := .X.Repository}}<div class="head"><p><a href="/repositories">{{.T "Repositories"}}</a></p><h1>{{$r.Name}}</h1>
+{{- if not .X.IsOlder}}{{if $r.IsActive}}<p class="row">{{template "state" .With $r}}{{if $r.Publishes}}<span class="quiet">{{.T "Writes into pull requests"}}</span>{{end}}</p>
+{{- if or $r.Paused (not $r.Publishes)}}<p class="quiet measure">{{if $r.Paused}}{{.T "Nothing new is reviewed here."}} {{if $r.Publishes}}{{.T "New pull requests and commands get a comment that says so."}} {{end}}
+{{- .T "When the pause ends, the reviews that were left out in open pull requests start by themselves."}}{{end}}{{if not $r.Publishes}} {{.T "Results only stand on this page, nothing is written on GitHub."}}{{end}}</p>{{end}}
+{{- ""}}<div class="row">{{if not $r.IsUnknown}}<form class="switch" method="post" action="{{address $r.Name}}">{{template "pause" .With $r}}{{if not $r.IsFixed}}<button name="action" value="deactivate">{{.T "Deactivate"}}</button>{{end}}</form>{{end}}{{template "on-github" .}}</div>
+{{- else}}<p>{{template "state" .With $r}}</p><p class="quiet measure">{{.T "The service does nothing here. Once you activate the repository, it reviews new pull requests within your limits, obeys commands and writes both into the pull requests. If {} is missing, it opens a pull request for it. Pull requests that are open already are only reviewed after a command." .File}}</p>
+{{- ""}}<div class="row">{{template "activate" .With $r}}{{template "on-github" .}}</div>{{end}}{{end}}</div>
+{{- if not .X.IsOlder}}<div class="panel">{{if and $r.IsActive (not $r.IsUnknown)}}<section aria-labelledby="whole"><h2 id="whole">{{.T "Whole repository"}}</h2>{{template "whole" .}}</section><div class="stack wide-gap">{{template "figures" .}}
+{{- ""}}<section aria-labelledby="setup"><h2 id="setup">{{.T "Settings of the repository"}}</h2>{{template "setup" .}}</section></div>{{else}}{{template "figures" .}}{{end}}</div>
+{{- ""}}<section aria-labelledby="commands"><h2 id="commands">{{.T "Commands"}}</h2>{{template "commands" .}}</section>{{end}}
+{{- ""}}<section aria-labelledby="reviews"><h2 id="reviews">{{if .X.IsOlder}}{{.T "Older reviews"}}{{else}}{{.T "Reviews"}}{{end}}</h2>{{template "reviews" .With .X.Page.Reviews}}</section>{{end}}
+
+{{define "on-github"}}<a class="button" href="{{.URL}}/{{.X.Repository.Name}}" target="_blank" rel="noopener">{{.T "Open on GitHub"}}{{mark "out"}}</a>{{end}}
+
+{{define "figures"}}<section aria-labelledby="figures"><h2 id="figures">{{.T "So far"}}</h2>{{with .X.Repository}}<dl class="facts"><dt>{{$.T "Reviews"}}</dt><dd>{{$.Number .Reviews}}</dd><dt>{{$.T "Pull requests"}}</dt><dd>{{$.Number .Pulls}}</dd>
+{{- ""}}<dt>{{$.T "Cost, last {} days" $.CostDays}}</dt><dd>{{$.Money .Recent}}</dd><dt>{{$.T "Cost in total"}}</dt><dd>{{$.Money .Cost}}</dd></dl>{{end}}</section>{{end}}
+
+{{define "setup"}}{{$s := .X.Page.Setup}}{{$name := .X.Repository.Name}}{{if not $s}}<p class="quiet">{{.T "The service looks for {} in a moment." .File}}</p>
+{{- else if $s.Exists}}<p><a href="{{.URL}}/{{$name}}/blob/HEAD/{{$s.File}}" target="_blank" rel="noopener">{{.T "{} exists." $s.File}}</a></p>
+{{- if $s.Overruled}}<p class="warn">⚠ {{.T "This repository has two settings files. Only {} counts, and {} has no effect." $s.File $s.Overruled}}</p>{{end}}{{if $s.Unknown}}{{template "unknown" .With (.ItsUnknown $s.Unknown)}}{{end}}
+{{- else if $s.Pull}}<p>{{.T "The service has opened a pull request that adds {}:" .File}} <a href="{{$s.Pull}}" target="_blank" rel="noopener">{{$s.Pull}}</a></p>
+{{- else}}<p>{{.T "There is no {}, so the defaults hold." .File}}</p>{{if $s.Refused}}<p class="quiet">{{.T "The service could not open a pull request for it: {}" $s.Refused}}</p>{{end}}
+{{- ""}}<p><a class="button" href="{{.Starter $name .X.Page.Branch}}" target="_blank" rel="noopener">{{.T "Create the file on GitHub"}}{{mark "out"}}</a></p>
+{{- ""}}<details><summary>{{.T "Content to copy"}}</summary><div class="wide"><pre>{{.StarterText}}</pre></div></details>{{end}}{{end}}
+
+{{define "commands"}}{{if .X.Page.Commands}}<div class="wide"><table class="blocks"><thead><tr><th scope="col">{{.T "Command"}}</th><th scope="col">{{.T "Started by"}}</th><th scope="col" class="right">{{.T "Times"}}</th><th scope="col">{{.T "Models"}}</th><th scope="col" class="right">{{.T "Cost"}}</th></tr></thead><tbody>
+{{- range .X.Page.Commands}}<tr><th scope="row">{{if eq .Command ""}}{{$.T "automatic review"}}{{else if eq .Command "whole"}}{{$.T "whole repository"}}{{else if eq .Command "whole deep"}}{{$.T "whole repository, deep"}}{{else}}<code>{{.Command}}</code>{{end}}</th>
+{{- ""}}<td data-label="{{$.Plain "Started by"}}:">{{$.Author .}}</td><td class="right" data-label="{{$.Plain "Times"}}:">{{$.Number .Times}}</td><td data-label="{{$.Plain "Models"}}:">{{range $i, $m := .Models}}{{if $i}}<br>{{end}}<span class="line">{{$m.Model}}: {{$.Number $m.Calls}} ×, {{$.Money $m.Cost}}</span>{{else}}{{$.T "none"}}{{end}}</td>
+{{- ""}}<td class="right" data-label="{{$.Plain "Cost"}}:">{{$.Money .Cost}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="quiet">{{.T "Nothing has run yet."}}</p>{{end}}{{end}}
+
+{{define "whole"}}{{$address := address .X.Repository.Name}}{{with .X.Page.Open}}{{if .Whole.IsCounting}}<p>{{$.T "The service counts the files. The estimate appears here in a moment."}}</p><form class="switch" method="post" action="{{$address}}"><button name="action" value="stop-{{.ID}}">{{$.T "Stop"}}</button></form>
+{{- else if eq .State "offered"}}<p><span class="number">{{$.T "About {}" ($.Money .Whole.Estimate)}}</span> {{$.T "or {} with the Batch API" ($.Money .Whole.Half)}}</p>
+{{- ""}}<p>{{$.T "{} lines in {} parts, commit {}, {}" ($.Number .Whole.Lines) (sub .Whole.Total .Whole.Before) (short .Head) ($.Depth .Deep)}}{{if .Whole.Before}}. {{$.T "{} parts are finished already and cost nothing again." .Whole.Before}}{{end}}</p>
+{{- ""}}<form class="stack" method="post" action="{{$address}}">{{template "start-whole" $.With .}}</form>
+{{- ""}}<p class="quiet small">{{$.T "It uses the same limits as the reviews of pull requests. If they are used up, it waits between two parts and goes on by itself. Reviews of pull requests come first, but then also have to wait for the limits."}}</p>{{template "limits" $.With $.X.Page.Limits}}
+{{- else}}<p class="first">{{$.WholeState .}}</p><p>{{template "so-far" $.With .}}</p>{{partsBar .Whole.Done .Whole.Total}}
+{{- if .Whole.IsOpen}}<form class="switch" method="post" action="{{$address}}">{{if not .Whole.Ended}}<button name="action" value="stop-{{.ID}}">{{$.T "Stop"}}</button>{{end}}
+{{- if .HasBegun}}<button name="action" value="abort-{{.ID}}">{{$.T "Stop at once"}}</button>{{template "about-stopping" $}}{{end}}</form>{{end}}{{end}}
+{{- else}}<p class="quiet">{{.T "Reviews all files as they are now. First you see what it will probably cost, and it only starts when you confirm that."}} 
+{{- if .X.Repository.Publishes}} {{.T "The result also becomes an issue on GitHub. What could be a security hole is not in it, but in a private draft of a security advisory, or only here if GitHub does not allow one."}}
+{{- else}} {{.T "The result only stands here, because the service writes nothing on GitHub for this repository."}}{{end}}</p>
+{{- ""}}<form class="switch" method="post" action="{{$address}}"><button name="action" value="standard">{{.T "Standard"}}</button><button name="action" value="deep">{{.T "Deep"}}</button></form>
+{{- with .X.Page.Rest}}{{partsBar .Done .Total}}<p class="quiet">{{$.T "The last review ended after {} of {} parts. Continue only reviews the other {}, in the same commit {}, and adds them to the result. Here, too, you first see what it will probably cost." .Done .Total (sub .Total .Done) (short .Head)}}</p>
+{{- ""}}<form class="switch" method="post" action="{{$address}}"><button name="action" value="continue">{{$.T "Continue"}}</button></form>{{end}}
+{{- with .X.Page.Last}}<p>{{$.T "Last time:"}} <a href="/jobs/{{.ID}}">{{$.Time .Created}}</a>, {{$.T .State}}{{if .Reason}}: {{.Reason}}{{end}}</p>{{end}}{{end}}{{end}}
+
+{{/* The Enter key presses the first button. That one does nothing outside of a dialog, so only a button that somebody chooses starts something. */}}
+{{define "start-whole"}}<button formmethod="dialog" hidden></button><label class="choice"><input type="checkbox" name="batch" value="on">{{.T "Use the Batch API: half the price, but it takes many hours"}}</label>
+{{- ""}}<div class="only-batch"><label class="choice">{{.T "Finished by about (optional)"}}<input type="time" name="by"></label><p class="quiet small">{{.T "If batches would take too long for this time, the rest goes on without them. That costs more, at most about as much as without the Batch API. The limits still hold."}}</p></div>
+{{- ""}}<input type="hidden" name="most" value="{{.Cents .X.Whole.Estimate}}">
+{{- ""}}<div class="switch"><button name="action" value="start-{{.X.ID}}" class="main">{{.T "Start"}}</button><button name="action" value="stop-{{.X.ID}}">{{.T "Do not start"}}</button></div>
+{{- ""}}<details><summary>{{.T "Start scheduled"}}</summary><div class="switch"><input type="time" name="at" value="{{.WholeStart}}" required aria-label="{{.Plain "Start scheduled"}}"><button name="action" value="later-{{.X.ID}}">{{.T "Start at this time"}}</button></div>
+{{- ""}}<p class="quiet small">{{.T "The review starts when this time comes next, and reviews the commit named above."}}</p></details>{{end}}
+
+{{define "about-stopping"}}<span class="info" tabindex="0" role="button" aria-label="{{.Plain "What is the difference?"}}" aria-describedby="about-stopping">{{mark "info"}}<span class="tip" role="tooltip" id="about-stopping">
+{{- ""}}<span><strong>{{.T "Stop"}}:</strong> {{.T "No new part begins. Parts that have begun are still finished, which goes on to cost money and can take hours with the Batch API."}}</span>
+{{- ""}}<span><strong>{{.T "Stop at once"}}:</strong> {{.T "Parts that have begun are given up, too. What they have cost is lost. Waiting batches are taken back and only cost something if the model is already working on them."}}</span>
+{{- ""}}<span>{{.T "Finished parts become the result either way."}}</span></span></span>{{end}}

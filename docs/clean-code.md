@@ -14,7 +14,7 @@ clean_code:
 Without this setting, all of them apply. Clean code remarks never block. The principles come from
 the initiative [Clean Code Developer](https://ccd_school.gitbooks.io/clean-code-developer-com/content/02grades/06_Red_Grade.html), the explanations are our own.
 Some abbreviations, such as BOO, SCC and COMP, are less common elsewhere. The exact wording that the model
-checks by stands under the ID of the rule in [`clean-code.md`](../clawdigger/rules/clean-code.md).
+checks by stands under the ID of the rule in [`clean-code.md`](../internal/review/rules/clean-code.md).
 
 | Abbreviation | Principle | Rule |
 | --- | --- | --- |

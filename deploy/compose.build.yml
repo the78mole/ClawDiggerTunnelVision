@@ -1,0 +1,32 @@
+# Builds the images from this checkout instead of fetching published ones. deploy/install.sh uses it.
+x-go: &go {context: .., dockerfile: deploy/go.Dockerfile}
+services:
+  service:
+    build: {<<: *go, target: coordinator}
+    pull_policy: never
+  broker:
+    build: {<<: *go, args: {PROGRAM: clawdigger-broker}}
+    pull_policy: never
+  web:
+    build: {<<: *go, args: {PROGRAM: clawdigger-web}}
+    pull_policy: never
+  api:
+    build: {<<: *go, target: api, args: {PROGRAM: clawdigger-api}}
+    pull_policy: never
+  webhook:
+    build: {<<: *go, args: {PROGRAM: clawdigger-webhook}}
+    pull_policy: never
+  engine-1:
+    build: {context: ..}
+    pull_policy: never
+  # Creates the GitHub App, see install.sh. Never starts with the others.
+  setup:
+    image: ghcr.io/the78mole/clawdiggertunnelvision-setup:local
+    profiles: [setup]
+    build: {<<: *go, args: {PROGRAM: clawdigger-setup}}
+    pull_policy: never
+  # These use the image of the first one.
+  checkers: {pull_policy: never}
+  engine-2: {pull_policy: never}
+  engine-3: {pull_policy: never}
+  engine-4: {pull_policy: never}

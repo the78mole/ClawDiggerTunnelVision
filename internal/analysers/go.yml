@@ -1,0 +1,242 @@
+# Rules of our own for ast-grep, which reads Go without compiling it. go vet, staticcheck and gosec know more, but
+# they need the types, and so all dependencies. To load them, go can start other programs (cgo, another version of
+# Go), and the checkers have no network.
+#
+# A rule belongs here only if the form of the code alone makes a defect likely. The model checks every message.
+# "vet ...", "staticcheck ..." and "gosec ..." name the check with the same purpose. The rules are written from
+# scratch, nothing was copied.
+#
+# A pattern like `http.Get($$$)` finds nothing: without the code around it, the parser takes it for a conversion of
+# a type. So the rules name the kinds of nodes instead. Code of tests may do most of what these rules find.
+
+# gosec G402
+id: certificate-not-checked
+language: go
+severity: warning
+message: This connection accepts any certificate, so somebody in between can read and change it
+ignores: ["**/*_test.go"]
+rule:
+  any:
+    - kind: keyed_element
+      all:
+        - has: {field: key, regex: "^InsecureSkipVerify$"}
+        - has: {field: value, regex: "^true$"}
+    - kind: assignment_statement
+      all:
+        - has: {field: left, regex: "\\.InsecureSkipVerify$"}
+        - has: {field: right, regex: "^true$"}
+  # With a check of its own, the connection may still be safe.
+  not: {inside: {stopBy: end, regex: "\\b(VerifyConnection|VerifyPeerCertificate)\\b", any: [{kind: function_declaration}, {kind: method_declaration}, {kind: literal_value}]}}
+---
+# gosec G114
+id: server-without-time-limit
+language: go
+severity: warning
+message: This server has no time limits. Clients that send their request very slowly can keep all connections busy. An `http.Server` with `ReadHeaderTimeout` can limit them
+ignores: ["**/*_test.go"]
+rule:
+  kind: call_expression
+  has: {field: function, regex: "^http\\.(ListenAndServe|ListenAndServeTLS|Serve|ServeTLS)$"}
+---
+id: request-without-time-limit
+language: go
+severity: warning
+message: This request has no time limit, neither from a client with `Timeout` nor from a context. If the server never answers, it waits for ever
+ignores: ["**/*_test.go"]
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, regex: "^http\\.(DefaultClient\\.)?(Get|Head|Post|PostForm)$"}
+    # Small tools that a person starts with "go run".
+    - not: {inside: {stopBy: end, kind: source_file, has: {kind: comment, regex: "^//go:build ignore\\s*$"}}}
+---
+id: defer-in-loop
+language: go
+severity: warning
+message: "`defer` waits for the end of the function, not of the loop. Until then, every round keeps its file, lock or connection"
+ignores: ["**/*_test.go"]
+rule:
+  kind: defer_statement
+  regex: "(\\.(Close|Unlock|RUnlock)|\\b[a-z]*[cC]ancel)\\(\\)$"
+  # Only what every round does. After a "return" or "break" there is no further round.
+  inside: {kind: statement_list, inside: {kind: block, inside: {kind: for_statement}}}
+  # What goes into a list is needed until the end.
+  has: {kind: call_expression, has: {field: function, any: [{kind: selector_expression, has: {field: operand, pattern: $V}}, {pattern: $V}]}}
+  not:
+    precedes:
+      stopBy: end
+      any: [{kind: return_statement}, {kind: break_statement}, {kind: assignment_statement, regex: "= append\\(", has: {stopBy: end, pattern: $V}}]
+---
+# staticcheck SA5001, vet httpresponse
+id: close-before-error-check
+language: go
+severity: warning
+message: "`Close` is deferred before the error is checked. After a failure the value is usually nil, and then this panics"
+rule:
+  kind: defer_statement
+  has: {kind: call_expression, has: {field: function, any: [{kind: selector_expression, all: [{has: {field: operand, kind: identifier, pattern: $F}}, {has: {field: field, regex: "^Close$"}}]}, {pattern: $F.Body.Close}]}}
+  follows:
+    any: [{kind: short_var_declaration}, {kind: assignment_statement}]
+    all:
+      - has: {field: left, all: [{has: {nthChild: 1, pattern: $F}}, {has: {nthChild: 2, regex: "^[a-z]*[eE]rr[0-9]*$"}}]}
+      # These files can be nil without harm.
+      - not: {has: {field: right, regex: "^os\\."}}
+---
+# gosec G204
+id: shell-command-from-text
+language: go
+severity: warning
+message: A shell gets a command that is put together from text. A value from outside can add commands of its own
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, regex: "^exec\\.Command(Context)?$"}
+    - has:
+        field: arguments
+        has:
+          regex: "^\"(-[a-z]*c|/[cC]|-Command)\"$"
+          follows: {regex: "^\"(/(usr/)?bin/)?(sh|bash|zsh|dash|cmd|cmd\\.exe|powershell|pwsh)\"$", stopBy: end}
+          precedes: # the next argument
+            stopBy: {not: {regex: "^,$"}}
+            any:
+              - {kind: call_expression, regex: "^fmt\\.Sprint"}
+              - {kind: binary_expression, has: {stopBy: end, any: [{kind: identifier}, {kind: call_expression}]}}
+---
+# gosec G201, G202
+id: sql-value-from-text
+language: go
+severity: warning
+message: A value is written into the text of an SQL command. A value from outside can change the command. Placeholders keep it apart
+ignores: ["**/*_test.go"]
+rule:
+  any:
+    - kind: call_expression
+      all:
+        - has: {field: function, regex: "^fmt\\.Sprintf$"}
+        - has:
+            field: arguments
+            has: {nthChild: 1, regex: "(?is)^[\"`]\\s*(select\\s.*\\sfrom|insert\\s+into|replace\\s+into|update\\s.*\\sset|delete\\s+from)\\s.*('%?%[svq]|([=<>]|\\blike)\\s*%[svq])"}
+    - kind: binary_expression
+      all:
+        - has: {field: operator, regex: "^\\+$"}
+        - has: {field: left, regex: "(?is)^[\"`]\\s*(select\\s.*\\sfrom|insert\\s+into|replace\\s+into|update\\s.*\\sset|delete\\s+from)\\s.*([=<>]|\\blike|')\\s*['%]*[\"`]$"}
+        - has: {field: right, not: {any: [{kind: interpreted_string_literal}, {kind: raw_string_literal}, {regex: "^strconv\\."}]}}
+---
+id: mac-compared-with-equal
+language: go
+severity: warning
+message: The time of this comparison shows how much of the code is right, so an attacker can guess it step by step. `hmac.Equal` always takes the same time
+ignores: ["**/*_test.go"]
+rule:
+  # In this order, and with a look at the names first, because the searches at the end take long in large files.
+  all:
+    - any:
+        - {kind: call_expression, has: {field: function, regex: "^bytes\\.(Equal|Compare)$"}}
+        - {kind: binary_expression, has: {field: operator, regex: "^[!=]=$"}, not: {regex: "^len\\(|ConstantTimeCompare|hmac\\.Equal"}}
+    - regex: "(?i)sum|mac|sig|hash|digest|expect|want|comput"
+    - inside: {stopBy: end, kind: block, has: {stopBy: end, kind: short_var_declaration, all: [{has: {field: left, has: {pattern: $H}}}, {has: {field: right, regex: "^hmac\\.New\\("}}]}}
+    - any:
+        - has: {stopBy: end, kind: selector_expression, all: [{has: {field: operand, pattern: $H}}, {has: {field: field, regex: "^Sum$"}}]}
+        - all:
+            - inside: {stopBy: end, kind: block, has: {stopBy: end, kind: short_var_declaration, all: [{has: {field: left, has: {pattern: $S}}}, {has: {field: right, has: {stopBy: end, kind: selector_expression, all: [{has: {field: operand, pattern: $H}}, {has: {field: field, regex: "^Sum$"}}]}}}]}}
+            - has: {stopBy: end, kind: identifier, pattern: $S}
+---
+# gosec G404
+id: predictable-secret
+language: go
+severity: warning
+message: "`math/rand` is predictable. Secrets need `crypto/rand`"
+ignores: ["**/*_test.go"]
+utils:
+  secret: {regex: "(?i)(token|secret|password|passphrase|nonce|salt|session_?id|api_?key|csrf)s?$"}
+rule:
+  kind: call_expression
+  # crypto/rand has none of these, and its Int takes arguments.
+  any:
+    - has: {field: function, regex: "^rand\\.(Intn|IntN|N|Int31|Int31n|Int32|Int32N|Int63|Int63n|Int64|Int64N|Uint32|Uint32N|Uint64|Uint64N|Perm|Float32|Float64)$"}
+    - regex: "^rand\\.Int\\(\\)$"
+  inside:
+    stopBy: end
+    any:
+      - {kind: short_var_declaration, has: {field: left, matches: secret}}
+      - {kind: assignment_statement, has: {field: left, matches: secret}}
+      - {kind: function_declaration, has: {field: name, matches: secret}}
+      - {kind: method_declaration, has: {field: name, matches: secret}}
+---
+id: lock-held-at-return
+language: go
+severity: warning
+message: This returns while the lock is still held, which the code below releases. The next one that wants it waits for ever
+rule:
+  kind: return_statement
+  inside:
+    stopBy: {any: [{kind: func_literal}, {kind: function_declaration}, {kind: method_declaration}]}
+    kind: if_statement
+    all:
+      - follows:
+          stopBy: {has: {stopBy: end, kind: field_identifier, regex: "^R?Unlock$"}}
+          kind: expression_statement
+          has: {kind: call_expression, has: {field: function, kind: selector_expression, all: [{has: {field: operand, pattern: $M}}, {has: {field: field, regex: "^R?Lock$"}}]}}
+      - not: {has: {stopBy: end, kind: field_identifier, regex: "^R?Unlock$"}}
+      - precedes:
+          stopBy: end
+          kind: expression_statement
+          has: {kind: call_expression, has: {field: function, kind: selector_expression, all: [{has: {field: operand, pattern: $M}}, {has: {field: field, regex: "^R?Unlock$"}}]}}
+---
+id: request-body-without-limit
+language: go
+severity: warning
+message: This reads the whole body of a request into memory, however long it is. `http.MaxBytesReader` can limit it
+ignores: ["**/*_test.go"]
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, regex: "^(io|ioutil)\\.ReadAll$"}
+    - has: {field: arguments, has: {kind: selector_expression, all: [{has: {field: operand, pattern: $R}}, {has: {field: field, regex: "^Body$"}}]}}
+    - inside:
+        stopBy: end
+        any: [{kind: func_literal}, {kind: function_declaration}, {kind: method_declaration}]
+        all:
+          - has: {field: parameters, regex: "http\\.ResponseWriter", has: {kind: parameter_declaration, all: [{has: {field: name, pattern: $R}}, {has: {field: type, regex: "^\\*http\\.Request$"}}]}}
+          - not: {regex: "\\bMaxBytesReader\\(|\\.Body = "}
+---
+# vet waitgroup, staticcheck SA2000
+id: waitgroup-add-too-late
+language: go
+severity: warning
+message: "`Add` runs in the goroutine that it counts. `Wait` can return before that, and then nobody waits for this goroutine"
+rule:
+  kind: expression_statement
+  has: {kind: call_expression, has: {field: function, kind: selector_expression, all: [{has: {field: operand, pattern: $W}}, {has: {field: field, regex: "^Add$"}}]}}
+  any:
+    - precedes: {stopBy: end, any: [{kind: defer_statement}, {kind: expression_statement}], has: {kind: call_expression, has: {field: function, kind: selector_expression, all: [{has: {field: operand, pattern: $W}}, {has: {field: field, regex: "^Done$"}}]}}}
+    - follows: {stopBy: end, kind: defer_statement, has: {kind: call_expression, has: {field: function, kind: selector_expression, all: [{has: {field: operand, pattern: $W}}, {has: {field: field, regex: "^Done$"}}]}}}
+  # Before the start of another goroutine, it counts that one.
+  not: {precedes: {any: [{kind: go_statement}, {kind: for_statement}]}}
+  inside: {kind: statement_list, inside: {kind: block, inside: {kind: func_literal, inside: {kind: call_expression, inside: {kind: go_statement}}}}}
+---
+id: goes-on-after-http-error
+language: go
+severity: warning
+message: "`http.Error` does not end the function. Without a `return`, the code below still runs and writes a second answer"
+rule:
+  kind: expression_statement
+  has: {kind: call_expression, has: {field: function, regex: "^http\\.(Error|NotFound)$"}}
+  not: {precedes: {stopBy: end, not: {kind: comment}}}
+  inside:
+    kind: statement_list
+    inside:
+      kind: block
+      inside:
+        kind: if_statement
+        not: {has: {field: alternative, regex: "."}}
+        precedes: {stopBy: end, not: {any: [{kind: comment}, {kind: return_statement}]}}
+---
+# vet lostcancel
+id: cancel-thrown-away
+language: go
+severity: warning
+message: Without the function that is thrown away here, nobody can end this context. Everything that waits for it stays until the parent ends
+rule:
+  any: [{kind: short_var_declaration}, {kind: assignment_statement}, {kind: var_spec}]
+  regex: "^[^\\n]*,\\s*_\\s*:?=\\s*context\\.WithCancel(Cause)?\\("

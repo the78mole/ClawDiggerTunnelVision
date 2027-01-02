@@ -1,0 +1,351 @@
+[
+ {
+  "name": "get_status",
+  "description": "Version of ClawDigger, whether it is alive, its spending limits, and the reviews that run or wait.",
+  "inputSchema": {
+   "properties": {},
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_repositories",
+  "description": "The repositories with their state (active, paused) and what their reviews have cost.",
+  "inputSchema": {
+   "properties": {},
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_reviews",
+  "description": "Reviews that have ended, the newest first, with result and cost. Use get_review for the findings.",
+  "inputSchema": {
+   "properties": {
+    "repository": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "owner/name, null for all"
+    },
+    "pull_request": {
+     "anyOf": [
+      {
+       "exclusiveMaximum": 9223372036854775808,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "before": {
+     "anyOf": [
+      {
+       "exclusiveMaximum": 9223372036854775808,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "only reviews with a smaller id, see next_before"
+    },
+    "limit": {
+     "default": 20,
+     "maximum": 100,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_review",
+  "description": "One review with its findings, what was fixed or left out, and the messages of the static analysers.",
+  "inputSchema": {
+   "properties": {
+    "review_id": {
+     "exclusiveMaximum": 9223372036854775808,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "review_id"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_usage",
+  "description": "What the reviews have cost per day, and per repository and model.",
+  "inputSchema": {
+   "properties": {
+    "days": {
+     "default": 30,
+     "maximum": 366,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "pause_repository",
+  "description": "Nothing new is reviewed in the repository any more, until resume_repository. What runs is finished.",
+  "inputSchema": {
+   "properties": {
+    "repository": {
+     "description": "owner/name",
+     "maxLength": 200,
+     "type": "string"
+    }
+   },
+   "required": [
+    "repository"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "resume_repository",
+  "description": "Ends the pause. Automatic reviews start then, which cost money.",
+  "inputSchema": {
+   "properties": {
+    "repository": {
+     "description": "owner/name",
+     "maxLength": 200,
+     "type": "string"
+    }
+   },
+   "required": [
+    "repository"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "review_pull_request",
+  "description": "Orders the review of a pull request. Costs money, and deep several times as much. Use get_review for the result,\nwhich takes minutes.",
+  "inputSchema": {
+   "properties": {
+    "repository": {
+     "description": "owner/name",
+     "maxLength": 200,
+     "type": "string"
+    },
+    "pull_request": {
+     "exclusiveMaximum": 9223372036854775808,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "deep": {
+     "default": false,
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "repository",
+    "pull_request"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "prepare_full_review",
+  "description": "Estimates the cost of a review of the whole repository, which is free and starts nothing. If the answer has no amount yet, look at full_review in list_repositories a little later. Tell the person the estimate. They can start the review on the web page, or ask you to do it with start_full_review.",
+  "inputSchema": {
+   "properties": {
+    "repository": {
+     "description": "owner/name",
+     "maxLength": 200,
+     "type": "string"
+    },
+    "deep": {
+     "default": false,
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "repository"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "start_full_review",
+  "description": "Starts a review that prepare_full_review has estimated. Costs money, mostly much more than a pull request.",
+  "inputSchema": {
+   "properties": {
+    "review_id": {
+     "exclusiveMaximum": 9223372036854775808,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "max_dollars": {
+     "description": "the most that the person has agreed to",
+     "exclusiveMinimum": 0,
+     "maximum": 100000,
+     "type": "number"
+    },
+    "batch": {
+     "default": false,
+     "description": "half the price, but takes many hours",
+     "type": "boolean"
+    },
+    "start_at": {
+     "anyOf": [
+      {
+       "format": "date-time",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "within a day, null: now"
+    },
+    "finish_by": {
+     "anyOf": [
+      {
+       "format": "date-time",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "only with batch"
+    }
+   },
+   "required": [
+    "review_id",
+    "max_dollars"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "stop_full_review",
+  "description": "Stops the review of a whole repository. The result then only has the parts that are finished.",
+  "inputSchema": {
+   "properties": {
+    "review_id": {
+     "exclusiveMaximum": 9223372036854775808,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "at_once": {
+     "default": false,
+     "description": "do not finish the parts that have begun",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "review_id"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "get_action",
+  "description": "What has become of something you have asked for, if its state was waiting or running.",
+  "inputSchema": {
+   "properties": {
+    "action_id": {
+     "maxLength": 40,
+     "type": "string"
+    }
+   },
+   "required": [
+    "action_id"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ }
+]

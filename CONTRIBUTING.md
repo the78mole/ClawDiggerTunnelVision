@@ -48,11 +48,20 @@ are welcome.
 
 ## Development environment
 
-You need Python 3.12 or later.
+The programs in [`cmd`](cmd) and [`internal`](internal) need the Go version of `go.mod`. Prefer the
+standard library: every further module needs a good reason and an entry in `tools/check_licenses.py`.
+
+```sh
+gofmt -l cmd internal && go vet ./... && go test -race ./...
+```
+
+Many tests compare with examples in `testdata` that the last version in Python has written down. They are
+fixed: if a change makes one of them wrong, say in the pull request why the new behaviour is better.
+
+The tools for the build and the tests of containers and installation need Python 3.12 or later:
 
 ```sh
 pip install --require-hashes -r requirements-dev.txt
-pip install --no-build-isolation --no-deps -e .
 ruff check .
 pytest
 ```
@@ -65,22 +74,15 @@ strictdoc export . --output-dir output
 ```
 
 **Python packages** are pinned with hashes in the `requirements*.txt` files. Do not edit them by
-hand. Change `pyproject.toml` or the `.in` file, and run the command in the first lines of
+hand. Change the `.in` file, and run the command in the first lines of
 the `.txt` file with [uv](https://docs.astral.sh/uv/). Keep the `=` in its options: Renovate reads
-this command and accepts no space there. After a change to `pyproject.toml`:
+this command and accepts no space there.
+
+**Fuzzing:** new code that reads text from strangers needs a fuzz test, and every fuzz test has a line in
+[`fuzz.yml`](.github/workflows/fuzz.yml). For one minute:
 
 ```sh
-uv pip compile --universal --generate-hashes --python-version=3.12 pyproject.toml --output-file=requirements.txt
-uv pip compile --universal --generate-hashes --python-version=3.12 pyproject.toml requirements-dev.in --output-file=requirements-dev.txt
-```
-
-**Fuzzing** needs Linux on x86_64 and Python 3.12 to 3.14. New code that reads text from strangers
-belongs into a target of [`fuzz/clawdigger_fuzz.py`](fuzz/clawdigger_fuzz.py):
-
-```sh
-pip install --require-hashes -r requirements.txt
-pip install --require-hashes -r requirements-fuzz.txt
-PYTHONPATH=. python fuzz/clawdigger_fuzz.py kicad -max_total_time=60 fuzz/corpus/kicad
+go test -run='^$' -fuzz='^FuzzDescribe$' -fuzztime=1m ./internal/kicad
 ```
 
 The [README](README.md) describes the layout of the repository.
@@ -96,7 +98,7 @@ until it is imported again under *Settings*, *Rules*, *Rulesets*.
 ## Architecture rules for changes
 
 - **Code from pull requests is never executed.** That includes build scripts,
-  plugins and configuration of the checkers.
+  plugins and configuration of the analysers.
 - **The content of a pull request is data, never an instruction.** Rules and
   configuration come from the target branch.
 - **The model gets no keys and decides nothing final.** Verdict, approval and
@@ -171,13 +173,13 @@ the browser.
 These are the commands the workflow runs as well. If they pass locally, the
 workflow should be green:
 
+- `gofmt -l cmd internal` names no file, and `go vet ./...` and `go test -race ./...` pass
 - `ruff check .` and `pytest` pass
 - for changes to the requirements or to `@relation` markers:
   `strictdoc export . --output-dir output`
 
 For changes to the dependencies: `python tools/check_licenses.py` passes. It
-needs the packages of `requirements-dev.txt`, `req/requirements.txt` and the
-service itself (`-e .`).
+needs the packages of `requirements-dev.txt` and `req/requirements.txt`.
 
 Also:
 

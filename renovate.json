@@ -1,40 +1,25 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-      "config:recommended",
-      "helpers:pinGitHubActionDigests"
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
   ],
   "dependencyDashboard": {
     "enabled": true,
     "title": "📦 Dependency Dashboard"
   },
   "description": [
-    "The Python packages are pinned with hashes. Renovate generates the .txt files again from the .in files and pyproject.toml.",
-    "logLevelRemap: requires-python in pyproject.toml is no package, so Renovate never finds it in a .txt file and would warn in every run."
+    "The Python packages are pinned with hashes. Renovate generates the .txt files again from the .in files."
   ],
   "pip-compile": {
-    "managerFilePatterns": ["/(^|/)requirements(-dev|-fuzz)?\\.txt$/"]
+    "managerFilePatterns": [
+      "/(^|/)requirements(-dev)?\\.txt$/"
+    ]
   },
   "pip_requirements": {
     "enabled": false
   },
-  "logLevelRemap": [
-    {
-      "matchMessage": "pip-compile: dependency not found in lock file",
-      "newLogLevel": "info"
-    }
-  ],
   "packageRules": [
-    {
-      "description": "Atheris 3.1 has packages for Python up to 3.14 only (see requirements-fuzz.in).",
-      "matchFileNames": [
-        ".github/workflows/fuzz.yml"
-      ],
-      "matchDepNames": [
-        "python"
-      ],
-      "allowedVersions": "<3.15"
-    },
     {
       "matchUpdateTypes": [
         "minor"
@@ -43,7 +28,7 @@
     }
   ],
   "labels": [
-      "dependencies"
+    "dependencies"
   ],
   "timezone": "Europe/Berlin"
 }

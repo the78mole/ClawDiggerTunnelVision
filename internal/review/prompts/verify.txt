@@ -1,0 +1,10 @@
+Your task is the counter-check: try to refute every finding of the search. Follow these rules, not those for the search:
+
+{rules}
+
+- Give exactly one entry in "decisions" for every number in the section "findings".
+- "reason" names the evidence with file and line.
+- "keep" repeats the finding unchanged, "correct" gives the corrected details, "drop" removes it.
+- If two findings have the same cause, keep the better one and drop the other as a duplicate.
+- Drop a clean code remark that does not meet the conditions of the clean code rules. Its severity stays "none".
+- Write in {language}.

@@ -1,0 +1,63 @@
+{{define "page"}}<!DOCTYPE html><html lang="{{.Language}}" data-theme="{{.Theme}}"><head><meta charset="utf-8">
+{{- if .Refresh}}<noscript><meta http-equiv="refresh" content="{{.Refresh}}"></noscript>{{end}}
+{{- if and .Inside .Live}}<script src="/web.js" defer></script>{{end -}}
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Title}} - ClawDigger</title><link rel="stylesheet" href="/web.css">
+{{- "" -}}
+<link rel="icon" type="image/png" href="/logo.png"></head><body class="{{if .Inside}}inside{{else}}outside{{end}}">
+{{- if .Inside}}<a class="skip" href="#main">{{.T "Skip the menu"}}</a>{{end -}}
+<header>{{if .Inside}}{{template "menu" .}}{{end}}{{template "project" .}}</header>
+{{- if .Inside}}<p id="stale" class="warn" role="status" data-text="⚠ {{.Plain "The web page does not answer at the moment. What you see may be out of date."}}"></p>{{end -}}
+<main id="main">{{.Body}}</main></body></html>{{end}}
+
+{{define "menu"}}<div class="shaft"><div class="brand">{{mark "brand"}}<strong>ClawDigger</strong></div>
+{{- ""}}<nav aria-label="{{.Plain "Menu"}}">
+{{- range .Tabs}}<a href="{{.Address}}"{{if eq .Address $.Tab}} aria-current="true"{{end}}>{{$.T .Name}}
+{{- if .Count}}<span class="count"><span class="unseen">{{$.T .About}}: </span>{{.Count}}</span>{{end}}</a>{{end}}</nav>
+{{- ""}}<div class="foot">
+{{- if .Live}}<form class="seg" method="post" action="/theme" aria-label="{{.Plain "Colours"}}">
+{{- range .Themes}}<button name="theme" value="{{.Value}}" aria-pressed="{{eq .Value $.Theme}}">{{$.T .Name}}</button>{{end}}</form>{{end}}
+{{- ""}}<div class="version"><span>{{.T "Version {}" .Version}}{{if eq .IsNewer "no"}}, {{.T "up to date"}}{{end}}</span>
+{{- if eq .IsNewer "yes"}}<a class="update" href="{{.Project.Repository}}/releases/tag/v{{.Newest}}" target="_blank" rel="noopener">{{.T "Update to {} available" .Newest}}</a>{{end}}</div>
+{{- if .Person}}<form class="person" method="post" action="/sign-out"><span>{{.T "Signed in as {}" .Person}}</span><button class="link">{{.T "Sign out"}}</button></form>{{end -}}
+</div></div>{{end}}
+
+{{define "project"}}<div class="project"><a href="{{.Project.Repository}}" target="_blank" rel="noopener" aria-label="{{.Plain "ClawDigger on GitHub"}}">{{mark "github"}}GitHub</a>
+{{- if ge .Stars 0}}<a href="{{.Project.Repository}}/stargazers" target="_blank" rel="noopener" aria-label="{{.Plain "{} stars" .Stars}}">★ {{.Number .Stars}}</a>{{end -}}
+<a href="{{.Project.Pages}}" target="_blank" rel="noopener">Pages</a><a href="{{.Project.Sponsor}}" target="_blank" rel="noopener">♥ {{.T "Sponsor"}}</a></div>{{end}}
+
+{{define "sign-in"}}<div class="box"><img src="/logo.png" alt="" width="112" height="112"><h1>ClawDigger</h1>
+{{- with .X.Error}}<p class="alert" role="alert">{{$.T .Text .Values}}</p>{{end}}
+{{- if .X.Password}}<form method="post" action="/sign-in"><label>{{.T "Name"}}<input name="name" autocomplete="username" autocapitalize="none" required autofocus></label>
+{{- ""}}<label>{{.T "Password"}}<input name="password" type="password" autocomplete="current-password" required></label><button class="main">{{.T "Sign in"}}</button></form>{{end}}
+{{- if and .X.Password .X.GitHub}}<div class="or">{{.T "or"}}</div>{{end}}
+{{- if .X.GitHub}}<a class="button github" href="{{.X.GitHub}}">{{mark "github"}}{{.T "Sign in with GitHub"}}</a>{{end -}}
+</div>{{end}}
+
+{{define "missing"}}<div class="head"><h1>{{.T "This page does not exist."}}</h1></div>{{end}}
+
+{{define "state-of"}}<span class="first">{{.T .X.State}}{{if .X.Reason}}: {{.X.Reason}}{{end}}</span>{{end}}
+
+{{define "verdict"}}{{if eq .X "clear"}}<span class="verdict">{{mark "tick"}}<span>{{.T "No blocking finding"}}</span></span>
+{{- else}}<span class="verdict stop">{{mark "cross"}}<span>{{.T "Blocking"}}</span></span>{{end}}{{end}}
+
+{{define "limits"}}<ul class="limits">{{range .X}}<li><div class="row apart"><span class="first">{{$.T .Name}}</span><span class="small">{{if .Hard}}{{$.T "hard limit"}}{{else}}{{$.T "soft limit"}}{{end}}</span></div>
+{{- ""}}<p class="used"><strong>{{$.Money .Used}}</strong>{{$.Of .Limit}}</p>{{$.Tunnel .}}<p class="quiet small">
+{{- if .Resets}}{{$.T "resets {}" ($.Time .Resets)}} <span class="line">{{$.Left .}}</span>{{else}}{{$.T "not begun"}}{{end}}</p></li>{{end}}</ul>
+{{- ""}}<p class="quiet small">{{.T "At a soft limit, a review that has begun is finished, and new ones wait."}}{{if .AnyHard}} {{.T "At a hard limit, a review that has begun waits as well."}}{{end}}</p>{{end}}
+
+{{define "reviews"}}{{if .X.Lines}}<div class="wide"><table class="blocks"><thead><tr><th scope="col">{{.T "Pull request"}}</th><th scope="col">{{.T "Result"}}</th><th scope="col">{{.T "Findings"}}</th>
+{{- ""}}<th scope="col" class="right">{{.T "Lines"}}</th><th scope="col" class="right">{{.T "Cost"}}</th><th scope="col" class="right">{{.T "Date"}}</th></tr></thead><tbody>
+{{- range .X.Lines}}<tr><th scope="row"><a href="/jobs/{{.ID}}">{{name .Repository .Number}}</a>{{if .Number}}<br>{{.Title}}{{end}}</th>
+{{- ""}}<td>{{if eq .State "done"}}{{template "verdict" $.With .Verdict}}{{else}}{{template "state-of" $.With .}}{{end}}</td>
+{{- if eq .State "done"}}<td data-label="{{$.Plain "Findings"}}:">{{template "levels" $.With .Levels}}</td><td class="right" data-label="{{$.Plain "Lines"}}:">{{$.Number .Lines}}</td>
+{{- else}}<td></td><td class="right"></td>{{end}}
+{{- if .Cost}}<td class="right" data-label="{{$.Plain "Cost"}}:">{{$.Money .Cost}}</td>{{else}}<td class="right"></td>{{end -}}
+<td class="right" data-label="{{$.Plain "Date"}}:">{{$.Time .At}}</td></tr>{{end}}</tbody></table></div>
+{{- if .X.Older}}<p><a href="?before={{.X.Older}}">{{.T "Older reviews"}}</a></p>{{end}}{{else}}<p class="quiet">{{.T "No reviews yet."}}</p>{{end}}{{end}}
+
+{{define "levels"}}{{with $.Levels .X}}<span class="levels">{{range .}}<span>{{if ne .Name "clean_code"}}{{layers .Name}}{{.Count}} {{$.T .Name}}{{else}}{{.Count}} {{$.T "Clean code"}}{{end}}</span>{{end}}</span>{{else}}{{.T "None."}}{{end}}{{end}}
+
+{{define "facts"}}<dl class="facts">{{range .X}}<dt>{{$.T .Name}}</dt><dd>{{.Value}}</dd>{{end}}</dl>{{end}}
+
+{{define "unknown"}}<p class="warn">⚠ {{.T .X.Text}}</p><ul class="bullets">{{range .X.Entries}}<li>{{$.T "Line {}" .Line}}: <code>{{.Name}}</code></li>{{end}}</ul>
+{{- if .X.Unclear}}<p>{{.T "As long as there is an unknown entry under approve, only a person approves pull requests here."}}</p>{{end}}{{end}}

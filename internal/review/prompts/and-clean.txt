@@ -1,0 +1,1 @@
+- For clean code remarks, follow `clean-code.md`. "kind" is "clean_code", "severity" is "none", "rule" is the ID of the clean code rule, and "line" is an added or changed line. Leave out what a defect already says.

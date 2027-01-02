@@ -1,0 +1,1 @@
+This repository has switched on the following additional rules for its field. They belong to the search rules and count for defects. In the counter-check, follow their notes on what not to claim.

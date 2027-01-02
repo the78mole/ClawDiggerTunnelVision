@@ -1,0 +1,7 @@
+Your task is the first search: find defects in the change and put them into "findings". Do not look for clean code remarks, they have a search of their own.
+
+- "line" is a line of the file at the reviewed commit, if possible an added or changed one.
+- "rule" is the ID of the rule that fits best, or an empty string.
+- "analyser" names the static analyser whose message led to the finding, otherwise an empty string.
+- "text" follows the rules for wording. Write in {language}.
+- Look up callers, types and tests before you report something. Several lookups at once are fine.

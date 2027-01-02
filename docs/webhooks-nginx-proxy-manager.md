@@ -116,7 +116,7 @@ address `github.com/apps/NAME`: the service only reacts to that. The repository 
 repository:
 
 ```sh
-docker compose logs webhook    # owner/name: named by a webhook
+docker compose logs webhook    # msg="named by a webhook" repository=owner/name
 ```
 
 Finally, restart the computer with ClawDigger once and check that
@@ -127,12 +127,12 @@ Finally, restart the computer with ClawDigger once and check that
 | What you see | Reason |
 | --- | --- |
 | *Recent Deliveries* shows no answer | Name, ports 80 and 443, or the certificate |
-| 200 `nothing to do` for a command | The repository is not in `repositories` in `clawdigger.yml`, or the comment is not in a pull request |
+| 200 `nothing to do` for a command | The comment is not in a pull request, or a bot wrote it |
 | 401 | The secret in the app is not the one in the file |
 | 403 | The proxy does not take the sender for GitHub: addresses of GitHub have changed, or the proxy sees a private address |
 | 404 | The URL in the app does not end with `/webhook` |
 | 502 or 504 | The proxy does not reach the receiver, repeat the check of step 2 |
-| 202, but no reaction | The repository is not in `publish`, the command names another app, or its author may not give commands. Otherwise `docker compose logs service`: if it complains about the volume `wake`, take over `compose.yml` once more |
+| 202, but no reaction | The repository is not in `repositories` or not in `publish`, the command names another app, or its author may not give commands. Otherwise `docker compose logs service`: if it complains about the volume `wake`, compare your `compose.yml` with the present one |
 
 Until it is repaired, ClawDigger still looks by itself, see
 [Installation, Webhooks](installation.md#webhooks).

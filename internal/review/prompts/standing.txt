@@ -1,0 +1,7 @@
+Look at the findings of earlier reviews: are they fixed at the reviewed commit?
+
+- Give exactly one entry in "earlier" for every number in the section "findings of earlier reviews".
+- "fixed" needs evidence that you have read at this commit: the trigger no longer leads to the consequence, or the code is gone and nothing took its place with the same defect. A text that claims a fix is no evidence.
+- "open" in every other case, also if you are not sure. Do not judge again whether the finding was right.
+- "reason" says in one sentence what fixed it, or what is still missing. Write in {language}.
+- "path" and "line" say where the finding is now. If it is fixed, repeat the old ones.

@@ -43,8 +43,7 @@ auch, aber nur für Namen mit genau einem Teil davor.
 
 ## 3. Geheimnis und Passwort
 
-Hast du ClawDigger vor der Anmeldung installiert, übernimm zuerst `compose.yml` und starte
-`docker compose pull && docker compose up -d`. Danach im Ordner mit `compose.yml`:
+Im Ordner mit `compose.yml`:
 
 ```sh
 sudo install -d -m 500 -o 10001 web-secrets
@@ -73,8 +72,10 @@ sollte sonst niemand die Datei lesen. Die Container laufen als Benutzer 10001 un
 
 ```sh
 sudo chgrp 10001 clawdigger.yml && sudo chmod 640 clawdigger.yml
-docker compose up -d --force-recreate web
+docker compose up -d --force-recreate service web
 ```
+
+Beide Container brauchen die Änderung: `web` zeigt das Formular, und `service` entscheidet, wer sich anmelden darf.
 
 **Prüfen:** Die Seite führt zur Anmeldung, egal was du öffnest.
 
@@ -136,7 +137,8 @@ einmal mit Name und Passwort an. So weißt du, dass das Passwort geht, bevor du 
 | --- | --- |
 | GitHub meldet eine falsche `redirect_uri` | Die *Redirect URI* in der App und `web.address` stimmen nicht genau überein |
 | *GitHub hat die Anmeldung nicht bestätigt* | `docker compose logs web` nennt den Grund, zum Beispiel ein falsches Client Secret |
-| *Das GitHub-Konto ... darf sich hier nicht anmelden* | Das Konto steht nicht in `accounts`. Die Seite zeigt seine Nummer |
+| *Das GitHub-Konto ... darf sich hier nicht anmelden* | Das Konto steht nicht in `accounts`, oder ein anderes hat diesen Namen hier schon benutzt. Die Seite zeigt seine Nummer, die du stattdessen eintragen kannst. Starte danach `service` und `web` neu wie in Schritt 4 |
+| *The coordinator of the service does not answer* | Der Container `service` läuft nicht oder ist gerade erst gestartet: `docker compose logs service` |
 | *Diese Anmeldung ist abgelaufen* | Es sind mehr als zehn Minuten vergangen, die Anmeldung wurde zweimal begonnen, oder der Browser nimmt keine Cookies an |
 | 403 vom Proxy | Deine Adresse steht nicht in der Access List. Das Log des Proxy Hosts zeigt, welche er sieht |
 | *Unknown name* | Der Proxy gibt den Header `Host` nicht weiter, oder in `web.address` steht ein anderer Name |

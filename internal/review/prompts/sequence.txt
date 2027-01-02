@@ -1,0 +1,9 @@
+Your task is the second search in the same change, again for "findings". The first search is finished. Its findings are listed below, so do not report them again. Do not look for clean code remarks. The list of places that use changed names comes from a simple text search. Follow these rules:
+
+{rules}
+
+For "rule", "severity", "line", "analyser" and "text", the following applies. Write in {language}.
+
+- "line" is a line of the file at the reviewed commit, if possible an added or changed one.
+- "rule" is the ID of the rule that fits best, or an empty string.
+- "analyser" names the static analyser whose message led to the finding, otherwise an empty string.

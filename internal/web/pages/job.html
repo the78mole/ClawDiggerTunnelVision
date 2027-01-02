@@ -1,0 +1,46 @@
+{{define "job"}}{{$j := .X.Job}}<div class="head"><p><a href="/">{{.T "Overview"}}</a> <span class="quiet">/ {{.X.Name}}</span></p><h1>{{if $j.Number}}{{$j.Title}}{{else}}{{.X.Name}}{{end}}</h1>
+{{- if not .X.Review}}<p>{{if eq $j.WaitsFor ""}}{{template "state-of" .With $j}}{{else}}{{.Waits $j}}{{end}}</p></div>
+{{- if and $j.Number (or (eq $j.State "running") (eq $j.State "batch"))}}<div class="stack">{{template "steps" .With $j}}</div>{{end}}
+{{- if and $j.Whole $j.Whole.Total}}<div class="stack">{{partsBar $j.Whole.Done $j.Whole.Total}}</div>{{end}}
+{{- ""}}<div class="row">{{if $j.CanStart}}{{template "start" .With $j}}{{end}}{{template "job-link" .}}</div>
+{{- else}}<p class="quiet">{{.X.Name}}, {{.T "{} lines, reviewed: {}" (.Number .X.Lines) (.Time .X.At)}}</p></div>
+{{- ""}}<div class="stack"><p class="result{{if ne .X.Verdict "clear"}} stop{{end}}">
+{{- if eq .X.Verdict "clear"}}<span class="verdict">{{mark "tick"}}<span>{{.T "No blocking finding"}}</span></span>{{else}}<span class="verdict stop">{{mark "cross"}}<span>{{.T "Blocking findings are open"}}</span></span>{{end}}
+{{- if .X.Blocking}}<span class="quiet">{{.T "{} of {} findings" .X.Blocking .X.Defects}}</span>{{end}}</p>{{template "on-platform" .}}<div class="row">{{template "job-link" .}}</div></div>
+{{- ""}}<div class="cols"><div class="stack wide-gap">{{template "findings" .}}{{template "settled" .}}{{template "material" .}}</div><div class="rail">
+{{- with .X.Guide}}<section aria-labelledby="guide"><h2 id="guide">{{$.T "Read in this order"}}</h2><p>{{code .Summary}}</p>{{if .Cut}}<p class="quiet small">{{$.Say "The description covers only the first part of this large change."}}</p>{{end}}
+{{- if .Parts}}<ol class="order">{{range .Parts}}<li><div><strong>{{code .Title}}</strong> <span class="quiet">{{code .Text}}</span>{{range .Files}}<br><code>{{.}}</code>{{end}}</div></li>{{end}}</ol>{{end}}</section>{{end}}
+{{- ""}}<section aria-labelledby="cost"><h2 id="cost">{{.T "Cost"}}</h2>{{template "facts" .With .X.Facts}}</section>
+{{- ""}}<section aria-labelledby="analysers"><h2 id="analysers">{{.T "Static analysers"}}</h2>{{if .X.Review.Reports}}<div class="wide"><table class="narrow"><thead><tr><th scope="col">{{.T "Analyser"}}</th><th scope="col" class="right">{{.T "Files"}}</th>
+{{- ""}}<th scope="col" class="right">{{.T "Messages"}}</th></tr></thead><tbody>{{range .X.Review.Reports}}<tr><th scope="row">{{$.Known .Tool}}{{if ne .State "ran"}}<br><span class="quiet small">{{$.Known .State}}</span>{{end}}</th>
+{{- ""}}<td class="right" data-label="{{$.Plain "Files"}}:">{{$.Number .Files}}</td><td class="right" data-label="{{$.Plain "Messages"}}:">{{$.Number (len .Messages)}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="quiet">{{.T "None."}}</p>{{end}}</section></div></div>{{end}}{{end}}
+
+{{define "job-link"}}{{with .X.Job}}{{if .Number}}<a class="button main" href="{{$.URL}}/{{.Repository}}/pull/{{.Number}}" target="_blank" rel="noopener">{{$.T "Open on GitHub"}}{{mark "out"}}</a>
+{{- else}}<a class="button" href="{{address .Repository}}">{{$.T "Open the repository"}}</a>{{end}}{{end}}{{end}}
+
+{{define "on-platform"}}{{with .X.OnPlatform}}<p>{{$.T "On GitHub"}}: {{range $i, $one := $.X.Links}}{{if $i}}, {{end}}{{if $one.Address}}<a href="{{$one.Address}}" target="_blank" rel="noopener">{{$one.Text}}</a>{{else}}{{$one.Text}}{{end}}{{end}}</p>
+{{- if .Refused}}<p>{{$.T "Confidential findings only stand here: {}" .Refused}}</p>{{end}}{{end}}{{end}}
+
+{{define "place"}}{{if .X.Line}}<a href="{{.Blob .X.Path}}#L{{.X.Line}}" target="_blank" rel="noopener"><code>{{.X.Path}}:{{.X.Line}}</code></a>{{else}}<code>{{.X.Path}}</code>{{end}}{{end}}
+{{define "principle"}}{{with $.Principle .X}}<a href="{{.Address}}" target="_blank" rel="noopener">{{.Name}}</a>: {{end}}{{end}}
+
+{{define "findings"}}<section aria-labelledby="findings"><h2 id="findings">{{.T "Findings"}}</h2>{{if .X.Review.Findings}}
+{{- if gt (len .X.Filters) 2}}<nav class="chips" aria-label="{{.Plain "Show findings"}}">{{range .X.Filters}}<a href="/jobs/{{$.X.Job.ID}}{{if .Kind}}?show={{.Kind}}{{end}}#findings"{{if eq .Kind $.X.Show}} aria-current="true"{{end}}>{{$.T .Name}} <span class="quiet">{{.Count}}</span></a>{{end}}</nav>{{end}}
+{{- ""}}<p class="quiet small">{{.T "Critical, high and medium findings block. Low ones and remarks on clean code do not."}}</p><div>
+{{- range .X.Chosen}}<article class="finding">{{if eq .Kind "defect"}}<p class="level{{if blocks .Severity}} stop{{end}}">{{layers .Severity}}<span class="first">{{$.T .Severity}}</span></p>{{else}}<p class="level">{{$.T "Clean code"}}</p>{{end}}
+{{- ""}}<div><h3>{{template "principle" $.With .Finding}}{{code .Title}}</h3><p>{{template "place" $.With .}}{{if .Rule}} <span class="quiet small">{{.Rule}}</span>{{end}}
+{{- if and (not $.X.Job.Number) .Confidential}} <span class="quiet small">({{$.T "confidential"}})</span>{{end}}</p><p class="text">{{code .Text}}</p>
+{{- if .Analyser}}<p class="quiet small">{{$.T "First reported by {}." .Analyser}}</p>{{end}}{{if .Origin}}<p class="quiet small">{{$.T "Stands since job {}." .Origin.Job}}</p>{{end}}</div></article>{{end}}</div>
+{{- else}}<p class="quiet">{{.T "None."}}</p>{{end}}</section>{{end}}
+
+{{define "settled"}}{{if or .X.Review.Fixed .X.Review.Dropped}}<section aria-labelledby="settled"><h2 id="settled">{{.T "Settled"}}</h2>
+{{- if .X.Review.Fixed}}<details open><summary>{{.T "Fixed since the last review"}}: {{len .X.Review.Fixed}}</summary>{{template "settled-list" .With .X.Review.Fixed}}</details>{{end}}
+{{- if .X.Review.Dropped}}<details><summary>{{.T "Left out by the counter-check"}}: {{len .X.Review.Dropped}}</summary>{{template "settled-list" .With .X.Review.Dropped}}</details>{{end}}</section>{{end}}{{end}}
+{{define "settled-list"}}<ul class="settled">{{range .X}}<li>{{if eq .Finding.Kind "defect"}}<strong class="first">{{$.T .Finding.Severity}}</strong>: {{end}}{{template "principle" $.With .Finding}}{{code .Finding.Title}}<br>{{template "place" $.With .Finding}}<br><span class="quiet">{{code .Reason}}</span></li>{{end}}</ul>{{end}}
+
+{{define "material"}}{{with .X.Review.Criteria}}<section aria-labelledby="criteria"><h2 id="criteria">{{$.T "Criteria of the OpenSSF"}}</h2><div class="wide"><table class="blocks"><thead><tr><th scope="col">{{$.T "Criterion"}}</th><th scope="col">{{$.T "State"}}</th><th scope="col">{{$.T "Note"}}</th></tr></thead><tbody>
+{{- range $.X.Criteria}}<tr><th scope="row">{{.Name}}</th><td>{{.State}}</td><td>{{.Note}}</td></tr>{{end}}</tbody></table></div></section>{{end}}
+{{- with .X.Review.Requirements}}<section aria-labelledby="requirements"><h2 id="requirements">{{$.T "Requirements"}}</h2><div class="wide"><pre>{{lines .}}</pre></div></section>{{end}}
+{{- with .X.Review.LeftOut}}<section aria-labelledby="left_out"><h2 id="left_out">{{$.T "Not reviewed, too large"}}</h2><div class="wide"><pre>{{lines .}}</pre></div></section>{{end}}
+{{- with .X.Messages}}<section aria-labelledby="messages"><h2 id="messages">{{$.T "Messages of the analysers"}}</h2><div class="wide"><table class="blocks"><thead><tr><th scope="col">{{$.T "File"}}</th><th scope="col">{{$.T "Analyser"}}</th><th scope="col">{{$.T "Message"}}</th></tr></thead><tbody>
+{{- range .}}<tr><th scope="row">{{template "place" $.With .}}</th><td>{{.Tool}}<br>{{.Rule}}</td><td>{{.Text}}</td></tr>{{end}}</tbody></table></div></section>{{end}}{{end}}

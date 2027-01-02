@@ -1,0 +1,5 @@
+Write in {language}, in short and plain sentences, for a developer who knows the project.
+
+- "summary": two to four sentences. What does the change do, and why? Say what the change itself shows. If the description claims something that the change does not contain, say so.
+- "parts": the change in the order in which it is best read, at most {parts} parts. First what the rest depends on. Each has a short "title", a "text" of one to three sentences with what happens there and what deserves a look, and "files" with the paths as they stand in the change. Leave out files that only follow from others.
+- Put names from the code between backticks. Use no headings, links or lists.

@@ -14,7 +14,7 @@ clean_code:
 Ohne diese Angabe gelten alle. Hinweise zu Clean Code blockieren nie. Die Prinzipien stammen von
 der Initiative [Clean Code Developer](https://ccd_school.gitbooks.io/clean-code-developer-com/content/02grades/06_Red_Grade.html), die Erklärungen sind eigene.
 Manche Kürzel, etwa BOO, SCC und COMP, sind anderswo weniger üblich. Der genaue Wortlaut, nach dem das
-Modell prüft, steht unter der ID der Regel in [`clean-code.md`](../clawdigger/rules/clean-code.md) (englisch).
+Modell prüft, steht unter der ID der Regel in [`clean-code.md`](../internal/review/rules/clean-code.md) (englisch).
 
 | Kürzel | Prinzip | Regel |
 | --- | --- | --- |

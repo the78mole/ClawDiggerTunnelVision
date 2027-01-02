@@ -1,14 +1,8 @@
-# The packages of the service in the same versions as in the image.
--c requirements.txt
-
-# Tools for tests and for building the package. The service itself is installed
-# afterwards with "pip install --no-build-isolation --no-deps -e .".
+# Tools for the tests of tools/ and deploy/. Nothing of them is part of ClawDigger.
 pytest==9.2.0
-coverage==7.18.1
 # Linter, the same version as in deploy/analysers. The rules are in pyproject.toml.
 ruff==0.17.8
-# Reads the JUnit files for the overview page (tools/build_site.py).
+# Reads the JUnit file for the overview page (tools/build_site.py).
 defusedxml==0.7.1
-# Build the package, see pyproject.toml. editables is for "-e".
-hatchling==1.33.0
-editables==0.6
+# Reads compose.yml, the workflows and the settings in tests.
+PyYAML==6.0.5

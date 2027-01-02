@@ -1,0 +1,2841 @@
+{
+ "entries": {
+  "a": [
+   [
+    "RUSTSEC-2020-0007",
+    "a",
+    [
+     "= 1.0"
+    ],
+    [],
+    false,
+    [],
+    []
+   ],
+   [
+    "RUSTSEC-2020-0012",
+    "Segfault in a",
+    [],
+    [],
+    false,
+    [],
+    []
+   ],
+   [
+    "RUSTSEC-2020-0014",
+    "Segfault in a",
+    [
+     "1",
+     ""
+    ],
+    [],
+    false,
+    [],
+    []
+   ]
+  ],
+  "b": [
+   [
+    "RUSTSEC-2020-0004",
+    "Segfault in b",
+    [],
+    [],
+    true,
+    [
+     "windows"
+    ],
+    [
+     "CVE-1"
+    ]
+   ],
+   [
+    "RUSTSEC-2020-0006",
+    "Segfault in b",
+    [
+     "^1.2",
+     ">= 2.0.0-rc.1, < 3"
+    ],
+    [
+     "< 1"
+    ],
+    false,
+    [],
+    []
+   ],
+   [
+    "RUSTSEC-2020-0016",
+    "Segfault in b",
+    [
+     ">= 2, < 9, x"
+    ],
+    [],
+    false,
+    [],
+    []
+   ]
+  ],
+  "c": [
+   [
+    "RUSTSEC-2020-0010",
+    "ä",
+    [],
+    [],
+    false,
+    [],
+    []
+   ]
+  ],
+  "time": [
+   [
+    "RUSTSEC-2020-0001",
+    "Segfault in time",
+    [
+     ">= 0.2.23"
+    ],
+    [],
+    false,
+    [],
+    []
+   ]
+  ]
+ },
+ "fits": [
+  [
+   "1.2.3",
+   ">= 1.2.3",
+   true
+  ],
+  [
+   "1.2.3",
+   "> 1.2.3",
+   false
+  ],
+  [
+   "1.2.3",
+   "<1.10",
+   true
+  ],
+  [
+   "1.2.3",
+   "<= 1.2.2",
+   false
+  ],
+  [
+   "1.5.0",
+   ">= 1.2, < 1.5",
+   false
+  ],
+  [
+   "1.4.9",
+   ">= 1.2, < 1.5",
+   true
+  ],
+  [
+   "1.9.0",
+   "^1.2.3",
+   true
+  ],
+  [
+   "2.0.0",
+   "^1.2.3",
+   false
+  ],
+  [
+   "0.2.9",
+   "^0.2.3",
+   true
+  ],
+  [
+   "0.3.0",
+   "^0.2.3",
+   false
+  ],
+  [
+   "0.0.3",
+   "^0.0.3",
+   true
+  ],
+  [
+   "0.0.4",
+   "^0.0.3",
+   false
+  ],
+  [
+   "0.0.9",
+   "^0.0",
+   true
+  ],
+  [
+   "0.9.0",
+   "^0",
+   true
+  ],
+  [
+   "1.2.9",
+   "~1.2.3",
+   true
+  ],
+  [
+   "1.3.0",
+   "~1.2.3",
+   false
+  ],
+  [
+   "1.9.0",
+   "1.2.3",
+   true
+  ],
+  [
+   "1.2.3",
+   "=1.2.3",
+   true
+  ],
+  [
+   "1.2.4",
+   "= 1.2.3",
+   false
+  ],
+  [
+   "1.2.4",
+   "=1.2",
+   true
+  ],
+  [
+   "1.3.0",
+   "=1.2",
+   false
+  ],
+  [
+   "1.0.0-rc.1",
+   ">= 1.0.0",
+   false
+  ],
+  [
+   "1.0.0-rc.10",
+   "> 1.0.0-rc.9",
+   true
+  ],
+  [
+   "2.0.0-rc.1",
+   "^1.0",
+   false
+  ],
+  [
+   "1.0.0+build",
+   "=1.0.0",
+   true
+  ],
+  [
+   "3.0.3-a..b",
+   "^ 0.1.0",
+   false
+  ],
+  [
+   "1.3.0-a..b",
+   "=0.2",
+   false
+  ],
+  [
+   "1.3.2-a..b",
+   "> 2.1.1+b.1",
+   false
+  ],
+  [
+   "0.0.3-a..b",
+   "^ 0.3",
+   false
+  ],
+  [
+   "0.2.1-rc.10",
+   "~3",
+   false
+  ],
+  [
+   "0.2.2-a..b",
+   " 1.3",
+   false
+  ],
+  [
+   "1.1.2+b.1",
+   "<2.2.1, ^ 1.1.2-rc",
+   true
+  ],
+  [
+   "0.1.0-rc.1",
+   ">2.2.3-rc.10",
+   false
+  ],
+  [
+   "0.0.2-rc.1",
+   "0.3",
+   false
+  ],
+  [
+   "2.3.0",
+   ">  0.1",
+   true
+  ],
+  [
+   "3.1.1x",
+   "<= 3",
+   null
+  ],
+  [
+   "0.3.1-0",
+   "> 3, ~2.0.3+b.1",
+   false
+  ],
+  [
+   "0.2.1",
+   "< 0.3, >= 2.3",
+   false
+  ],
+  [
+   "1.3.0.",
+   ">= 2.3.3",
+   null
+  ],
+  [
+   "0.3.3x",
+   "^ 0, < 3.1.1",
+   null
+  ],
+  [
+   "1.3.1",
+   "~ 2.1.3-alpha",
+   false
+  ],
+  [
+   "2.3.2-0",
+   "> 0.2, = 3.3",
+   false
+  ],
+  [
+   "0.2.1-rc.10",
+   ">=2",
+   false
+  ],
+  [
+   "0.0.1",
+   "= 0.1, ^1.3",
+   false
+  ],
+  [
+   "0.2.1+b.1",
+   "<3.0.0-rc, <3.3.0+b",
+   true
+  ],
+  [
+   "1.3.1+b.1",
+   "==1.2.3",
+   null
+  ],
+  [
+   "2.3.2-0",
+   "<=2.0.0.",
+   null
+  ],
+  [
+   "2.0.3+b.1",
+   ">=3",
+   false
+  ],
+  [
+   "2.2.3-a..b",
+   "< 3.2, >= 2.2",
+   true
+  ],
+  [
+   "2.2.1x",
+   "<= 1",
+   null
+  ],
+  [
+   "0.0.3-a..b",
+   "==3.2.0",
+   null
+  ],
+  [
+   "1.3.0-a..b",
+   ">  1, 0.1.0-0",
+   false
+  ],
+  [
+   "0.2.1-rc.10",
+   "= 1.3.0-alpha, ~3",
+   false
+  ],
+  [
+   "3.3.0",
+   "~3, 1.0.3",
+   false
+  ],
+  [
+   "0.0.1",
+   "2.1.3",
+   false
+  ],
+  [
+   "2.1.0-rc.10",
+   "== 3.2.0, >=0.3",
+   null
+  ],
+  [
+   "1.3.0-alpha",
+   ">  3.1",
+   false
+  ],
+  [
+   "1.3.3-0",
+   "= 2.2",
+   false
+  ],
+  [
+   "2.0.1.",
+   ">  1.3",
+   null
+  ],
+  [
+   "1.3.2",
+   "= 3.1.0-rc.10",
+   false
+  ],
+  [
+   "1.2.3-alpha",
+   "<= 3.1, >= 3.1.2.",
+   null
+  ],
+  [
+   "3.3.0-a..b",
+   "<=3.2",
+   false
+  ],
+  [
+   "1.1.1-rc.1",
+   "> 2.2.3-a..b",
+   false
+  ],
+  [
+   "1.0.3-alpha",
+   "^ 0.1.2.",
+   null
+  ],
+  [
+   "2.2.0",
+   "< 1.2.2-0",
+   false
+  ],
+  [
+   "3.1.2",
+   "<3.0.0",
+   false
+  ],
+  [
+   "2.3.3",
+   "~0.2.2., <= 1.3.1-alpha",
+   null
+  ],
+  [
+   "1.1.0-rc.10",
+   ">=0.2.3",
+   true
+  ],
+  [
+   "1.2.0-rc.1",
+   "= 0.3, ~2.3",
+   false
+  ],
+  [
+   "1.1.0+b.1",
+   "<1.1.0, > 0.3.0x",
+   false
+  ],
+  [
+   "3.2.2-rc.1",
+   "<= 1.2.1",
+   false
+  ],
+  [
+   "3.1.3",
+   "~ 1.1",
+   false
+  ],
+  [
+   "2.2.1-rc.10",
+   "<= 3",
+   true
+  ],
+  [
+   "0.1.3-rc.10",
+   "=2.3.2-rc.1",
+   false
+  ],
+  [
+   "0.3.2-0",
+   ">= 1.0.3-a.",
+   false
+  ],
+  [
+   "1.3.0-a..b",
+   "> 3.0.3-rc",
+   false
+  ],
+  [
+   "1.1.1-a..b",
+   ">0.0.3-rc.10",
+   true
+  ],
+  [
+   "1.1.1.",
+   "<0.3.0-a.",
+   null
+  ],
+  [
+   "2.2.3",
+   "~ 1",
+   false
+  ],
+  [
+   "2.0.1-alpha",
+   "> 2.3, < 3",
+   false
+  ],
+  [
+   "3.3.0-a..b",
+   ">1.0.1., >2.2.0",
+   null
+  ],
+  [
+   "1.2.0.",
+   ">  1.3.0-alpha, >2.0",
+   null
+  ],
+  [
+   "2.0.0",
+   ">1.1.3-0",
+   true
+  ],
+  [
+   "0.3.3.",
+   "==3.0, < 3.2.3-a..b",
+   null
+  ],
+  [
+   "2.1.2-rc.1",
+   ">= 0.1",
+   true
+  ],
+  [
+   "1.0.1",
+   "~ 0",
+   false
+  ],
+  [
+   "2.2.0.",
+   "=0.3",
+   null
+  ],
+  [
+   "0.2.2x",
+   "<=2.0",
+   null
+  ],
+  [
+   "1.3.0-a..b",
+   "= 2",
+   false
+  ],
+  [
+   "2.3.1x",
+   "< 3.2.3+b",
+   null
+  ],
+  [
+   "0.1.2-rc.1",
+   "== 3.0.2",
+   null
+  ],
+  [
+   "2.2.3-rc.10",
+   "< 0.0.1-a..b",
+   false
+  ],
+  [
+   "2.3.0-a..b",
+   " 0.1",
+   false
+  ],
+  [
+   "2.1.1.",
+   "=3.2.1-0, >= 0.3.3.",
+   null
+  ],
+  [
+   "3.2.0-0",
+   " 2",
+   false
+  ],
+  [
+   "3.2.0+b.1",
+   " 1",
+   false
+  ],
+  [
+   "3.1.0-alpha",
+   "> 2.1.3",
+   true
+  ],
+  [
+   "0.2.3-rc.10",
+   "= 3.3.3-alpha, >  3.0.0-a..b",
+   false
+  ],
+  [
+   "0.3.2-a..b",
+   "==1.3",
+   null
+  ],
+  [
+   "2.0.1-alpha",
+   "^2.1",
+   false
+  ],
+  [
+   "2.3.1-a..b",
+   "==1",
+   null
+  ],
+  [
+   "0.2.0-0",
+   ">= 0",
+   true
+  ],
+  [
+   "0.0.1",
+   "== 1.1.3.",
+   null
+  ],
+  [
+   "1.1.0",
+   "<=3",
+   true
+  ],
+  [
+   "0.2.1-rc.1",
+   "=0.2.0.",
+   null
+  ],
+  [
+   "2.1.3.",
+   ">=1.3.0+b.1",
+   null
+  ],
+  [
+   "1.1.1",
+   "> 2.0.3-rc",
+   false
+  ],
+  [
+   "2.3.0-rc.1",
+   "~3.2.3+b.1, <1.1.2-0",
+   false
+  ],
+  [
+   "0.2.3-a..b",
+   "<= 3.2.3x",
+   null
+  ],
+  [
+   "0.3.2-a..b",
+   "~3.2.2-rc",
+   false
+  ],
+  [
+   "0.2.0-alpha",
+   "<0.1.2-a..b",
+   false
+  ],
+  [
+   "3.3.1",
+   "^3.3.1-rc",
+   true
+  ],
+  [
+   "1.1.3x",
+   "= 2.1",
+   null
+  ],
+  [
+   "1.1.0x",
+   "<= 3.0.1-rc.10, ~1.1",
+   null
+  ],
+  [
+   "0.0.2-a..b",
+   "<2.0.1-rc.10",
+   true
+  ],
+  [
+   "3.2.2-0",
+   "> 1",
+   true
+  ],
+  [
+   "2.3.0x",
+   "3.2, <= 1",
+   null
+  ],
+  [
+   "1.3.1-rc.10",
+   "~2.1.1",
+   false
+  ],
+  [
+   "2.3.2",
+   "=0.1",
+   false
+  ],
+  [
+   "1.2.0-0",
+   "~2.0, ^ 0",
+   false
+  ],
+  [
+   "1.3.1",
+   "== 1.1.1-a., <1.2.2-0",
+   null
+  ],
+  [
+   "1.2.1",
+   " 1.1.0-a, 2",
+   false
+  ],
+  [
+   "1.2.0-a..b",
+   ">3",
+   false
+  ],
+  [
+   "2.0.2+b.1",
+   ">=2",
+   true
+  ],
+  [
+   "2.3.0",
+   " 2.2.1-a..b",
+   true
+  ],
+  [
+   "0.0.3+b.1",
+   "^ 0.3.3+b.1",
+   false
+  ],
+  [
+   "2.0.2",
+   "= 1.0.1, ~2",
+   false
+  ],
+  [
+   "1.0.2.",
+   "~2.2.1-alpha",
+   null
+  ],
+  [
+   "2.2.1",
+   "<= 0.1",
+   false
+  ],
+  [
+   "1.2.0",
+   "<1.3.3,  1.1.2",
+   true
+  ],
+  [
+   "3.1.2",
+   ">= 2, >3.2",
+   false
+  ],
+  [
+   "2.1.3",
+   "^ 3.1, <=2.2",
+   false
+  ],
+  [
+   "1.2.2-a..b",
+   ">=1, >  3.2.1",
+   false
+  ],
+  [
+   "3.2.0-rc.1",
+   "<1.2",
+   false
+  ],
+  [
+   "2.3.1-a..b",
+   "<0.3.0+b.1",
+   false
+  ],
+  [
+   "0.0.3x",
+   "==1.3",
+   null
+  ],
+  [
+   "0.3.1",
+   ">=1",
+   false
+  ],
+  [
+   "1.3.0.",
+   "> 2",
+   null
+  ],
+  [
+   "0.2.0-rc.1",
+   "== 3.0",
+   null
+  ],
+  [
+   "2.0.0x",
+   "= 1.3.0",
+   null
+  ],
+  [
+   "0.0.3",
+   "=1",
+   false
+  ],
+  [
+   "2.2.3",
+   "^3.3.0",
+   false
+  ],
+  [
+   "1.3.3",
+   " 1, < 1.0",
+   false
+  ],
+  [
+   "3.2.3-0",
+   "^2.3.2-rc.1",
+   false
+  ],
+  [
+   "1.3.0x",
+   "> 3.2.0-a.",
+   null
+  ],
+  [
+   "2.1.0-a..b",
+   "< 0.2.2-rc.1",
+   false
+  ],
+  [
+   "0.2.2-alpha",
+   "< 3, ^ 2.1.1-alpha",
+   false
+  ],
+  [
+   "1.1.0x",
+   "~ 3.2.1.",
+   null
+  ],
+  [
+   "1.2.2-rc.10",
+   ">  0.1.0., = 3.2",
+   null
+  ],
+  [
+   "2.1.2-rc.10",
+   ">=2.1.0-rc.1, ~ 1.2.0-rc.1",
+   false
+  ],
+  [
+   "0.1.0",
+   ">  1.0",
+   false
+  ],
+  [
+   "0.2.0-rc.1",
+   "^3.3.2",
+   false
+  ],
+  [
+   "3.0.0x",
+   "^ 3.2.3, ^ 0.3.2",
+   null
+  ],
+  [
+   "0.1.1",
+   "<= 2.3.2-a, > 2.1.2+b.1",
+   false
+  ],
+  [
+   "2.3.2-alpha",
+   "== 1.2.0-a., <= 1.1.3",
+   null
+  ],
+  [
+   "1.0.0-a..b",
+   "<2, >2.1.3+b.1",
+   false
+  ],
+  [
+   "2.3.3-rc.1",
+   ">=0.0",
+   true
+  ],
+  [
+   "0.1.3-0",
+   "<2.0.2-0",
+   true
+  ],
+  [
+   "1.2.1-alpha",
+   "= 3.1.1+b",
+   false
+  ],
+  [
+   "1.2.2",
+   ">= 1",
+   true
+  ],
+  [
+   "3.1.0-rc.1",
+   "^3.1, >=1.0.1-rc.10",
+   false
+  ],
+  [
+   "2.0.1+b.1",
+   "~3.2.3-alpha, > 1",
+   false
+  ],
+  [
+   "1.3.0",
+   "^0",
+   false
+  ],
+  [
+   "3.0.1-rc.1",
+   "==0.2, <0.2",
+   null
+  ],
+  [
+   "2.0.0-rc.1",
+   ">= 2, >= 2.2.3-rc",
+   false
+  ],
+  [
+   "3.2.3-0",
+   "~ 3.1",
+   false
+  ],
+  [
+   "2.3.1-rc.1",
+   "<=0.0.3-a.,  3.0",
+   false
+  ],
+  [
+   "2.3.1x",
+   "~ 0.3, ^1.2",
+   null
+  ],
+  [
+   "2.3.1",
+   "== 1.1",
+   null
+  ],
+  [
+   "1.1.3",
+   ">= 3.2, > 3",
+   false
+  ],
+  [
+   "2.3.0-rc.10",
+   "= 0",
+   false
+  ],
+  [
+   "1.0.1-alpha",
+   "==2.2.3-rc.10",
+   null
+  ],
+  [
+   "1.0.2",
+   "> 2.2.2-rc, 3.0",
+   false
+  ],
+  [
+   "2.2.0+b.1",
+   "^2",
+   true
+  ],
+  [
+   "2.2.1-0",
+   ">2.0.1-alpha, <= 3.3",
+   true
+  ],
+  [
+   "0.0.3+b.1",
+   "~ 3.1.0+b, 0",
+   false
+  ],
+  [
+   "0.2.2-0",
+   "<=1.0",
+   true
+  ],
+  [
+   "0.1.3",
+   "< 3.0.3., ~1.2",
+   null
+  ],
+  [
+   "0.1.2-a..b",
+   "<= 3.2.2-a.",
+   true
+  ],
+  [
+   "3.0.2-rc.10",
+   "~ 2.2.1",
+   false
+  ],
+  [
+   "1.2.3x",
+   "> 2.2",
+   null
+  ],
+  [
+   "0.2.0-a..b",
+   "~ 0.2.1+b",
+   false
+  ],
+  [
+   "1.1.3-0",
+   "1, <=1.0.3",
+   false
+  ],
+  [
+   "1.3.1x",
+   "=1.1.1-a..b, 1.0.0-0",
+   null
+  ],
+  [
+   "2.3.3",
+   ">1.3",
+   true
+  ],
+  [
+   "2.1.2-rc.10",
+   "==1.1",
+   null
+  ],
+  [
+   "3.1.2-rc.1",
+   "==1.3, ^ 0",
+   null
+  ],
+  [
+   "1.0.2+b.1",
+   ">= 0.1.3-rc",
+   true
+  ],
+  [
+   "0.1.1+b.1",
+   "< 0.0.0-alpha",
+   false
+  ],
+  [
+   "1.2.0",
+   "^ 3.1.2-alpha",
+   false
+  ],
+  [
+   "0.2.0-a..b",
+   "<=1.3.3",
+   true
+  ],
+  [
+   "0.0.3x",
+   "> 2, > 1",
+   null
+  ],
+  [
+   "3.2.1-rc.10",
+   "<=0.1",
+   false
+  ],
+  [
+   "0.2.3-rc.1",
+   "> 2.2.1-rc",
+   false
+  ],
+  [
+   "1.1.1-a..b",
+   "<0.0, > 1.0",
+   false
+  ],
+  [
+   "0.3.3.",
+   "<= 0.0.1-rc.1, > 1.0.2",
+   null
+  ],
+  [
+   "1.1.2-alpha",
+   "0.2.3-0",
+   false
+  ],
+  [
+   "0.1.1-a..b",
+   ">2.1.1-rc.1, ^0.3",
+   false
+  ],
+  [
+   "2.0.0-rc.1",
+   ">= 3.0.2.,  1",
+   null
+  ],
+  [
+   "3.1.3-0",
+   "== 0.0.2-rc.1, < 1",
+   null
+  ],
+  [
+   "3.2.3-0",
+   "< 3.2.0-rc",
+   false
+  ],
+  [
+   "0.0.3-0",
+   ">  3.1.2-a..b",
+   false
+  ],
+  [
+   "0.2.3+b.1",
+   ">= 2,  1",
+   false
+  ],
+  [
+   "0.3.1-0",
+   "^2",
+   false
+  ],
+  [
+   "3.2.3-alpha",
+   "> 1.3.0, <=3.2.2x",
+   null
+  ],
+  [
+   "3.1.2x",
+   "<= 3.2",
+   null
+  ],
+  [
+   "3.0.3+b.1",
+   ">=0.3",
+   true
+  ],
+  [
+   "1.3.0-alpha",
+   ">2.1",
+   false
+  ],
+  [
+   "0.3.1.",
+   "=2.0.3-a., <= 3.2.2-alpha",
+   null
+  ],
+  [
+   "3.0.2",
+   "==1.2",
+   null
+  ],
+  [
+   "0.2.3-alpha",
+   "> 2.3.1,  0.2",
+   false
+  ],
+  [
+   "3.3.2",
+   ">  3.1.2",
+   true
+  ],
+  [
+   "2.3.3",
+   "~ 3.2.0-rc",
+   false
+  ],
+  [
+   "0.0.2-alpha",
+   "^ 1.0, ~2",
+   false
+  ],
+  [
+   "0.3.3-alpha",
+   "~ 2",
+   false
+  ],
+  [
+   "3.2.1-rc.1",
+   "<= 0.0.1",
+   false
+  ],
+  [
+   "3.1.2x",
+   ">1",
+   null
+  ],
+  [
+   "3.2.1x",
+   "~ 0.2.1-rc, <= 0.2.0-a..b",
+   null
+  ],
+  [
+   "0.2.1",
+   "> 2.0",
+   false
+  ],
+  [
+   "0.0.3",
+   "< 2.2",
+   true
+  ],
+  [
+   "1.2.0-rc.1",
+   ">= 3.2",
+   false
+  ],
+  [
+   "0.0.3-0",
+   ">  1.0.2-a., =3.1",
+   false
+  ],
+  [
+   "3.1.2.",
+   "<= 1",
+   null
+  ],
+  [
+   "0.3.1-rc.1",
+   "< 0.0.0-alpha",
+   false
+  ],
+  [
+   "3.0.2-a..b",
+   "> 2",
+   true
+  ],
+  [
+   "1.2.3",
+   "2.0, 2.2.3",
+   false
+  ],
+  [
+   "2.3.1-alpha",
+   ">=2.3",
+   true
+  ],
+  [
+   "1.1.0",
+   ">  0.0.0+b.1",
+   true
+  ],
+  [
+   "1.0.2-alpha",
+   "== 3.1.0-rc.1, ^ 0.0.1-rc",
+   null
+  ],
+  [
+   "3.3.0.",
+   ">= 1.3, 0",
+   null
+  ],
+  [
+   "1.1.0-0",
+   "<1.0.1, 3.1.1x",
+   false
+  ],
+  [
+   "3.2.0",
+   ">= 0",
+   true
+  ],
+  [
+   "1.2.0-a..b",
+   ">=0",
+   true
+  ],
+  [
+   "2.3.3x",
+   "==0.1.3-rc.1",
+   null
+  ],
+  [
+   "1.3.0.",
+   "== 0.0.1",
+   null
+  ],
+  [
+   "2.2.2-rc.10",
+   "> 2.1.0",
+   true
+  ],
+  [
+   "0.0.1-a..b",
+   " 1",
+   false
+  ],
+  [
+   "0.1.3",
+   ">  3.2.1-rc",
+   false
+  ],
+  [
+   "2.0.2-0",
+   "> 1.3.2-rc.10",
+   true
+  ],
+  [
+   "0.3.0-alpha",
+   "== 2.0.1-alpha",
+   null
+  ],
+  [
+   "1.0.0-alpha",
+   "^ 0.0.3",
+   false
+  ],
+  [
+   "0.1.3-a..b",
+   "<=1.2.0-rc, <=3.1.2-0",
+   true
+  ],
+  [
+   "2.2.0",
+   "< 1.0, <=0.0.0-alpha",
+   false
+  ],
+  [
+   "1.0.3x",
+   "= 1.0.2-rc, ~3.0",
+   null
+  ],
+  [
+   "1.0.3-rc.1",
+   "< 2.2.0-rc.1",
+   true
+  ],
+  [
+   "0.1.2x",
+   ">1.3",
+   null
+  ],
+  [
+   "2.0.1",
+   "=2",
+   true
+  ],
+  [
+   "1.1.2-rc.10",
+   "^0.1.1-rc",
+   false
+  ],
+  [
+   "0.1.1-rc.1",
+   "^3.2.0",
+   false
+  ],
+  [
+   "3.2.1-rc.10",
+   " 3.0",
+   true
+  ],
+  [
+   "3.0.3",
+   "1.3.3",
+   false
+  ],
+  [
+   "1.0.2-alpha",
+   "2.0.0-a..b",
+   false
+  ],
+  [
+   "3.1.3",
+   "~1.1.2-rc.1",
+   false
+  ],
+  [
+   "0.3.2+b.1",
+   ">3.2.0-rc",
+   false
+  ],
+  [
+   "2.0.0+b.1",
+   "=0",
+   false
+  ],
+  [
+   "0.1.3x",
+   "> 1.3, >0.3.0+b.1",
+   null
+  ],
+  [
+   "0.2.3",
+   "= 1",
+   false
+  ],
+  [
+   "1.0.2+b.1",
+   "<= 2.3.1.",
+   null
+  ],
+  [
+   "1.3.1-rc.10",
+   "=2.0",
+   false
+  ],
+  [
+   "3.0.2",
+   ">=2.3.3-a",
+   true
+  ],
+  [
+   "3.1.2-rc.1",
+   "<= 3.1.1-a..b, >  0.1.1-0",
+   false
+  ],
+  [
+   "0.3.3-rc.10",
+   "<2.3, <=2.0.2",
+   true
+  ],
+  [
+   "3.0.3-rc.10",
+   "==3, >  1.3.0",
+   null
+  ],
+  [
+   "3.1.2x",
+   "~ 2.0",
+   null
+  ],
+  [
+   "3.1.2",
+   " 1.3.2-rc",
+   false
+  ],
+  [
+   "0.1.3-0",
+   "< 2.3.3-alpha",
+   true
+  ],
+  [
+   "1.1.2",
+   "==3.3",
+   null
+  ],
+  [
+   "3.2.2-alpha",
+   "~ 1, > 2.0.2-a",
+   false
+  ],
+  [
+   "1.1.1-alpha",
+   "=0.3.0-rc.1",
+   false
+  ],
+  [
+   "3.2.0",
+   ">1.0.1-rc.1",
+   true
+  ],
+  [
+   "2.1.0",
+   "<=1.1.3-alpha",
+   false
+  ],
+  [
+   "2.2.2-0",
+   " 2.0.0-rc.10, =0",
+   false
+  ],
+  [
+   "2.2.3",
+   "> 1.3",
+   true
+  ],
+  [
+   "0.1.2",
+   "<=1.1.3+b.1",
+   true
+  ],
+  [
+   "0.3.3",
+   "<0.3",
+   false
+  ]
+ ],
+ "list": [
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0001\"\npackage = \"time\"\n\n[versions]\npatched = [\">= 0.2.23\"]\n```\n\n# Segfault in time\n\nText\n",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0002\"\npackage = \"time\"\nwithdrawn = \"2021-01-01\"\n[versions]\npatched = [\">= 0.2.23\"]\n```\n\n# Segfault in time\n\nText\n",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0003\"\npackage = \"time\"\ninformational = \"unmaintained\"\n[versions]\npatched = [\">= 0.2.23\"]\n```\n\n# Segfault in time\n\nText\n",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0005\"\npackage = \"time\"\n\n[versions]\npatched = [\"soon\"]\n```\n\n# Segfault in time\n\nText\n",
+  "no entry",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0004\"\npackage = \"b\"\ninformational = \"unsound\"\naliases = [\"CVE-1\"]\n[versions]\npatched = []\n[affected]\nos = [\"windows\"]\n```\n\n# Segfault in b\n\nText\n",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0006\"\npackage = \"b\"\n\n[versions]\npatched = [\"^1.2\", \">= 2.0.0-rc.1, < 3\"]\nunaffected = [\"< 1\"]\n```\n\n# Segfault in b\n\nText\n",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0007\"\npackage = \"a\"\n\n[versions]\npatched = [\"= 1.0\"]\n```\n\nNo title\n\nText\n",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0008\"\npackage = \"a\"\n\n[versions]\nunaffected = [\"~1.1\"]\n```\n\n# Segfault in a\n\nText\n",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0010\"\npackage = \"c\"\n\n[versions]\npatched = []\n```\n\n#  ä  Segfault in c\n\nText\n",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0011\"\npackage = \"a\"\nwithdrawn = 2021-01-01\n[versions]\npatched = []\n```\n\n# Segfault in a\n\nText\n",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0012\"\npackage = \"a\"\nwithdrawn = \"\"\ndate = 2021-01-01\n[versions]\npatched = []\n```\n\n# Segfault in a\n\nText\n",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0013\"\npackage = \"a\"\n\n[versions]\npatched = [1]\n```\n\n# Segfault in a\n\nText\n",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0014\"\npackage = \"a\"\n\n[versions]\npatched = [\"1\", \"\"]\n```\n\n# Segfault in a\n\nText\n",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0015\"\npackage = \"b\"\n\n[versions]\npatched = [\">= 2, < 9, x\", \"x\"]\n```\n\n# Segfault in b\n\nText\n",
+  "```toml\n[advisory]\nid = \"RUSTSEC-2020-0016\"\npackage = \"b\"\n\n[versions]\npatched = [\">= 2, < 9, x\"]\n```\n\n# Segfault in b\n\nText\n"
+ ],
+ "locks": [
+  [
+   "\n",
+   []
+  ],
+  [
+   "a = 1\n",
+   []
+  ],
+  [
+   "a=1 # x\n\n[b]\nc.d = 'x'\n[[e]]\n[e.f]\n[[e]]\n[e.f]\n\n",
+   []
+  ],
+  [
+   "a = 1\na = 2\n",
+   "unread"
+  ],
+  [
+   "[a]\n[a]\n",
+   "unread"
+  ],
+  [
+   "[a.b]\n[a]\nc = 1\n\n",
+   []
+  ],
+  [
+   "[a]\nb.c = 1\n[a.b]\n\n",
+   "unread"
+  ],
+  [
+   "[a]\nb.c = 1\nb.d = 2\n\n",
+   []
+  ],
+  [
+   "[a.b.c]\n[a]\nb.d = 1\n\n",
+   []
+  ],
+  [
+   "[a.b]\n[a]\nb.c = 1\n\n",
+   "unread"
+  ],
+  [
+   "a = {b = 1, c.d = 2, c.e = 3}\n",
+   []
+  ],
+  [
+   "a = {b = 1}\na.c = 2\n",
+   "unread"
+  ],
+  [
+   "a = {b = 1}\n[a.c]\n",
+   "unread"
+  ],
+  [
+   "a = [{b = 1}]\n[[a]]\n",
+   "unread"
+  ],
+  [
+   "[[a]]\n[a]\n",
+   "unread"
+  ],
+  [
+   "[a]\n[[a]]\n",
+   "unread"
+  ],
+  [
+   "a = []\n[[a]]\n",
+   "unread"
+  ],
+  [
+   "a = {b = 1, b = 2}\n",
+   "unread"
+  ],
+  [
+   "a = {b.c = 1, b = 2}\n",
+   "unread"
+  ],
+  [
+   "a = {b = {c = 1}, b.d = 2}\n",
+   "unread"
+  ],
+  [
+   "a = {,}\n",
+   "unread"
+  ],
+  [
+   "a = {}\n",
+   []
+  ],
+  [
+   "a = {b = 1,}\n",
+   "unread"
+  ],
+  [
+   "a = [1, 'x', [2,], # c\n]\n",
+   []
+  ],
+  [
+   "a = [,]\n",
+   "unread"
+  ],
+  [
+   "a = [1 2]\n",
+   "unread"
+  ],
+  [
+   "a = [\n",
+   "unread"
+  ],
+  [
+   "a = \n",
+   "unread"
+  ],
+  [
+   "a\n",
+   "unread"
+  ],
+  [
+   "= 1\n",
+   "unread"
+  ],
+  [
+   "a b = 1\n",
+   "unread"
+  ],
+  [
+   "a. b = 1\n",
+   []
+  ],
+  [
+   "a..b = 1\n",
+   "unread"
+  ],
+  [
+   "a = 1 b = 2\n",
+   "unread"
+  ],
+  [
+   "\"a b\".'c d' = 1\n",
+   []
+  ],
+  [
+   "\"\" = 1\n",
+   []
+  ],
+  [
+   "a = \"\\u00e4\\U0001F980\\b\\t\\n\\f\\r\\\"\\\\\"\n",
+   []
+  ],
+  [
+   "a = \"\\ud800\"\n",
+   "unread"
+  ],
+  [
+   "a = \"\\x41x\"\n",
+   "unread"
+  ],
+  [
+   "a = \"\\u12\"\n",
+   "unread"
+  ],
+  [
+   "a = \"b\n",
+   "unread"
+  ],
+  [
+   "a = 'b\n",
+   "unread"
+  ],
+  [
+   "a = \"b\nc\"\n",
+   "unread"
+  ],
+  [
+   "a = '\\'\n",
+   []
+  ],
+  [
+   "a = \"\"\"\nb\\\n   c\"\"d\"\"\"\"\"\n",
+   []
+  ],
+  [
+   "a = \"\"\"b\"\"\"\"\"\"\n",
+   "unread"
+  ],
+  [
+   "a = '''\nb''c'''''\n",
+   []
+  ],
+  [
+   "a = '''b\n",
+   "unread"
+  ],
+  [
+   "a = \"\"\"\\   \n\n x\"\"\"\n",
+   []
+  ],
+  [
+   "a = \"\"\"\\ x\"\"\"\n",
+   "unread"
+  ],
+  [
+   "a = true\n",
+   []
+  ],
+  [
+   "a = trueish\n",
+   "unread"
+  ],
+  [
+   "a = false\n",
+   []
+  ],
+  [
+   "a = True\n",
+   "unread"
+  ],
+  [
+   "a = 0x1F\n",
+   []
+  ],
+  [
+   "a = 0xg\n",
+   "unread"
+  ],
+  [
+   "a = 0o7\n",
+   []
+  ],
+  [
+   "a = 0b2\n",
+   "unread"
+  ],
+  [
+   "a = 01\n",
+   "unread"
+  ],
+  [
+   "a = +1_000\n",
+   []
+  ],
+  [
+   "a = 1__0\n",
+   "unread"
+  ],
+  [
+   "a = 1_\n",
+   "unread"
+  ],
+  [
+   "a = -0.5e+1_0\n",
+   []
+  ],
+  [
+   "a = 1.\n",
+   "unread"
+  ],
+  [
+   "a = .5\n",
+   "unread"
+  ],
+  [
+   "a = inf\n",
+   []
+  ],
+  [
+   "a = +nan\n",
+   []
+  ],
+  [
+   "a = infx\n",
+   "unread"
+  ],
+  [
+   "a = 2021-01-02\n",
+   []
+  ],
+  [
+   "a = 2021-13-02\n",
+   "unread"
+  ],
+  [
+   "a = 2021-02-30\n",
+   "unread"
+  ],
+  [
+   "a = 0000-01-01\n",
+   "unread"
+  ],
+  [
+   "a = 2021-01-02T03:04:05Z\n",
+   []
+  ],
+  [
+   "a = 2021-01-02 03:04:05.123456789+01:00\n",
+   []
+  ],
+  [
+   "a = 2021-01-02 \n",
+   []
+  ],
+  [
+   "a = 03:04:05\n",
+   []
+  ],
+  [
+   "a = 24:00:00\n",
+   "unread"
+  ],
+  [
+   "a = 2021-01-02T03:04:60Z\n",
+   "unread"
+  ],
+  [
+   "a = 'x'\r\nb = 1\r\n\n",
+   []
+  ],
+  [
+   "a = 1\rb = 2\n",
+   "unread"
+  ],
+  [
+   "# \u0001\n",
+   "unread"
+  ],
+  [
+   "# \t ä\n",
+   []
+  ],
+  [
+   "a = ''\n",
+   "unread"
+  ],
+  [
+   "a = '\t'\n",
+   []
+  ],
+  [
+   "﻿a = 1\n",
+   "unread"
+  ],
+  [
+   "[a\n",
+   "unread"
+  ],
+  [
+   "[a]]\n",
+   "unread"
+  ],
+  [
+   "[[a]\n",
+   "unread"
+  ],
+  [
+   "[ a . b ]\n",
+   []
+  ],
+  [
+   "[ [a]]\n",
+   "unread"
+  ],
+  [
+   "[]\n",
+   "unread"
+  ],
+  [
+   "[a] b = 1\n",
+   "unread"
+  ],
+  [
+   "ä = 1\n",
+   "unread"
+  ],
+  [
+   "a-b_1 = 1\n",
+   []
+  ],
+  [
+   "a = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n",
+   []
+  ],
+  [
+   "[a]\n[a.b]\nc = 1\n[a.b.d]\n[a.e]\n[a.b.d.f]\n\n",
+   []
+  ],
+  [
+   "[fruit]\napple.color = 1\n[fruit.apple.texture]\n\n",
+   []
+  ],
+  [
+   "[[a.b]]\n[a]\nb.c = 1\n\n",
+   "unread"
+  ],
+  [
+   "a.b = 1\na.b.c = 2\n\n",
+   "unread"
+  ],
+  [
+   "a = 1\n[a.b]\n\n",
+   "unread"
+  ],
+  [
+   "package = 1\n",
+   "unread"
+  ],
+  [
+   "package = [1]\n",
+   "unread"
+  ],
+  [
+   "package = []\n",
+   []
+  ],
+  [
+   "package = {}\n",
+   []
+  ],
+  [
+   "package = 'x'\n",
+   "unread"
+  ],
+  [
+   "package = ''\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"0.1.43\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"b\"\nversion = \"0.9.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"1.0.3\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"c\"\nversion = \"x\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"1.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"b\"\nversion = \"2.0.0-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "1.0.3",
+     15,
+     "RUSTSEC-2020-0012"
+    ],
+    [
+     "a",
+     "1.1.0",
+     25,
+     "RUSTSEC-2020-0007"
+    ],
+    [
+     "a",
+     "1.1.0",
+     25,
+     "RUSTSEC-2020-0012"
+    ],
+    [
+     "b",
+     "0.9.0",
+     10,
+     "RUSTSEC-2020-0004"
+    ],
+    [
+     "b",
+     "0.9.0",
+     10,
+     "RUSTSEC-2020-0016"
+    ],
+    [
+     "b",
+     "2.0.0-rc.1",
+     30,
+     "RUSTSEC-2020-0004"
+    ],
+    [
+     "b",
+     "2.0.0-rc.1",
+     30,
+     "RUSTSEC-2020-0016"
+    ],
+    [
+     "c",
+     "x",
+     20,
+     "RUSTSEC-2020-0010"
+    ],
+    [
+     "time",
+     "0.1.43",
+     5,
+     "RUSTSEC-2020-0001"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion=\"0.1.43\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "time",
+     "0.1.43",
+     5,
+     "RUSTSEC-2020-0001"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = '0.1.43'  # note\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "time",
+     "0.1.43",
+     5,
+     "RUSTSEC-2020-0001"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\n\"version\" = \"0.1.43\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "time",
+     "0.1.43",
+     1,
+     "RUSTSEC-2020-0001"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"0.1.4\\u0033\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "time",
+     "0.1.43",
+     1,
+     "RUSTSEC-2020-0001"
+    ]
+   ]
+  ],
+  [
+   "version = 4\r\n\r\n[[package]]\r\nname = \"time\"\r\nversion = \"0.1.43\"\r\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\r\n",
+   [
+    [
+     "time",
+     "0.1.43",
+     5,
+     "RUSTSEC-2020-0001"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = 1\nversion = \"0.1.43\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"1\"\n# = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"99999999999999999999\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"٠.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "time",
+     "٠.1.0",
+     5,
+     "RUSTSEC-2020-0001"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"0.1.43\"\nsource = \"sparse+https://index.crates.io/\"\n",
+   [
+    [
+     "time",
+     "0.1.43",
+     5,
+     "RUSTSEC-2020-0001"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"0.1.43\"\nsource = 1\n",
+   []
+  ],
+  [
+   "package = [{name = \"time\", version = \"0.1.0\", source = \"sparse+https://index.crates.io/\"}]",
+   [
+    [
+     "time",
+     "0.1.0",
+     1,
+     "RUSTSEC-2020-0001"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = 'a''\nversion = '1.0.0'\nsource = 'registry+https://github.com/rust-lang/crates.io-index'\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"0.1.43\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nÿ",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[pa:ckage]]\nname = \"a\"\nversion = \"3.0.0-a..b\"\nsource = \"registry+https://github.com/rust-lang/[[package]]crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"2.0.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"a\"\nv:ersion = \"0.3.0-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion =true \"2.1.0.\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion '= \"0.1.3x\"\nso = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"0.2.3-alpha\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"c\"\nversion = \"2.0.0-a..b\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"c\"\nversion = \"1.2.1+b.1\"\nsoe = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "0.2.3-alpha",
+     5,
+     "RUSTSEC-2020-0007"
+    ],
+    [
+     "a",
+     "0.2.3-alpha",
+     5,
+     "RUSTSEC-2020-0012"
+    ],
+    [
+     "c",
+     "2.0.0-a..b",
+     10,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "versi",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"0.3.0-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"b\"\nversion = \"1.1.3-0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "0.3.0-rc.1",
+     5,
+     "RUSTSEC-2020-0007"
+    ],
+    [
+     "a",
+     "0.3.0-rc.1",
+     5,
+     "RUSTSEC-2020-0012"
+    ],
+    [
+     "b",
+     "1.1.3-0",
+     10,
+     "RUSTSEC-2020-0004"
+    ],
+    [
+     "b",
+     "1.1.3-0",
+     10,
+     "RUSTSEC-2020-0006"
+    ],
+    [
+     "b",
+     "1.1.3-0",
+     10,
+     "RUSTSEC-2020-0016"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"1.3.3-a..b\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"b\"\nversion = \"1.3.2-0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "b",
+     "1.3.2-0",
+     10,
+     "RUSTSEC-2020-0004"
+    ],
+    [
+     "b",
+     "1.3.2-0",
+     10,
+     "RUSTSEC-2020-0016"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"1.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"1.1.0+b.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"own\"\nversion",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"3.\"3.3-0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"c\"\nversion = \"0.3.3\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"0.1.3\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"2.0.0-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"own\"\nversion = \"3.1.2-alpha\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"own\"\nversion = \"2.3.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"3.2.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nnamtruee = \"time\"\nversion = \"2.2.3\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"2.0.2-a..b\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"b\"\nversion = \"1.2.1-a..b\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"own\"\nversion = \"2.1.1-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "b",
+     "1.2.1-a..b",
+     10,
+     "RUSTSEC-2020-0004"
+    ],
+    [
+     "b",
+     "1.2.1-a..b",
+     10,
+     "RUSTSEC-2020-0016"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"1.3.2\"\nsource = \"registry+https://github.com/rust-lang/crates.io-inde\n[[package]]\nname = \"time\"\nversion = \"2.3.2-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"own\"\nversion = \"2.3.2-alpha\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"0.3.2x\"\nsource = \"registry+https://github.com/rust-lang/crates.io-indtrueex\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"1.3.2\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "c",
+     "1.3.2",
+     5,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "version = 1.54\n\n[[package]]\nname = \"c\"\nversion = \"3.3.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"1.0.1.\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"c\"\nversion = \"1.3.2\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "1.0.1.",
+     10,
+     "RUSTSEC-2020-0012"
+    ],
+    [
+     "c",
+     "1.3.2",
+     15,
+     "RUSTSEC-2020-0010"
+    ],
+    [
+     "c",
+     "3.3.0",
+     5,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"1.3.1-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"2.1.2-a..b\"\nsource = \"registry+https://github.com/rust-lang/crates.ioex\"\n\n[[package]]\nname \"= \"a\"\nversion = \"2.2.3\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "ver.sion = 4\n\n[[package]]\nname = \"own\"\nversion = \"0.3.1",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"3.0.0+b.1\"\nsource = \"registry+https://+github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version =",
+   "unread"
+  ],
+  [
+   "version =- 4\n\n[[package]]\nname = \"b\"\nversion = \"1.2.1+b.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"0.3.3\t\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"1.3.3-alpha\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"3.2.2-a..b\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"0.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-ix\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"2.3.1-a..b\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "c",
+     "2.3.1-a..b",
+     5,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"2.0.2\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"3.0.2\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[pac:kage]]\nname = \"time\"\nversion = \"2.0.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"b\"\nversion = \"1.0.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"2.0.1-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "2.0.1-rc.1",
+     10,
+     "RUSTSEC-2020-0007"
+    ],
+    [
+     "a",
+     "2.0.1-rc.1",
+     10,
+     "RUSTSEC-2020-0012"
+    ],
+    [
+     "b",
+     "1.0.1",
+     5,
+     "RUSTSEC-2020-0004"
+    ],
+    [
+     "b",
+     "1.0.1",
+     5,
+     "RUSTSEC-2020-0006"
+    ],
+    [
+     "b",
+     "1.0.1",
+     5,
+     "RUSTSEC-2020-0016"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"b\"\nversion = \"1.2.3-a\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"2.2.0-rc.10\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"0.0.1-a..b\"\nsource = \"registry+https://github.com/rust-lang/crate-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"b\"\nversion = \"1.1.2-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"3.2.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"time\"\nvion = \"0.2.3\"\nsource = \"registry+https://github#.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "3.2.0",
+     10,
+     "RUSTSEC-2020-0007"
+    ],
+    [
+     "a",
+     "3.2.0",
+     10,
+     "RUSTSEC-2020-0012"
+    ],
+    [
+     "b",
+     "1.1.2-rc.1",
+     5,
+     "RUSTSEC-2020-0004"
+    ],
+    [
+     "b",
+     "1.1.2-rc.1",
+     5,
+     "RUSTSEC-2020-0006"
+    ],
+    [
+     "b",
+     "1.1.2-rc.1",
+     5,
+     "RUSTSEC-2020-0016"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversi#on = \"1.1.2+b.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n:",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"b\"\nversion = \"1.0.2-0\"\nsource =egistry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"1.3.0-0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"2.2.1\"",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"2.3.1--rc.10\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"own\"\nversion = \"1.0.3-a..b\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\nsou[rce = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion = \"1.3.2\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"c\"\nversion = \"0.0.0+b.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\n",
+   [
+    [
+     "c",
+     "0.0.0+b.1",
+     10,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"1.0.1-alpha\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"b\"\nversion = \"2.1.0+b.1source = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[packe]]\nname = \"c\"\nversion = \"3.0.1-rc.10\"\nsource == \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"3.0.2+b.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion = \"2.2.1.\"\nsource = \"regis try+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"own\"\nversion = \"2.0.2-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-i1.5ndex\"\n\n[[package]]\nname = \"c\"\nversion = \"3.3.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "c",
+     "3.3.0",
+     15,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"2.0.2-alpha\"\nsource = \"registry+https://github.com[[package]]/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"c\"\nversion = \"0.1.0-rc.10\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "c",
+     "0.1.0-rc.10",
+     10,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname =",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion = \"2.1.2-0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"3.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"1.2.3\"\nsource = \"rstry+https://github.com/rust-lang/cratio-index\"\n\n[[package]]\nname = \"own\"\nversion = \"1.1.3-0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion = \"3.0.1x\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname {= \"a\"\nversion = \"0.1.3-a..b\"\nsource = \"registry+https:\"//github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"b\"\nversion = \"0.2.1-alpha\"\nsource = \"registry+https://github.com/rust-lang/crate\\s.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package],]\nname = \"c\"\nversion = \"1.3.2-alpha\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"3.2.2\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"3.3.2\"\nsource = \"registry+https://github.com/rust-lan",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"3.1.0-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"1.0.3\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"own\"\nversion = \"0.0.1-rc.1\"\nsource = \"registry+https://github.com/rust-lang/cres.io-index\"\n",
+   [
+    [
+     "a",
+     "1.0.3",
+     10,
+     "RUSTSEC-2020-0012"
+    ],
+    [
+     "c",
+     "3.1.0-rc.1",
+     5,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"b\"\nversion = \"3.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"b\"\nversion = \"1.3.2-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]ame = \"own\"\nversion = \"0.0.2+b.1\"\nsource = \"registry+https://github.com/rust-lang/cras.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = [a]\n4\n\n[[package]]\nname = \"c\"\nversion = \"2.0.0-rc.1\"\nsource = \"registry+https://github.com/rust-la",
+   "unread"
+  ],
+  [
+   "ersion = 4\n\n[[package]]\nname = \"c\"\nversion = \"0.2.3-alpha\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "c",
+     "0.2.3-alpha",
+     5,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion = \"1.1.3-0\"\nsource = \"registry+https://github.com/rust-lang/]crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"1.3.0-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"3.2.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "c",
+     "3.2.0",
+     5,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"1.3.0-rc.10\"\nsource = \"r\\egistry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"c\"\nversion = \"2.2.3\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion = \"1.3.2-rc.10\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"0.3.1-alpha\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"own\"\nversion = \"3.1.2-alpha\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"3.1.3\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"c\"\nversion =. \"0.3.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion = \"0.2.2-rc.10\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"b\"\nversion = \"0.0.0-rc.1\"\nsource = \"registry+https.://github.com/rust-lang/crates.io-_index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"1.0.2\"\nsource = \"registry+https://github.com/rust-lan/crates.i\to-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"3.1.1-0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"0.3.2\"\nsource = \"registry+https://github.com/rust-lang/cs.io-index\"\n\n[[package]]\nname = \"c\"\nversion = \"0.0.2.\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "3.1.1-0",
+     5,
+     "RUSTSEC-2020-0007"
+    ],
+    [
+     "a",
+     "3.1.1-0",
+     5,
+     "RUSTSEC-2020-0012"
+    ],
+    [
+     "c",
+     "0.0.2.",
+     15,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"1.3.3.\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "1.3.3.",
+     5,
+     "RUSTSEC-2020-0012"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion = \"0.2.2-r,c.10\"\nsoue = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"2.1.2\"\nsource = \"egistry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"0.0.0+b.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"3.2.0-rc.10\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"0.0.1.\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "0.0.1.",
+     15,
+     "RUSTSEC-2020-0012"
+    ],
+    [
+     "a",
+     "3.2.0-rc.10",
+     10,
+     "RUSTSEC-2020-0007"
+    ],
+    [
+     "a",
+     "3.2.0-rc.10",
+     10,
+     "RUSTSEC-2020-0012"
+    ],
+    [
+     "c",
+     "0.0.0+b.1",
+     5,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"0.2.1+b.1\"\nsource = \"registry+https://github.com/rust-lan",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion = \"1.0.2-0\"\nsource = \"registry+ht=tps://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"3.0.3\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "c",
+     "3.0.3",
+     5,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion = \"1.0.1-0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"b\"\nversion = \"3.2.2-0\"\nsource = \"registry+https://github.com/ru[st-lang/crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"2.2.3-0\"\nsource = \"registry+https://github.com/rust-lang/cr1.5ates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"3.0.0-0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"own\"\nversion = \"2.3.1\"rce = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[pa_ckage]]\nname = \"own\"\nversion = \"2.1.1-alpha\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version =",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[packag",
+   "unread"
+  ],
+  [
+   "version = 4_\n\n[[package]]\nname = \"time\"\nversion = \"2.0.3.\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"c\"\nversion = \"2.3.2.\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"3.3.2+b.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"3.3.1+b.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"c\"\nversion = \"0.0.1-alpha\"\nsource = \"registry+https://github.+com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "3.3.1+b.1",
+     5,
+     "RUSTSEC-2020-0007"
+    ],
+    [
+     "a",
+     "3.3.1+b.1",
+     5,
+     "RUSTSEC-2020-0012"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nveron = \"0.1.0-alpha\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname =",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[pac_kage]]\nme = \"b\"\nversion = \"2.1.2.\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"b\"\nversion = \"0.1.1-0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"2.2.3\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "2.2.3",
+     10,
+     "RUSTSEC-2020-0007"
+    ],
+    [
+     "a",
+     "2.2.3",
+     10,
+     "RUSTSEC-2020-0012"
+    ],
+    [
+     "b",
+     "0.1.1-0",
+     5,
+     "RUSTSEC-2020-0004"
+    ],
+    [
+     "b",
+     "0.1.1-0",
+     5,
+     "RUSTSEC-2020-0016"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"0.2.3-a..b\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \n\"own\"\nversion = \"0.2.3-alpha\"\nsource = \"registr,y+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "rsion = 4\n\n[[packaga.b = 1\ne]]\nname = \"own\"\nversion = \"0.2.2-rc.10\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nna = \"c\"\nversion = \"2.0.1+b.1\"\nsource = \"registry+https://github.com/rust-lang/ctes.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"0.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "0.0.0",
+     10,
+     "RUSTSEC-2020-0007"
+    ],
+    [
+     "a",
+     "0.0.0",
+     10,
+     "RUSTSEC-2020-0012"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"b\"\nversion = \"3.1.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "b",
+     "3.1.1",
+     5,
+     "RUSTSEC-2020-0004"
+    ],
+    [
+     "b",
+     "3.1.1",
+     5,
+     "RUSTSEC-2020-0006"
+    ]
+   ]
+  ],
+  [
+   "version4\n\n[[package]]\nname = \"a\"\nversion = \"3.0.x\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion = \"3.3.1\"\nsource = \"regist+ry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"0.0.0-0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"1.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "1.1.0",
+     15,
+     "RUSTSEC-2020-0007"
+    ],
+    [
+     "a",
+     "1.1.0",
+     15,
+     "RUSTSEC-2020-0012"
+    ],
+    [
+     "time",
+     "0.0.0-0",
+     10,
+     "RUSTSEC-2020-0001"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion = \"3.1.2\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]]\nname = \"b\"\nversion = \"0.3.0-0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"c\"\nversion = \"3.0.3\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"b\"\nvsion = \"2.0.2x\"\nsource = \"registry+https://githuom/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"own\"\nversion = \"0.1.2-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"2.1.3-alpha\"\nsource = \"registry+https://g",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"c\"\nversion = \"3.0.0-0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"2.1.3.\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"own\"\nversion = \"0.1.1\"\nsource = \"registry+https://github.com/rust-la",
+   "unread"
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"0.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"0.0.0.\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "a",
+     "0.0.0",
+     5,
+     "RUSTSEC-2020-0007"
+    ],
+    [
+     "a",
+     "0.0.0",
+     5,
+     "RUSTSEC-2020-0012"
+    ]
+   ]
+  ],
+  [
+   "versversion = '1.0.0'\nion = 4\n\n[[package]]\nname = \"own\"\nversion = \"0.3.0-rc.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   []
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"time\"\nversion = \"2.3.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"time\"\nversion = \"1.2.2-alpha\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"c\"\nversion = \"2.0.2-rc.10\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "c",
+     "2.0.2-rc.10",
+     15,
+     "RUSTSEC-2020-0010"
+    ]
+   ]
+  ],
+  [
+   "version = 4\n\n[[package]]\nname = \"b\"\nversion = \"2.3.2.\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+   [
+    [
+     "b",
+     "2.3.2.",
+     5,
+     "RUSTSEC-2020-0004"
+    ]
+   ]
+  ]
+ ]
+}

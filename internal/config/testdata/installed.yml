@@ -1,0 +1,8 @@
+# All settings: clawdigger.example.yml
+github: {app_id: 4711, private_key_file: /run/secrets/github-app.pem}
+anthropic: {api_key_file: /run/secrets/anthropic-api-key}
+repositories: [a/b, a/c]
+publish: [a/b, a/c]
+# Dollars. Also set a limit for the key in the Claude Console.
+limits: {five_hours: 5, week: 20.5, month: 80, hard: [month]}
+web: {sign_in: {password: {name: admin, hash: 'v1:aaaaaaaaaaaaaaaaaaaaaa==:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb='}}}

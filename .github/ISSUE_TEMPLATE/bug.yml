@@ -21,7 +21,7 @@ body:
     id: version
     attributes:
       label: ClawDiggerTunnelVision version
-      description: The command clawdigger --version shows it.
+      description: "It stands at the bottom of the web page. Or: docker compose exec service /program version"
     validations:
       required: true
   - type: dropdown

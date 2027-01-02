@@ -1,0 +1,48 @@
+{{define "overview"}}{{$o := .X.Overview}}<div class="head"><h1>{{.X.Service}} {{.X.People}}</h1>
+{{- if and $o.LastActive (not $o.IsAlive)}}<p class="warn">⚠ {{.T "It was last active at {}. What stands here may be out of date." (.Time $o.LastActive)}}</p>
+{{- else if $o.LastActive}}<p class="quiet">{{.T "The service last asked GitHub at {}. This page updates itself." (.Time $o.LastActive)}}</p>{{end}}
+{{- if $o.Paused}}<p>{{.T "Paused:"}} {{range $i, $name := $o.Paused}}{{if $i}}, {{end}}<a href="{{address $name}}">{{$name}}</a>{{end}}. {{.T "Nothing new is reviewed there."}}</p>{{end}}</div>
+{{- ""}}<div class="cols"><div class="stack wide-gap">
+{{- ""}}<section aria-labelledby="needs"><h2 id="needs">{{.T "Needs a person"}}</h2>{{template "needs" .With .X}}</section>
+{{- ""}}<section aria-labelledby="running"><h2 id="running">{{.T "Running now"}}</h2>{{range $o.Running}}{{template "running" $.With .}}{{else}}<p class="quiet">{{.T "Nothing is running."}}</p>{{end}}</section>
+{{- ""}}<section aria-labelledby="queue"><h2 id="queue">{{.T "Queue"}}</h2>{{if $o.Waiting}}<ul class="lines">{{range $o.Waiting}}<li>{{mark "clock"}}<div><h3>{{$.JobLink .}}</h3><p>
+{{- if .Number}}{{.Title}}{{else}}{{template "so-far" $.With .}}{{end}}</p><p class="quiet">{{$.Waits .}}</p></div>{{if .CanStart}}<div class="row">{{template "start" $.With .}}</div>{{end}}</li>{{end}}</ul>
+{{- else}}<p class="quiet">{{.T "Nothing is waiting."}}</p>{{end}}</section></div>
+{{- ""}}<section aria-labelledby="limits"><h2 id="limits">{{.T "Limits"}}</h2>{{template "limits" .With $o.Limits}}</section></div>
+{{- ""}}<section aria-labelledby="reviews"><h2 id="reviews">{{.T "Last reviews"}}</h2>{{template "reviews" .With $o.Reviews}}</section>{{end}}
+
+{{define "older"}}<div class="head"><p><a href="/">{{.T "Overview"}}</a></p><h1>{{.T "Older reviews"}}</h1></div>{{template "reviews" .With .X}}{{end}}
+
+{{define "needs"}}{{if .X.First}}<ul class="lines">{{range .X.First}}{{template "need" $.With .}}{{end}}</ul>
+{{- if .X.Rest}}<details><summary>{{.T "{} more" (len .X.Rest)}}</summary><ul class="lines">{{range .X.Rest}}{{template "need" $.With .}}{{end}}</ul></details>{{end}}
+{{- if .X.AnyBlocking}}<p class="quiet small">{{.T "ClawDigger does not know here whether somebody has merged or closed a pull request since its last review. After {} days, it is not listed any more." .X.NeedDays}}</p>{{end}}
+{{- else}}<p class="quiet">{{.T "Nothing."}}</p>{{end}}{{end}}
+
+{{define "to-repository"}}<div class="row"><a class="button" href="{{address .X.Repository}}" aria-label="{{.Plain "Open the repository"}}: {{name .X.Repository .X.Number}}">{{.T "Open the repository"}}</a></div>{{end}}
+{{define "to-review"}}<div class="row"><a class="button" href="/jobs/{{.X.Job}}" aria-label="{{.Plain "Open the review"}}: {{name .X.Repository .X.Number}}">{{.T "Open the review"}}</a></div>{{end}}
+
+{{define "need"}}{{$n := .X}}{{if eq $n.Kind "blocking"}}<li>{{$.NeedMark $n}}<div><h3>{{.T "{} has blocking findings" (.NeedLink $n)}}</h3><p class="quiet">{{$.NeedCounts $n}}{{$n.Title}}</p></div>{{template "to-review" .}}</li>
+{{- else if eq $n.Kind "failed"}}<li>{{mark "alert"}}<div><h3>{{.T "The review of {} failed" (.NeedLink $n)}}</h3><p class="quiet">{{$n.Reason}}</p>
+{{- if $n.CanOrder}}<p class="quiet">{{.T "A comment with the command review in the pull request starts it again."}}</p>{{end}}</div>{{if $n.Number}}{{template "to-review" .}}{{else}}{{template "to-repository" .}}{{end}}</li>
+{{- else if eq $n.Kind "unwritten"}}<li>{{mark "alert"}}<div><h3>{{.T "The review of {} could not be written to GitHub" (.NeedLink $n)}}</h3><p class="quiet">{{$n.Reason}}</p></div>{{template "to-review" .}}</li>
+{{- else if eq $n.Kind "permission"}}<li>{{mark "lock"}}<div><h3>{{.T "The GitHub App lacks a permission in {}" (.NeedLink $n)}}</h3><p class="quiet">{{.T "It needs “{}”." $n.Reason}} 
+{{- if $n.Job}} {{.T "Until then, confidential findings only stand here. For private repositories, GitHub offers no drafts for them."}}{{else}} {{.T "Until then, what belongs to it only stands here."}}{{end}}</p></div>
+{{- ""}}<div class="row"><a class="button" href="{{.URL}}/{{$n.Repository}}/settings/installations" target="_blank" rel="noopener" aria-label="{{.Plain "Grant on GitHub"}}: {{$n.Repository}}">{{.T "Grant on GitHub"}}{{mark "out"}}</a></div></li>
+{{- else if eq $n.Kind "not installed"}}<li>{{mark "lock"}}<div><h3>{{.T "The GitHub App is not installed in {}" (.NeedLink $n)}}</h3><p class="quiet">{{.T "The service can neither review nor write anything there."}}</p></div>{{template "to-repository" .}}</li>
+{{- else if eq $n.Kind "two files"}}<li>{{mark "file"}}<div><h3>{{.T "{} has two settings files" (.NeedLink $n)}}</h3><p class="quiet">{{.T "Only {} counts, and {} has no effect." $n.File $n.Overruled}}</p></div>{{template "to-repository" .}}</li>
+{{- else if eq $n.Kind "unknown"}}<li>{{mark "file"}}<div><h3>{{.T "Unknown settings in {}" (.NeedLink $n)}}</h3><p class="quiet">{{.T "The service leaves out: {}" (.SomeNames $n.Unknown)}}</p></div>{{template "to-repository" .}}</li>
+{{- else}}<li>{{mark "file"}}<div><h3>{{.T "Unknown settings in {}" "clawdigger.yml"}}</h3>{{template "unknown" .With (.OwnUnknown $n.Unknown)}}</div></li>{{end}}{{end}}
+
+{{define "so-far"}}{{with .X}}{{if .Whole.IsCounting}}{{$.T "The service counts the files. The estimate appears here in a moment."}}{{else}}{{$.T "{} of {} parts are finished, {} of about {}." .Whole.Done .Whole.Total ($.Money .Cost) ($.Money .Whole.Estimate)}}{{end}}{{end}}{{end}}
+
+{{define "running"}}<div class="stack"><div><h3>{{.JobLink .X}}</h3>
+{{- if .X.Number}}<p class="quiet">{{.X.Title}}</p><p class="quiet">{{.T "{} so far." (.Money .X.Cost)}}</p></div>{{template "steps" .}}
+{{- else}}<p class="quiet">{{template "so-far" .}} {{.T "Goes on between the reviews of pull requests."}}</p></div>{{partsBar .X.Whole.Done .X.Whole.Total}}{{end}}</div>{{end}}
+
+{{define "steps"}}{{with .X.Steps}}<ol class="steps">{{range $i, $step := .Names}}
+{{- if eq $i $.X.Steps.Done}}<li class="now" aria-current="step"><i></i><span><strong>{{$.Say $step}}</strong><br>{{$.T "running"}}</span></li>
+{{- else if lt $i $.X.Steps.Done}}<li class="done"><i></i><span>{{$.Say $step}}<span class="unseen">: {{$.T "done"}}</span></span></li>
+{{- else}}<li class="todo"><i></i><span>{{$.Say $step}}<span class="unseen">: {{$.T "still to come"}}</span></span></li>{{end}}{{end}}</ol>
+{{- with $.Candidates .}}<p class="quiet small">{{.}}</p>{{end}}{{else}}<p class="quiet">{{.T "It has just begun."}}</p>{{end}}{{end}}
+
+{{define "start"}}<form class="switch" method="post" action="/jobs/{{.X.ID}}"><button name="action" value="start" aria-label="{{.Plain "Start now"}}: {{name .X.Repository .X.Number}}">{{.T "Start now"}}</button></form>{{end}}

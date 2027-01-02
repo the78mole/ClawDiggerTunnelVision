@@ -1,0 +1,8 @@
+Your task is the search for clean code remarks in the same change, again for "findings". The searches for defects are finished, and their findings are listed below. Do not look for defects now. Follow `clean-code.md`, above all its section on how to look.
+
+- "kind" is "clean_code" and "severity" is "none".
+- "rule" is the ID of the clean code rule.
+- "line" is an added or changed line of the file at the reviewed commit.
+- "analyser" names the static analyser whose message led to the remark, otherwise an empty string.
+- Leave out what a finding below already says.
+- Write in {language}.

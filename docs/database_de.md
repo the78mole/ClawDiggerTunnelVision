@@ -2,9 +2,12 @@
 
 English version: [database.md](database.md)
 
-Der Dienst merkt sich alles in einer SQLite-Datei, `clawdigger.sqlite3` im Volume `data`.
-Diese Seite zeigt ihre 18 Tabellen in Schema-Version 15 und wie sie zusammenhängen. Definiert
-sind sie in [`clawdigger/store.py`](../clawdigger/store.py).
+Der Dienst merkt sich alles in einer SQLite-Datei, `coordinator.sqlite3` im Volume `data`.
+Diese Seite zeigt ihre 23 Tabellen in Schema-Version 1 und wie sie zusammenhängen. Definiert
+sind sie in [`internal/store/store.go`](../internal/store/store.go).
+
+Nur der Container `service` erreicht die Datei. Die Webseite, die API und `broker` fragen den Dienst, jeder
+über einen eigenen Socket.
 
 ## Überblick
 
@@ -14,39 +17,48 @@ Pull Requests oder für ein ganzes Repository.
 ```mermaid
 erDiagram
     direction LR
-    repositories |o..o{ jobs : "repository"
-    repositories |o..o{ commands : "repository"
-    repositories |o..o{ notes : "repository"
-    repositories |o..o{ told : "repository"
+    repositories ||--o{ jobs : "repository"
+    repositories ||--o| setups : "repository"
+    repositories ||--o{ commands : "repository"
+    repositories ||--o{ notes : "repository"
+    repositories ||--o{ told : "repository"
     commands |o..o{ jobs : "comment"
-    jobs |o..o{ actions : "job"
-    commands |o..o{ posts : "comment"
-    commands |o..o{ spending : "comment"
     jobs ||--o{ answers : "job"
-    jobs ||--o{ conversations : "job"
-    jobs ||--o| progress : "job"
-    jobs ||--o{ cancelled_batches : "job"
+    jobs ||--o{ requests : "job"
+    jobs ||--o{ batches : "job"
     jobs ||--o{ spending : "job"
+    tokens |o..o{ batches : "payer"
+    tokens |o..o{ spending : "payer"
     jobs ||--o| reviews : "job"
-    jobs ||--o| posts : "job"
+    reviews ||--o| posts : "job"
     jobs ||--o| checks : "job"
-    jobs ||--o| whole_reviews : "job"
-    jobs ||--o{ whole_reviews : "continues"
-    jobs ||--o{ parts : "job"
-    signs_of_life
+    commands |o..o{ posts : "comment"
+    jobs ||--o| wholes : "job"
+    jobs |o--o{ wholes : "continues"
+    wholes ||--o{ parts : "job"
+    tokens ||--o{ token_repositories : "token"
+    repositories ||--o{ token_repositories : "repository"
+    tokens |o..o{ actions : "token"
+    jobs |o--o{ actions : "job"
+    tokens |o..o{ jobs : "payer"
+    signs
+    accounts
+    blocked
     texts
+    windows
 ```
 
 So liest du die Linien:
 
 | Linie | Bedeutung |
 | --- | --- |
-| durchgezogen | Ein Fremdschlüssel. SQLite lehnt eine Zeile ohne ihren Auftrag ab. |
+| durchgezogen | Ein Fremdschlüssel. SQLite lehnt eine Zeile ab, deren Gegenstück es nicht gibt. |
 | gepunktet | Nur die Werte passen zusammen, ohne Fremdschlüssel. Eine Zeile kann ohne Gegenstück existieren. |
-| das Ende an einer Tabelle | `\|\|` genau eine, `o\|` keine oder eine, `o{` beliebig viele |
+| das Ende an einer Tabelle | `\|\|` genau eine, `o\|` oder `\|o` keine oder eine, `o{` beliebig viele |
 
-Der Text an der Linie nennt die Spalte, die verknüpft. `job` zeigt immer auf `jobs.id`,
-`repository` auf `repositories.name` und `comment` auf `commands.comment`.
+Der Text an der Linie nennt die Spalte, die verknüpft. `repository` zeigt immer auf `repositories.id` und `job`
+auf den Auftrag mit dieser `jobs.id`. `comment` steht für `commands.comment` im selben Repository, `payer` und
+`token` stehen für `tokens.id`.
 
 Im Diagramm fehlt, dass `notes` und `told` ihren Pull Request wie `jobs` mit `repository` und
 `number` nennen. Eine Tabelle der Pull Requests gibt es nicht.
@@ -56,207 +68,226 @@ Im Diagramm fehlt, dass `notes` und `told` ihren Pull Request wie `jobs` mit `re
 ```mermaid
 erDiagram
     direction LR
-    repositories |o..o{ jobs : "repository"
-    repositories |o..o{ commands : "repository"
-    repositories |o..o{ notes : "repository"
-    repositories |o..o{ told : "repository"
+    repositories ||--o{ jobs : "repository"
+    repositories ||--o| setups : "repository"
+    repositories ||--o{ commands : "repository"
+    repositories ||--o{ notes : "repository"
+    repositories ||--o{ told : "repository"
     commands |o..o{ jobs : "comment"
-    jobs |o..o{ actions : "job"
     repositories {
-        TEXT name PK
-        REAL first_seen
+        INTEGER id PK
+        TEXT platform
+        INTEGER number
+        TEXT name
+        TEXT key "or NULL"
+        INTEGER first_seen
+        INTEGER looked
         TEXT comments_until
+        INTEGER installed
+        TEXT branch
+        TEXT choice
+        INTEGER ended
+        INTEGER paused
+        INTEGER anew
+    }
+    setups {
+        INTEGER repository PK,FK
+        TEXT data
     }
     jobs {
         INTEGER id PK
-        TEXT repository
+        INTEGER repository FK
         INTEGER number
         TEXT head
         TEXT target
         TEXT title
-        TEXT description
+        TEXT body
         INTEGER requested
         INTEGER force
+        INTEGER deep
+        TEXT author_group
+        INTEGER comment
+        TEXT payer
+        TEXT way
         TEXT state
         TEXT reason
-        REAL created
-        REAL ready_at
+        INTEGER created
+        INTEGER queued
+        INTEGER ready
+        INTEGER lease
+        INTEGER lease_until
+        INTEGER crashes
         INTEGER attempts
+        INTEGER estimate
         TEXT model
-        TEXT author_group
         TEXT marker
-        REAL estimate
-        REAL batch_since "or NULL"
-        INTEGER deep
-        INTEGER comment "or NULL"
+        INTEGER batched
+        TEXT progress
         TEXT base
         TEXT unread "or NULL"
-        TEXT token
     }
     commands {
+        INTEGER repository PK,FK
         INTEGER comment PK
-        TEXT repository
-        REAL at
+        INTEGER at
         TEXT command
         TEXT author
     }
     notes {
         INTEGER id PK
-        TEXT repository
+        INTEGER repository FK
         INTEGER number
         TEXT text
-        REAL ready_at
+        INTEGER ready
         INTEGER attempts
     }
     told {
-        TEXT repository PK
+        INTEGER repository PK,FK
         INTEGER number PK
-        TEXT kind PK
-    }
-    actions {
-        INTEGER number PK
-        TEXT id
-        TEXT token
-        TEXT way
-        REAL at
-        TEXT state
-        TEXT answer
-        INTEGER job "or NULL"
+        TEXT text PK
     }
 ```
 
-- **`repositories`**: die Repositories, die der Dienst kennt. Bis zum Zeitpunkt `comments_until` sind
-  ihre Kommentare gelesen.
+- **`repositories`**: die Repositories, die der Dienst kennt. `number` ist die Nummer auf GitHub und ändert sich nie. Darum bleibt
+  alles bei einem Repository, das einen neuen Namen bekommt. `platform` ist die Adresse, etwa `https://github.com`.
+  - `name` ist der jetzige Name, `key` derselbe in Kleinbuchstaben. `key` ist NULL, wenn ein anderes Repository den Namen übernommen hat.
+  - `looked` ist 1, sobald die beim Start offenen Pull Requests ausgelassen sind. Bis zum Zeitpunkt `comments_until` sind
+    die Kommentare gelesen. `installed` ist 1, wenn die GitHub App Zugriff hat, und `branch` ist der Standard-Branch.
+  - `choice` ist, was jemand auf der Webseite gewählt hat: `publish`, `quiet` (aktiv, aber auf GitHub wird nichts geschrieben) oder leer.
+    `ended` ist der Zeitpunkt der Deaktivierung, `paused` der Beginn der Pause, und `anew` ist 1 von der Aktivierung, bis der
+    Dienst dort nachgesehen hat.
+- **`setups`**: was über die Einstellungsdatei eines Repositorys bekannt ist, als JSON, zum Beispiel ihre unbekannten Einträge.
 - **`jobs`**: die Warteschlange und was aus jedem Auftrag wurde.
   - `number` ist der Pull Request, 0 ein Review des ganzen Repositorys. `head` ist der geprüfte
-    Commit, `target` der damals neueste Commit des Ziel-Branches. `base` sagt, wo die Änderung beginnt,
-    aber nur, wenn seit dem letzten Review keine einzige Datei neu war. Dann gilt es auch für `head`.
-    `unread` ist eine JSON-Liste der geänderten Dateien, die das Review wegen `ignore` ausgelassen hat.
-  - `requested` ist 1, wenn ein Mensch das Review verlangt hat, `force`, wenn es über die Limits
-    hinausgeht, `deep`, wenn es das bessere Modell nutzt. `comment` ist der Kommentar mit dem Befehl, falls
-    es einen gab.
-  - `state` hat einen der Werte unten, `reason` begründet ihn. `ready_at` ist der früheste Start.
-  - `marker` ist ein zufälliger Text, der fremden Text in den Prompts abgrenzt. `batch_since` ist gesetzt,
-    wenn das Review die Batch API nutzt.
-  `token` ist die Nummer des Tokens, dessen Budget zahlt, sonst leer.
+    Commit, `target` der damals neueste Commit des Ziel-Branches. `base` ist der Commit, ab dem das Review die Änderung
+    gesehen hat, und `unread` eine JSON-Liste der geänderten Dateien, die es ausgelassen hat. Eine Freigabe braucht beides.
+  - `requested` ist 1, wenn ein Mensch oder ein Programm das Review verlangt hat, `force`, wenn es über die weichen Limits
+    hinausgeht, `deep`, wenn es das bessere Modell nutzt. `comment` ist der Kommentar mit dem Befehl oder 0.
+  - `payer` ist das Token, dessen Budget zahlt, sonst leer, und `way` ist dann `api` oder `mcp`.
+  - `state` hat einen der Werte unten, `reason` begründet ihn. `queued` ist der Platz in der Warteschlange, `ready` der früheste Start.
+  - `lease` zählt hoch, wenn ein Arbeiter den Auftrag nimmt, und `lease_until` ist, wie lange er still sein darf. Danach übernimmt
+    ein anderer. `crashes` zählt, wie oft das passiert ist, `attempts` die Fehler hintereinander.
+  - `estimate` ist, was in den Limits für das Review reserviert ist. `model`, `marker` und `batched` bleiben bis zu seinem Ende
+    gleich: `marker` ist ein zufälliger Text, der fremden Text in den Prompts abgrenzt, und `batched` der Beginn mit der Batch API oder 0.
+  - `progress` enthält die Schritte und Befunde, die der Check auf GitHub zeigt, als JSON.
 - **`commands`**: Kommentare, deren Befehl erledigt ist, damit keiner doppelt ausgeführt wird. `comment` ist
-  die ID des Kommentars auf GitHub, bei einem auf der Webseite gestarteten Review die negative ID des
-  Auftrags. `command` und `author` sind leer, wenn der Befehl abgelehnt wurde oder
-  älter als diese Spalten ist.
+  die ID des Kommentars auf GitHub. `command` und `author` sind leer, wenn der Befehl abgelehnt wurde.
 - **`notes`**: kurze Antworten, die noch in einen Pull Request geschrieben werden. Danach werden sie gelöscht.
-- **`actions`**: was Programme über die API oder den MCP-Server verlangt haben, und was daraus geworden ist. `id` kennt
-  das Programm, `token` ist die Nummer seines Tokens, `way` ist `api` oder `mcp`, `job` der Auftrag, um den es geht. Für ein Review, das so startet, steht
-  in `commands` eine negative Zahl aus `number`, kleiner als alle von der Webseite.
 - **`told`**: welche Hinweise auf ein Limit ein Pull Request seit seinem letzten Review schon bekommen
   hat, damit sich keiner wiederholt.
 
 Der eindeutige Index `one_job_per_commit` erlaubt je `repository`, `number` und `head` nur einen Auftrag.
-Ausgenommen sind Aufträge, die ein Mensch verlangt hat (`requested = 1`).
+Ausgenommen sind Aufträge, die jemand verlangt hat (`requested = 1`).
 
 | `jobs.state` | Bedeutung |
 | --- | --- |
 | `before` | Der Pull Request war schon offen, als der Dienst das Repository zum ersten Mal sah. Er wird nicht von selbst geprüft. |
 | `offered` | Review eines ganzen Repositorys, das noch niemand bestätigt hat |
-| `waiting` | Wartet auf den Start oder den nächsten Versuch |
+| `waiting` | Wartet auf den Start, auf den nächsten Versuch, auf ein Limit oder auf die Batch API, siehe `reason` |
 | `running` | Wird gerade geprüft |
-| `batch` | Wartet auf die Batch API |
 | `done` | Fertig, das Ergebnis steht in `reviews` |
 | `skipped`, `refused` | Nicht geprüft, siehe `reason` |
 | `superseded` | Ein neuerer Auftrag hat ihn ersetzt |
 | `failed` | Mit einem Fehler beendet, siehe `reason` |
 
-## Reviews und Kosten
+## Laufende Reviews und Kosten
 
 ```mermaid
 erDiagram
     direction LR
     jobs ||--o{ answers : "job"
-    jobs ||--o{ conversations : "job"
-    jobs ||--o| progress : "job"
-    jobs ||--o{ cancelled_batches : "job"
-    jobs ||--o| reviews : "job"
+    jobs ||--o{ requests : "job"
+    jobs ||--o{ batches : "job"
     jobs ||--o{ spending : "job"
-    commands |o..o{ spending : "comment"
+    tokens |o..o{ batches : "payer"
+    tokens |o..o{ spending : "payer"
     answers {
         INTEGER job PK,FK
         INTEGER part PK
         INTEGER step PK
-        TEXT data
-        TEXT usage
+        BLOB data
     }
-    conversations {
+    requests {
         INTEGER job PK,FK
-        INTEGER part PK
-        TEXT data
+        INTEGER lease PK
+        INTEGER at
+        INTEGER most
     }
-    progress {
-        INTEGER job PK,FK
-        TEXT data
-    }
-    cancelled_batches {
-        TEXT id PK
+    batches {
+        TEXT batch PK
         INTEGER job FK
-    }
-    reviews {
-        INTEGER job PK,FK
-        REAL at
         TEXT model
-        INTEGER lines
-        REAL dollars
-        TEXT data
-        TEXT text
+        TEXT payer
+        INTEGER most
+        INTEGER taken_back
     }
     spending {
-        REAL at
+        INTEGER at
         INTEGER job FK
         TEXT model
+        TEXT payer
+        INTEGER cost
         INTEGER input
         INTEGER output
-        INTEGER cache_write
-        INTEGER cache_read
-        REAL dollars
-        INTEGER comment "or NULL"
-        TEXT token
+    }
+    windows {
+        TEXT name PK
+        INTEGER began
+        INTEGER used
     }
     jobs {
         INTEGER id PK
     }
-    commands {
-        INTEGER comment PK
+    tokens {
+        TEXT id PK
     }
 ```
 
-- **`answers`**: fertige Schritte eines laufenden Reviews. Nach einem Neustart geht es dort
-  weiter. Ist das Review fertig, werden sie gelöscht. `part` ist der Teil eines ganzen Repositorys,
-  der auf die Batch API wartet, und sonst 0.
-- **`conversations`**: der unfertige Schritt eines Reviews oder eines solchen Teils, als JSON.
-- **`progress`**: die Schritte und Befunde, die der Check auf GitHub zeigt, als JSON.
-- **`cancelled_batches`**: zurückgenommene Batches. Hat das Modell schon geantwortet, kostet die Antwort
-  trotzdem Geld und wird gezählt.
-- **`reviews`**: das fertige Review. `data` enthält die Befunde als JSON, `text` das Review zum Lesen.
-- **`spending`**: eine Zeile je Aufruf des Modells, mit Tokens und Dollar. Daraus kommen die Limits und die
-  Kosten auf der Webseite. `comment` ist der Befehl, für den die Kosten zählen, oder NULL ohne Befehl. `token`
-  ist das Token, gegen dessen Budget die Kosten zählen, sonst leer.
+- **`answers`**: was das Modell geantwortet hat, eine Zeile je Schritt. Nach einem Neustart geht ein Review dort
+  weiter. `part` ist 0 für das Review selbst, 1 für den Guide, 2 für Übersetzungen und bei einem ganzen Repository
+  die Nummer des Teils plus 10. Die Antworten werden gelöscht, wenn der Teil oder das Review fertig ist.
+- **`requests`**: laufende Anfragen an das Modell, und was jede höchstens kostet (`most`). Das zählt für die harten
+  Limits, bis die Antwort da ist.
+- **`batches`**: dasselbe für Batches, deren Kosten noch nicht bekannt sind. `taken_back` ist 1, wenn niemand die Antwort mehr
+  braucht. Hat das Modell schon geantwortet, kostet sie trotzdem Geld und wird gezählt.
+- **`spending`**: eine Zeile je Aufruf des Modells, mit Tokens und Kosten. Daraus kommen die Limits und die
+  Kosten auf der Webseite. `payer` ist das Token, gegen dessen Budget die Kosten zählen, sonst leer.
+- **`windows`**: die jetzigen Fenster von 5 Stunden und einer Woche, mit ihrem Beginn und dem, was darin ausgegeben wurde. Ein Fenster
+  beginnt mit der ersten Anfrage, nachdem das vorige geendet hat.
 
-## Schreiben auf GitHub
+## Ergebnisse und Schreiben auf GitHub
 
 ```mermaid
 erDiagram
     direction LR
-    jobs ||--o| posts : "job"
+    jobs ||--o| reviews : "job"
+    reviews ||--o| posts : "job"
     jobs ||--o| checks : "job"
     commands |o..o{ posts : "comment"
+    reviews {
+        INTEGER job PK,FK
+        INTEGER findings
+        TEXT model
+        INTEGER lines
+        INTEGER at
+        BLOB data
+        TEXT text
+        TEXT settings
+    }
     posts {
         INTEGER job PK,FK
         TEXT state
         TEXT reason
-        REAL ready_at
+        INTEGER ready
         INTEGER attempts
-        TEXT guide "or NULL"
+        TEXT guide
+        INTEGER new_guide
+        INTEGER guide_lease
+        INTEGER guide_until
+        INTEGER comment
         TEXT verdict
         INTEGER pending
-        INTEGER comment "or NULL"
-        TEXT conversations
+        TEXT conversations "or NULL"
     }
     checks {
         INTEGER job PK,FK
@@ -271,12 +302,16 @@ erDiagram
     }
 ```
 
+- **`reviews`**: das fertige Review. `data` enthält die Befunde als JSON, `text` das Review zum Lesen, und `findings` ist ihre
+  Zahl. `settings` ist, was die Texte auf GitHub von den damaligen Einstellungen brauchen, als JSON, etwa die Sprache.
 - **`posts`**: Reviews, die auf GitHub geschrieben werden, in den Pull Request oder beim ganzen
   Repository in ein Issue und den Entwurf eines Advisorys. `state` ist `waiting`, `done`,
-  `superseded`, `failed` oder `off` (das Repository steht nicht in der Einstellung `publish`). `guide` ist,
-  was das Modell über die Änderung sagt, `verdict` und `pending` sind das Ergebnis und die Zahl der offenen
-  Befunde. `conversations` hält als JSON fest, welche Unterhaltungen geschlossen sind. Mit der
-  gleichnamigen Tabelle hat das nichts zu tun.
+  `superseded`, `failed` oder `skipped` (der Dienst schreibt nicht in das Repository).
+  - `guide` ist, was das Modell über die Änderung sagt, als JSON. Leer heißt, dass es nicht gefragt wurde, und `null`, dass es
+    nicht geantwortet hat. `new_guide` ist 1, solange es noch einen schreiben muss. `guide_lease` und `guide_until` sind dafür,
+    was `lease` und `lease_until` für einen Auftrag sind.
+  - `comment` ist der Kommentar mit dem Befehl, neu zu schreiben, oder 0. `verdict` und `pending` sind das Ergebnis und die Zahl der
+    offenen Befunde. `conversations` hält als JSON fest, welche Unterhaltungen geschlossen sind, oder ist NULL, wenn das nicht bekannt ist.
 - **`checks`**: der Eintrag unter den Checks eines Commits. `run` ist seine ID auf GitHub oder 0, wenn GitHub
   ihn abgelehnt hat. `shown` ist, was dort gerade steht, als JSON.
 
@@ -285,57 +320,120 @@ erDiagram
 ```mermaid
 erDiagram
     direction LR
-    jobs ||--o| whole_reviews : "job"
-    jobs ||--o{ whole_reviews : "continues"
-    jobs ||--o{ parts : "job"
-    whole_reviews {
+    jobs ||--o| wholes : "job"
+    jobs |o--o{ wholes : "continues"
+    wholes ||--o{ parts : "job"
+    wholes {
         INTEGER job PK,FK
         TEXT left_out
+        TEXT mark
+        INTEGER batch
+        INTEGER finish_by
+        TEXT ended
+        INTEGER continues FK "or NULL"
         INTEGER issue
         TEXT advisory
         TEXT refused
-        TEXT mark
-        TEXT ended
-        INTEGER batch
-        REAL finish_by "or NULL"
-        INTEGER continues FK "or NULL"
     }
     parts {
         INTEGER job PK,FK
         INTEGER number PK
         INTEGER lines
         TEXT files
-        INTEGER skipped
-        TEXT data "or NULL"
-        INTEGER begun
-        REAL ready_at
+        TEXT state
+        INTEGER estimate
+        INTEGER ready
         INTEGER attempts
+        INTEGER price
+        BLOB data "or NULL"
     }
     jobs {
         INTEGER id PK
     }
 ```
 
-- **`whole_reviews`**: eine Zeile für jedes angebotene Review eines ganzen Repositorys. Ein Auftrag
-  mit `number = 0` hat keine, wenn er vorher gescheitert ist. `left_out` nennt die Dateien, die zu
+- **`wholes`**: eine Zeile für jedes Review eines ganzen Repositorys, dessen Dateien gezählt sind. `left_out` nennt die Dateien, die zu
   groß sind. `issue` ist das Issue mit den Befunden, `advisory` die Adresse des Entwurfs mit den
   vertraulichen, und `refused` sagt, warum es keinen gibt. Über `mark` findet der Dienst beide auf GitHub
   wieder. `ended` ist der Grund, falls das Review vorzeitig aufhörte. `batch` ist 1, wenn es die
-  Batch API nutzt, `finish_by` der Zeitpunkt, bis zu dem es fertig sein soll, oder NULL.
-  `continues` ist der Job, dessen Review vorzeitig endete, wenn dieses nur die übrigen Teile enthält,
+  Batch API nutzt, `finish_by` der Zeitpunkt, bis zu dem es fertig sein soll, oder 0.
+  `continues` ist der Auftrag, dessen Review vorzeitig endete, wenn dieses nur die übrigen Teile enthält,
   oder NULL.
-- **`parts`**: die Teile, in denen das Repository geprüft wird. `data` ist das fertige Review eines Teils und
-  bis dahin NULL. Mit der Batch API werden mehrere Teile gleichzeitig geprüft: `begun` markiert sie,
-  `ready_at` und `attempts` gehören zum nächsten Versuch nach einem Fehler.
+- **`parts`**: die Teile, in denen das Repository geprüft wird. `state` ist `open`, `begun`, `done` oder `left` (dieser Auftrag prüft
+  ihn nicht mehr). `data` ist das fertige Review eines Teils und bis dahin NULL. `estimate` sind die erwarteten Kosten, `price`
+  die tatsächlichen, als gäbe es keine Batches. `ready` und `attempts` gehören zum nächsten Versuch nach einem Fehler.
+
+## Token
+
+```mermaid
+erDiagram
+    direction LR
+    tokens ||--o{ token_repositories : "token"
+    repositories ||--o{ token_repositories : "repository"
+    tokens |o..o{ actions : "token"
+    jobs |o--o{ actions : "job"
+    tokens |o..o{ jobs : "payer"
+    tokens {
+        TEXT id PK
+        BLOB hash
+        TEXT name
+        TEXT creator
+        INTEGER creator_number
+        INTEGER created
+        INTEGER until
+        TEXT api
+        TEXT mcp
+        INTEGER security
+        INTEGER everywhere
+        INTEGER budget
+    }
+    token_repositories {
+        TEXT token PK,FK
+        INTEGER repository PK,FK
+    }
+    actions {
+        TEXT id PK
+        TEXT token
+        TEXT way
+        TEXT name
+        INTEGER at
+        TEXT state
+        TEXT answer
+        INTEGER job FK "or NULL"
+    }
+    jobs {
+        INTEGER id PK
+    }
+    repositories {
+        INTEGER id PK
+    }
+```
+
+- **`tokens`**: die Token für die API und den MCP-Server. `hash` ist der SHA-256 des Tokens, aus dem es niemand zurücklesen kann. `creator` und
+  `creator_number` sind die Person, die es angelegt hat, mit der Nummer ihres Kontos auf GitHub oder 0 beim Passwort. `until` ist das
+  Ende. `api` und `mcp` sind `none`, `read` oder `write`. `security` ist 1, wenn es Befunde lesen darf, die Sicherheitslücken sein könnten,
+  `everywhere`, wenn es alle Repositories sehen darf, und `budget` ist der Betrag je Monat.
+- **`token_repositories`**: die Repositories, die ein Token sehen darf, wenn es nicht für alle gilt. Sie werden mit dem Token gelöscht.
+- **`actions`**: was Programme über die API oder den MCP-Server verlangt haben, und was daraus geworden ist. Das Programm kennt
+  `id`. `way` ist `api` oder `mcp`, `name` das, was es wollte, etwa `pause`. `state` ist `running`, `done`, `refused` oder `failed`, `answer` erklärt
+  ihn, und `job` ist der Auftrag, um den es geht, oder NULL. Eine Zeile bleibt, auch wenn ihr Token gesperrt wird.
 
 ## Tabellen ohne Verknüpfung
 
 ```mermaid
 erDiagram
     direction LR
-    signs_of_life {
+    accounts {
         TEXT name PK
-        REAL at
+        INTEGER number
+    }
+    blocked {
+        TEXT name PK
+        INTEGER number PK
+    }
+    signs {
+        TEXT name PK
+        INTEGER at
     }
     texts {
         TEXT language PK
@@ -344,19 +442,24 @@ erDiagram
     }
 ```
 
-- **`signs_of_life`**: wann der Dienst zuletzt auf GitHub (`poll`) und in seine Warteschlange (`work`)
-  gesehen hat.
+- **`accounts`**: zu jedem Namen in den Einstellungen die Nummer des GitHub-Kontos, das ihn hier zuerst benutzt hat. Niemand anders kann
+  den Namen später benutzen, siehe [Anmeldung auf der Webseite](installation_de.md#anmeldung-auf-der-webseite).
+- **`blocked`**: die Nummern der Konten, die einen Namen aus `people.block` benutzt haben. Sie bleiben auch unter einem anderen Namen gesperrt.
+- **`signs`**: wann der Dienst zuletzt auf GitHub gesehen hat (`poll`), und wann er die Daten einer früheren Version übernommen hat.
 - **`texts`**: Übersetzungen der festen Texte in Sprachen, die nicht zum Programm gehören.
 
 ## Gut zu wissen
 
-- **Typen:** Alle Tabellen sind `STRICT`, SQLite erzwingt also die Typen. Zeiten sind Sekunden seit 1970 (UTC),
-  nur `comments_until` ist ein Text, wie GitHub ihn schreibt. Ja und Nein sind 1 und 0.
-- **Nicht in der Datenbank:** Pausierte Repositories und noch offene Aufträge von der Webseite sind kleine
-  Dateien in einem eigenen Ordner, denn die Webseite darf die Datenbank nur lesen.
+- **Typen:** Alle Tabellen sind `STRICT`, SQLite erzwingt also die Typen. Zeiten sind Millisekunden seit 1970 (UTC),
+  nur `comments_until` ist ein Text, wie GitHub ihn schreibt. Geld steht in Millionsteln eines Dollars. Ja und Nein sind 1 und 0. Wo eine
+  Zahl oder eine Zeit fehlt, steht 0.
+- **Nicht in der Datenbank:** Wer auf der Webseite angemeldet ist, steht nur im Speicher des Containers `web`. Die Kopien der Repositories
+  liegen im Volume `mirrors`, die Listen bekannter Lücken in `lists`.
 - **Updates:** `PRAGMA user_version` enthält die Schema-Version. Beim Start ergänzt der Dienst fehlende
   Schritte selbst. Eine ältere Version lehnt eine neuere Datenbank ab, mach vor einem Update also ein
   [Backup](installation_de.md#gut-zu-wissen).
-- **Änderungen am Schema:** Hänge einen Eintrag an `_SCHEMAS` an und ändere nie einen alten. Passe danach diese
-  Seite und die englische Fassung an. `tests/test_database_docs.py` schlägt fehl, wenn die Diagramme nicht zur
+- **Die Datei `clawdigger.sqlite3`** daneben stammt von einer früheren Version, siehe
+  [Update von einer früheren Version](installation_de.md#update-von-einer-früheren-version).
+- **Änderungen am Schema:** Hänge einen Eintrag an `schemas` an und ändere nie einen alten. Passe danach diese
+  Seite und die englische Fassung an. `internal/store/docs_test.go` schlägt fehl, wenn die Diagramme nicht zur
   Datenbank passen.

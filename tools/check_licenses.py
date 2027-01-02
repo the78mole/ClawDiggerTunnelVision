@@ -2,7 +2,7 @@
 
 Usage: ``python tools/check_licenses.py``
 
-Looks at all Python packages that are installed next to this program.
+Looks at all Python packages that are installed next to this program, and at the Go modules in go.mod.
 
 Ends with exit code 1 if a license is missing, unknown or not allowed. To allow
 one, add it below and give the reason in the pull request.
@@ -17,6 +17,7 @@ import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
 from importlib import metadata
+from pathlib import Path
 
 # Open source licenses without conditions for the code of ClawDiggerTunnelVision itself, by
 # their SPDX identifiers.
@@ -59,9 +60,6 @@ EXCEPTIONS = {
     "xlrd": "BSD-3-Clause AND LicenseRef-BSD-advertising",
 }
 
-# ClawDiggerTunnelVision itself.
-OWN = {"clawdigger"}
-
 # Python packages often have a name instead of an SPDX identifier. Names that
 # fit several licenses, such as "BSD", are missing here on purpose.
 NAMES = {
@@ -72,14 +70,6 @@ NAMES = {
     "psfl": "PSF-2.0",
     "the unlicense (unlicense)": "Unlicense",
 }
-
-
-# ClawDiggerTunnelVision also runs on these. A package that is only used there counts too.
-PLATFORMS = (
-    {},
-    {"sys_platform": "win32", "platform_system": "Windows", "os_name": "nt"},
-    {"sys_platform": "darwin", "platform_system": "Darwin", "os_name": "posix"},
-)
 
 
 @dataclass(frozen=True)
@@ -170,53 +160,37 @@ def python_license(package: metadata.PackageMetadata) -> str | None:
     return " AND ".join(NAMES.get(name.lower(), name) for name in names) or None
 
 
-def part_of_the_service() -> set[str]:
-    """Packages that are installed with the service, not only for tests.
-
-    Includes the ones for other operating systems, even if they are missing here.
-    """
-    # One platform after the other, because a package may be needed on only one of them,
-    # and then its own requirements for the others do not count.
-    return set().union(*map(_part_of_the_service_on, PLATFORMS))
-
-
-def _part_of_the_service_on(platform: dict[str, str]) -> set[str]:
-    from packaging.requirements import Requirement
-
-    # Name and extra of each package, "" for the package itself.
-    found: set[tuple[str, str]] = set()
-    waiting = [("clawdigger", "")]
-    while waiting:
-        name, extra = waiting.pop()
-        if (name, extra) in found:
-            continue
-        found.add((name, extra))
-        try:
-            requirements = metadata.requires(name) or []
-        except metadata.PackageNotFoundError:
-            continue
-        for requirement in map(Requirement, requirements):
-            marker = requirement.marker
-            if marker is None or marker.evaluate({**platform, "extra": extra}):
-                name_of_requirement = normalized(requirement.name)
-                waiting += [(name_of_requirement, wanted) for wanted in ("", *requirement.extras)]
-    return {name for name, _ in found}
-
-
 def python() -> Iterator[Component]:
-    shipped = part_of_the_service()
-    installed = {normalized(distribution.metadata["Name"]) for distribution in metadata.distributions()}
-    # Checked by hand, a package for another system can go into EXCEPTIONS.
-    for name in shipped - installed - OWN:
-        yield Component(name, "(not installed here)", EXCEPTIONS.get(name))
+    """All installed packages. They only build and test, and none of them is part of ClawDiggerTunnelVision."""
     for distribution in metadata.distributions():
-        name = normalized(distribution.metadata["Name"])
-        if name not in OWN:
-            license = python_license(distribution.metadata)
-            yield Component(name, distribution.version, license, name not in shipped)
+        yield Component(normalized(distribution.metadata["Name"]), distribution.version, python_license(distribution.metadata), tool=True)
 
 
-SOURCES = {"python": python}
+#: Go modules name no license, so every one is checked by hand.
+GO = {
+    "github.com/dustin/go-humanize": "MIT",
+    "github.com/google/uuid": "BSD-3-Clause",
+    "github.com/mattn/go-isatty": "MIT",
+    "github.com/ncruces/go-strftime": "MIT",
+    "github.com/remyoudompheng/bigfft": "BSD-3-Clause",
+    "go.yaml.in/yaml/v3": "MIT AND Apache-2.0",
+    "golang.org/x/crypto": "BSD-3-Clause",
+    "golang.org/x/sys": "BSD-3-Clause",
+    "modernc.org/libc": "BSD-3-Clause AND MIT",  # with parts of musl
+    "modernc.org/mathutil": "BSD-3-Clause",
+    "modernc.org/memory": "BSD-3-Clause",
+    "modernc.org/sqlite": "BSD-3-Clause",  # SQLite itself is in the public domain
+}
+GO_MOD = Path(__file__).resolve().parent.parent / "go.mod"
+
+
+def go(path: Path = GO_MOD) -> Iterator[Component]:
+    """All modules whose code is used, also indirectly. go.sum names many more, which only the authors of others use."""
+    for name, version in re.findall(r"^(?:require\s+|\t)(\S+\.\S+)\s+(v\S+)", path.read_text(encoding="utf-8"), re.MULTILINE):
+        yield Component(name, version, GO.get(name))
+
+
+SOURCES = {"python": python, "go": go}
 
 
 def main(names: list[str]) -> int:

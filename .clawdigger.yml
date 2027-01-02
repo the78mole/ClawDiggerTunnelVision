@@ -9,6 +9,9 @@ requirements:
     enabled: true   # our status values are the defaults: Proposed, Agreed, Implemented, Verified
   scope:
     enabled: true   # the limits in CONTRIBUTING.md are the defaults
+    max_places: 15  # until the Python service is gone, the same requirements are also fulfilled in Go
+
+ignore: ["**/testdata/*.json"]   # recorded by the tests from the service in Python, and the tests compare them
 
 batch: [outside]    # reviews for people from outside may take longer at half the price
 after_push: true

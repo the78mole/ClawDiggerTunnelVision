@@ -1,0 +1,2946 @@
+[
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "review"
+  },
+  "text": "@digger review"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger"
+ },
+ {
+  "command": {
+   "deep": true,
+   "force": false,
+   "name": "review"
+  },
+  "text": "@Digger[bot]  REVIEW  deep!"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": true,
+   "name": "review"
+  },
+  "text": "   @digger: review force."
+ },
+ {
+  "command": null,
+  "text": "    @digger review"
+ },
+ {
+  "command": null,
+  "text": "> @digger review"
+ },
+ {
+  "command": null,
+  "text": "hello @digger review"
+ },
+ {
+  "command": null,
+  "text": "@digger-x review"
+ },
+ {
+  "command": null,
+  "text": "@digger_x"
+ },
+ {
+  "command": null,
+  "text": "@diggerx"
+ },
+ {
+  "command": null,
+  "text": "@diggerü"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]x review"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]-x"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "review"
+  },
+  "text": "@digger,,review"
+ },
+ {
+  "command": {
+   "deep": true,
+   "force": true,
+   "name": "review"
+  },
+  "text": "@digger review deep force"
+ },
+ {
+  "command": {
+   "deep": true,
+   "force": false,
+   "name": "review"
+  },
+  "text": "@digger review deep deep"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger review now"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "guide"
+  },
+  "text": "@digger guide"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger guide deep"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "resolve"
+  },
+  "text": "@digger resolve ."
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger delete"
+ },
+ {
+  "command": {
+   "deep": true,
+   "force": false,
+   "name": "review"
+  },
+  "text": "@digger\treview\tdeep"
+ },
+ {
+  "command": {
+   "deep": true,
+   "force": false,
+   "name": "review"
+  },
+  "text": "@digger review deep"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "guide"
+  },
+  "text": "a\r@digger guide"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "```\n@digger review\n```\n@digger help"
+ },
+ {
+  "command": null,
+  "text": "```\n@digger review"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "guide"
+  },
+  "text": "~~~\n```\n@digger review\n~~~\n@digger guide"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "guide"
+  },
+  "text": "````\n```\n@digger review\n````\n@digger guide"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "review"
+  },
+  "text": "``` a`b\n@digger review"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "guide"
+  },
+  "text": "```py\n```py\n@digger review\n```\n@digger guide"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger revıew"
+ },
+ {
+  "command": null,
+  "text": ""
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "review"
+  },
+  "text": "\n\n@digger review\n@digger guide"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "review"
+  },
+  "text": "@digger review.!. "
+ },
+ {
+  "command": null,
+  "text": "\t`@digger[bot]: help"
+ },
+ {
+  "command": null,
+  "text": "\r\n review\rguide@digger[bot]help\tresolve"
+ },
+ {
+  "command": null,
+  "text": "\thelp`ä@digger[bot]-```    ```"
+ },
+ {
+  "command": null,
+  "text": ". help\n .helpresolveforceguide,deep\t`"
+ },
+ {
+  "command": null,
+  "text": ",.\rhelp"
+ },
+ {
+  "command": null,
+  "text": "force~~~deepresolve@digger[bot]force\n~~~\t"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger>,help-```."
+ },
+ {
+  "command": null,
+  "text": "force,@digger[bot] \r.@digger[bot]!```help"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": ":````>@diggerdeep\n @digger[bot],   "
+ },
+ {
+  "command": null,
+  "text": "`xforce\n"
+ },
+ {
+  "command": null,
+  "text": "guidex:-\rreview~~~"
+ },
+ {
+  "command": null,
+  "text": "\t   \n\r\n\r\nforcehelp"
+ },
+ {
+  "command": null,
+  "text": "```   guideresolve```"
+ },
+ {
+  "command": null,
+  "text": ".forceresolve"
+ },
+ {
+  "command": null,
+  "text": "!deep-\t.guide``forcereview\n"
+ },
+ {
+  "command": null,
+  "text": "deep resolve "
+ },
+ {
+  "command": null,
+  "text": "    `@digger-resolve   \r~~~`"
+ },
+ {
+  "command": null,
+  "text": " force"
+ },
+ {
+  "command": null,
+  "text": "force```   !!deep.force"
+ },
+ {
+  "command": null,
+  "text": "\tguide   guide"
+ },
+ {
+  "command": null,
+  "text": "!"
+ },
+ {
+  "command": null,
+  "text": "ä-.\r`"
+ },
+ {
+  "command": null,
+  "text": "~~~\r\nguide"
+ },
+ {
+  "command": null,
+  "text": "~~~\r\n:ä-::!\r\n"
+ },
+ {
+  "command": null,
+  "text": "force!ä,deep\nresolve~~~:"
+ },
+ {
+  "command": null,
+  "text": "ä\t`\r\n\r\n\n\r\nresolvex-deep>"
+ },
+ {
+  "command": null,
+  "text": ">: `.\nxreviewresolve \t!deep"
+ },
+ {
+  "command": null,
+  "text": "\t!\n      x:   :ä>~~~"
+ },
+ {
+  "command": null,
+  "text": "guide@digger,! !   ä\n"
+ },
+ {
+  "command": null,
+  "text": "\r\n\r```\rhelp\rreview   x~~~deephelpxreview"
+ },
+ {
+  "command": null,
+  "text": "      force-,resolve,      "
+ },
+ {
+  "command": null,
+  "text": "!guide~~~forceguide, help\r\r"
+ },
+ {
+  "command": null,
+  "text": " deep@diggerx@digger[bot]~~~äresolve\n\rforce:force"
+ },
+ {
+  "command": null,
+  "text": ".-\t\r"
+ },
+ {
+  "command": null,
+  "text": "x\r\ndeepreview````>review\r\n"
+ },
+ {
+  "command": null,
+  "text": ",x   .>"
+ },
+ {
+  "command": null,
+  "text": "\r   deep"
+ },
+ {
+  "command": null,
+  "text": "\t`forceä:\nreviewforce~~~\n```!"
+ },
+ {
+  "command": null,
+  "text": "~~~"
+ },
+ {
+  "command": null,
+  "text": "deep@digger~~~resolveforce@digger[bot]ä,"
+ },
+ {
+  "command": null,
+  "text": " \r"
+ },
+ {
+  "command": null,
+  "text": "\n!:->\treviewguideforceforce~~~\r,"
+ },
+ {
+  "command": null,
+  "text": "review@digger[bot]\t"
+ },
+ {
+  "command": null,
+  "text": " \rresolve\r\n\r   @diggeräreviewxresolve"
+ },
+ {
+  "command": null,
+  "text": "guide"
+ },
+ {
+  "command": null,
+  "text": "\tä\r\n"
+ },
+ {
+  "command": null,
+  "text": "resolveguide\r\ndeep>"
+ },
+ {
+  "command": null,
+  "text": "~~~@digger\r@digger!"
+ },
+ {
+  "command": null,
+  "text": "äforce\rdeep>>>guidex"
+ },
+ {
+  "command": null,
+  "text": "```\r\n\r\n\nx!   ää"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "   @digger[bot]!\r\n -->```\r```deep   "
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger`~~~ä~~~@diggerx\r\n"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger`deep"
+ },
+ {
+  "command": null,
+  "text": ">\r, :   help````"
+ },
+ {
+  "command": null,
+  "text": "\r\nhelpguide!>.-`~~~ä   "
+ },
+ {
+  "command": null,
+  "text": "resolve   :.forcereview.forcex!help:"
+ },
+ {
+  "command": null,
+  "text": ":"
+ },
+ {
+  "command": null,
+  "text": ",.\t> @digger[bot]resolve\t`deep"
+ },
+ {
+  "command": null,
+  "text": "resolve"
+ },
+ {
+  "command": null,
+  "text": "guide\r\rdeep@digger[bot]\tx guide!deep"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]\r!\r\n!äforce`deep.,resolve>"
+ },
+ {
+  "command": null,
+  "text": "help~~~"
+ },
+ {
+  "command": null,
+  "text": "!```help@digger@digger[bot]\r>.>```force"
+ },
+ {
+  "command": null,
+  "text": "deep,äguide``` deep```"
+ },
+ {
+  "command": null,
+  "text": ":ä"
+ },
+ {
+  "command": null,
+  "text": "ä`x\t@digger[bot] !\r"
+ },
+ {
+  "command": null,
+  "text": "   :forcex.\r\n"
+ },
+ {
+  "command": null,
+  "text": "`   \t.review!review`"
+ },
+ {
+  "command": null,
+  "text": "-@digger"
+ },
+ {
+  "command": null,
+  "text": "~~~`\t\n@digger!\r@digger[bot]`-@digger[bot]\t!"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot] :```\t\r\rforce\n`\tx:resolve"
+ },
+ {
+  "command": null,
+  "text": "guide.@digger[bot]!deep!>```@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "   deep~~~```!ä\r>```"
+ },
+ {
+  "command": null,
+  "text": "> >@digger[bot]force:guidedeep~~~"
+ },
+ {
+  "command": null,
+  "text": "deep   \n ~~~ \r\n\rhelpx!reviewreview"
+ },
+ {
+  "command": null,
+  "text": "\r\n\r!forcehelp`.guide,"
+ },
+ {
+  "command": null,
+  "text": "\r\n\r\r`deep\t--@digger@digger.xdeephelp"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "guidedeepdeep,\r\n   ä :.-x ,"
+ },
+ {
+  "command": null,
+  "text": ","
+ },
+ {
+  "command": null,
+  "text": "help@digger.ä"
+ },
+ {
+  "command": null,
+  "text": "\rresolve. @digger[bot]guidehelp`\r\nresolve@digger"
+ },
+ {
+  "command": null,
+  "text": "ä\r```:\r"
+ },
+ {
+  "command": null,
+  "text": "\r\n\rä.```@diggerforce>review"
+ },
+ {
+  "command": null,
+  "text": "\r\nreview`force."
+ },
+ {
+  "command": null,
+  "text": "review.\n,!force\r\nä```:\r\n\r\n"
+ },
+ {
+  "command": null,
+  "text": "x resolveresolvexforcex@digger[bot]help\t@digger[bot]@diggerhelp"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]@digger[bot]`xx!ä"
+ },
+ {
+  "command": null,
+  "text": "~~~\n\t"
+ },
+ {
+  "command": null,
+  "text": "deep```!:ädeep @digger[bot] reviewxhelp"
+ },
+ {
+  "command": null,
+  "text": "\r\n~~~::review@digger[bot]deep`x\n`x@digger"
+ },
+ {
+  "command": null,
+  "text": "\rresolvereview`deep:@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "!x~~~\r"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]!.\t```!help:\t@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "\r\ndeep\t\t`\rreviewforce\t\n:!:,"
+ },
+ {
+  "command": null,
+  "text": "\r\n-deep,helpforce`   review>"
+ },
+ {
+  "command": null,
+  "text": "guide~~~äxä\r  "
+ },
+ {
+  "command": null,
+  "text": "ää\n   deepx\r\nguide"
+ },
+ {
+  "command": null,
+  "text": ">   -```help`!\n\r\r   xhelp"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]\r\rguide> "
+ },
+ {
+  "command": null,
+  "text": "ä deep:-x@digger[bot]```"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]resolve"
+ },
+ {
+  "command": null,
+  "text": "help\t`-deep\r,\t helpresolve\r\n`   "
+ },
+ {
+  "command": null,
+  "text": "ä@digger!x"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger~~~>\n```\r\n,guide@digger[bot] `guideresolve "
+ },
+ {
+  "command": null,
+  "text": "`\rä"
+ },
+ {
+  "command": null,
+  "text": "```\t```help~~~review-ä`\n!"
+ },
+ {
+  "command": null,
+  "text": "\treview    "
+ },
+ {
+  "command": null,
+  "text": "reviewx"
+ },
+ {
+  "command": null,
+  "text": ",   @digger[bot]   :`help\t"
+ },
+ {
+  "command": null,
+  "text": "force   ```guide\t force:ä\n   \t"
+ },
+ {
+  "command": null,
+  "text": "```resolveresolve ..x>"
+ },
+ {
+  "command": null,
+  "text": "\r\nreview-:\n\r\n`force`   \r!x@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "->>~~~`deep-,>"
+ },
+ {
+  "command": null,
+  "text": "helpreview>deepreview"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger"
+ },
+ {
+  "command": null,
+  "text": "deepdeepresolve:::review@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "review deepforce@digger[bot]resolve"
+ },
+ {
+  "command": null,
+  "text": "\t```"
+ },
+ {
+  "command": null,
+  "text": "force@digger[bot]force`\t   -ä!:\nä"
+ },
+ {
+  "command": null,
+  "text": "```:,.!\r\n:resolve"
+ },
+ {
+  "command": null,
+  "text": "   x\r:   "
+ },
+ {
+  "command": null,
+  "text": "äforcehelpresolve\r\n`\nreviewresolve"
+ },
+ {
+  "command": null,
+  "text": ">x\n, "
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]-ädeepguide.x\rguide"
+ },
+ {
+  "command": null,
+  "text": "`,\rähelp`,deep\n!@digger[bot]:\rresolve"
+ },
+ {
+  "command": null,
+  "text": "help>```@digger@digger   resolvereviewforcex   \r\n>@digger"
+ },
+ {
+  "command": null,
+  "text": "help"
+ },
+ {
+  "command": null,
+  "text": " ~~~\r\nhelphelp"
+ },
+ {
+  "command": null,
+  "text": "`:   @digger"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "\r    resolve-,review\r@digger>help~~~>"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "resolveforceforce\n@digger@digger[bot]@digger\n"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot],@digger"
+ },
+ {
+  "command": null,
+  "text": ">\nreviewforce>>reviewresolveforce"
+ },
+ {
+  "command": null,
+  "text": "```@digger[bot]"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": ",.@digger-!deep!deep\r\n \r\n@digger"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "x\t\t\r@digger[bot]resolve"
+ },
+ {
+  "command": null,
+  "text": "review,guide\r>ä\r\nx@digger\r\r\n"
+ },
+ {
+  "command": null,
+  "text": "\r\n   x\n`resolve`-\tä-guide"
+ },
+ {
+  "command": null,
+  "text": ":.-review!help```\r\n"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "resolve"
+  },
+  "text": "helphelp\n@digger resolve\nä.@digger"
+ },
+ {
+  "command": null,
+  "text": ".resolve."
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]-,\n\tguide>-!.`\r"
+ },
+ {
+  "command": null,
+  "text": " @digger-:"
+ },
+ {
+  "command": null,
+  "text": " !resolvedeep   ,>```~~~\r~~~"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]!x,resolve"
+ },
+ {
+  "command": null,
+  "text": "-resolve@diggerreviewreview,~~~."
+ },
+ {
+  "command": null,
+  "text": "help.:help```reviewguide```!"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger"
+ },
+ {
+  "command": null,
+  "text": " .:ähelp\tforcehelp"
+ },
+ {
+  "command": null,
+  "text": "```\r\n."
+ },
+ {
+  "command": null,
+  "text": "\n\t,forceähelp ~~~"
+ },
+ {
+  "command": null,
+  "text": "review`"
+ },
+ {
+  "command": null,
+  "text": " x@digger\r\n\rxforce`x\r\ndeepguide"
+ },
+ {
+  "command": null,
+  "text": ".resolve@diggerhelpguide-deepguide~~~deep.\r\r\n"
+ },
+ {
+  "command": null,
+  "text": "deepx\r\n\n```."
+ },
+ {
+  "command": null,
+  "text": "resolve!ä!resolve~~~\r\n\t\r\tä\n>\n"
+ },
+ {
+  "command": null,
+  "text": "ä,!"
+ },
+ {
+  "command": null,
+  "text": "\r x```xdeep@digger"
+ },
+ {
+  "command": null,
+  "text": ",.forceresolvedeep   resolvereview!xreviewhelp!review"
+ },
+ {
+  "command": null,
+  "text": ">>->"
+ },
+ {
+  "command": null,
+  "text": "->>deep```resolve review,."
+ },
+ {
+  "command": null,
+  "text": "   -force@digger-force>-x~~~@digger"
+ },
+ {
+  "command": null,
+  "text": "forceä@diggerguide\n,\tforce helpguide.forceresolve"
+ },
+ {
+  "command": null,
+  "text": "`~~~!deepä\nforce\t!resolveresolve\r`@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "reviewreview"
+ },
+ {
+  "command": null,
+  "text": ">help ```review\tääädeep\n\t"
+ },
+ {
+  "command": null,
+  "text": ":resolve"
+ },
+ {
+  "command": null,
+  "text": ">!:   >:,review"
+ },
+ {
+  "command": null,
+  "text": "!>,deep,"
+ },
+ {
+  "command": null,
+  "text": "\r`\rreview"
+ },
+ {
+  "command": null,
+  "text": "force:,"
+ },
+ {
+  "command": null,
+  "text": "\r```deepreviewresolve>"
+ },
+ {
+  "command": null,
+  "text": "   ```` help~~~"
+ },
+ {
+  "command": null,
+  "text": "guide~~~help"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger\t>\r    \r\n,~~~   x"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "guideresolve.ä xguideresolve```force\r\n@digger[bot]:"
+ },
+ {
+  "command": null,
+  "text": "xguide\r\r\n   force@digger[bot]deep   forceforce"
+ },
+ {
+  "command": null,
+  "text": "help!\n~~~.force```deepreview"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]resolveresolve@diggerresolve.\t~~~äforceforce"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger.resolve"
+ },
+ {
+  "command": null,
+  "text": " >~~~,guidex"
+ },
+ {
+  "command": null,
+  "text": "reviewreviewguide:```"
+ },
+ {
+  "command": null,
+  "text": "force~~~ä-~~~\r\nforce \n.   ä ä"
+ },
+ {
+  "command": null,
+  "text": "!xguide@digger[bot]```@digger\n"
+ },
+ {
+  "command": null,
+  "text": "resolve>,xresolveresolveresolve."
+ },
+ {
+  "command": null,
+  "text": "- @diggerresolveresolve\n>-review "
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger-   ```.-\n@digger@diggerhelphelp"
+ },
+ {
+  "command": null,
+  "text": "force"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger :helpxdeep@digger`help"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "ädeepreview >\r\n   @digger@digger.   "
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": " -   @digger.\r!\n@digger[bot],.-! "
+ },
+ {
+  "command": null,
+  "text": "guideforce>xx@digger[bot]@digger@digger[bot]x.resolve"
+ },
+ {
+  "command": null,
+  "text": "```!\n-force@digger[bot]`"
+ },
+ {
+  "command": null,
+  "text": "!deep\nä \t\n:deep,"
+ },
+ {
+  "command": null,
+  "text": "\t,help```@digger[bot]ä.:"
+ },
+ {
+  "command": null,
+  "text": "-!@digger   :help"
+ },
+ {
+  "command": null,
+  "text": "`.resolvex"
+ },
+ {
+  "command": null,
+  "text": "deep.~~~\r   \t,,```   xä   "
+ },
+ {
+  "command": null,
+  "text": ",guide,forceguideguideforce`,!ä```@digger[bot]`"
+ },
+ {
+  "command": null,
+  "text": "\r\n\r!,deep :,\r\nhelpxx"
+ },
+ {
+  "command": null,
+  "text": "~~~force\r\n\r\n :```help~~~"
+ },
+ {
+  "command": null,
+  "text": "force   @digger[bot]ä` resolve,   help~~~force@digger"
+ },
+ {
+  "command": null,
+  "text": "\r\n"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "-forcehelp\r,review\t,:ä\r@digger\r\n\n"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger@digger"
+ },
+ {
+  "command": null,
+  "text": "-deep\tx@digger[bot]help"
+ },
+ {
+  "command": null,
+  "text": "\t. ```\r\n \t"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "`deep   ää\r\n@digger\r~~~"
+ },
+ {
+  "command": null,
+  "text": "x:@digger[bot],.>ä@digger[bot]   "
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger\n!helpdeep>deep````deep:"
+ },
+ {
+  "command": null,
+  "text": "xdeepx,   :@digger[bot]resolve`!,"
+ },
+ {
+  "command": null,
+  "text": "\t`"
+ },
+ {
+  "command": null,
+  "text": "resolve"
+ },
+ {
+  "command": null,
+  "text": "ä~~~\r\n `~~~!\n"
+ },
+ {
+  "command": null,
+  "text": "guide   -\rreview   \r:"
+ },
+ {
+  "command": null,
+  "text": ":\r deepforce   "
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]x>\r\ndeep```\r\r\n`"
+ },
+ {
+  "command": null,
+  "text": "ä\t ```x"
+ },
+ {
+  "command": null,
+  "text": ":"
+ },
+ {
+  "command": null,
+  "text": "   resolvedeepforceforce"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "guide"
+  },
+  "text": "@digger:guide\nreviewx\r\nhelp"
+ },
+ {
+  "command": null,
+  "text": "-guide\r\n"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "\n@digger[bot] "
+ },
+ {
+  "command": null,
+  "text": "!,\n   >resolve\n```@digger."
+ },
+ {
+  "command": null,
+  "text": "review!@digger[bot]:~~~--force@digger"
+ },
+ {
+  "command": null,
+  "text": "deep-\r\n:`\n`help@diggerforcedeepforce"
+ },
+ {
+  "command": null,
+  "text": "~~~\r"
+ },
+ {
+  "command": null,
+  "text": "-~~~.`!@digger[bot]-\tforceforceguideguide@diggerä"
+ },
+ {
+  "command": null,
+  "text": "resolve\n```guide"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger"
+ },
+ {
+  "command": null,
+  "text": "!\r:resolvedeep\r\ndeep~~~ \n\rdeep"
+ },
+ {
+  "command": null,
+  "text": "force\r   review   help-   help!"
+ },
+ {
+  "command": null,
+  "text": "\t@diggerresolve"
+ },
+ {
+  "command": null,
+  "text": "review:guide`\t,~~~\r~~~reviewä:"
+ },
+ {
+  "command": null,
+  "text": ":-@digger[bot]force\t\t"
+ },
+ {
+  "command": null,
+  "text": "->@digger "
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]reviewforce"
+ },
+ {
+  "command": null,
+  "text": "\r\n"
+ },
+ {
+  "command": null,
+  "text": "ä,\tresolve:xx"
+ },
+ {
+  "command": null,
+  "text": "-"
+ },
+ {
+  "command": null,
+  "text": "\r>\rguide\tresolve\rguidereview\t"
+ },
+ {
+  "command": null,
+  "text": " ~~~\n@digger[bot]\t"
+ },
+ {
+  "command": null,
+  "text": "x help\treviewforcexxhelp"
+ },
+ {
+  "command": null,
+  "text": "\r guide:resolve"
+ },
+ {
+  "command": null,
+  "text": "\r\n`guide`x```deep:@digger~~~"
+ },
+ {
+  "command": null,
+  "text": "force`help@digger"
+ },
+ {
+  "command": null,
+  "text": "\n\t~~~~~~\r-"
+ },
+ {
+  "command": null,
+  "text": "```,   @digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "~~~>force:~~~,guideä>\treview>   \r\n"
+ },
+ {
+  "command": null,
+  "text": "-:force!!!deep,.x"
+ },
+ {
+  "command": null,
+  "text": "review review"
+ },
+ {
+  "command": null,
+  "text": "helpforceähelpreview,-resolve`"
+ },
+ {
+  "command": null,
+  "text": ".```~~~~~~guidehelp>@digger"
+ },
+ {
+  "command": null,
+  "text": "-forcedeep\n```   helphelp \t~~~-"
+ },
+ {
+  "command": null,
+  "text": "\r~~~äx\t@digger\rx```guide```resolvereview:"
+ },
+ {
+  "command": null,
+  "text": ".`~~~help~~~\t>guide `reviewhelp"
+ },
+ {
+  "command": null,
+  "text": "   \nreviewreview,xhelp.! "
+ },
+ {
+  "command": null,
+  "text": "```ä:force x"
+ },
+ {
+  "command": null,
+  "text": "~~~\tforceäresolveguide:\r\nxreview@digger[bot]help"
+ },
+ {
+  "command": null,
+  "text": "~~~ä"
+ },
+ {
+  "command": null,
+  "text": "!.@digger@digger.guidex` @digger@digger"
+ },
+ {
+  "command": null,
+  "text": "forceguide\r"
+ },
+ {
+  "command": null,
+  "text": "xforce   \nresolve   forceforce@digger@digger[bot]\t"
+ },
+ {
+  "command": null,
+  "text": ":resolve:@digger[bot]@digger,~~~."
+ },
+ {
+  "command": null,
+  "text": "\r@diggerresolve-\t@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "deep`@digger[bot]x"
+ },
+ {
+  "command": null,
+  "text": ",@digger[bot]@digger[bot]\r\n\r\n   help\n@digger-"
+ },
+ {
+  "command": null,
+  "text": "```resolveäforce\t\r`."
+ },
+ {
+  "command": null,
+  "text": "review`.@digger"
+ },
+ {
+  "command": null,
+  "text": "\r\n~~~\nä```help guide`review@digger[bot]   :"
+ },
+ {
+  "command": null,
+  "text": "guide`deep~~~review\r"
+ },
+ {
+  "command": null,
+  "text": "~~~"
+ },
+ {
+  "command": null,
+  "text": "\r   \n"
+ },
+ {
+  "command": null,
+  "text": ":   deep::   ~~~!`"
+ },
+ {
+  "command": null,
+  "text": "\r\n\tforce\r\ndeep   .\rxhelp"
+ },
+ {
+  "command": null,
+  "text": "guidereviewforce   !>"
+ },
+ {
+  "command": null,
+  "text": "guide\r"
+ },
+ {
+  "command": null,
+  "text": ",@digger.   @digger..,\r\n\nx@digger[bot]x"
+ },
+ {
+  "command": null,
+  "text": "force```@digger[bot]```\r\n   .```reviewx,x-"
+ },
+ {
+  "command": null,
+  "text": "\t\n`"
+ },
+ {
+  "command": null,
+  "text": ">~~~review>.\r-~~~resolve\n x!"
+ },
+ {
+  "command": null,
+  "text": ">reviewresolvereview!   !guideresolve\thelp\r\n"
+ },
+ {
+  "command": null,
+  "text": ".\rreview.~~~@digger:,"
+ },
+ {
+  "command": null,
+  "text": "x-help.ä"
+ },
+ {
+  "command": null,
+  "text": " ,\r\nx! .`!:```"
+ },
+ {
+  "command": null,
+  "text": "~~~\t"
+ },
+ {
+  "command": null,
+  "text": "\t.!:resolvedeep@digger[bot]."
+ },
+ {
+  "command": null,
+  "text": ">-,force\n\t:"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "\rguideäresolveguide\r@digger[bot]~~~review"
+ },
+ {
+  "command": null,
+  "text": "resolve   .force"
+ },
+ {
+  "command": null,
+  "text": "\r\n\rforcedeep\t~~~```x"
+ },
+ {
+  "command": null,
+  "text": "help\rresolve"
+ },
+ {
+  "command": null,
+  "text": "guide,"
+ },
+ {
+  "command": null,
+  "text": ">   ä"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": ",: ````\r\n@digger[bot]```\n.deep ~~~deep"
+ },
+ {
+  "command": null,
+  "text": "```guide@digger[bot]deepäforce"
+ },
+ {
+  "command": null,
+  "text": ".ähelp forcereview\nguide@diggerx>resolve"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": ">\r\r   @digger,:```\nresolve-\t"
+ },
+ {
+  "command": null,
+  "text": " .```"
+ },
+ {
+  "command": null,
+  "text": "~~~\n:~~~`guide`:\r\n@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": ":\täreview@digger[bot]\r\nreview!äresolve"
+ },
+ {
+  "command": null,
+  "text": " .\ndeepä @diggerreview\n!@digger"
+ },
+ {
+  "command": null,
+  "text": "resolve:force   @digger[bot]@digger[bot].x@digger[bot]@digger\t\n!`"
+ },
+ {
+  "command": null,
+  "text": "deep"
+ },
+ {
+  "command": null,
+  "text": ">helpdeepguideforcereviewguideresolve   review"
+ },
+ {
+  "command": null,
+  "text": "resolve:@digger[bot]>resolve```help\tforce>"
+ },
+ {
+  "command": null,
+  "text": "-guideresolve-\r\n"
+ },
+ {
+  "command": null,
+  "text": "deep >`helpreviewguidehelp` \nx"
+ },
+ {
+  "command": null,
+  "text": "!\r\n:>\n>.\r\ndeep"
+ },
+ {
+  "command": null,
+  "text": "help forcehelp review@digger[bot]review-"
+ },
+ {
+  "command": null,
+  "text": "force:\tresolveäforcedeep.guide"
+ },
+ {
+  "command": null,
+  "text": "help,   ,"
+ },
+ {
+  "command": null,
+  "text": "review"
+ },
+ {
+  "command": null,
+  "text": "`"
+ },
+ {
+  "command": null,
+  "text": "."
+ },
+ {
+  "command": null,
+  "text": "deep      x"
+ },
+ {
+  "command": null,
+  "text": "resolve-"
+ },
+ {
+  "command": null,
+  "text": " !~~~`-:!@digger\r\r\n"
+ },
+ {
+  "command": null,
+  "text": "!\t!@digger[bot]resolve guide: "
+ },
+ {
+  "command": null,
+  "text": "\r~~~.@diggeräreview,force@digger[bot]\r   "
+ },
+ {
+  "command": null,
+  "text": "->:help\r"
+ },
+ {
+  "command": null,
+  "text": ",\rdeep@diggeräforceforce@digger:@digger[bot]resolve>"
+ },
+ {
+  "command": null,
+  "text": "`deep   -`-resolve@digger[bot]~~~\r\n"
+ },
+ {
+  "command": null,
+  "text": "help@digger[bot]\n"
+ },
+ {
+  "command": null,
+  "text": "!~~~deep\t```~~~"
+ },
+ {
+  "command": null,
+  "text": "~~~@diggerdeepä@digger[bot]   >\r"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]ä~~~helphelp"
+ },
+ {
+  "command": null,
+  "text": "ä@diggerhelp"
+ },
+ {
+  "command": null,
+  "text": " \nreviewhelp ,,\r\n,   @digger[bot]ä~~~"
+ },
+ {
+  "command": null,
+  "text": "forceresolve~~~guidereview@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": ">x,forcex:"
+ },
+ {
+  "command": null,
+  "text": "   \r\nx>review`"
+ },
+ {
+  "command": null,
+  "text": "```\n@digger[bot]``````!guide\t~~~\thelp \n"
+ },
+ {
+  "command": null,
+  "text": "~~~deepä.!\t:```\nx"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger\n\r.\r\n`\r\nresolve-"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": " \r@digger[bot]   @digger[bot]@digger[bot]:help.@digger\r"
+ },
+ {
+  "command": null,
+  "text": "-resolve\t\r\n~~~!>review>~~~@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": ", resolve,ä`\t"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger\thelpä@digger[bot]resolve!~~~       , :"
+ },
+ {
+  "command": null,
+  "text": "~~~.-   ähelp\r\n"
+ },
+ {
+  "command": null,
+  "text": "\r.,,```,ädeep\rguide"
+ },
+ {
+  "command": null,
+  "text": "   @diggerdeep>,"
+ },
+ {
+  "command": null,
+  "text": "   resolvereviewä\tresolve"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]force"
+ },
+ {
+  "command": null,
+  "text": ",\rresolve!x--,guide"
+ },
+ {
+  "command": null,
+  "text": ",\räforceresolve~~~"
+ },
+ {
+  "command": null,
+  "text": "`\r\n,@digger>@digger:x>~~~\r\n`x"
+ },
+ {
+  "command": null,
+  "text": "\tresolve\r\n\r\rreview\r\n"
+ },
+ {
+  "command": null,
+  "text": "~~~review\r-"
+ },
+ {
+  "command": null,
+  "text": "\r\nhelp   --\r!:"
+ },
+ {
+  "command": null,
+  "text": " @digger-\r```"
+ },
+ {
+  "command": null,
+  "text": "helpdeephelpx\r\nx`,-\n"
+ },
+ {
+  "command": null,
+  "text": "   \t.:   x   ```force~~~!deep`review"
+ },
+ {
+  "command": null,
+  "text": "x.xä@digger\r\n,.@diggerforce\r\n"
+ },
+ {
+  "command": null,
+  "text": ".!@digger[bot]x@digger[bot] \t"
+ },
+ {
+  "command": null,
+  "text": "guide@digger\r\n"
+ },
+ {
+  "command": null,
+  "text": "   !force ~~~forcex~~~\r\n"
+ },
+ {
+  "command": null,
+  "text": "!\r\n\r"
+ },
+ {
+  "command": null,
+  "text": "ä\n"
+ },
+ {
+  "command": null,
+  "text": "review"
+ },
+ {
+  "command": null,
+  "text": "\t\r~~~@digger[bot]deep```~~~reviewä"
+ },
+ {
+  "command": null,
+  "text": ".````reviewä``review   ä@diggerresolve"
+ },
+ {
+  "command": null,
+  "text": ".!ä:>"
+ },
+ {
+  "command": null,
+  "text": "-,"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot].~~~>guide```ä@digger!-forcehelp"
+ },
+ {
+  "command": null,
+  "text": "\r\nresolve!`.`guide"
+ },
+ {
+  "command": null,
+  "text": ">:@digger[bot],>\t,\r--"
+ },
+ {
+  "command": null,
+  "text": "guidedeep\r\n   \tguide"
+ },
+ {
+  "command": null,
+  "text": "\r\n\n`>   >\n\t-"
+ },
+ {
+  "command": null,
+  "text": "-@digger[bot]`::      \r ~~~:"
+ },
+ {
+  "command": null,
+  "text": "```>\r```deep resolve!\n"
+ },
+ {
+  "command": null,
+  "text": "   .`guide\r\n`~~~`@digger"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger\rhelp```"
+ },
+ {
+  "command": null,
+  "text": "\r~~~\r: resolve-\r\nreview"
+ },
+ {
+  "command": null,
+  "text": "```,\t.`@digger[bot]!äreviewresolve\r\r\n-"
+ },
+ {
+  "command": null,
+  "text": "\t\nä"
+ },
+ {
+  "command": null,
+  "text": "help@digger[bot]\r\n-@digger[bot]deep`review\t>, "
+ },
+ {
+  "command": null,
+  "text": "deepdeep:reviewdeepxreviewforceforce:"
+ },
+ {
+  "command": null,
+  "text": "\r\n\r\nguide\t```~~~`deep -help"
+ },
+ {
+  "command": null,
+  "text": " "
+ },
+ {
+  "command": null,
+  "text": "-\r\n"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]..force@digger[bot].reviewhelp"
+ },
+ {
+  "command": null,
+  "text": ":-   ~~~force@diggerä"
+ },
+ {
+  "command": null,
+  "text": "guide `>```"
+ },
+ {
+  "command": null,
+  "text": "forcereview@digger[bot]```-:-"
+ },
+ {
+  "command": null,
+  "text": "```   \r\n>\t"
+ },
+ {
+  "command": null,
+  "text": "forcehelp`:\r\nxguide@digger[bot]```guidereview"
+ },
+ {
+  "command": null,
+  "text": ":@digger\r\nreview\r\n\r\näresolvereview!"
+ },
+ {
+  "command": null,
+  "text": "-@digger[bot]reviewresolve"
+ },
+ {
+  "command": null,
+  "text": "   "
+ },
+ {
+  "command": null,
+  "text": ":force"
+ },
+ {
+  "command": null,
+  "text": "\t"
+ },
+ {
+  "command": null,
+  "text": "!\n\r\n!!:guide   ,"
+ },
+ {
+  "command": null,
+  "text": "\r\n  ,\treview>\rx.   @digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "   \ndeep!-,..```\rguide\r\n"
+ },
+ {
+  "command": null,
+  "text": ">\r\nä~~~   ```>.\n   \n~~~review"
+ },
+ {
+  "command": null,
+  "text": ":"
+ },
+ {
+  "command": null,
+  "text": ">\r\n"
+ },
+ {
+  "command": null,
+  "text": "\tguide```~~~!force\t force-help"
+ },
+ {
+  "command": null,
+  "text": "!\r\ndeep,,xhelp```help"
+ },
+ {
+  "command": null,
+  "text": "ä~~~"
+ },
+ {
+  "command": null,
+  "text": ">@digger[bot]~~~"
+ },
+ {
+  "command": null,
+  "text": "force~~~` ::!deep"
+ },
+ {
+  "command": null,
+  "text": "guide,helpdeep@diggerforce >   help~~~`"
+ },
+ {
+  "command": null,
+  "text": "!~~~> @digger>:```\r \r\n"
+ },
+ {
+  "command": null,
+  "text": "forceguide "
+ },
+ {
+  "command": null,
+  "text": "\rhelp@digger[bot]\r\t```guideä"
+ },
+ {
+  "command": null,
+  "text": "!guide\r\n "
+ },
+ {
+  "command": null,
+  "text": "\tforce"
+ },
+ {
+  "command": null,
+  "text": ".\r\n! \n-äreviewresolve help   >"
+ },
+ {
+  "command": null,
+  "text": "\r\nhelp,."
+ },
+ {
+  "command": null,
+  "text": ":"
+ },
+ {
+  "command": null,
+  "text": "helpä"
+ },
+ {
+  "command": null,
+  "text": "\r\n"
+ },
+ {
+  "command": null,
+  "text": ".:~~~:deep\t@digger\treviewreview \r!"
+ },
+ {
+  "command": null,
+  "text": "\n,,\r\n\t..@digger[bot]@diggerx@digger"
+ },
+ {
+  "command": null,
+  "text": ",x!resolve\nresolve-, "
+ },
+ {
+  "command": null,
+  "text": "ähelp:force,force\r.```@digger[bot]deep,"
+ },
+ {
+  "command": null,
+  "text": "helpreview:,-```äguide\t ä"
+ },
+ {
+  "command": null,
+  "text": ":!-\rhelphelp-help\tx@digger[bot]>`"
+ },
+ {
+  "command": null,
+  "text": ".\t:review >:~~~help:,"
+ },
+ {
+  "command": null,
+  "text": "```"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger :reviewresolvedeep~~~\r\n~~~-"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger~~~ä\nxreviewguide\r\r\nresolve"
+ },
+ {
+  "command": null,
+  "text": ":\n\r\t`\r\nx"
+ },
+ {
+  "command": null,
+  "text": "xä``````-,resolve-ä`"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger"
+ },
+ {
+  "command": null,
+  "text": " \rhelp"
+ },
+ {
+  "command": null,
+  "text": "\r~~~ guide-force`\tx>@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "~~~\r``````..\t:@digger[bot]>"
+ },
+ {
+  "command": null,
+  "text": "`ä@digger[bot]:.guidedeep!"
+ },
+ {
+  "command": null,
+  "text": "!!@digger"
+ },
+ {
+  "command": null,
+  "text": "force@digger\t\r\nx"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]`!>```,```guidereview"
+ },
+ {
+  "command": null,
+  "text": ">:>`ä.."
+ },
+ {
+  "command": null,
+  "text": "~~~:force@digger[bot]guide"
+ },
+ {
+  "command": null,
+  "text": "\r\n:@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "!\n```@digger[bot]```"
+ },
+ {
+  "command": null,
+  "text": ",`.\rxdeepresolve"
+ },
+ {
+  "command": null,
+  "text": "review.````,deep \t"
+ },
+ {
+  "command": null,
+  "text": "deep:resolve,```   !deepguide>"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]`.`:-   deep@diggerguide.```resolve"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "\r\r@digger[bot]guide!>"
+ },
+ {
+  "command": null,
+  "text": ":.\t\n\n!!"
+ },
+ {
+  "command": null,
+  "text": ",`"
+ },
+ {
+  "command": null,
+  "text": "!~~~`:~~~\n-guideguide>x   ~~~"
+ },
+ {
+  "command": null,
+  "text": "\t@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "-"
+ },
+ {
+  "command": null,
+  "text": "\r\nreview\r\n!,>-   \r\n-\r\n"
+ },
+ {
+  "command": null,
+  "text": "xx"
+ },
+ {
+  "command": null,
+  "text": "ä\t````>-`x.,resolveforce"
+ },
+ {
+  "command": null,
+  "text": "\r\n\r\n >ä:~~~.@digger[bot]:"
+ },
+ {
+  "command": null,
+  "text": "\r\ndeep,deepforceä"
+ },
+ {
+  "command": null,
+  "text": "guide:@digger: \r\nresolve~~~~~~help"
+ },
+ {
+  "command": null,
+  "text": "guide:```ä"
+ },
+ {
+  "command": null,
+  "text": "guide@digger,@diggerforcereview@digger[bot]resolve!help"
+ },
+ {
+  "command": null,
+  "text": "`\treview>x@digger[bot]`"
+ },
+ {
+  "command": null,
+  "text": "~~~ä@digger[bot]deep   deep..deep"
+ },
+ {
+  "command": null,
+  "text": "resolve \n!@digger[bot]x"
+ },
+ {
+  "command": null,
+  "text": "review"
+ },
+ {
+  "command": null,
+  "text": ",!,\r\n"
+ },
+ {
+  "command": null,
+  "text": ".ä!\tx!.@digger[bot]\r\n@digger-!resolve"
+ },
+ {
+  "command": null,
+  "text": "guideresolvehelp```~~~"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]\n"
+ },
+ {
+  "command": null,
+  "text": "review@digger.,~~~-"
+ },
+ {
+  "command": null,
+  "text": ",deepäx,deep"
+ },
+ {
+  "command": null,
+  "text": "ä-guide\r`~~~>\t\n\r:force,!"
+ },
+ {
+  "command": null,
+  "text": ":-   "
+ },
+ {
+  "command": null,
+  "text": " "
+ },
+ {
+  "command": null,
+  "text": "help`@digger:,deep@digger[bot]xguide@digger[bot]~~~resolve"
+ },
+ {
+  "command": null,
+  "text": "forceresolve\r\n\rx` help"
+ },
+ {
+  "command": null,
+  "text": "\tdeephelp"
+ },
+ {
+  "command": null,
+  "text": ".x,help.-\n>-ä."
+ },
+ {
+  "command": null,
+  "text": ".deep   xhelp@digger[bot]\r\nä"
+ },
+ {
+  "command": null,
+  "text": "@diggerhelp!\r\n"
+ },
+ {
+  "command": null,
+  "text": "!@digger ä:@digger@digger[bot]\r\t\r\n>\t"
+ },
+ {
+  "command": null,
+  "text": "helpreview@digger[bot]deepdeep\t!x    guide"
+ },
+ {
+  "command": null,
+  "text": "force ,xx@digger-guide:force"
+ },
+ {
+  "command": null,
+  "text": "resolve,guide.>resolvedeep>guide\r\n"
+ },
+ {
+  "command": null,
+  "text": "::deep"
+ },
+ {
+  "command": null,
+  "text": ".!"
+ },
+ {
+  "command": null,
+  "text": "review äguide~~~ !-- `"
+ },
+ {
+  "command": null,
+  "text": "``````forcehelp~~~"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger@digger[bot] ."
+ },
+ {
+  "command": null,
+  "text": "\r\n`ä\thelp\r\n!!@digger[bot]@digger"
+ },
+ {
+  "command": null,
+  "text": "."
+ },
+ {
+  "command": null,
+  "text": ">"
+ },
+ {
+  "command": null,
+  "text": "-review-"
+ },
+ {
+  "command": null,
+  "text": "resolve```\r"
+ },
+ {
+  "command": null,
+  "text": "\r```~~~"
+ },
+ {
+  "command": null,
+  "text": "`\n\n\t>deep"
+ },
+ {
+  "command": null,
+  "text": ":ä!\r\rreview@digger\r\nx\t"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger,\r\n~~~@digger[bot]\n"
+ },
+ {
+  "command": null,
+  "text": ":"
+ },
+ {
+  "command": null,
+  "text": "review~~~@digger[bot]   deep\r\n"
+ },
+ {
+  "command": null,
+  "text": ">"
+ },
+ {
+  "command": null,
+  "text": "\rx\tforce,resolve>\r\n!"
+ },
+ {
+  "command": null,
+  "text": "."
+ },
+ {
+  "command": null,
+  "text": ".ä\nreview..!"
+ },
+ {
+  "command": null,
+  "text": "`~~~ä ->resolve>!   @digger[bot]@digger[bot]`"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]@digger[bot]"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "    "
+ },
+ {
+  "command": null,
+  "text": ">force-\tdeepx\r`"
+ },
+ {
+  "command": null,
+  "text": ".deep! \t~~~:@digger:\r\n-:"
+ },
+ {
+  "command": null,
+  "text": "~~~resolve-@digger[bot] ,>```\r@digger[bot]force"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "ä`>help\r\n@digger[bot]@digger-   ä`!   ,"
+ },
+ {
+  "command": null,
+  "text": "`\n>-x"
+ },
+ {
+  "command": null,
+  "text": "````,"
+ },
+ {
+  "command": null,
+  "text": ">x,-"
+ },
+ {
+  "command": null,
+  "text": ">deep-@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "`````deepforce guideforcereviewforce\t"
+ },
+ {
+  "command": null,
+  "text": "review@digger[bot]\n\r"
+ },
+ {
+  "command": null,
+  "text": "deep\tguide@digger[bot]\r\n!help-"
+ },
+ {
+  "command": null,
+  "text": "`@digger[bot]review@digger[bot]guideforce``` deepdeep\t,   :"
+ },
+ {
+  "command": null,
+  "text": "```\r\n>` äforce\n@digger>force"
+ },
+ {
+  "command": null,
+  "text": ">"
+ },
+ {
+  "command": null,
+  "text": "!guide\r\nforceresolve>   :\t!-"
+ },
+ {
+  "command": null,
+  "text": ">>.@diggerdeep!"
+ },
+ {
+  "command": null,
+  "text": "\r\n@diggerreview   \n!help\t"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger\n~~~force@digger[bot]`-"
+ },
+ {
+  "command": null,
+  "text": "forceäresolve\r\n:\r\nädeep\r\nä~~~review"
+ },
+ {
+  "command": null,
+  "text": "review.help,\r\n:"
+ },
+ {
+  "command": null,
+  "text": "resolve\rdeep"
+ },
+ {
+  "command": null,
+  "text": "guide`\rhelp\rreviewxä   "
+ },
+ {
+  "command": null,
+  "text": "x@digger[bot]\r\n\nhelpdeep"
+ },
+ {
+  "command": null,
+  "text": "\rhelp\r\n   !ä."
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]x"
+ },
+ {
+  "command": null,
+  "text": "äx"
+ },
+ {
+  "command": null,
+  "text": "```ä"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "   @digger[bot]````>.helpdeepforceguide>`guideguide"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]xhelp\n.\r\r\n"
+ },
+ {
+  "command": null,
+  "text": "\t\r:.@digger[bot]."
+ },
+ {
+  "command": null,
+  "text": ">,@diggerdeep"
+ },
+ {
+  "command": null,
+  "text": ",\txdeep~~~ää äguidereview"
+ },
+ {
+  "command": null,
+  "text": "x\r\n!"
+ },
+ {
+  "command": null,
+  "text": "`force`äresolve-"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger   "
+ },
+ {
+  "command": null,
+  "text": "resolve>deepdeep~~~guide~~~"
+ },
+ {
+  "command": null,
+  "text": "review\nforce@digger>\n`ä,:>resolve."
+ },
+ {
+  "command": null,
+  "text": "\n,```\r:resolve--help\n@diggerguide!"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger,: \r"
+ },
+ {
+  "command": null,
+  "text": "\r\n\r."
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger \tä"
+ },
+ {
+  "command": null,
+  "text": "deep@digger[bot]~~~"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "reviewdeep\r@digger[bot] "
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "\r@digger[bot]@digger[bot]"
+ },
+ {
+  "command": null,
+  "text": "   -~~~force   "
+ },
+ {
+  "command": null,
+  "text": "\thelp@digger[bot]   .`.\r\n,:"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]   "
+ },
+ {
+  "command": null,
+  "text": ".:,\r\n >help   \nhelp resolve\r"
+ },
+ {
+  "command": null,
+  "text": "forceguide~~~@digger[bot]\r\n"
+ },
+ {
+  "command": null,
+  "text": "\r\n"
+ },
+ {
+  "command": null,
+  "text": "\r\n.deep\n\n"
+ },
+ {
+  "command": null,
+  "text": "äx   @digger[bot]deep"
+ },
+ {
+  "command": null,
+  "text": ":.\t,``````"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "```,``````~~~\r\n\nresolve\r@digger~~~,"
+ },
+ {
+  "command": null,
+  "text": "guide`.guide, @digger[bot]`force\r>\r\n"
+ },
+ {
+  "command": null,
+  "text": "-\treview.guide,"
+ },
+ {
+  "command": null,
+  "text": "\tresolve deepresolve\r@diggeräx   deepresolve"
+ },
+ {
+  "command": null,
+  "text": ">->~~~force"
+ },
+ {
+  "command": null,
+  "text": "` ä"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger"
+ },
+ {
+  "command": null,
+  "text": ">guide.```:resolvereview\r\n`:.`x"
+ },
+ {
+  "command": null,
+  "text": "ä \r!xxdeep\t"
+ },
+ {
+  "command": null,
+  "text": ":!`\r\n,!xforce-force"
+ },
+ {
+  "command": null,
+  "text": "\r\rdeepä   -~~~\n!~~~\nreview:"
+ },
+ {
+  "command": null,
+  "text": "\r\n~~~,\r@digger@diggerä\r\n```x\t```resolve`"
+ },
+ {
+  "command": null,
+  "text": " \r\nxreviewresolve"
+ },
+ {
+  "command": null,
+  "text": "!\rx:ä!!:\r>"
+ },
+ {
+  "command": null,
+  "text": "review```\r\n.>@digger[bot]x"
+ },
+ {
+  "command": null,
+  "text": "--   "
+ },
+ {
+  "command": null,
+  "text": "-guidex,-ä\tdeepdeep!:!"
+ },
+ {
+  "command": null,
+  "text": "\r ~~~@digger,\r\n"
+ },
+ {
+  "command": null,
+  "text": "resolveforce"
+ },
+ {
+  "command": null,
+  "text": "\n"
+ },
+ {
+  "command": null,
+  "text": ">```deep`resolvexhelp```"
+ },
+ {
+  "command": null,
+  "text": "!```-help help"
+ },
+ {
+  "command": null,
+  "text": "x@digger[bot]deep@digger\t\r\n\r\nguide\t>->helpdeep"
+ },
+ {
+  "command": null,
+  "text": "review.review guide:,~~~\r\n!"
+ },
+ {
+  "command": {
+   "deep": false,
+   "force": false,
+   "name": "help"
+  },
+  "text": "@digger[bot]`\t!   resolve@digger[bot]review~~~äforceäforce"
+ },
+ {
+  "command": null,
+  "text": "force>   \tähelp,\nxguide!-`"
+ },
+ {
+  "command": null,
+  "text": "\r\n"
+ },
+ {
+  "command": null,
+  "text": "x"
+ },
+ {
+  "command": null,
+  "text": "xx\tforce\tguide   resolve:reviewresolve\r\rreview"
+ },
+ {
+  "command": null,
+  "text": "resolve@digger[bot],:x\n,guide\r\n"
+ },
+ {
+  "command": null,
+  "text": "\nresolvex\r\nhelp!!..\r:\t@digger[bot]\t"
+ },
+ {
+  "command": null,
+  "text": "--xguidereview```\n\r\n"
+ },
+ {
+  "command": null,
+  "text": "~~~,\r\n\nreviewresolve```\n"
+ },
+ {
+  "command": null,
+  "text": "deep   help   "
+ },
+ {
+  "command": null,
+  "text": "\ndeepreviewäforce"
+ },
+ {
+  "command": null,
+  "text": "deep\nhelp   \n"
+ },
+ {
+  "command": null,
+  "text": "~~~`"
+ },
+ {
+  "command": null,
+  "text": "review~~~"
+ },
+ {
+  "command": null,
+  "text": "~~~.->deep:guide"
+ },
+ {
+  "command": null,
+  "text": "-"
+ },
+ {
+  "command": null,
+  "text": "deepforce.>\tresolve   >!@digger.resolve"
+ },
+ {
+  "command": null,
+  "text": "-,help>~~~\tguidereview\n x"
+ },
+ {
+  "command": null,
+  "text": "äresolve:deep\rguide@diggerguide,~~~\t \r"
+ }
+]

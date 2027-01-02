@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the overview page for GitHub Pages.
 
-@relation(DEL-010, scope=file)
+@relation(DEL-010, UR-006, scope=file)
 
 The page shows key figures on tiles. Every tile leads to a page with the
 details:
@@ -11,8 +11,8 @@ Tile                   Target
 =====================  ===========================================
 Implementation status  ``requirements/choice_statistics.html``
 Link to the code       ``requirements/traceability_matrix.html``
-Tests                  ``tests/`` (report from the JUnit files)
-Coverage               ``coverage/python/`` (coverage.py)
+Tests                  ``tests/`` (report of all runs)
+Coverage               ``coverage/go/`` (go tool cover)
 =====================  ===========================================
 
 The StrictDoc export lives under ``requirements/``.
@@ -57,7 +57,8 @@ REQUIREMENTS_DIR = "requirements"
 #: ``include_source_paths`` in ``strictdoc_config.py``.
 SOURCE_GLOBS = (
     ".github/workflows/**/*.yml",
-    "clawdigger/**/*.py",
+    "cmd/**/*.go",
+    "internal/**/*.go",
     "tests/**/*.py",
     "tools/**/*.py",
 )
@@ -217,6 +218,29 @@ def read_junit(title: str, path: Path) -> TestSuite:
     return suite
 
 
+def read_go_tests(title: str, path: Path) -> TestSuite:
+    """Reads what ``go test -json`` has written: one event per line, and the end of a test has its result.
+
+    @relation(DEL-012, DEL-013, scope=function)
+    """
+    suite, said = TestSuite(title), {}
+    try:
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            event = json.loads(line)
+            key = event.get("Package", ""), event.get("Test", "")
+            if event["Action"] == "output":
+                said.setdefault(key, []).append(event.get("Output", ""))
+            elif event["Action"] in ("pass", "fail", "skip") and (key[1] or event["Action"] == "fail"):
+                outcome = {"pass": "passed", "fail": "failed", "skip": "skipped"}[event["Action"]]
+                suite.cases.append(TestCase(key[0], key[1] or "the package", outcome, event.get("Elapsed", 0),
+                                            "" if outcome == "passed" else "".join(said.get(key, []))[-5000:]))
+                said.pop(key, None)
+    except (OSError, ValueError, KeyError):
+        return TestSuite(title, missing=True)  # also a file that broke off
+    suite.missing = not suite.cases
+    return suite
+
+
 def test_metrics(suites: list[TestSuite]) -> dict:
     summaries = [suite.summary() for suite in suites]
     return {
@@ -230,16 +254,25 @@ def test_metrics(suites: list[TestSuite]) -> dict:
 # Coverage
 
 
-def read_python_coverage(path: Path | None) -> dict | None:
-    """Lines from ``coverage json``."""
+_BLOCK = re.compile(r"^(\S+:\d+\.\d+,\d+\.\d+) (\d+) (\d+)$")
+
+
+def read_go_coverage(path: Path | None) -> dict | None:
+    """Statements from ``go test -coverprofile``. Several runs can have seen the same block.
+
+    @relation(DEL-013, scope=function)
+    """
     if not path or not path.is_file():
         return None
-    totals = json.loads(path.read_text(encoding="utf-8"))["totals"]
-    return {
-        "covered": totals["covered_lines"],
-        "total": totals["num_statements"],
-        "percent": totals["percent_covered"],
-    }
+    blocks: dict[str, tuple[int, bool]] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if match := _BLOCK.match(line):
+            place, statements, count = match.groups()
+            blocks[place] = int(statements), blocks.get(place, (0, False))[1] or count != "0"
+    if not (total := sum(statements for statements, _ in blocks.values())):
+        return None
+    covered = sum(statements for statements, seen in blocks.values() if seen)
+    return {"covered": covered, "total": total, "percent": 100 * covered / total}
 
 
 # ---------------------------------------------------------------------------
@@ -464,7 +497,7 @@ def coverage_tile(label: str, coverage: dict | None, href: str, what: str) -> st
         return tile(None, label, body, "")
     body = (
         f'<div class="value">{num(coverage["percent"], 1)} %</div>'
-        f'<div class="note">{num(coverage["covered"])} of {num(coverage["total"])} lines, {esc(what)}</div>'
+        f'<div class="note">{num(coverage["covered"])} of {num(coverage["total"])} statements, {esc(what)}</div>'
         f"{meter(coverage['percent'])}"
     )
     return tile(href, label, body, "Coverage report")
@@ -487,9 +520,9 @@ def landing_page(metrics: dict, has: dict) -> str:
         tests_tile(metrics["tests"]),
         coverage_tile(
             "Test coverage",
-            metrics["coverage"]["python"] if has["python_html"] else None,
-            "coverage/python/",
-            "service and tools",
+            metrics["coverage"]["go"] if has["go_html"] else None,
+            "coverage/go/",
+            "all programs",
         ),
     ]
     logo = (
@@ -604,15 +637,16 @@ def build(args: argparse.Namespace) -> dict:
             shutil.copyfile(source, out / name)
 
     suites = []
-    for item in args.junit:
-        title, _, path = item.partition("=")
-        if not path:
-            raise SystemExit(f"--junit expects NAME=FILE, not {item!r}")
-        suites.append(read_junit(title, Path(path)))
+    for option, items, read in (("--go-tests", args.go_tests, read_go_tests), ("--junit", args.junit, read_junit)):
+        for item in items:
+            title, _, path = item.partition("=")
+            if not path:
+                raise SystemExit(f"{option} expects NAME=FILE, not {item!r}")
+            suites.append(read(title, Path(path)))
 
     has = {
         **images,
-        "python_html": copy_tree(args.python_coverage_html, out / "coverage" / "python"),
+        "go_html": copy_tree(args.go_coverage_html, out / "coverage" / "go"),
     }
     metrics = {
         "version": args.version,
@@ -623,7 +657,7 @@ def build(args: argparse.Namespace) -> dict:
         ),
         "tests": test_metrics(suites),
         "coverage": {
-            "python": read_python_coverage(args.python_coverage_json),
+            "go": read_go_coverage(args.go_coverage),
         },
     }
 
@@ -647,8 +681,12 @@ def main(argv: list[str] | None = None) -> int:
         "--junit", action="append", default=[], metavar="NAME=FILE",
         help="JUnit file of a test run, can be given several times",
     )
-    parser.add_argument("--python-coverage-json", type=Path)
-    parser.add_argument("--python-coverage-html", type=Path)
+    parser.add_argument(
+        "--go-tests", action="append", default=[], metavar="NAME=FILE",
+        help="output of a run of 'go test -json', can be given several times",
+    )
+    parser.add_argument("--go-coverage", type=Path, help="file of 'go test -coverprofile'")
+    parser.add_argument("--go-coverage-html", type=Path, help="folder with the page of 'go tool cover -html' as index.html")
     parser.add_argument("--version", default="")
     parser.add_argument("--commit", default="")
     parser.add_argument("--date", default="", help="Timestamp on the page (default: now)")

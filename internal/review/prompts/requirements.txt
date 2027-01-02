@@ -1,0 +1,8 @@
+
+The change touches requirements in StrictDoc documents or code that names them. The section about requirements shows each one with its parents, children and the places in the code. Read their texts and check:
+
+- Does a changed requirement still follow from its parent, and do its children still follow from it?
+- Does it contradict another requirement?
+- Does the code that names it still do what it says, and does a changed place in the code still fulfil it?
+
+Fixed checks have already reported errors in the tree itself, such as missing parents. Do not repeat them.

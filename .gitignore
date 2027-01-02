@@ -11,8 +11,12 @@ __pycache__/
 # Analysers from npm
 node_modules/
 
-# Local configuration and data of the service
+# Local configuration, keys and data of the service
 .env
+/deploy/clawdigger.yml
+/deploy/clawdigger.yml.new
+/deploy/secrets/
+/deploy/web-secrets/
 *.pem
 *.sqlite3*
 

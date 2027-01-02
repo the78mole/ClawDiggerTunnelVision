@@ -1,0 +1,7812 @@
+[
+ {
+  "answers": [],
+  "arguments": [
+   "Mole/dig.it"
+  ],
+  "count": 0,
+  "denied": [],
+  "name": "access",
+  "requests": [],
+  "result": {
+   "address": "https://git.example.com/Mole/dig.it.git",
+   "token": "for-read",
+   "user": "x-access-token"
+  }
+ },
+ {
+  "answers": [],
+  "arguments": [
+   "Mole/dig.it"
+  ],
+  "count": 0,
+  "denied": [
+   "read"
+  ],
+  "error": "denied",
+  "name": "access",
+  "requests": [],
+  "status": 422
+ },
+ {
+  "answers": [],
+  "arguments": [],
+  "count": 0,
+  "denied": [],
+  "name": "own_name",
+  "requests": [],
+  "result": "digger[bot]"
+ },
+ {
+  "answers": [],
+  "arguments": [],
+  "count": 0,
+  "denied": [],
+  "name": "installed",
+  "requests": [],
+  "result": {
+   "Mole/dig.it": "main"
+  }
+ },
+ {
+  "answers": [
+   [
+    {
+     "base": {
+      "ref": "main",
+      "repo": {
+       "id": 1
+      },
+      "sha": "b1"
+     },
+     "body": "B\r\n",
+     "draft": false,
+     "head": {
+      "repo": {
+       "id": 1
+      },
+      "sha": "h1"
+     },
+     "number": 3,
+     "state": "open",
+     "title": "T <b>",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    {
+     "base": {
+      "ref": "main",
+      "repo": {
+       "id": 1
+      },
+      "sha": "b1"
+     },
+     "body": null,
+     "draft": true,
+     "head": {
+      "repo": null,
+      "sha": "h"
+     },
+     "number": 4,
+     "state": "open",
+     "title": "T <b>",
+     "user": null
+    }
+   ]
+  ],
+  "arguments": [
+   "Mole/dig.it"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "open_pulls",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls?state=open&sort=created&direction=desc&per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": [
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "",
+    "author_id": 0,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "",
+    "conflict": null,
+    "draft": true,
+    "fork": true,
+    "head": "h",
+    "number": 4,
+    "open": true,
+    "title": "T <b>"
+   }
+  ]
+ },
+ {
+  "answers": [
+   {
+    "count": 100,
+    "item": {
+     "base": {
+      "ref": "main",
+      "repo": {
+       "id": 1
+      },
+      "sha": "b1"
+     },
+     "body": "B\r\n",
+     "draft": false,
+     "head": {
+      "repo": {
+       "id": 1
+      },
+      "sha": "h1"
+     },
+     "number": 3,
+     "state": "open",
+     "title": "T <b>",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   [
+    {
+     "base": {
+      "ref": "main",
+      "repo": {
+       "id": 1
+      },
+      "sha": "b1"
+     },
+     "body": "B\r\n",
+     "draft": false,
+     "head": {
+      "repo": {
+       "id": 1
+      },
+      "sha": "h1"
+     },
+     "number": 9,
+     "state": "open",
+     "title": "T <b>",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    }
+   ]
+  ],
+  "arguments": [
+   "Mole/dig.it"
+  ],
+  "count": 2,
+  "denied": [],
+  "name": "open_pulls",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls?state=open&sort=created&direction=desc&per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls?state=open&sort=created&direction=desc&per_page=100&page=2",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": [
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 3,
+    "open": true,
+    "title": "T <b>"
+   },
+   {
+    "author": "mole",
+    "author_id": 7,
+    "base": "b1",
+    "base_branch": "main",
+    "body": "B\r\n",
+    "conflict": null,
+    "draft": false,
+    "fork": false,
+    "head": "h1",
+    "number": 9,
+    "open": true,
+    "title": "T <b>"
+   }
+  ]
+ },
+ {
+  "answers": [
+   []
+  ],
+  "arguments": [
+   "Mole/dig.it"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "open_pulls",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls?state=open&sort=created&direction=desc&per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": []
+ },
+ {
+  "answers": [
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 500
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it"
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "GET /api/v3/repos/Mole/dig.it/pulls: 500 no",
+  "name": "open_pulls",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls?state=open&sort=created&direction=desc&per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 500
+ },
+ {
+  "answers": [
+   [
+    {
+     "number": 1
+    }
+   ]
+  ],
+  "arguments": [
+   "Mole/dig.it"
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "unusable",
+  "name": "open_pulls",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls?state=open&sort=created&direction=desc&per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 0
+ },
+ {
+  "answers": [
+   {
+    "message": "x"
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it"
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "unusable",
+  "name": "open_pulls",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls?state=open&sort=created&direction=desc&per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 0
+ },
+ {
+  "answers": [
+   {
+    "base": {
+     "ref": "main",
+     "repo": {
+      "id": 1
+     },
+     "sha": "b1"
+    },
+    "body": "B\r\n",
+    "draft": false,
+    "head": {
+     "repo": {
+      "id": 1
+     },
+     "sha": "h1"
+    },
+    "mergeable": true,
+    "number": 3,
+    "state": "open",
+    "title": "T <b>",
+    "user": {
+     "id": 7,
+     "login": "mole"
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "pull",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": {
+   "author": "mole",
+   "author_id": 7,
+   "base": "b1",
+   "base_branch": "main",
+   "body": "B\r\n",
+   "conflict": false,
+   "draft": false,
+   "fork": false,
+   "head": "h1",
+   "number": 3,
+   "open": true,
+   "title": "T <b>"
+  }
+ },
+ {
+  "answers": [
+   {
+    "base": {
+     "ref": "main",
+     "repo": {
+      "id": 1
+     },
+     "sha": "b1"
+    },
+    "body": "B\r\n",
+    "draft": false,
+    "head": {
+     "repo": {
+      "id": 1
+     },
+     "sha": "h1"
+    },
+    "mergeable": false,
+    "number": 3,
+    "state": "closed",
+    "title": "T <b>",
+    "user": {
+     "id": 7,
+     "login": "mole"
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "pull",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": {
+   "author": "mole",
+   "author_id": 7,
+   "base": "b1",
+   "base_branch": "main",
+   "body": "B\r\n",
+   "conflict": true,
+   "draft": false,
+   "fork": false,
+   "head": "h1",
+   "number": 3,
+   "open": false,
+   "title": "T <b>"
+  }
+ },
+ {
+  "answers": [
+   {
+    "base": {
+     "ref": "main",
+     "repo": {
+      "id": 1
+     },
+     "sha": "b1"
+    },
+    "body": "B\r\n",
+    "draft": false,
+    "head": {
+     "repo": {
+      "id": 2
+     },
+     "sha": "h"
+    },
+    "mergeable": null,
+    "number": 3,
+    "state": "open",
+    "title": "T <b>",
+    "user": {
+     "id": 7,
+     "login": "mole"
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "pull",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": {
+   "author": "mole",
+   "author_id": 7,
+   "base": "b1",
+   "base_branch": "main",
+   "body": "B\r\n",
+   "conflict": null,
+   "draft": false,
+   "fork": true,
+   "head": "h",
+   "number": 3,
+   "open": true,
+   "title": "T <b>"
+  }
+ },
+ {
+  "answers": [
+   {
+    "body": {
+     "message": "Not Found"
+    },
+    "status": 404
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "GET /api/v3/repos/Mole/dig.it/pulls/3: 404 Not Found",
+  "name": "pull",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 404
+ },
+ {
+  "answers": [
+   {
+    "base": {
+     "ref": "main",
+     "repo": {
+      "id": 1
+     },
+     "sha": "b1"
+    },
+    "body": "B\r\n",
+    "draft": false,
+    "head": {
+     "repo": {
+      "id": 1
+     },
+     "sha": "h1"
+    },
+    "number": 3,
+    "state": "open",
+    "title": "T <b>",
+    "user": {
+     "id": 7,
+     "login": "mole"
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 0,
+  "denied": [
+   "read"
+  ],
+  "error": "denied",
+  "name": "pull",
+  "requests": [],
+  "status": 422
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "unusable",
+  "name": "pull",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 0
+ },
+ {
+  "answers": [
+   {
+    "content": "bGFuZ3VhZ2U6\nIMOkCg==\n",
+    "type": "file"
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   ".clawdigger/config.yml"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "file",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/contents/.clawdigger/config.yml",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "language: ä\n"
+ },
+ {
+  "answers": [
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 404
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "a b/ü.md"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "file",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/contents/a%20b/%C3%BC.md",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   []
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "x"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "file",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/contents/x",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   {
+    "type": "symlink"
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "x"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "file",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/contents/x",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   {
+    "content": "/w==",
+    "type": "file"
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "x"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "file",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/contents/x",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "�"
+ },
+ {
+  "answers": [
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 403
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "x"
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "GET /api/v3/repos/Mole/dig.it/contents/x: 403 no",
+  "name": "file",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/contents/x",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 403
+ },
+ {
+  "answers": [
+   {
+    "content": "",
+    "type": "file"
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "x"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "file",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/contents/x",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": ""
+ },
+ {
+  "answers": [
+   {
+    "object": {
+     "sha": "s"
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "feature/a#1"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "newest_commit",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/git/ref/heads/feature/a%231",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "s"
+ },
+ {
+  "answers": [
+   []
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "x"
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "unusable",
+  "name": "newest_commit",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/git/ref/heads/x",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 0
+ },
+ {
+  "answers": [
+   {
+    "sha": "s"
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "default_commit",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/HEAD",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "s"
+ },
+ {
+  "answers": [
+   {
+    "merge_base_commit": {
+     "sha": "m"
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "rel ease/1+2",
+   "h1"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "merge_base",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/compare/rel%20ease/1%2B2...h1?per_page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "m"
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "a",
+   "b"
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "unusable",
+  "name": "merge_base",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/compare/a...b?per_page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 0
+ },
+ {
+  "answers": [
+   {
+    "permission": "admin",
+    "role_name": "admin",
+    "user": {
+     "id": 7
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "renovate[bot]",
+   7
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "group",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/collaborators/renovate%5Bbot%5D/permission",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "maintainers"
+ },
+ {
+  "answers": [
+   {
+    "permission": "write",
+    "role_name": "maintain",
+    "user": {
+     "id": 7
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "renovate[bot]",
+   7
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "group",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/collaborators/renovate%5Bbot%5D/permission",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "maintainers"
+ },
+ {
+  "answers": [
+   {
+    "permission": "admin",
+    "role_name": "own",
+    "user": {
+     "id": 7
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "renovate[bot]",
+   7
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "group",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/collaborators/renovate%5Bbot%5D/permission",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "maintainers"
+ },
+ {
+  "answers": [
+   {
+    "permission": "write",
+    "role_name": "write",
+    "user": {
+     "id": 7
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "renovate[bot]",
+   7
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "group",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/collaborators/renovate%5Bbot%5D/permission",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "collaborators"
+ },
+ {
+  "answers": [
+   {
+    "permission": "read",
+    "role_name": "triage",
+    "user": {
+     "id": 7
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "renovate[bot]",
+   7
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "group",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/collaborators/renovate%5Bbot%5D/permission",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "collaborators"
+ },
+ {
+  "answers": [
+   {
+    "permission": "write",
+    "role_name": "own",
+    "user": {
+     "id": 7
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "renovate[bot]",
+   7
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "group",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/collaborators/renovate%5Bbot%5D/permission",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "collaborators"
+ },
+ {
+  "answers": [
+   {
+    "permission": "read",
+    "role_name": "read",
+    "user": {
+     "id": 7
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "renovate[bot]",
+   7
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "group",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/collaborators/renovate%5Bbot%5D/permission",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "outside"
+ },
+ {
+  "answers": [
+   {
+    "permission": "admin",
+    "role_name": "admin",
+    "user": {
+     "id": 8
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "renovate[bot]",
+   7
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "group",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/collaborators/renovate%5Bbot%5D/permission",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "outside"
+ },
+ {
+  "answers": [
+   {
+    "permission": "admin",
+    "role_name": "admin",
+    "user": null
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "renovate[bot]",
+   7
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "group",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/collaborators/renovate%5Bbot%5D/permission",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "outside"
+ },
+ {
+  "answers": [
+   {
+    "permission": "admin",
+    "role_name": "admin"
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "renovate[bot]",
+   7
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "group",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/collaborators/renovate%5Bbot%5D/permission",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "outside"
+ },
+ {
+  "answers": [
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 404
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "renovate[bot]",
+   7
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "group",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/collaborators/renovate%5Bbot%5D/permission",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": "outside"
+ },
+ {
+  "answers": [
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 500
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "renovate[bot]",
+   7
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "GET /api/v3/repos/Mole/dig.it/collaborators/renovate%5Bbot%5D/permission: 500 no",
+  "name": "group",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/collaborators/renovate%5Bbot%5D/permission",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 500
+ },
+ {
+  "answers": [
+   [
+    {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    {
+     "body": null,
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-2",
+     "id": 2,
+     "original_line": 5,
+     "path": "ä b.py",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": null
+    }
+   ]
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "comments",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/3/comments?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": [
+   {
+    "author": "mole",
+    "id": 1,
+    "text": "text"
+   },
+   {
+    "author": "",
+    "id": 2,
+    "text": ""
+   }
+  ]
+ },
+ {
+  "answers": [
+   [
+    {
+     "body": "x"
+    }
+   ]
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "unusable",
+  "name": "comments",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/3/comments?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 0
+ },
+ {
+  "answers": [
+   [
+    {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/issues/4#issuecomment-2",
+     "id": 2,
+     "original_line": 5,
+     "path": "ä b.py",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": null
+    }
+   ]
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "2027-01-01T00:00:00Z"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "spoken",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/comments?sort=updated&direction=asc&since=2027-01-01T00%3A00%3A00Z&per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": [
+   {
+    "author": "mole",
+    "author_id": 7,
+    "created": "2027-01-01T00:00:00Z",
+    "id": 1,
+    "number": 3,
+    "text": "text",
+    "updated": "2027-01-02T00:00:00Z"
+   },
+   {
+    "author": "",
+    "author_id": 0,
+    "created": "2027-01-01T00:00:00Z",
+    "id": 2,
+    "number": 0,
+    "text": "text",
+    "updated": "2027-01-02T00:00:00Z"
+   }
+  ]
+ },
+ {
+  "answers": [
+   []
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "x+y&z=/"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "spoken",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/comments?sort=updated&direction=asc&since=x%2By%26z%3D/&per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": []
+ },
+ {
+  "answers": [
+   [
+    {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "APPROVED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-2",
+     "id": 2,
+     "original_line": 5,
+     "path": "ä b.py",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    }
+   ]
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "reviews",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/reviews?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": [
+   {
+    "author": "mole",
+    "id": 1,
+    "text": "text"
+   },
+   {
+    "author": "mole",
+    "id": 2,
+    "text": "text"
+   }
+  ]
+ },
+ {
+  "answers": [
+   [
+    {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-2",
+     "id": 2,
+     "original_line": null,
+     "path": "ä b.py",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    }
+   ]
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "remarks",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/comments?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": [
+   {
+    "author": "mole",
+    "id": 1,
+    "line": 5,
+    "path": "ä b.py",
+    "text": "text"
+   },
+   {
+    "author": "mole",
+    "id": 2,
+    "line": 0,
+    "path": "ä b.py",
+    "text": "text"
+   }
+  ]
+ },
+ {
+  "answers": [
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 502
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 2,
+  "denied": [],
+  "error": "GET /api/v3/repos/Mole/dig.it/pulls/3/comments: 502 no",
+  "name": "remarks",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/comments?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/comments?per_page=100&page=2",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 502
+ },
+ {
+  "answers": [
+   {
+    "data": {
+     "repository": {
+      "pullRequest": {
+       "reviewThreads": {
+        "nodes": [
+         {
+          "comments": {
+           "nodes": [
+            {
+             "url": "https://git.example.com/Mole/dig.it/pull/3#discussion_r11"
+            }
+           ],
+           "totalCount": 1
+          },
+          "id": "T11",
+          "isResolved": false,
+          "resolvedBy": null
+         },
+         {
+          "comments": {
+           "nodes": [
+            {
+             "url": "https://git.example.com/Mole/dig.it/pull/3#discussion_r12"
+            }
+           ],
+           "totalCount": 1
+          },
+          "id": "T12",
+          "isResolved": true,
+          "resolvedBy": {
+           "login": "x"
+          }
+         }
+        ],
+        "pageInfo": {
+         "endCursor": "c1",
+         "hasNextPage": true
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "data": {
+     "repository": {
+      "pullRequest": {
+       "reviewThreads": {
+        "nodes": [
+         {
+          "comments": {
+           "nodes": [
+            {
+             "url": "x#discussion_r5097545801"
+            }
+           ],
+           "totalCount": 3
+          },
+          "id": "T13",
+          "isResolved": false,
+          "resolvedBy": null
+         },
+         {
+          "comments": {
+           "nodes": [],
+           "totalCount": 0
+          },
+          "id": "T14",
+          "isResolved": false,
+          "resolvedBy": null
+         }
+        ],
+        "pageInfo": {
+         "endCursor": null,
+         "hasNextPage": false
+        }
+       }
+      }
+     }
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 2,
+  "denied": [],
+  "name": "conversations",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/graphql",
+    "body": {
+     "query": "query($owner: String!, $name: String!, $number: Int!, $after: String) {\n  repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $after) {\n    pageInfo { hasNextPage endCursor }\n    nodes { id isResolved resolvedBy { login } comments(first: 1) { totalCount nodes { url } } } } } } }",
+     "variables": {
+      "after": null,
+      "name": "dig.it",
+      "number": 3,
+      "owner": "Mole"
+     }
+    },
+    "method": "POST",
+    "token": "for-read"
+   },
+   {
+    "address": "https://git.example.com/api/graphql",
+    "body": {
+     "query": "query($owner: String!, $name: String!, $number: Int!, $after: String) {\n  repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $after) {\n    pageInfo { hasNextPage endCursor }\n    nodes { id isResolved resolvedBy { login } comments(first: 1) { totalCount nodes { url } } } } } } }",
+     "variables": {
+      "after": "c1",
+      "name": "dig.it",
+      "number": 3,
+      "owner": "Mole"
+     }
+    },
+    "method": "POST",
+    "token": "for-read"
+   }
+  ],
+  "result": {
+   "11": {
+    "answered": false,
+    "by": "",
+    "closed": false,
+    "id": "T11"
+   },
+   "12": {
+    "answered": false,
+    "by": "x",
+    "closed": true,
+    "id": "T12"
+   },
+   "5097545801": {
+    "answered": true,
+    "by": "",
+    "closed": false,
+    "id": "T13"
+   }
+  }
+ },
+ {
+  "answers": [
+   {
+    "data": null,
+    "errors": [
+     {
+      "type": "X"
+     }
+    ]
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "no usable answer about conversations: {'data': None, 'errors': [{'type': 'X'}]}",
+  "name": "conversations",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/graphql",
+    "body": {
+     "query": "query($owner: String!, $name: String!, $number: Int!, $after: String) {\n  repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $after) {\n    pageInfo { hasNextPage endCursor }\n    nodes { id isResolved resolvedBy { login } comments(first: 1) { totalCount nodes { url } } } } } } }",
+     "variables": {
+      "after": null,
+      "name": "dig.it",
+      "number": 3,
+      "owner": "Mole"
+     }
+    },
+    "method": "POST",
+    "token": "for-read"
+   }
+  ],
+  "status": 0
+ },
+ {
+  "answers": [
+   {
+    "data": {
+     "repository": {
+      "pullRequest": {
+       "reviewThreads": {
+        "nodes": [
+         {
+          "comments": {
+           "nodes": [
+            {
+             "url": "nothing"
+            }
+           ],
+           "totalCount": 1
+          },
+          "id": "T1",
+          "isResolved": false,
+          "resolvedBy": null
+         }
+        ],
+        "pageInfo": {
+         "endCursor": null,
+         "hasNextPage": false
+        }
+       }
+      }
+     }
+    }
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "no usable answer about conversations: {'data': {'repository': {'pullRequest': {'reviewThreads': {'pageInfo': {'hasNextPage': False, 'endCursor': None}, 'nodes': [{'id': 'T1', 'isResolved': False, 'resolvedBy': None, 'comments': {'totalCount': 1, 'nodes': [{'url': 'nothing'}]}}]}}}}}",
+  "name": "conversations",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/graphql",
+    "body": {
+     "query": "query($owner: String!, $name: String!, $number: Int!, $after: String) {\n  repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $after) {\n    pageInfo { hasNextPage endCursor }\n    nodes { id isResolved resolvedBy { login } comments(first: 1) { totalCount nodes { url } } } } } } }",
+     "variables": {
+      "after": null,
+      "name": "dig.it",
+      "number": 3,
+      "owner": "Mole"
+     }
+    },
+    "method": "POST",
+    "token": "for-read"
+   }
+  ],
+  "status": 0
+ },
+ {
+  "answers": [
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 401
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "POST /api/graphql: 401 no",
+  "name": "conversations",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/graphql",
+    "body": {
+     "query": "query($owner: String!, $name: String!, $number: Int!, $after: String) {\n  repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $after) {\n    pageInfo { hasNextPage endCursor }\n    nodes { id isResolved resolvedBy { login } comments(first: 1) { totalCount nodes { url } } } } } } }",
+     "variables": {
+      "after": null,
+      "name": "dig.it",
+      "number": 3,
+      "owner": "Mole"
+     }
+    },
+    "method": "POST",
+    "token": "for-read"
+   }
+  ],
+  "status": 401
+ },
+ {
+  "answers": [
+   {
+    "data": {}
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "T1"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "close_conversation",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/graphql",
+    "body": {
+     "query": "mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }",
+     "variables": {
+      "id": "T1"
+     }
+    },
+    "method": "POST",
+    "token": "for-close"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   {
+    "errors": [
+     {
+      "message": "no",
+      "type": "FORBIDDEN"
+     }
+    ]
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "T1"
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "the conversation stays open: [{'type': 'FORBIDDEN', 'message': 'no'}]",
+  "name": "close_conversation",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/graphql",
+    "body": {
+     "query": "mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }",
+     "variables": {
+      "id": "T1"
+     }
+    },
+    "method": "POST",
+    "token": "for-close"
+   }
+  ],
+  "status": 403
+ },
+ {
+  "answers": [
+   {
+    "errors": [
+     {
+      "message": "slow",
+      "type": "RATE_LIMITED"
+     }
+    ]
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "T1"
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "the conversation stays open: [{'type': 'RATE_LIMITED', 'message': 'slow'}]",
+  "name": "close_conversation",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/graphql",
+    "body": {
+     "query": "mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }",
+     "variables": {
+      "id": "T1"
+     }
+    },
+    "method": "POST",
+    "token": "for-close"
+   }
+  ],
+  "status": 429
+ },
+ {
+  "answers": [],
+  "arguments": [
+   "Mole/dig.it",
+   "T1"
+  ],
+  "count": 0,
+  "denied": [
+   "close"
+  ],
+  "error": "the GitHub App has no permission \"Contents: Read and write\" in Mole/dig.it (denied)",
+  "name": "close_conversation",
+  "requests": [],
+  "status": 403
+ },
+ {
+  "answers": [
+   {
+    "files": [
+     {
+      "filename": "b.py",
+      "patch": "@@ -1,2 +1,3 @@ def f\n a\n-b\n+c\n+d\n\\ No newline at end of file\n@@ -9 +10 @@\n-x\n+y"
+     },
+     {
+      "filename": "x.png"
+     }
+    ]
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "b1",
+   "h1"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "visible_lines",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/compare/b1...h1?per_page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": {
+   "b.py": [
+    1,
+    2,
+    3,
+    10
+   ],
+   "x.png": []
+  }
+ },
+ {
+  "answers": [
+   {
+    "files": null
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "b1",
+   "h1"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "visible_lines",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/compare/b1...h1?per_page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": {}
+ },
+ {
+  "answers": [
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 404
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "b1",
+   "h1"
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "GET /api/v3/repos/Mole/dig.it/compare/b1...h1: 404 no",
+  "name": "visible_lines",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/compare/b1...h1?per_page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 404
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3,
+   "ü <b>\n ",
+   null
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "write_comment",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/3/comments",
+    "body": {
+     "body": "ü <b>\n "
+    },
+    "method": "POST",
+    "token": "for-comment"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3,
+   "again",
+   8
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "write_comment",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/comments/8",
+    "body": {
+     "body": "again"
+    },
+    "method": "PATCH",
+    "token": "for-comment"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [],
+  "arguments": [
+   "Mole/dig.it",
+   3,
+   "x",
+   null
+  ],
+  "count": 0,
+  "denied": [
+   "comment"
+  ],
+  "error": "the GitHub App has no permission \"Pull requests: Read and write\" in Mole/dig.it (denied)",
+  "name": "write_comment",
+  "requests": [],
+  "status": 0
+ },
+ {
+  "answers": [
+   {
+    "body": {
+     "message": "Resource not accessible"
+    },
+    "status": 403
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3,
+   "x",
+   null
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "POST /api/v3/repos/Mole/dig.it/issues/3/comments: 403 Resource not accessible",
+  "name": "write_comment",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/3/comments",
+    "body": {
+     "body": "x"
+    },
+    "method": "POST",
+    "token": "for-comment"
+   }
+  ],
+  "status": 403
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   5097545801,
+   "x"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "rewrite_remark",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/comments/5097545801",
+    "body": {
+     "body": "x"
+    },
+    "method": "PATCH",
+    "token": "for-comment"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3,
+   8,
+   "x"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "rewrite_review",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/reviews/8",
+    "body": {
+     "body": "x"
+    },
+    "method": "PUT",
+    "token": "for-comment"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3,
+   "h1",
+   {
+    "line": 0,
+    "path": "b.py",
+    "text": "y"
+   }
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "write_file_remark",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/comments",
+    "body": {
+     "body": "y",
+     "commit_id": "h1",
+     "path": "b.py",
+     "subject_type": "file"
+    },
+    "method": "POST",
+    "token": "for-comment"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3,
+   "h1",
+   "text",
+   [
+    {
+     "line": 2,
+     "path": "b.py",
+     "text": "x"
+    },
+    {
+     "line": 9,
+     "path": "c",
+     "text": "z"
+    }
+   ]
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "write_review",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/reviews",
+    "body": {
+     "body": "text",
+     "comments": [
+      {
+       "body": "x",
+       "line": 2,
+       "path": "b.py",
+       "side": "RIGHT"
+      },
+      {
+       "body": "z",
+       "line": 9,
+       "path": "c",
+       "side": "RIGHT"
+      }
+     ],
+     "commit_id": "h1",
+     "event": "COMMENT"
+    },
+    "method": "POST",
+    "token": "for-comment"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3,
+   null,
+   "text",
+   []
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "write_review",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/reviews",
+    "body": {
+     "body": "text",
+     "comments": [],
+     "event": "COMMENT"
+    },
+    "method": "POST",
+    "token": "for-comment"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   {
+    "body": {
+     "message": "gone"
+    },
+    "status": 422
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3,
+   "h1",
+   "text",
+   []
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "POST /api/v3/repos/Mole/dig.it/pulls/3/reviews: 422 gone",
+  "name": "write_review",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/reviews",
+    "body": {
+     "body": "text",
+     "comments": [],
+     "commit_id": "h1",
+     "event": "COMMENT"
+    },
+    "method": "POST",
+    "token": "for-comment"
+   }
+  ],
+  "status": 422
+ },
+ {
+  "answers": [
+   [
+    {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-2",
+     "id": 2,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "APPROVED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    {
+     "body": "text",
+     "commit_id": null,
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-3",
+     "id": 3,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "DISMISSED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    }
+   ]
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "approvals",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/reviews?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": [
+   {
+    "author": "mole",
+    "commit": "c1",
+    "id": 2,
+    "stands": true,
+    "text": "text"
+   },
+   {
+    "author": "mole",
+    "commit": "",
+    "id": 3,
+    "stands": false,
+    "text": "text"
+   }
+  ]
+ },
+ {
+  "answers": [
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "body": "text",
+     "commit_id": "c1",
+     "created_at": "2027-01-01T00:00:00Z",
+     "html_url": "https://git.example.com/Mole/dig.it/pull/3#issuecomment-1",
+     "id": 1,
+     "original_line": 5,
+     "path": "ä b.py",
+     "state": "COMMENTED",
+     "updated_at": "2027-01-02T00:00:00Z",
+     "user": {
+      "id": 7,
+      "login": "mole"
+     }
+    },
+    "key": ""
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 20,
+  "denied": [],
+  "error": "/repos/Mole/dig.it/pulls/3/reviews has too many entries",
+  "name": "approvals",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/reviews?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/reviews?per_page=100&page=2",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/reviews?per_page=100&page=20",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 422
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3,
+   "h1",
+   "t"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "approve",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/reviews",
+    "body": {
+     "body": "t",
+     "commit_id": "h1",
+     "event": "APPROVE"
+    },
+    "method": "POST",
+    "token": "for-comment"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3,
+   8,
+   "why"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "dismiss",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/reviews/8/dismissals",
+    "body": {
+     "message": "why"
+    },
+    "method": "PUT",
+    "token": "for-comment"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   [
+    {
+     "filename": "a"
+    },
+    {
+     "filename": "b",
+     "previous_filename": "c"
+    }
+   ]
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "changed_files",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/files?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": [
+   "a",
+   "b",
+   "c"
+  ]
+ },
+ {
+  "answers": [
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 20,
+  "denied": [],
+  "error": "/repos/Mole/dig.it/pulls/3/files has too many entries",
+  "name": "changed_files",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/files?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/files?per_page=100&page=2",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/files?per_page=100&page=20",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 422
+ },
+ {
+  "answers": [
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   {
+    "count": 100,
+    "item": {
+     "filename": "x"
+    },
+    "key": ""
+   },
+   []
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   3
+  ],
+  "count": 20,
+  "denied": [],
+  "name": "changed_files",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/files?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/files?per_page=100&page=2",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls/3/files?per_page=100&page=20",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": [
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x"
+  ]
+ },
+ {
+  "answers": [
+   {
+    "check_suites": [
+     {
+      "app": {
+       "id": 1,
+       "slug": "github-actions"
+      },
+      "conclusion": "success",
+      "id": 1,
+      "latest_check_runs_count": 2,
+      "status": "completed"
+     },
+     {
+      "app": {
+       "id": 42,
+       "slug": "digger"
+      },
+      "conclusion": null,
+      "id": 2,
+      "latest_check_runs_count": 1,
+      "status": "queued"
+     },
+     {
+      "app": {
+       "id": 9,
+       "slug": "codecov"
+      },
+      "conclusion": null,
+      "id": 3,
+      "latest_check_runs_count": 0,
+      "status": "queued"
+     },
+     {
+      "app": {
+       "id": 1,
+       "slug": "github-actions"
+      },
+      "conclusion": null,
+      "id": 4,
+      "latest_check_runs_count": 0,
+      "status": "queued"
+     },
+     {
+      "app": {
+       "id": 9,
+       "slug": "codecov"
+      },
+      "conclusion": null,
+      "id": 5,
+      "latest_check_runs_count": 1,
+      "status": "in_progress"
+     },
+     {
+      "app": {
+       "id": 1,
+       "slug": "github-actions"
+      },
+      "conclusion": "action_required",
+      "id": 6,
+      "latest_check_runs_count": 0,
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "check_runs": [
+     {
+      "app": {
+       "id": 1,
+       "slug": "github-actions"
+      },
+      "conclusion": "success",
+      "id": 1,
+      "name": "Tests",
+      "status": "completed"
+     },
+     {
+      "app": {
+       "id": 1,
+       "slug": "github-actions"
+      },
+      "conclusion": "cancelled",
+      "id": 2,
+      "name": "Tests",
+      "status": "completed"
+     },
+     {
+      "app": {
+       "id": 42,
+       "slug": "digger"
+      },
+      "conclusion": null,
+      "id": 3,
+      "name": "ClawDigger",
+      "status": "in_progress"
+     },
+     {
+      "app": {
+       "id": 1,
+       "slug": "github-actions"
+      },
+      "conclusion": null,
+      "id": 4,
+      "name": "Build",
+      "status": "in_progress"
+     },
+     {
+      "app": {
+       "id": 9,
+       "slug": "codecov"
+      },
+      "conclusion": "skipped",
+      "id": 5,
+      "name": "Skip",
+      "status": "completed"
+     },
+     {
+      "app": null,
+      "conclusion": "neutral",
+      "id": 6,
+      "name": "N",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "statuses": [
+     {
+      "context": "a",
+      "state": "success"
+     },
+     {
+      "context": "b",
+      "state": "error"
+     },
+     {
+      "context": "c",
+      "state": "pending"
+     }
+    ]
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "h1"
+  ],
+  "count": 3,
+  "denied": [],
+  "name": "ci",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/check-suites?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read-checks"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/check-runs?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read-checks"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/status?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read-statuses"
+   }
+  ],
+  "result": {
+   "Build (4)": "running",
+   "N (6)": "skipped",
+   "Skip (5)": "skipped",
+   "Tests (1)": "passed",
+   "Tests (2)": "failed",
+   "status a": "passed",
+   "status b": "failed",
+   "status c": "running",
+   "suite 4 of github-actions": "running",
+   "suite 5 of codecov": "running",
+   "suite 6 of github-actions": "failed"
+  }
+ },
+ {
+  "answers": [
+   {
+    "check_suites": []
+   },
+   {
+    "check_runs": []
+   },
+   {
+    "statuses": []
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "h1"
+  ],
+  "count": 3,
+  "denied": [
+   "read-statuses"
+  ],
+  "name": "ci",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/check-suites?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read-checks"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/check-runs?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read-checks"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/status?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "result": {}
+ },
+ {
+  "answers": [],
+  "arguments": [
+   "Mole/dig.it",
+   "h1"
+  ],
+  "count": 0,
+  "denied": [
+   "read-checks"
+  ],
+  "error": "the GitHub App has no permission \"Checks: Read and write\" in Mole/dig.it (denied)",
+  "name": "ci",
+  "requests": [],
+  "status": 403
+ },
+ {
+  "answers": [
+   {
+    "check_suites": []
+   },
+   {
+    "check_runs": []
+   },
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 403
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "h1"
+  ],
+  "count": 3,
+  "denied": [
+   "read-statuses"
+  ],
+  "error": "GET /api/v3/repos/Mole/dig.it/commits/h1/status: 403 no",
+  "name": "ci",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/check-suites?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read-checks"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/check-runs?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read-checks"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/status?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read"
+   }
+  ],
+  "status": 403
+ },
+ {
+  "answers": [
+   {
+    "check_suites": []
+   },
+   {
+    "count": 100,
+    "item": {
+     "app": {
+      "id": 1,
+      "slug": "github-actions"
+     },
+     "conclusion": "success",
+     "id": 1,
+     "name": "x",
+     "status": "completed"
+    },
+    "key": "check_runs"
+   },
+   {
+    "check_runs": []
+   },
+   {
+    "statuses": []
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "h1"
+  ],
+  "count": 4,
+  "denied": [],
+  "name": "ci",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/check-suites?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read-checks"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/check-runs?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read-checks"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/check-runs?per_page=100&page=2",
+    "body": null,
+    "method": "GET",
+    "token": "for-read-checks"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/status?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read-statuses"
+   }
+  ],
+  "result": {
+   "x (1)": "passed"
+  }
+ },
+ {
+  "answers": [
+   {
+    "total_count": 0
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "h1"
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "unusable",
+  "name": "ci",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/commits/h1/check-suites?per_page=100&page=1",
+    "body": null,
+    "method": "GET",
+    "token": "for-read-checks"
+   }
+  ],
+  "status": 0
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   9
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "mark_seen",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/comments/9/reactions",
+    "body": {
+     "content": "eyes"
+    },
+    "method": "POST",
+    "token": "for-comment"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 403
+   },
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   9
+  ],
+  "count": 2,
+  "denied": [],
+  "name": "mark_seen",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/comments/9/reactions",
+    "body": {
+     "content": "eyes"
+    },
+    "method": "POST",
+    "token": "for-comment"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/comments/9/reactions",
+    "body": {
+     "content": "eyes"
+    },
+    "method": "POST",
+    "token": "for-react"
+   }
+  ],
+  "result": null
+ },
+ {
+  "answers": [
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 403
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   9
+  ],
+  "count": 1,
+  "denied": [
+   "react"
+  ],
+  "error": "the GitHub App has no permission \"Issues: Read and write\" in Mole/dig.it (denied)",
+  "name": "mark_seen",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/comments/9/reactions",
+    "body": {
+     "content": "eyes"
+    },
+    "method": "POST",
+    "token": "for-comment"
+   }
+  ],
+  "status": 403
+ },
+ {
+  "answers": [
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 404
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   9
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "POST /api/v3/repos/Mole/dig.it/issues/comments/9/reactions: 404 no",
+  "name": "mark_seen",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/comments/9/reactions",
+    "body": {
+     "content": "eyes"
+    },
+    "method": "POST",
+    "token": "for-comment"
+   }
+  ],
+  "status": 404
+ },
+ {
+  "answers": [],
+  "arguments": [
+   "Mole/dig.it",
+   9
+  ],
+  "count": 0,
+  "denied": [
+   "comment"
+  ],
+  "error": "the GitHub App has no permission \"Pull requests: Read and write\" in Mole/dig.it (denied)",
+  "name": "mark_seen",
+  "requests": [],
+  "status": 0
+ },
+ {
+  "answers": [
+   {
+    "id": 8
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "h1",
+   5,
+   null,
+   "https://x",
+   {
+    "conclusion": "",
+    "status": "queued",
+    "summary": "S",
+    "title": "T"
+   }
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "show_check",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/check-runs",
+    "body": {
+     "details_url": "https://x",
+     "external_id": "5",
+     "head_sha": "h1",
+     "name": "ClawDigger",
+     "output": {
+      "summary": "S",
+      "title": "T"
+     },
+     "status": "queued"
+    },
+    "method": "POST",
+    "token": "for-check"
+   }
+  ],
+  "result": 8
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "h1",
+   5,
+   8,
+   "https://x",
+   {
+    "conclusion": "success",
+    "status": "completed",
+    "summary": "S",
+    "title": "T"
+   }
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "show_check",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/check-runs/8",
+    "body": {
+     "conclusion": "success",
+     "details_url": "https://x",
+     "external_id": "5",
+     "name": "ClawDigger",
+     "output": {
+      "summary": "S",
+      "title": "T"
+     }
+    },
+    "method": "PATCH",
+    "token": "for-check"
+   }
+  ],
+  "result": 8
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "h1",
+   5,
+   0,
+   "u",
+   {
+    "conclusion": "",
+    "status": "queued",
+    "summary": "S",
+    "title": "T"
+   }
+  ],
+  "count": 1,
+  "denied": [],
+  "error": "unusable",
+  "name": "show_check",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/check-runs",
+    "body": {
+     "details_url": "u",
+     "external_id": "5",
+     "head_sha": "h1",
+     "name": "ClawDigger",
+     "output": {
+      "summary": "S",
+      "title": "T"
+     },
+     "status": "queued"
+    },
+    "method": "POST",
+    "token": "for-check"
+   }
+  ],
+  "status": 0
+ },
+ {
+  "answers": [],
+  "arguments": [
+   "Mole/dig.it",
+   "h1",
+   5,
+   null,
+   "u",
+   {
+    "conclusion": "",
+    "status": "queued",
+    "summary": "S",
+    "title": "T"
+   }
+  ],
+  "count": 0,
+  "denied": [
+   "check"
+  ],
+  "error": "the GitHub App has no permission \"Checks: Read and write\" in Mole/dig.it (denied)",
+  "name": "show_check",
+  "requests": [],
+  "status": 403
+ },
+ {
+  "answers": [
+   [
+    {
+     "body": "<!-- m -->",
+     "number": 5,
+     "user": {
+      "login": "x"
+     }
+    },
+    {
+     "body": null,
+     "number": 6,
+     "user": null
+    }
+   ],
+   {
+    "number": 8
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "T",
+   "<!-- m --> x",
+   "<!-- m -->",
+   0
+  ],
+  "count": 2,
+  "denied": [],
+  "name": "write_issue",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues?state=all&sort=created&direction=desc&per_page=100",
+    "body": null,
+    "method": "GET",
+    "token": "for-issue"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues",
+    "body": {
+     "body": "<!-- m --> x",
+     "title": "T"
+    },
+    "method": "POST",
+    "token": "for-issue"
+   }
+  ],
+  "result": 8
+ },
+ {
+  "answers": [
+   [
+    {
+     "body": "<!-- m --> y",
+     "number": 7,
+     "user": {
+      "login": "digger[bot]"
+     }
+    }
+   ],
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "T",
+   "<!-- m --> x",
+   "<!-- m -->",
+   0
+  ],
+  "count": 2,
+  "denied": [],
+  "name": "write_issue",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues?state=all&sort=created&direction=desc&per_page=100",
+    "body": null,
+    "method": "GET",
+    "token": "for-issue"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/7",
+    "body": {
+     "body": "<!-- m --> x",
+     "title": "T"
+    },
+    "method": "PATCH",
+    "token": "for-issue"
+   }
+  ],
+  "result": 7
+ },
+ {
+  "answers": [
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "T",
+   "x",
+   "m",
+   7
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "write_issue",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/issues/7",
+    "body": {
+     "body": "x",
+     "title": "T"
+    },
+    "method": "PATCH",
+    "token": "for-issue"
+   }
+  ],
+  "result": 7
+ },
+ {
+  "answers": [],
+  "arguments": [
+   "Mole/dig.it",
+   "T",
+   "x",
+   "m",
+   7
+  ],
+  "count": 0,
+  "denied": [
+   "issue"
+  ],
+  "error": "the GitHub App has no permission \"Issues: Read and write\" in Mole/dig.it (denied)",
+  "name": "write_issue",
+  "requests": [],
+  "status": 403
+ },
+ {
+  "answers": [
+   [
+    {
+     "description": "other",
+     "html_url": "o"
+    }
+   ],
+   {
+    "html_url": "new"
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "T",
+   "<!-- m --> x",
+   "<!-- m -->",
+   "high"
+  ],
+  "count": 2,
+  "denied": [],
+  "name": "write_advisory",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/security-advisories?state=draft&sort=created&direction=desc&per_page=100",
+    "body": null,
+    "method": "GET",
+    "token": "for-advise"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/security-advisories",
+    "body": {
+     "description": "<!-- m --> x",
+     "severity": "high",
+     "summary": "T",
+     "vulnerabilities": [
+      {
+       "package": {
+        "ecosystem": "other",
+        "name": "dig.it"
+       }
+      }
+     ]
+    },
+    "method": "POST",
+    "token": "for-advise"
+   }
+  ],
+  "result": "new"
+ },
+ {
+  "answers": [
+   [
+    {
+     "description": null
+    },
+    {
+     "description": "<!-- m --> y",
+     "html_url": "old"
+    }
+   ]
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "T",
+   "<!-- m --> x",
+   "<!-- m -->",
+   "high"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "write_advisory",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/security-advisories?state=draft&sort=created&direction=desc&per_page=100",
+    "body": null,
+    "method": "GET",
+    "token": "for-advise"
+   }
+  ],
+  "result": "old"
+ },
+ {
+  "answers": [],
+  "arguments": [
+   "Mole/dig.it",
+   "T",
+   "x",
+   "m",
+   "high"
+  ],
+  "count": 0,
+  "denied": [
+   "advise"
+  ],
+  "error": "denied",
+  "name": "write_advisory",
+  "requests": [],
+  "status": 403
+ },
+ {
+  "answers": [
+   [],
+   {
+    "default_branch": "dev/1"
+   },
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 404
+   },
+   {
+    "object": {
+     "sha": "s"
+    }
+   },
+   {},
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 404
+   },
+   {},
+   {
+    "html_url": "p"
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   ".clawdigger.yml",
+   "täxt",
+   "clawdigger/settings",
+   "title",
+   "body"
+  ],
+  "count": 8,
+  "denied": [],
+  "name": "propose_file",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls?head=Mole:clawdigger%2Fsettings&state=all",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/git/ref/heads/clawdigger/settings",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/git/ref/heads/dev/1",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/git/refs",
+    "body": {
+     "ref": "refs/heads/clawdigger/settings",
+     "sha": "s"
+    },
+    "method": "POST",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/contents/.clawdigger.yml?ref=clawdigger%2Fsettings",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/contents/.clawdigger.yml",
+    "body": {
+     "branch": "clawdigger/settings",
+     "content": "dMOkeHQ=",
+     "message": "title"
+    },
+    "method": "PUT",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls",
+    "body": {
+     "base": "dev/1",
+     "body": "body",
+     "head": "clawdigger/settings",
+     "title": "title"
+    },
+    "method": "POST",
+    "token": "for-close"
+   }
+  ],
+  "result": "p"
+ },
+ {
+  "answers": [
+   [],
+   {
+    "default_branch": "dev"
+   },
+   {},
+   {},
+   {
+    "html_url": "p"
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   ".clawdigger.yml",
+   "t",
+   "clawdigger/settings",
+   "title",
+   "body"
+  ],
+  "count": 5,
+  "denied": [],
+  "name": "propose_file",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls?head=Mole:clawdigger%2Fsettings&state=all",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/git/ref/heads/clawdigger/settings",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/contents/.clawdigger.yml?ref=clawdigger%2Fsettings",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls",
+    "body": {
+     "base": "dev",
+     "body": "body",
+     "head": "clawdigger/settings",
+     "title": "title"
+    },
+    "method": "POST",
+    "token": "for-close"
+   }
+  ],
+  "result": "p"
+ },
+ {
+  "answers": [
+   [],
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "T",
+   "x",
+   "m",
+   "high"
+  ],
+  "count": 2,
+  "denied": [],
+  "error": "unusable",
+  "name": "write_advisory",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/security-advisories?state=draft&sort=created&direction=desc&per_page=100",
+    "body": null,
+    "method": "GET",
+    "token": "for-advise"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/security-advisories",
+    "body": {
+     "description": "x",
+     "severity": "high",
+     "summary": "T",
+     "vulnerabilities": [
+      {
+       "package": {
+        "ecosystem": "other",
+        "name": "dig.it"
+       }
+      }
+     ]
+    },
+    "method": "POST",
+    "token": "for-advise"
+   }
+  ],
+  "status": 0
+ },
+ {
+  "answers": [
+   [],
+   {
+    "default_branch": "dev"
+   },
+   {},
+   {},
+   {}
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "x",
+   "t",
+   "b",
+   "title",
+   "body"
+  ],
+  "count": 5,
+  "denied": [],
+  "error": "unusable",
+  "name": "propose_file",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls?head=Mole:b&state=all",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/git/ref/heads/b",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/contents/x?ref=b",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls",
+    "body": {
+     "base": "dev",
+     "body": "body",
+     "head": "b",
+     "title": "title"
+    },
+    "method": "POST",
+    "token": "for-close"
+   }
+  ],
+  "status": 0
+ },
+ {
+  "answers": [
+   [
+    {
+     "html_url": "closed"
+    }
+   ]
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "x",
+   "t",
+   "b",
+   "title",
+   "body"
+  ],
+  "count": 1,
+  "denied": [],
+  "name": "propose_file",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls?head=Mole:b&state=all",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   }
+  ],
+  "result": "closed"
+ },
+ {
+  "answers": [],
+  "arguments": [
+   "Mole/dig.it",
+   "x",
+   "t",
+   "b",
+   "title",
+   "body"
+  ],
+  "count": 0,
+  "denied": [
+   "close"
+  ],
+  "error": "the GitHub App has no permission \"Contents\" and \"Pull requests: Read and write\" in Mole/dig.it (denied)",
+  "name": "propose_file",
+  "requests": [],
+  "status": 403
+ },
+ {
+  "answers": [
+   [],
+   {
+    "default_branch": "dev"
+   },
+   {
+    "body": {
+     "message": "no"
+    },
+    "status": 500
+   }
+  ],
+  "arguments": [
+   "Mole/dig.it",
+   "x",
+   "t",
+   "b",
+   "title",
+   "body"
+  ],
+  "count": 3,
+  "denied": [],
+  "error": "GET /api/v3/repos/Mole/dig.it/git/ref/heads/b: 500 no",
+  "name": "propose_file",
+  "requests": [
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/pulls?head=Mole:b&state=all",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   },
+   {
+    "address": "https://git.example.com/api/v3/repos/Mole/dig.it/git/ref/heads/b",
+    "body": null,
+    "method": "GET",
+    "token": "for-close"
+   }
+  ],
+  "status": 500
+ }
+]
